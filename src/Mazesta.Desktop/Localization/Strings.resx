@@ -4577,7 +4577,7 @@ Cancel: stop.</value></data>
   <data name="Cooler_Cleared" xml:space="preserve"><value>Erased.</value></data>
   <data name="Cooler_Frames_Count" xml:space="preserve"><value>Between 1 and {0} frames can be sent.</value></data>
   <data name="Cooler_Frames_Bad" xml:space="preserve"><value>The picture could not be prepared for the screen.</value></data>
-  <data name="Cooler_Test_Section" xml:space="preserve"><value>Screen test</value></data>
-  <data name="Cooler_Reopen" xml:space="preserve"><value>Start the maker's program again afterwards (it can cover your file with its own screen)</value></data>
+  <data name="Cooler_Reopen" xml:space="preserve"><value>Start the maker's program afterwards</value></data>
+  <data name="Cooler_Reopen_Note" xml:space="preserve"><value>The maker's program is closed to send the file. Started again, it can cover your file with its own screen.</value></data>
   <data name="Cooler_Maker_Closed" xml:space="preserve"><value>The maker's program was left closed so your file stays on the screen. When it is opened again, also after Windows restarts, it can put its own screen back; its startup can be turned off on the "Startup" page.</value></data>
 </root>

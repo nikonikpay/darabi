@@ -3,6 +3,7 @@
 import { t } from "./i18n.js";
 import { h, icon } from "./ui.js";
 import { boot } from "./app.js";
+import { call } from "./bridge.js";
 
 // [page, box mark, name key] - a box on a page; the pages themselves are added from the page list.
 const BOXES = [
@@ -27,9 +28,10 @@ export function mark(target, tries = 0) {
 export function searchBox(pages, go) {
   const input = h("input", { class: "field", type: "search", placeholder: t("Nav_Search"), "aria-label": t("Nav_Search"), autocomplete: "off", spellcheck: false });
   const list = h("ul", { class: "search-list", role: "listbox", hidden: true });
-  let found = [], at = 0;
+  let found = [], at = 0, coolerThere = false;
+  call("cooler.state").then((s) => { coolerThere = s.found; }).catch(() => {});   // the cooler's box is there only with such a cooler
   const entries = () => [...pages.map((p) => ({ page: p.id, target: null, name: t(p.key) })),
-    ...BOXES.filter(([page, target]) => pages.some((p) => p.id === page) && (target !== "send" || boot.staff)).map(([page, target, key]) => ({ page, target, name: t(key), where: t(pages.find((p) => p.id === page).key) }))];
+    ...BOXES.filter(([page, target]) => pages.some((p) => p.id === page) && (target !== "send" || boot.staff) && (target !== "cooler" || coolerThere)).map(([page, target, key]) => ({ page, target, name: t(key), where: t(pages.find((p) => p.id === page).key) }))];
   function render() {
     const q = norm(input.value); list.replaceChildren();
     found = q ? entries().filter((e) => norm(e.name).includes(q)).slice(0, 9) : [];

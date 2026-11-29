@@ -296,9 +296,11 @@ export function mount(el) {
       makers, msg, scanBox,
       h("details", { class: "rgb-more" }, h("summary", {}, t("Rgb_More")), h("p", { class: "note" }, t("Rgb_Note")), h("p", { class: "note" }, t("Rgb_PowerEnd_Note")))),
     hdrs);
-  const cooler = coolerScreen();
-  el.append(h("header", { class: "page-head" }, h("div", {}, h("h1", { class: "page-title" }, t("Nav_Lights")), h("p", { class: "page-lede" }, t("Rgb_Page_Lede")))), bar, cooler.el,
-    h("div", { class: "rgb-grid" }, allBox, list));
+  const grid = h("div", { class: "rgb-grid" }, allBox, list);
+  // With a cooler screen, the set's panel and the cooler's stand side by side in a row of their own, and the devices' cards start under them.
+  const top = h("div", { class: "rgb-top", hidden: true });
+  const cooler = coolerScreen(() => { top.append(allBox, cooler.el); top.hidden = false; });
+  el.append(h("header", { class: "page-head" }, h("div", {}, h("h1", { class: "page-title" }, t("Nav_Lights")), h("p", { class: "page-lede" }, t("Rgb_Page_Lede")))), bar, top, grid);
   run("rgb.state");
   return () => { alive = false; clearTimeout(poll); cooler.stop(); /* the connection is the host's: it is let go by the button or when the app closes */ };
 }

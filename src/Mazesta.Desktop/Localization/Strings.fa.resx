@@ -4527,7 +4527,7 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Spec_Smart" xml:space="preserve"><value>پارامتر SMART</value></data>
   <data name="Cooler_Test_Title" xml:space="preserve"><value>نمایشگر کولر</value></data>
   <data name="Cooler_Test_Note" xml:space="preserve"><value>تصویر صفحه در چهار جهت چرخانده و دو بار پرنور و کم‌نور می‌شود (حدود ۲۰ ثانیه)؛ به کولر نگاه کنید. در این مدت برنامه‌ی سازنده‌ی کولر بسته می‌شود و تصویر صفحه ثابت می‌ماند، بعد برنامه دوباره باز می‌شود. چیزی روی کولر بارگذاری یا از آن پاک نمی‌شود.</value></data>
-  <data name="Cooler_Test_Run" xml:space="preserve"><value>شروع تست صفحه</value></data>
+  <data name="Cooler_Test_Run" xml:space="preserve"><value>تست صفحه</value></data>
   <data name="Cooler_Step_Turn" xml:space="preserve"><value>اکنون: چرخش {0} درجه</value></data>
   <data name="Cooler_Step_Light" xml:space="preserve"><value>اکنون: روشنایی {0}٪</value></data>
   <data name="Cooler_Turn_Ok" xml:space="preserve"><value>چرخش {0} درجه: خود کولر تأیید کرد</value></data>
@@ -4547,7 +4547,7 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Cooler_MakerStays" xml:space="preserve"><value>برنامه‌ی سازنده‌ی کولر بسته نشد؛ آن را ببندید و دوباره امتحان کنید.</value></data>
   <data name="Cooler_OpenFailed" xml:space="preserve"><value>نمایشگر کولر باز نشد؛ شاید برنامه‌ی دیگری آن را در دست دارد.</value></data>
   <data name="Help_Cooler_Test_Title" xml:space="preserve"><value>عکس، GIF یا ویدئوی کوتاه را روی نمایشگر کولر می‌گذارد، آن را حذف می‌کند و صفحه را تست می‌کند (چرخش و نور). فعلاً DeepCool MYSTIQUE پشتیبانی می‌شود؛ کادر فقط وقتی دیده می‌شود که این کولر وصل باشد.</value></data>
-  <data name="HelpHow_Cooler_Test_Title" xml:space="preserve"><value>در «نور RGB» کادر «نمایشگر کولر» را پیدا کنید.|فایل را انتخاب کنید، جای‌گیری و چرخش را تنظیم کنید، «ارسال به کولر» را بزنید و تأیید کنید: محتوای قبلی کولر پاک می‌شود.|به کولر نگاه کنید و بگویید دیده می‌شود یا نه. برنامه‌ی سازنده بسته می‌ماند تا فایل شما روی صفحه بماند.|«حذف از کولر» آن را برمی‌دارد؛ «شروع تست صفحه» تصویر را می‌چرخاند و نور را کم و زیاد می‌کند.</value></data>
+  <data name="HelpHow_Cooler_Test_Title" xml:space="preserve"><value>در «نور RGB» کادر «نمایشگر کولر» را پیدا کنید.|فایل را انتخاب کنید، جای‌گیری و چرخش را تنظیم کنید، «ارسال به کولر» را بزنید و تأیید کنید: محتوای قبلی کولر پاک می‌شود.|به کولر نگاه کنید و بگویید دیده می‌شود یا نه. برنامه‌ی سازنده بسته می‌ماند تا فایل شما روی صفحه بماند.|«حذف از کولر» آن را برمی‌دارد؛ «تست صفحه» تصویر را می‌چرخاند و نور را کم و زیاد می‌کند.</value></data>
   <data name="Cooler_Media_Title" xml:space="preserve"><value>عکس، GIF یا ویدئو</value></data>
   <data name="Cooler_Media_Note" xml:space="preserve"><value>فایل به اندازه‌ی صفحه ({0} در {1}) چیده و روی خود کولر ذخیره می‌شود. ارسال، هر چه الان روی آن ذخیره است را پاک می‌کند. GIF و ویدئو حداکثر {2} فریم می‌شوند (ویدئو: ده فریم در ثانیه).</value></data>
   <data name="Cooler_Pick" xml:space="preserve"><value>انتخاب فایل</value></data>
@@ -4577,7 +4577,7 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Cooler_Cleared" xml:space="preserve"><value>پاک شد.</value></data>
   <data name="Cooler_Frames_Count" xml:space="preserve"><value>بین ۱ تا {0} فریم می‌شود فرستاد.</value></data>
   <data name="Cooler_Frames_Bad" xml:space="preserve"><value>تصویر برای صفحه‌ی کولر آماده نشد.</value></data>
-  <data name="Cooler_Test_Section" xml:space="preserve"><value>تست صفحه</value></data>
-  <data name="Cooler_Reopen" xml:space="preserve"><value>بعد از ارسال، برنامه‌ی سازنده دوباره باز شود (ممکن است تصویر خودش را روی فایل شما بیندازد)</value></data>
+  <data name="Cooler_Reopen" xml:space="preserve"><value>برنامه‌ی سازنده بعد از ارسال باز شود</value></data>
+  <data name="Cooler_Reopen_Note" xml:space="preserve"><value>برنامه‌ی سازنده‌ی کولر برای ارسال بسته می‌شود. اگر دوباره باز شود، ممکن است تصویر خودش را روی فایل شما بیندازد.</value></data>
   <data name="Cooler_Maker_Closed" xml:space="preserve"><value>برنامه‌ی سازنده بسته ماند تا فایل شما روی صفحه بماند. اگر دوباره باز شود (از جمله بعد از ری‌استارت ویندوز) ممکن است تصویر خودش را برگرداند؛ اجرای خودکارش را می‌شود در صفحه‌ی «راه‌اندازی خودکار» خاموش کرد.</value></data>
 </root>
