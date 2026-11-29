@@ -37,7 +37,7 @@ internal sealed class CfdView
     /// <summary>Moves every tracer on along <paramref name="velocity"/> (in cells a step, the wind being <paramref name="wind"/>) and draws.</summary>
     public void Draw(uint[] pixels, Func<int, int, int, (float X, float Y, float Z)> velocity, Func<int, int, int, bool> solid, float wind)
     {
-        int next = (_head + 1) % Trail; float pace = _nx / 240f;
+        int next = (_head + 1) % Trail; float pace = _nx / 150f;
         for (int i = 0; i < Tracers; i++)
         {
             var p = _trail[i * Trail + _head]; float s = 0; bool gone = false;

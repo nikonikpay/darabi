@@ -9,6 +9,10 @@ internal sealed class CfdWindow(CancellationToken ct) : IDisposable
     private readonly CancellationTokenSource _cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
     private readonly uint[] _pixels = new uint[CfdView.Width * CfdView.Height];
     private CfdView? _view;
+    private long _drawn;
+    /// <summary>The picture's pace: the solver's threads wait while it is drawn, so more of them would show as idle processor (at ten a
+    /// second about a fifth of the run was waiting).</summary>
+    private const int FrameMilliseconds = 250;
 
     public CancellationToken Token => _cts.Token;
 
@@ -18,7 +22,7 @@ internal sealed class CfdWindow(CancellationToken ct) : IDisposable
         _window.Title = $"Mazesta — CFD wind tunnel — {grid.Nx}×{grid.Ny}×{grid.Nz} — preparing {grid.Bytes >> 20} MB";
         var logo = new CfdLogo(grid);
         var solver = new LbmSolver(CfdCases.Tunnel(grid, logo.Solid));
-        _view = new CfdView(grid.Nx, grid.Ny, grid.Nz, logo);
+        _view = new CfdView(grid.Nx, grid.Ny, grid.Nz, logo); _drawn = 0;
         Show(solver, "");
         return solver;
     }
@@ -27,6 +31,8 @@ internal sealed class CfdWindow(CancellationToken ct) : IDisposable
     public void Show(LbmSolver s, string status)
     {
         Pump();
+        if (_drawn != 0 && System.Diagnostics.Stopwatch.GetElapsedTime(_drawn).TotalMilliseconds < FrameMilliseconds) return;
+        _drawn = System.Diagnostics.Stopwatch.GetTimestamp();
         _view!.Draw(_pixels, s.Velocity, s.IsSolid, s.Inflow);
         CpuRenderBenchmark.Blit(_window, _pixels, CfdView.Width, CfdView.Height);
         _window.Title = string.Create(CultureInfo.InvariantCulture, $"Mazesta — CFD wind tunnel — {s.Nx}×{s.Ny}×{s.Nz} ({s.Cells / 1e6:0.##} M cells) — {s.Threads} threads — step {s.StepsDone}{(status.Length == 0 ? "" : " — " + status)}");
