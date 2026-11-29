@@ -4540,7 +4540,7 @@ Cancel: stop.</value></data>
   <data name="Cooler_Light_No" xml:space="preserve"><value>Brightness: you saw no change</value></data>
   <data name="Cooler_Back" xml:space="preserve"><value>The maker's program is running again and puts its own settings back.</value></data>
   <data name="Cooler_Back_Failed" xml:space="preserve"><value>The maker's program could not be started again; open it yourself.</value></data>
-  <data name="Cooler_Back_Absent" xml:space="preserve"><value>The maker's program was not running; the screen is left turned as it was found, at 70% brightness (the earlier brightness cannot be read).</value></data>
+  <data name="Cooler_Back_Absent" xml:space="preserve"><value>The maker's program was not running; the screen is left turned as it was found, with its tilt sensor off, at 70% brightness (the earlier brightness cannot be read).</value></data>
   <data name="Cooler_NotRestored" xml:space="preserve"><value>The screen could not be turned back.</value></data>
   <data name="Cooler_Broke" xml:space="preserve"><value>The test stopped halfway: the cooler did not answer.</value></data>
   <data name="Cooler_Busy" xml:space="preserve"><value>The screen test is already running.</value></data>

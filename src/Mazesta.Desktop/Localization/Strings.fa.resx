@@ -4540,7 +4540,7 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Cooler_Light_No" xml:space="preserve"><value>روشنایی: تغییری ندیدید</value></data>
   <data name="Cooler_Back" xml:space="preserve"><value>برنامه‌ی سازنده دوباره باز شد و تنظیم خودش را برمی‌گرداند.</value></data>
   <data name="Cooler_Back_Failed" xml:space="preserve"><value>برنامه‌ی سازنده دوباره باز نشد؛ خودتان آن را باز کنید.</value></data>
-  <data name="Cooler_Back_Absent" xml:space="preserve"><value>برنامه‌ی سازنده باز نبود؛ صفحه در همان جهت قبلی و با روشنایی ۷۰٪ ماند (روشنایی قبلی قابل خواندن نیست).</value></data>
+  <data name="Cooler_Back_Absent" xml:space="preserve"><value>برنامه‌ی سازنده باز نبود؛ صفحه در همان جهت قبلی، با حسگر چرخش خاموش و روشنایی ۷۰٪ ماند (روشنایی قبلی قابل خواندن نیست).</value></data>
   <data name="Cooler_NotRestored" xml:space="preserve"><value>برگرداندن جهت صفحه انجام نشد.</value></data>
   <data name="Cooler_Broke" xml:space="preserve"><value>تست نیمه‌کاره ماند: کولر پاسخ نداد.</value></data>
   <data name="Cooler_Busy" xml:space="preserve"><value>تست صفحه همین الان در حال اجراست.</value></data>
