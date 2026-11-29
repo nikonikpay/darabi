@@ -69,6 +69,23 @@ public static class CfdCases
 
     public static ulong AirReference() => AirCheck([LbmSolver.AllProcessors()[0]], LbmWidth.Scalar);
 
+    /// <summary>Whether the water still behaves; null, or what is wrong with it.</summary>
+    public static string? Wrong(WaterState s)
+        => s.Outside > 0 ? $"{s.Outside} particle(s) left the vessel or hold a number that is not finite"
+         : s.TopDensity > 2 ? string.Create(System.Globalization.CultureInfo.InvariantCulture, $"the water was squeezed to {s.TopDensity:G3} times its density") : null;
+
+    private static readonly WaterVessel CheckVessel = new(24, 20, 5, (x, y) => x is >= 1 and < 11 && y is >= 1 and < 18 || x is >= 13 and < 23 && y is >= 1 and < 15);
+
+    /// <summary><see cref="Check"/> for the water: a small vessel of two parts, stepped from the same start. The reference is one thread's.</summary>
+    public static ulong WaterCheck(IReadOnlyList<(ushort Group, ulong Mask)> processors)
+    {
+        using var s = new WaterSolver(CheckVessel, 0.35, processors);
+        s.Step(CheckSteps);
+        return s.Hash();
+    }
+
+    public static ulong WaterReference() => WaterCheck([LbmSolver.AllProcessors()[0]]);
+
     /// <summary>Whether an explosion is still physically sane; null, or what is wrong with it.</summary>
     public static string? Wrong(BlastState s)
         => !s.Finite ? "a cell holds a number that is not finite"

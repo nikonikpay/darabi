@@ -1,0 +1,353 @@
+using System.Diagnostics; using System.Numerics; using System.Runtime.CompilerServices; using System.Runtime.Intrinsics;
+namespace Mazesta.Diagnostics.Cpu.Cfd;
+
+/// <summary>A hollow vessel for water: its shape seen from the front (x right, y up; <paramref name="Open"/> says which columns are hollow),
+/// <paramref name="Depth"/> particle spacings deep, closed all round.</summary>
+public sealed record WaterVessel(int Width, int Height, int Depth, Func<int, int, bool> Open);
+
+/// <summary>One separate hollow part of the vessel: where its inlet stands and how much it holds.</summary>
+public sealed record WaterPart(int Columns, int InletFrom, int InletTo, int InletRow);
+
+/// <param name="Outside">Particles found outside the vessel or not finite: there must be none.</param>
+public readonly record struct WaterState(int Particles, double Fill, double TopSpeed, double TopDensity, int Outside);
+
+/// <summary>
+/// Water filling a hollow shape, by smoothed particle hydrodynamics (weakly compressible, Wendland kernel, artificial viscosity): the
+/// method simulation programs use for splashing, filling water. Every particle looks at every neighbour twice a step (density, then force),
+/// some two hundred thousand particles at first and more as the water comes in at pressure through an inlet at the top of each part, so
+/// nearly all the work is arithmetic. Lengths are in particle spacings.
+///
+/// Each step the particles are sorted by cell with a stable counting sort, whose result does not depend on the thread count, and each
+/// particle gathers from its neighbours in that order: the same bits whatever the thread count. The vector code is 256 bits wide on every
+/// machine (in software where the processor has no AVX), with plain IEEE operations only.
+/// </summary>
+public sealed unsafe class WaterSolver : IDisposable
+{
+    private const float H = 1.3f, Support = 2 * H, Gravity = 0.012f, InletSpeed = 1.6f, Sound = 16, Viscosity = 0.12f;
+    private const float Dt = 0.25f * H / (Sound + InletSpeed);
+    private const int Inlet = 14;       // the widest inlet, in spacings
+    private const int Lanes = 8;
+    private static readonly float Alpha = 21f / (16 * MathF.PI * H * H * H);
+
+    private readonly WaterVessel _v; private readonly PinnedCrew _crew;
+    private readonly bool[] _open; private readonly int[] _partOf; private readonly int[] _held;
+    private readonly int _cx, _cy, _cz, _capacity; private readonly int _injectEvery; private readonly float _rest;
+    // The particles' state (sorted each step into the second set) and what a step works out for them.
+    private float* _x, _y, _z, _u, _w, _s, _part, _x2, _y2, _z2, _u2, _w2, _s2, _part2, _rho, _p, _ax, _ay, _az;
+    private float* _memory;
+    private readonly int[] _cellOf, _cellStart; private readonly int[][] _histogram; private readonly long[] _rangeStart, _pairsBy;
+    private int _count;
+
+    public IReadOnlyList<WaterPart> Parts { get; }
+    public int Particles => _count;
+    /// <summary>The particles the vessel holds when full.</summary>
+    public int Capacity => _capacity;
+    public long StepsDone { get; private set; }
+    /// <summary>Neighbour pairs within reach counted over every step so far (each looked at for density; the work's measure).</summary>
+    public long Pairs { get; private set; }
+    /// <summary>Particle steps counted so far.</summary>
+    public long ParticleSteps { get; private set; }
+    public double Time => StepsDone * (double)Dt;
+    public PinnedCrew Crew => _crew;
+    public WaterVessel Vessel => _v;
+    public bool IsOpen(int x, int y) => (uint)x < _v.Width && (uint)y < _v.Height && _open[x + _v.Width * y];
+
+    /// <param name="prefill">The share of each part already under water at the start.</param>
+    public WaterSolver(WaterVessel vessel, double prefill = 0.35, IReadOnlyList<(ushort Group, ulong Mask)>? processors = null)
+    {
+        _v = vessel; int w = vessel.Width, h = vessel.Height, d = vessel.Depth;
+        _open = new bool[w * h]; for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) _open[x + w * y] = vessel.Open(x, y);
+        (_partOf, Parts) = Split(_open, w, h);
+        _capacity = Parts.Sum(p => p.Columns) * d; _held = new int[Parts.Count];
+        if (_capacity == 0) throw new ArgumentException("The vessel has no hollow part.", nameof(vessel));
+        _injectEvery = Math.Max(1, (int)MathF.Round(1 / (InletSpeed * Dt)));   // a new layer each time the last one has moved a spacing
+        _cx = (int)(w / Support) + 1; _cy = (int)(h / Support) + 1; _cz = (int)(d / Support) + 1;
+        _rest = RestDensity();
+
+        int room = _capacity + Lanes; nint stride = (room + 15) / 16 * 16 + 16;
+        _memory = (float*)FreshMemory.Allocate(19 * stride * sizeof(float));
+        float* Next(ref int k) => _memory + k++ * stride;
+        int n = 0;
+        _x = Next(ref n); _y = Next(ref n); _z = Next(ref n); _u = Next(ref n); _w = Next(ref n); _s = Next(ref n); _part = Next(ref n);
+        _x2 = Next(ref n); _y2 = Next(ref n); _z2 = Next(ref n); _u2 = Next(ref n); _w2 = Next(ref n); _s2 = Next(ref n); _part2 = Next(ref n);
+        _rho = Next(ref n); _p = Next(ref n); _ax = Next(ref n); _ay = Next(ref n); _az = Next(ref n);
+        try { _crew = new PinnedCrew(processors); }
+        catch { Dispose(); throw; }
+        _cellOf = new int[room]; _cellStart = new int[_cx * _cy * _cz + 1];
+        _histogram = [.. Enumerable.Range(0, _crew.Count).Select(_ => new int[_cx * _cy * _cz])];
+        _rangeStart = new long[_crew.Count + 1]; _pairsBy = new long[_crew.Count];
+        Fill(prefill);
+    }
+
+    /// <summary>The separate hollow parts (cells joined edge to edge) and each one's inlet: the middle of the widest run in its top row.</summary>
+    internal static (int[] PartOf, IReadOnlyList<WaterPart> Parts) Split(bool[] open, int w, int h)
+    {
+        var of = new int[w * h]; Array.Fill(of, -1); var parts = new List<WaterPart>(); var queue = new Stack<int>();
+        for (int start = 0; start < open.Length; start++)
+        {
+            if (!open[start] || of[start] >= 0) continue;
+            int id = parts.Count, columns = 0, top = 0; var cells = new List<int>(); queue.Push(start); of[start] = id;
+            while (queue.Count > 0)
+            {
+                int c = queue.Pop(), x = c % w, y = c / w; cells.Add(c); columns++; top = Math.Max(top, y);
+                void Take(int nx, int ny) { if ((uint)nx < w && (uint)ny < h && open[nx + w * ny] && of[nx + w * ny] < 0) { of[nx + w * ny] = id; queue.Push(nx + w * ny); } }
+                Take(x - 1, y); Take(x + 1, y); Take(x, y - 1); Take(x, y + 1);
+            }
+            var row = cells.Where(c => c / w == top).Select(c => c % w).Order().ToList();
+            int from = row[0], bestFrom = row[0], bestTo = row[0];
+            for (int i = 0; i < row.Count; i++)
+            {
+                if (i > 0 && row[i] != row[i - 1] + 1) from = row[i];
+                if (row[i] - from > bestTo - bestFrom) { bestFrom = from; bestTo = row[i]; }
+            }
+            int wide = Math.Min(Inlet, bestTo - bestFrom + 1), left = (bestFrom + bestTo + 1 - wide) / 2;
+            parts.Add(new(columns, left, left + wide, top));
+        }
+        return (of, parts);
+    }
+
+    private void Add(float x, float y, float z, float speed, int part)
+    {
+        int i = _count++; _x[i] = x; _y[i] = y; _z[i] = z; _u[i] = 0; _w[i] = speed; _s[i] = 0; _part[i] = part; _held[part]++;
+    }
+
+    private void Fill(double share)
+    {
+        for (int part = 0; part < Parts.Count; part++)
+        {
+            int target = (int)(Parts[part].Columns * _v.Depth * share);
+            for (int y = 0; y < _v.Height && _held[part] < target; y++)
+                for (int x = 0; x < _v.Width; x++)
+                    if (_partOf[x + _v.Width * y] == part)
+                        for (int z = 0; z < _v.Depth; z++) Add(x + 0.5f, y + 0.5f, z + 0.5f, 0, part);
+        }
+    }
+
+    private void Inject()
+    {
+        for (int part = 0; part < Parts.Count; part++)
+        {
+            var p = Parts[part]; int full = (int)(p.Columns * _v.Depth * 0.97);
+            for (int x = p.InletFrom; x < p.InletTo; x++)
+                for (int z = 0; z < _v.Depth && _held[part] < full; z++) Add(x + 0.5f, p.InletRow + 0.5f, z + 0.5f, -InletSpeed, part);
+        }
+    }
+
+    /// <summary>The density the kernel gives particles on their starting lattice: the water at rest.</summary>
+    private static float RestDensity()
+    {
+        float sum = 0;
+        for (int z = -3; z <= 3; z++)
+            for (int y = -3; y <= 3; y++)
+                for (int x = -3; x <= 3; x++)
+                {
+                    float r = MathF.Sqrt(x * x + y * y + z * z);
+                    if (r >= Support) continue;
+                    float t = 1 - r / Support, t2 = t * t; sum += Alpha * t2 * t2 * (2 * r / H + 1);
+                }
+        return sum;
+    }
+
+    public TimeSpan Step(int steps)
+    {
+        if (steps <= 0) return TimeSpan.Zero;
+        long started = 0, ended = 0;
+        _crew.Run(worker =>
+        {
+            _crew.Meet(); if (worker == 0) started = Stopwatch.GetTimestamp();
+            for (int s = 0; s < steps; s++) OneStep(worker);
+            if (worker == 0) ended = Stopwatch.GetTimestamp();
+            _crew.Coverage.Mark();
+        });
+        return Stopwatch.GetElapsedTime(started, ended);
+    }
+
+    private void OneStep(int worker)
+    {
+        if (worker == 0 && StepsDone % _injectEvery == 0) Inject();
+        _crew.Meet();
+        var (from, to) = _crew.Share(worker, _count);
+        Sort(worker, from, to);
+        _pairsBy[worker] = Density(from, to);
+        _crew.Meet();
+        Force(from, to);
+        _crew.Meet();
+        Move(from, to);
+        _crew.Meet();
+        if (worker == 0) { Pairs += _pairsBy.Sum(); ParticleSteps += _count; StepsDone++; }
+        _crew.Meet();
+    }
+
+    private int CellOf(float x, float y, float z) => (int)(x / Support) + _cx * ((int)(y / Support) + _cy * (int)(z / Support));
+
+    /// <summary>The counting sort by cell: counts per thread, offsets worked out cell by cell and thread by thread (so equal cells keep
+    /// their order), then every particle copied to its place.</summary>
+    private void Sort(int worker, int from, int to)
+    {
+        var mine = _histogram[worker]; System.Array.Clear(mine);
+        for (int i = from; i < to; i++) { int c = CellOf(_x[i], _y[i], _z[i]); _cellOf[i] = c; mine[c]++; }
+        _crew.Meet();
+        var (first, last) = _crew.Share(worker, _cx * _cy * _cz); long total = 0;
+        for (int c = first; c < last; c++) foreach (var h in _histogram) total += h[c];
+        _rangeStart[worker + 1] = total;
+        _crew.Meet();
+        if (worker == 0) { _rangeStart[0] = 0; for (int k = 1; k <= _crew.Count; k++) _rangeStart[k] += _rangeStart[k - 1]; _cellStart[^1] = _count; }
+        _crew.Meet();
+        long at = _rangeStart[worker];
+        for (int c = first; c < last; c++)
+        {
+            _cellStart[c] = (int)at;
+            foreach (var h in _histogram) { int n = h[c]; h[c] = (int)at; at += n; }
+        }
+        _crew.Meet();
+        for (int i = from; i < to; i++)
+        {
+            int j = mine[_cellOf[i]]++;
+            _x2[j] = _x[i]; _y2[j] = _y[i]; _z2[j] = _z[i]; _u2[j] = _u[i]; _w2[j] = _w[i]; _s2[j] = _s[i]; _part2[j] = _part[i];
+        }
+        _crew.Meet();
+        if (worker == 0)
+        {
+            Swap(ref _x, ref _x2); Swap(ref _y, ref _y2); Swap(ref _z, ref _z2); Swap(ref _u, ref _u2); Swap(ref _w, ref _w2); Swap(ref _s, ref _s2); Swap(ref _part, ref _part2);
+        }
+        _crew.Meet();
+    }
+
+    private static void Swap(ref float* a, ref float* b) { var t = a; a = b; b = t; }
+
+    /// <summary>The 9 runs of sorted particles that can hold a neighbour of a particle at (x, y, z): three cells in a row along x each.</summary>
+    private int Runs(float x, float y, float z, int* starts, int* ends)
+    {
+        int cx = (int)(x / Support), cy = (int)(y / Support), cz = (int)(z / Support), runs = 0;
+        for (int k = Math.Max(0, cz - 1); k <= Math.Min(_cz - 1, cz + 1); k++)
+            for (int j = Math.Max(0, cy - 1); j <= Math.Min(_cy - 1, cy + 1); j++)
+            {
+                int row = _cx * (j + _cy * k);
+                int s = _cellStart[row + Math.Max(0, cx - 1)], e = _cellStart[row + Math.Min(_cx - 1, cx + 1) + 1];
+                if (e > s) { starts[runs] = s; ends[runs] = e; runs++; }
+            }
+        return runs;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private long Density(int from, int to)
+    {
+        int* starts = stackalloc int[9]; int* ends = stackalloc int[9]; long pairs = 0;
+        var lane = Vector256.Create(0, 1, 2, 3, 4, 5, 6, 7);
+        var reach = Vector256.Create(Support * Support); var inverse = Vector256.Create(1 / Support); var q = Vector256.Create(2 / H); var one = Vector256<float>.One;
+        float stiff = Sound * Sound * _rest / 7;
+        for (int i = from; i < to; i++)
+        {
+            var xi = Vector256.Create(_x[i]); var yi = Vector256.Create(_y[i]); var zi = Vector256.Create(_z[i]); var sum = Vector256<float>.Zero;
+            int runs = Runs(_x[i], _y[i], _z[i], starts, ends);
+            for (int k = 0; k < runs; k++)
+            {
+                int end = ends[k];
+                for (int j = starts[k]; j < end; j += Lanes)
+                {
+                    var dx = xi - Vector256.Load(_x + j); var dy = yi - Vector256.Load(_y + j); var dz = zi - Vector256.Load(_z + j);
+                    var r2 = dx * dx + dy * dy + dz * dz;
+                    var near = Vector256.LessThan(r2, reach) & Vector256.LessThan(lane, Vector256.Create(end - j)).AsSingle();
+                    var r = Vector256.Sqrt(r2); var t = one - r * inverse; var t2 = t * t;
+                    sum += Vector256.ConditionalSelect(near, t2 * t2 * (r * q + one), Vector256<float>.Zero);
+                    pairs += BitOperations.PopCount(near.ExtractMostSignificantBits());
+                }
+            }
+            float rho = Alpha * Vector256.Sum(sum), a = rho / _rest, a2 = a * a, a7 = a2 * a2 * a2 * a;
+            _rho[i] = rho; _p[i] = Math.Max(0, stiff * (a7 - 1));
+        }
+        return pairs;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private void Force(int from, int to)
+    {
+        int* starts = stackalloc int[9]; int* ends = stackalloc int[9];
+        var lane = Vector256.Create(0, 1, 2, 3, 4, 5, 6, 7);
+        var reach = Vector256.Create(Support * Support); var inverse = Vector256.Create(1 / Support); var self = Vector256.Create(1e-8f); var one = Vector256<float>.One;
+        var grad = Vector256.Create(5 * Alpha / (H * H)); var soften = Vector256.Create(0.01f * H * H); var visc = Vector256.Create(Viscosity * Sound * H); var two = Vector256.Create(2f);
+        for (int i = from; i < to; i++)
+        {
+            var xi = Vector256.Create(_x[i]); var yi = Vector256.Create(_y[i]); var zi = Vector256.Create(_z[i]);
+            var ui = Vector256.Create(_u[i]); var wi = Vector256.Create(_w[i]); var si = Vector256.Create(_s[i]);
+            var pi = Vector256.Create(_p[i] / (_rho[i] * _rho[i])); var di = Vector256.Create(_rho[i]);
+            var ax = Vector256<float>.Zero; var ay = Vector256<float>.Zero; var az = Vector256<float>.Zero;
+            int runs = Runs(_x[i], _y[i], _z[i], starts, ends);
+            for (int k = 0; k < runs; k++)
+            {
+                int end = ends[k];
+                for (int j = starts[k]; j < end; j += Lanes)
+                {
+                    var dx = xi - Vector256.Load(_x + j); var dy = yi - Vector256.Load(_y + j); var dz = zi - Vector256.Load(_z + j);
+                    var r2 = dx * dx + dy * dy + dz * dz;
+                    var near = Vector256.LessThan(r2, reach) & Vector256.GreaterThan(r2, self) & Vector256.LessThan(lane, Vector256.Create(end - j)).AsSingle();
+                    var r = Vector256.Sqrt(r2); var t = one - r * inverse;
+                    var dj = Vector256.Load(_rho + j);
+                    var approach = (ui - Vector256.Load(_u + j)) * dx + (wi - Vector256.Load(_w + j)) * dy + (si - Vector256.Load(_s + j)) * dz;
+                    var drag = Vector256.ConditionalSelect(Vector256.LessThan(approach, Vector256<float>.Zero), Vector256<float>.Zero - visc * (approach / (r2 + soften)) * (two / (di + dj)), Vector256<float>.Zero);
+                    var push = (pi + Vector256.Load(_p + j) / (dj * dj) + drag) * grad * t * t * t;
+                    push = Vector256.ConditionalSelect(near, push, Vector256<float>.Zero);
+                    ax += push * dx; ay += push * dy; az += push * dz;
+                }
+            }
+            _ax[i] = Vector256.Sum(ax); _ay[i] = Vector256.Sum(ay) - Gravity; _az[i] = Vector256.Sum(az);
+        }
+    }
+
+    private void Move(int from, int to)
+    {
+        const float Wall = 0.05f * Sound * Sound / H;
+        float top = Sound * 0.5f, depth = _v.Depth;
+        for (int i = from; i < to; i++)
+        {
+            float x = _x[i], y = _y[i], z = _z[i];
+            // Walls push back on a particle closer to them than half a spacing.
+            int cx = (int)x, cy = (int)y; float fx = x - cx, fy = y - cy, ax = _ax[i], ay = _ay[i], az = _az[i];
+            if (fx < 0.5f && !IsOpen(cx - 1, cy)) ax += Wall * (0.5f - fx);
+            if (fx > 0.5f && !IsOpen(cx + 1, cy)) ax -= Wall * (fx - 0.5f);
+            if (fy < 0.5f && !IsOpen(cx, cy - 1)) ay += Wall * (0.5f - fy);
+            if (fy > 0.5f && !IsOpen(cx, cy + 1)) ay -= Wall * (fy - 0.5f);
+            if (z < 0.5f) az += Wall * (0.5f - z);
+            if (z > depth - 0.5f) az -= Wall * (z - depth + 0.5f);
+            float u = _u[i] + Dt * ax, w = _w[i] + Dt * ay, s = _s[i] + Dt * az;
+            float speed = MathF.Sqrt(u * u + w * w + s * s);
+            if (speed > top) { float k = top / speed; u *= k; w *= k; s *= k; }
+            float nx = x + Dt * u, ny = y + Dt * w, nz = z + Dt * s;
+            // Through a wall: the move along the axis that crossed it is undone, and the speed along it lost.
+            if (!IsOpen((int)MathF.Floor(nx), (int)MathF.Floor(ny)))
+            {
+                if (IsOpen((int)MathF.Floor(nx), cy)) { ny = y; w = 0; }
+                else if (IsOpen(cx, (int)MathF.Floor(ny))) { nx = x; u = 0; }
+                else { nx = x; ny = y; u = 0; w = 0; }
+            }
+            if (nz < 0.01f) { nz = 0.01f; s = 0; } else if (nz > depth - 0.01f) { nz = depth - 0.01f; s = 0; }
+            _x[i] = nx; _y[i] = ny; _z[i] = nz; _u[i] = u; _w[i] = w; _s[i] = s;
+        }
+    }
+
+    public (float X, float Y, float Z, float Speed) Particle(int i) => (_x[i], _y[i], _z[i], MathF.Sqrt(_u[i] * _u[i] + _w[i] * _w[i] + _s[i] * _s[i]));
+
+    /// <summary>What shows the water behaved. Only between steps.</summary>
+    public WaterState Measure()
+    {
+        double fastest = 0, densest = 0; int outside = 0;
+        for (int i = 0; i < _count; i++)
+        {
+            var p = Particle(i);
+            if (!float.IsFinite(p.X + p.Y + p.Z + p.Speed) || !IsOpen((int)p.X, (int)p.Y) || p.Z < 0 || p.Z > _v.Depth) { outside++; continue; }
+            fastest = Math.Max(fastest, p.Speed); if (StepsDone > 0) densest = Math.Max(densest, _rho[i] / _rest);
+        }
+        return new(_count, (double)_count / _capacity, fastest, densest, outside);
+    }
+
+    /// <summary>A hash of every bit of the particles, the same whatever the thread count.</summary>
+    public ulong Hash()
+    {
+        ulong h = 14695981039346656037 ^ (ulong)_count;
+        foreach (var a in new[] { (nint)_x, (nint)_y, (nint)_z, (nint)_u, (nint)_w, (nint)_s })
+        { uint* p = (uint*)a; for (int i = 0; i < _count; i++) h = (h ^ p[i]) * 1099511628211; }
+        return h;
+    }
+
+    public void Dispose() { if (_memory == null) return; _crew?.Dispose(); FreshMemory.Free(_memory); _memory = null; }
+}
