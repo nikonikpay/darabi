@@ -25,8 +25,9 @@ public static class CfdCases
     public const string RankedGrid = "2200";
     /// <summary>RAM left to Windows and the app beside a grid.</summary>
     public const long Reserve = 1L << 30;
-    /// <summary>The most the stored density may drift, per cell, from rounding alone; the solver's tests measure how far inside it a good run stays.</summary>
-    public const double MassTolerance = 1e-3;
+    /// <summary>The most the stored density may drift, per cell, from rounding alone: a floor, and an allowance for every step taken. A good run
+    /// was measured to drift 1.5e-10 a step (1.9e-4 after 1.2 million steps of the 12 MB model), so a fast machine's millions of steps pass.</summary>
+    public const double MassTolerance = 1e-3, MassPerStep = 1e-9;
 
     /// <summary>The median; of an even count, the mean of the two in the middle.</summary>
     internal static double Middle(IEnumerable<double> values) { var v = values.Order().ToArray(); return (v[(v.Length - 1) / 2] + v[v.Length / 2]) / 2; }
@@ -36,9 +37,9 @@ public static class CfdCases
     public static LbmSetup Tunnel(CfdGrid grid, Func<int, int, int, bool>? solid) => new(grid.Nx, grid.Ny, grid.Nz, Omega, Inflow, 16, solid);
 
     /// <summary>Whether a flow is still physically sane; null, or what is wrong with it.</summary>
-    public static string? Wrong(LbmState s)
+    public static string? Wrong(LbmState s, long steps)
         => !s.Finite ? "a cell holds a number that is not finite"
-         : Math.Abs(s.MassError) > MassTolerance ? string.Create(System.Globalization.CultureInfo.InvariantCulture, $"mass is not conserved (mean density off by {s.MassError:G3})")
+         : Math.Abs(s.MassError) > MassTolerance + steps * MassPerStep ? string.Create(System.Globalization.CultureInfo.InvariantCulture, $"mass is not conserved (mean density off by {s.MassError:G3})")
          : s.MaxSpeed > 0.5 ? string.Create(System.Globalization.CultureInfo.InvariantCulture, $"the flow blew up (speed {s.MaxSpeed:G3} cells a step)") : null;
 
     private static readonly LbmSetup CheckFlow = new(48, 24, 24, Omega, Inflow, 16, (x, y, z) => x is >= 24 and < 28 && y is >= 7 and < 17 && z is >= 7 and < 17);

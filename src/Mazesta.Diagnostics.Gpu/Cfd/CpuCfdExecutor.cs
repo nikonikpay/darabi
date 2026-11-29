@@ -61,7 +61,7 @@ public sealed class CpuCfdExecutor(IMemoryProbe memory) : ITestExecutor
                     ulong hash = s.Hash();
                     if (first == 0) first = hash;
                     else { compared++; if (hash != first) Error($"repeat {compared}: the field after {target} steps differs from the first solution ({hash:X16}, was {first:X16})"); }
-                    if (CfdCases.Wrong(s.Measure()) is { } why) Error($"after {target} steps: {why}");
+                    if (CfdCases.Wrong(s.Measure(), s.StepsDone) is { } why) Error($"after {target} steps: {why}");
                     pinned = s.Pinned; coverage = s.Coverage.Describe(Cpu.CpuTopology.Cores);
                 }
                 if (CfdCases.Check(processors, LbmSolver.BestWidth) != reference) Error("the check flow on all threads differs from the one-thread scalar reference");

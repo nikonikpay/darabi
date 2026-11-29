@@ -44,7 +44,7 @@ public sealed class CpuCfdBenchmark(IMemoryProbe memory) : IBenchmark
         {
             using var s = window.Open(shown); var wall = Stopwatch.StartNew();
             CfdCases.Measure(s, TimeSpan.FromSeconds(length * ShowShare), 1, _ => { window.Show(s, "showing the flow (not measured)"); request.Report(wall.Elapsed.TotalSeconds / length); }, window.Token);
-            if (CfdCases.Wrong(s.Measure()) is { } why) return Wrong($"While showing the flow: {why}.");
+            if (CfdCases.Wrong(s.Measure(), s.StepsDone) is { } why) return Wrong($"While showing the flow: {why}.");
         }
 
         var speeds = new List<BenchmarkMetric>(); var times = new List<BenchmarkMetric>(); var notes = new List<string>(); string coverage = ""; int threads = 0, pinned = 0;
@@ -63,7 +63,7 @@ public sealed class CpuCfdBenchmark(IMemoryProbe memory) : IBenchmark
                     request.Report((before + Math.Min(share, wall.Elapsed.TotalSeconds)) / length);
                 }, window.Token);
                 var state = s.Measure();
-                if (CfdCases.Wrong(state) is { } why) return Wrong($"The {grid.Id} MB flow after {s.StepsDone} steps: {why}.");
+                if (CfdCases.Wrong(state, s.StepsDone) is { } why) return Wrong($"The {grid.Id} MB flow after {s.StepsDone} steps: {why}.");
                 bool ranked = grid.Id == CfdCases.RankedGrid;
                 speeds.Insert(ranked ? 0 : speeds.Count, new(ranked ? "Bench_Cfd_Mlups" : "Bench_Cfd_S" + grid.Id, rate, "MLUPS"));
                 times.Add(new("Bench_Cfd_T" + grid.Id, grid.Nx / CfdCases.Inflow * grid.Cells / (rate * 1e6), "s"));

@@ -34,7 +34,7 @@ public class CfdTests(ITestOutputHelper output)
         s.Step(3000);
         var state = s.Measure();
         output.WriteLine($"mass error {state.MassError:G3}, max speed {state.MaxSpeed:G3}");
-        Assert.Null(CfdCases.Wrong(state));
+        Assert.Null(CfdCases.Wrong(state, s.StepsDone));
         Assert.True(Math.Abs(state.MassError) < CfdCases.MassTolerance / 10);
         Assert.True(s.IsSolid(31, 24, 24));
         Assert.True(s.Velocity(40, 24, 24).X < s.Velocity(40, 4, 4).X / 2, "the flow behind the plate is not slower than beside it");
@@ -43,10 +43,13 @@ public class CfdTests(ITestOutputHelper output)
 
     [Fact] public void A_broken_flow_is_named()
     {
-        Assert.NotNull(CfdCases.Wrong(new(0, 0.1, false)));
-        Assert.NotNull(CfdCases.Wrong(new(0.5, 0.1, true)));
-        Assert.NotNull(CfdCases.Wrong(new(0, 2, true)));
-        Assert.Null(CfdCases.Wrong(new(1e-6, 0.1, true)));
+        Assert.NotNull(CfdCases.Wrong(new(0, 0.1, false), 10));
+        Assert.NotNull(CfdCases.Wrong(new(0.5, 0.1, true), 10));
+        Assert.NotNull(CfdCases.Wrong(new(0, 2, true), 10));
+        Assert.Null(CfdCases.Wrong(new(1e-6, 0.1, true), 10));
+        // rounding's drift after ten million steps is not a fault; the same drift after a thousand is
+        Assert.Null(CfdCases.Wrong(new(2e-3, 0.1, true), 10_000_000));
+        Assert.NotNull(CfdCases.Wrong(new(2e-3, 0.1, true), 1000));
     }
 
     [Fact] public void A_grid_runs_only_with_room_to_spare_and_the_ranked_one_suits_an_8_GB_machine()
