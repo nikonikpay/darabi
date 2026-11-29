@@ -18,11 +18,11 @@ public class MystiqueUploadTests
         int own = h[..62].Sum(b => b) % 65536; Assert.Equal(new[] { (byte)own, (byte)(own >> 8) }, h[62..]);
     }
 
-    [Fact] public void An_animations_header_says_the_count_the_delay_and_which_frame()
+    [Fact] public void An_animations_header_says_the_count_the_rounds_time_and_which_frame()
     {
         var h = MystiqueUpload.Header(Jpeg(64), 12, 858, 3, Id);
         Assert.Equal(2, h[4]); Assert.Equal(12, h[13]); Assert.Equal(new byte[] { 0x5A, 0x03 }, h[15..17]); Assert.Equal(3, h[17]);
-        Assert.Equal(20, MystiqueUpload.Header(Jpeg(64), 2, 0, 0, Id)[15]);   // never under the smallest delay
+        Assert.Equal(20, MystiqueUpload.Header(Jpeg(64), 2, 0, 0, Id)[15]);   // never under the smallest round
     }
 
     [Fact] public void The_plan_opens_as_the_makers_program_does_then_erases_begins_and_commits()
@@ -45,6 +45,14 @@ public class MystiqueUploadTests
         Assert.Equal(a, data.Skip(1).Take(3).SelectMany(s => s.Bytes)); Assert.Equal(b, data[5].Bytes);
         Assert.Equal("dcldfinish"u8.ToArray(), data[^1].Bytes[..10]); Assert.All(data[^1].Bytes[10..], x => Assert.Equal(0, x));
         Assert.Equal(new[] { 0, 0, 0, 0, 1, 1, 1 }, data.Select(s => s.Frame));
+    }
+
+    [Fact] public void Every_frame_carries_the_time_of_the_whole_round()
+    {
+        static int[] Times(params int[] delays) => [.. MystiqueUpload.Plan([.. delays.Select(d => new ScreenFrame(Jpeg(10), d))], DateTime.Now)
+            .Where(s => !s.Command && s.Bytes.Length == 64 && s.Bytes[0] == (byte)'D').Select(s => s.Bytes[15] | (s.Bytes[16] << 8))];
+        Assert.Equal(new[] { 4000, 4000, 4000, 4000 }, Times(1000, 1000, 1000, 1000));
+        Assert.Equal(new[] { 65535, 65535 }, Times(60000, 60000));
     }
 
     [Fact] public void Nothing_is_planned_for_no_frames_too_many_or_an_empty_one()

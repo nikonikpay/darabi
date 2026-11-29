@@ -3,7 +3,8 @@ namespace Mazesta.Core.Cooler;
 /// <summary>What a cooler's screen takes: its size in pixels, and how many frames of an animation the app sends it at most.</summary>
 public sealed record CoolerScreenInfo(string Name, int Width, int Height, int MaxFrames);
 
-/// <summary>One frame to be shown: a JPEG of the screen's size, and how long it stays (0 for a still picture).</summary>
+/// <summary>One frame to be shown: a JPEG of the screen's size, and how long it is meant to stay (0 for a still picture). A screen may only take the
+/// total of these and show each frame equally long, so the page sends frames of equal length.</summary>
 public sealed record ScreenFrame(byte[] Jpeg, int DelayMs);
 
 public static class ScreenJpeg

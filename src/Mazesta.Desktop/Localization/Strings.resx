@@ -4547,7 +4547,7 @@ Cancel: stop.</value></data>
   <data name="Cooler_MakerStays" xml:space="preserve"><value>The maker's program did not close; close it and try again.</value></data>
   <data name="Cooler_OpenFailed" xml:space="preserve"><value>The cooler's screen could not be opened; another program may be holding it.</value></data>
   <data name="Help_Cooler_Test_Title" xml:space="preserve"><value>Puts a picture, GIF or short video on the screen of a cooler that has one, takes it off again, and tests the screen (turning and brightness). Today the DeepCool MYSTIQUE is supported; the box shows only when it is plugged in.</value></data>
-  <data name="HelpHow_Cooler_Test_Title" xml:space="preserve"><value>In "Lighting (RGB)", find the "Cooler screen" box.|Choose a file, set its placing and turn, then press "Send to the cooler" and confirm: what was stored on the cooler is erased.|Look at the cooler and answer whether it shows.|"Remove from the cooler" takes it off; "Test the screen" turns the picture and changes the brightness.</value></data>
+  <data name="HelpHow_Cooler_Test_Title" xml:space="preserve"><value>In "Lighting (RGB)", find the "Cooler screen" box.|Choose a file, set its placing and turn, then press "Send to the cooler" and confirm: what was stored on the cooler is erased.|Look at the cooler and answer whether it shows. The maker's program is left closed so your file stays.|"Remove from the cooler" takes it off; "Test the screen" turns the picture and changes the brightness.</value></data>
   <data name="Cooler_Media_Title" xml:space="preserve"><value>Picture, GIF or video</value></data>
   <data name="Cooler_Media_Note" xml:space="preserve"><value>The file is laid out for the screen ({0}×{1}) and stored on the cooler. Sending erases whatever is stored there now. A GIF or a video is cut to at most {2} frames (a video: ten frames a second).</value></data>
   <data name="Cooler_Pick" xml:space="preserve"><value>Choose a file</value></data>
@@ -4578,4 +4578,6 @@ Cancel: stop.</value></data>
   <data name="Cooler_Frames_Count" xml:space="preserve"><value>Between 1 and {0} frames can be sent.</value></data>
   <data name="Cooler_Frames_Bad" xml:space="preserve"><value>The picture could not be prepared for the screen.</value></data>
   <data name="Cooler_Test_Section" xml:space="preserve"><value>Screen test</value></data>
+  <data name="Cooler_Reopen" xml:space="preserve"><value>Start the maker's program again afterwards (it can cover your file with its own screen)</value></data>
+  <data name="Cooler_Maker_Closed" xml:space="preserve"><value>The maker's program was left closed so your file stays on the screen. When it is opened again, also after Windows restarts, it can put its own screen back; its startup can be turned off on the "Startup" page.</value></data>
 </root>

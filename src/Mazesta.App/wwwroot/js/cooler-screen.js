@@ -9,6 +9,21 @@ const SOURCE_SIDE = 960;   // frames are kept no larger than this on their longe
 // The size a source frame is kept at.
 const kept = (w, h) => { const k = Math.min(1, SOURCE_SIDE / Math.max(w, h)); return { resizeWidth: Math.max(1, Math.round(w * k)), resizeHeight: Math.max(1, Math.round(h * k)), resizeQuality: "high" }; };
 
+// The screen shows every frame equally long, so frames of uneven length are laid on an even beat: as fine as the shortest one, as far as the limit
+// allows, a long frame standing in several places. The round takes as long as before.
+function evenly(frames, max) {
+  const total = frames.reduce((a, f) => a + f.delay, 0), beat = Math.min(...frames.map((f) => f.delay));
+  if (frames.every((f) => f.delay === beat)) return frames;
+  const count = Math.min(max, Math.max(frames.length, Math.round(total / beat))), out = [];
+  let i = 0, ends = frames[0].delay;
+  for (let k = 0; k < count; k++) {
+    const at = ((k + 0.5) * total) / count; while (at > ends && i < frames.length - 1) ends += frames[++i].delay;
+    out.push({ bitmap: frames[i].bitmap, delay: total / count });
+  }
+  for (const f of frames) if (!out.some((o) => o.bitmap === f.bitmap)) f.bitmap.close();
+  return out.map((f) => ({ ...f, delay: Math.round(f.delay) }));
+}
+
 // A GIF's frames, thinned evenly to the screen's limit; a kept frame stays as long as the ones left out after it did.
 async function gifFrames(file, max) {
   const decoder = new ImageDecoder({ data: await file.arrayBuffer(), type: "image/gif" });
@@ -22,7 +37,7 @@ async function gifFrames(file, max) {
       else frames[frames.length - 1].delay += delay;
       image.close();
     }
-    return count > 1 ? frames : [{ ...frames[0], delay: 0 }];
+    return count > 1 ? evenly(frames, max) : [{ ...frames[0], delay: 0 }];
   } finally { decoder.close(); }
 }
 
@@ -81,8 +96,8 @@ export function coolerScreen() {
     return e;
   };
   const maker = (m) => line(m !== "failed", t(m === "back" ? "Cooler_Back" : m === "failed" ? "Cooler_Back_Failed" : "Cooler_Back_Absent"));
-  // after a picture or an erase the maker's program coming back is only worth a line when it did not
-  const makerLost = (m) => m === "failed" ? line(false, t("Cooler_Back_Failed")) : null;
+  // after a picture or an erase the maker's program is only worth a line when it was left closed or did not come back
+  const makerNews = (m) => m === "failed" ? line(false, t("Cooler_Back_Failed")) : m === "closed" ? line(true, t("Cooler_Maker_Closed")) : null;
 
   const input = h("input", { type: "file", hidden: true, accept: "image/jpeg,image/png,image/bmp,image/webp,image/gif,video/mp4,video/webm,.mkv,.mov,.m4v", onchange: () => { file = input.files[0] || null; input.value = ""; if (file) load(); } });
   const pick = button("btn", t("Cooler_Pick"), () => input.click(), "camera"), name = h("span", { class: "caption lat" });
@@ -92,13 +107,14 @@ export function coolerScreen() {
   const startRow = h("label", { class: "rgb-field", hidden: true }, h("span", {}, t("Cooler_Start")), start);
   const canvas = h("canvas", { class: "cooler-preview", role: "img", "aria-label": t("Cooler_Media_Title") }), info = h("p", { class: "caption" });
   const shown = h("div", { class: "cooler-shown", hidden: true }, canvas, h("div", { class: "cooler-opts" }, info, h("label", { class: "rgb-field" }, h("span", {}, t("Cooler_Fit")), fit), startRow, h("div", { class: "btn-row" }, rotate)));
+  const reopen = h("input", { type: "checkbox", class: "switch", "aria-label": t("Cooler_Reopen") });
   const send = button("btn primary", t("Cooler_Send"), () => askOnce(t("Cooler_Send_Ask"), t("Cooler_Send_Yes"), t("Cooler_Cancel"), upload), "check");
   const clear = button("btn", t("Cooler_Clear"), () => askOnce(t("Cooler_Clear_Ask"), t("Cooler_Clear_Yes"), t("Cooler_Cancel"), erase));
   const test = button("btn", t("Cooler_Test_Run"), run, "play");
   const note = h("p", { class: "note" });
   const el = box({ cls: "p-cpu", ico: "fan", title: t("Cooler_Test_Title"), sub: "", a: "cooler", body: [
     h("h3", { class: "h3" }, t("Cooler_Media_Title")), note, h("div", { class: "btn-row" }, pick, name), input, shown,
-    h("div", { class: "btn-row" }, send, clear), now, out,
+    h("label", { class: "rgb-keep" }, reopen, t("Cooler_Reopen")), h("div", { class: "btn-row" }, send, clear), now, out,
     h("h3", { class: "h3" }, t("Cooler_Test_Section")), h("p", { class: "note" }, t("Cooler_Test_Note")), h("div", { class: "btn-row" }, test)] });
   el.hidden = true;
   const lock = (on_) => { busy = on_; for (const b of [pick, clear, test, rotate, fit, start]) b.disabled = on_; send.disabled = on_ || !frames.length; };
@@ -138,9 +154,9 @@ export function coolerScreen() {
   function upload() {
     const sheet = h("canvas", { width: screen.width, height: screen.height });
     const data = frames.map((f) => { lay(sheet, f.bitmap, fit.value, turn); return { data: sheet.toDataURL("image/jpeg", 0.95).split(",")[1], delay: f.delay }; });
-    work(t("Tools_Working"), "cooler.upload", { frames: data }, (r) => [r.done ? seen("Cooler_Sent_Ask", "Cooler_Seen_Yes", "Cooler_Seen_No") : line(false, r.error), r.done ? line(true, t("Cooler_Sent", r.seconds)) : null, makerLost(r.maker)]);
+    work(t("Tools_Working"), "cooler.upload", { frames: data, reopen: reopen.checked }, (r) => [r.done ? seen("Cooler_Sent_Ask", "Cooler_Seen_Yes", "Cooler_Seen_No") : line(false, r.error), r.done ? line(true, t("Cooler_Sent", r.seconds)) : null, makerNews(r.maker)]);
   }
-  function erase() { work(t("Tools_Working"), "cooler.clear", undefined, (r) => [line(r.done, r.done ? t("Cooler_Cleared") : r.error), makerLost(r.maker)]); }
+  function erase() { work(t("Tools_Working"), "cooler.clear", undefined, (r) => [line(r.done, r.done ? t("Cooler_Cleared") : r.error), makerNews(r.maker)]); }
   function run() {
     work(t("Tools_Working"), "cooler.test", undefined, (r) => [...r.turns.map((x) => line(x.confirmed, t(x.confirmed ? "Cooler_Turn_Ok" : "Cooler_Turn_No", x.degrees))),
       r.light ? seen("Cooler_Light_Ask", "Cooler_Light_Yes", "Cooler_Light_No") : null, r.error ? line(false, r.error) : null, r.restored ? null : line(false, t("Cooler_NotRestored")), maker(r.maker)]);

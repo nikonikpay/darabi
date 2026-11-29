@@ -4,7 +4,7 @@ namespace Mazesta.App;
 public sealed partial class WebBridge
 {
     /// <summary>
-    /// The screen of a cooler that has one (today DeepCool's MYSTIQUE). For each thing done to it the maker's program is closed and then started again: a test
+    /// The screen of a cooler that has one (today DeepCool's MYSTIQUE). For each thing done to it the maker's program is closed (and started again, after an upload only when asked): a test
     /// that turns the picture and makes it bright and dim (see <see cref="ScreenTest"/>), putting a picture or an animation on it, which replaces what is
     /// stored there, and taking that off again (see <see cref="MystiqueUpload"/>).
     /// </summary>
@@ -25,10 +25,10 @@ public sealed partial class WebBridge
         MethodAsync("cooler.test", _ => Alone(() => TestScreen(stop.Token)));
         MethodAsync("cooler.upload", p =>
         {
-            var frames = CoolerFrames(p, MystiqueProtocol.Screen);
-            return Alone(() => SendToScreen(MystiqueUpload.Plan(frames, DateTime.Now), frames.Count));
+            var frames = CoolerFrames(p, MystiqueProtocol.Screen); bool reopen = Bool(p, "reopen");   // read now: the message is gone once this method returns
+            return Alone(() => SendToScreen(MystiqueUpload.Plan(frames, DateTime.Now), frames.Count, reopen));
         });
-        MethodAsync("cooler.clear", _ => Alone(() => SendToScreen(MystiqueUpload.ClearPlan(), 0)));
+        MethodAsync("cooler.clear", _ => Alone(() => SendToScreen(MystiqueUpload.ClearPlan(), 0, true)));
         // closing the app mid-way: a test is cut short and the screen put back; an upload is let finish (a picture cut off halfway is worse), then the maker's program is started
         _cleanup.Add(() => { stop.Cancel(); try { running?.Wait(TimeSpan.FromSeconds(90)); } catch (AggregateException) { } });
     }
@@ -45,28 +45,29 @@ public sealed partial class WebBridge
         catch (Exception e) when (e is InvalidDataException or FormatException or KeyNotFoundException or InvalidOperationException) { throw new InvalidOperationException(Loc.Get("Cooler_Frames_Bad")); }
     }
 
-    /// <summary>Does <paramref name="work"/> with the cooler while the maker's program is closed, and then starts that program again (a picture sent
-    /// to the cooler was seen to stay on its screen after that).</summary>
-    private async Task<(T Result, string Maker)> WithScreen<T>(Func<MystiqueDevice, Task<T>> work, CancellationToken ct)
+    /// <summary>Does <paramref name="work"/> with the cooler while the maker's program is closed, and starts that program again unless told not to: on
+    /// starting it draws its own saved screen, which can cover a picture just sent.</summary>
+    private async Task<(T Result, string Maker)> WithScreen<T>(Func<MystiqueDevice, Task<T>> work, bool reopen, CancellationToken ct)
     {
         var path = MystiqueDevice.Find() ?? throw new InvalidOperationException(Loc.Get("Cooler_NotFound"));
-        string? maker = MakerApp.Running(); bool makerBack = false; T result;
+        string? maker = MakerApp.Running(); bool makerBack = false, done = false; T result;
         try
         {
             if (maker is not null && !MakerApp.Stop(TimeSpan.FromSeconds(8))) throw new InvalidOperationException(Loc.Get("Cooler_MakerStays"));
             using var screen = await OpenScreen(path, ct).ConfigureAwait(false);
-            result = await work(screen).ConfigureAwait(false);
+            result = await work(screen).ConfigureAwait(false); done = true;
         }
         finally
         {
-            if (maker is not null && MakerApp.Running() is null) { makerBack = MakerApp.Start(maker); if (!makerBack) _log.LogWarning("Cooler screen: {Maker} could not be started again", maker); }
+            // work that broke off leaves nothing to keep: the maker's program comes back whatever was asked
+            if ((reopen || !done) && maker is not null && MakerApp.Running() is null) { makerBack = MakerApp.Start(maker); if (!makerBack) _log.LogWarning("Cooler screen: {Maker} could not be started again", maker); }
         }
-        return (result, maker is null ? "absent" : makerBack ? "back" : "failed");
+        return (result, maker is null ? "absent" : !reopen ? "closed" : makerBack ? "back" : "failed");
     }
 
     private async Task<object?> TestScreen(CancellationToken ct)
     {
-        var (result, maker) = await WithScreen(screen => ScreenTest.RunAsync(screen, Task.Delay, (what, value) => Push("cooler", new { what, value = what == "turn" ? value * 90 : value }), ct), ct).ConfigureAwait(false);
+        var (result, maker) = await WithScreen(screen => ScreenTest.RunAsync(screen, Task.Delay, (what, value) => Push("cooler", new { what, value = what == "turn" ? value * 90 : value }), ct), true, ct).ConfigureAwait(false);
         _log.LogInformation("Cooler screen test: turns confirmed {Confirmed}, brightness sent {Light}, restored {Restored}, maker {Maker}, error {Error}",
             string.Join(",", result.Rotations.Select(r => $"{r.Rotation * 90}:{r.Confirmed}")), result.BrightnessSent, result.Restored, maker, result.Error ?? "none");
         return new
@@ -76,10 +77,10 @@ public sealed partial class WebBridge
         };
     }
 
-    private async Task<object?> SendToScreen(IReadOnlyList<UploadStep> plan, int frames)
+    private async Task<object?> SendToScreen(IReadOnlyList<UploadStep> plan, int frames, bool reopen)
     {
         var clock = System.Diagnostics.Stopwatch.StartNew();
-        var (result, maker) = await WithScreen(screen => Task.FromResult(MystiqueUpload.Run(plan, screen, Thread.Sleep, i => Push("cooler", new { what = "frame", value = i + 1, total = frames }))), CancellationToken.None).ConfigureAwait(false);
+        var (result, maker) = await WithScreen(screen => Task.FromResult(MystiqueUpload.Run(plan, screen, Thread.Sleep, i => Push("cooler", new { what = "frame", value = i + 1, total = frames }))), reopen, CancellationToken.None).ConfigureAwait(false);
         _log.LogInformation("Cooler screen {What}: {Frames} frame(s), {Bytes} bytes in {Seconds:0.0} s, done {Done}, erased {Erased}, maker {Maker}, error {Error}",
             frames == 0 ? "clear" : "upload", frames, plan.Where(s => !s.Command).Sum(s => s.Bytes.Length), clock.Elapsed.TotalSeconds, result.Done, result.Erased, maker, result.Error ?? "none");
         return new { done = result.Done, erased = result.Erased, error = result.Done ? null : Loc.Get(result.Erased ? "Cooler_Send_BrokeErased" : "Cooler_Send_Broke"), maker, seconds = Math.Round(clock.Elapsed.TotalSeconds, 1) };

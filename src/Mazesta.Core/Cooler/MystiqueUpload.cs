@@ -24,12 +24,14 @@ public sealed record UploadResult(bool Done, bool Erased, string? Error);
 /// </summary>
 public static class MystiqueUpload
 {
-    public const int Piece = 64, FinishLength = 55, MaxFrames = 255, MinDelayMs = 20;
+    public const int Piece = 64, FinishLength = 55, MaxFrames = 255, MinLoopMs = 20;
     public const byte Erase = 0x14, Begin = 0x0F, Commit = 0x08, Identity = 0x12, Clock = 0x0A;
     private const int StepMs = 10, ClockMs = 100;
 
-    /// <summary>The 64-byte header of one frame. <paramref name="frames"/> is 1 for a still picture, which is marked as such and carries no count or delay.</summary>
-    public static byte[] Header(ReadOnlySpan<byte> jpeg, int frames, int delayMs, int index, string contentId)
+    /// <summary>The 64-byte header of one frame. <paramref name="frames"/> is 1 for a still picture, which is marked as such and carries no count or time.
+    /// <paramref name="loopMs"/> is the time of one whole round of the animation, the same in every frame: the published projects call the field the
+    /// frame's delay, but a 360 played 60 frames marked 1000 in a few seconds, and the maker's program, which plays correctly, works from the total.</summary>
+    public static byte[] Header(ReadOnlySpan<byte> jpeg, int frames, int loopMs, int index, string contentId)
     {
         if (contentId.Length != 32) throw new ArgumentException("A content id is 32 characters.", nameof(contentId));
         var h = new byte[Piece];
@@ -37,7 +39,7 @@ public static class MystiqueUpload
         h[4] = (byte)(frames > 1 ? 2 : 1);
         BinaryPrimitives.WriteUInt32LittleEndian(h.AsSpan(5), (uint)jpeg.Length);
         BinaryPrimitives.WriteUInt32LittleEndian(h.AsSpan(9), Sum(jpeg));
-        if (frames > 1) { h[13] = (byte)frames; BinaryPrimitives.WriteUInt16LittleEndian(h.AsSpan(15), (ushort)Math.Clamp(delayMs, MinDelayMs, ushort.MaxValue)); }
+        if (frames > 1) { h[13] = (byte)frames; BinaryPrimitives.WriteUInt16LittleEndian(h.AsSpan(15), (ushort)Math.Clamp(loopMs, MinLoopMs, ushort.MaxValue)); }
         h[17] = (byte)index;
         Encoding.ASCII.GetBytes(contentId, h.AsSpan(20));
         BinaryPrimitives.WriteUInt16LittleEndian(h.AsSpan(62), Sum(h.AsSpan(0, 62)));
@@ -61,10 +63,12 @@ public static class MystiqueUpload
         Send(Clock, Time(now), ClockMs);
         Send(Erase, []); Send(Begin, []);
         string id = ContentId(frames);
+        // the screen spreads the frames evenly over the round; a round longer than the field holds (65.5 s) is played faster
+        int loop = (int)Math.Min(ushort.MaxValue, frames.Sum(f => (long)Math.Max(0, f.DelayMs)));
         for (int i = 0; i < frames.Count; i++)
         {
             var jpeg = frames[i].Jpeg;
-            plan.Add(new(Header(jpeg, frames.Count, frames[i].DelayMs, i, id), false, Frame: i));
+            plan.Add(new(Header(jpeg, frames.Count, loop, i, id), false, Frame: i));
             for (int at = 0; at < jpeg.Length; at += Piece) plan.Add(new(jpeg[at..Math.Min(at + Piece, jpeg.Length)], false, Frame: i));
         }
         plan.Add(new(Finish(), false, Frame: frames.Count - 1));

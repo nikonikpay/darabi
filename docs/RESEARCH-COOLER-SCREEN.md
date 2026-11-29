@@ -30,9 +30,12 @@ Not run: a machine without the cooler (the box is then hidden), a MYSTIQUE of an
 ## Pictures sent from the app (same day)
 The owner agreed to the erase before the first upload. Sent from the published staff build with the sequence of NguyenPhan2810/deepcool-mystique-aio (opening block, `0x14`, `0x0F`, header and JPEG in 64-byte pieces, `dcldfinish`, `0x08 01`, clock, status, info), all on the first pipe pair except status:
 - one still picture (20 520 bytes, 1.7 s): the owner saw it, upright and uncut, at rotation 0;
-- it was still there after DeepCool was started again (its saved screen mode was the readings page). Not checked: after a reboot or power-off;
-- eight frames (713 385 bytes, 3.8 s): they animate, but much faster than the 500 ms written in each header (about a second for all eight by the owner's eye). The delay field matches both published builders; open.
-Not run: the erase on its own ("Remove from the cooler"), a video sent to the cooler, more than 8 frames, a MYSTIQUE of another revision or size.
+- it was still there after DeepCool was started again (its screen style then the default). Not checked: after a reboot or power-off;
+- **The header field at bytes 15-16 is the time of one whole round, not of a frame** (the published projects call it the per-frame delay). With each frame's own delay written there, eight frames at 500 ms ran in about a second and 60 frames at 1000 ms in under 4 s. The maker's program played the same 60-frame GIF correctly (its own metadata: `fps` 1, `duration` 60000). With the total written in every header, eight frames took about 4 s a round, as asked (seen by the owner). The field holds at most 65.5 s;
+- 60 frames (705 651 bytes) took 5.6 s to send and played;
+- the erase on its own ("Remove from the cooler") brought the readings back;
+- after an upload the maker's program, on starting, can draw its own saved screen over the picture: seen once the owner had chosen a readings style in it (earlier, with its default style, the picture stayed). The app therefore leaves it closed after an upload unless asked otherwise. Closed, the animation kept playing.
+Not run: a video sent to the cooler (it takes the same path as a GIF), more than 60 frames, a round longer than 65.5 s, a reboot with a picture stored, a MYSTIQUE of another revision or size.
 
 ## The protocol, as published by others
 - 48-byte command: `AA 2E`, command byte, payload, `HIDC`, 16-bit sum.
