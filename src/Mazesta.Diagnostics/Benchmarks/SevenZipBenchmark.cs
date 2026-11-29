@@ -1,10 +1,11 @@
-using System.Diagnostics; using System.Globalization; using System.Text.RegularExpressions; using Mazesta.Core.Hardware;
+using System.Diagnostics; using System.Globalization; using System.Security.Cryptography; using System.Text.RegularExpressions; using Mazesta.Core.Hardware;
 namespace Mazesta.Diagnostics.Benchmarks;
 
 /// <summary>
 /// 7-Zip's own benchmark (<c>7z b</c>): LZMA compression and decompression, rated in MIPS - the number shops and review sites quote, so a result
-/// here compares with theirs. It is run with the 7-Zip installed on the machine, not a copy of ours: nothing is shipped or downloaded, and a machine
-/// without 7-Zip gets Unsupported, never a number made some other way. The rating is 7-Zip's; only the clock, power and temperature beside it are ours.
+/// here compares with theirs. The 7-Zip installed on the machine is used; without one, the official 64-bit command-line program shipped with the app
+/// (<c>Redist\7za.exe</c>, fetched and checked by the build). With neither it is Unsupported, never a number made some other way. The rating is
+/// 7-Zip's; only the clock, power and temperature beside it are ours.
 /// </summary>
 public sealed partial class SevenZipBenchmark : IBenchmark
 {
@@ -14,20 +15,36 @@ public sealed partial class SevenZipBenchmark : IBenchmark
     public TestDefinition Definition => Spec;
     public HardwareKind Component => HardwareKind.Cpu;
 
-    /// <summary>Where 7-Zip installs itself (64- and 32-bit), then the PATH.</summary>
+    /// <summary>SHA-256 of <c>x64\7za.exe</c> in 7-Zip 26.04's official extra package. The build checks the same; checking again here means a replaced
+    /// file next to the app is never run with admin rights.</summary>
+    public const string BundledSha256 = "15D4C788C148E3677E2FC1C4A01F191FB6669EBA4F6ACF8A465F0F1A6F1E1260";
+    public static string BundledPath => Path.Combine(AppContext.BaseDirectory, "Redist", "7za.exe");
+
+    /// <summary>Where 7-Zip installs itself (64- and 32-bit), then the PATH, then the copy shipped with the app.</summary>
     public static string? Find()
     {
         var dirs = new[] { Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86) }
             .Where(d => d.Length > 0).Select(d => Path.Combine(d, "7-Zip"))
             .Concat((Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+        return Find(dirs, BundledPath);
+    }
+
+    public static string? Find(IEnumerable<string> dirs, string bundled)
+    {
         foreach (var dir in dirs) { try { string exe = Path.Combine(dir, "7z.exe"); if (File.Exists(exe)) return exe; } catch (ArgumentException) { } }
-        return null;
+        try
+        {
+            if (!File.Exists(bundled)) return null;
+            using var file = File.OpenRead(bundled);
+            return Convert.ToHexString(SHA256.HashData(file)) == BundledSha256 ? bundled : null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
     }
 
     public async Task<BenchmarkResult> RunAsync(TestExecutionRequest request, CancellationToken ct)
     {
         var started = request.Clock.UtcNow;
-        if (Find() is not { } exe) return BenchmarkResult.Unsupported(Definition.Id, started, "7-Zip is not installed (7z.exe was not found in Program Files or on the PATH); install it from 7-zip.org to run its benchmark.");
+        if (Find() is not { } exe) return BenchmarkResult.Unsupported(Definition.Id, started, "7-Zip is not installed, and the copy shipped with the app (Redist\\7za.exe) is missing or altered; reinstall the app, or install 7-Zip from 7-zip.org.");
         bool one = request.Options?.Get(ThreadsOption) == "1";
         var info = new ProcessStartInfo(exe) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
         info.ArgumentList.Add("b"); if (one) info.ArgumentList.Add("-mmt1");

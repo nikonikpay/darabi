@@ -29,5 +29,19 @@ public class SevenZipBenchmarkTests
 
     [Fact] public void Reads_the_average_and_total_ratings() => Assert.Equal((114632d, 125997d, 120314d), SevenZipBenchmark.Parse(Output));
 
+    [Fact] public void Without_an_installed_7_Zip_the_shipped_copy_is_used_and_only_if_unaltered()
+    {
+        Assert.Equal(SevenZipBenchmark.BundledPath, SevenZipBenchmark.Find([], SevenZipBenchmark.BundledPath));   // the build put it beside the tests too
+        var dir = Directory.CreateTempSubdirectory("mz-7z-").FullName;
+        try
+        {
+            string altered = Path.Combine(dir, "7za.exe"); File.WriteAllText(altered, "not 7-Zip");
+            Assert.Null(SevenZipBenchmark.Find([], altered)); Assert.Null(SevenZipBenchmark.Find([], Path.Combine(dir, "gone.exe")));
+            string installed = Path.Combine(dir, "7z.exe"); File.WriteAllText(installed, "");
+            Assert.Equal(installed, SevenZipBenchmark.Find([dir], SevenZipBenchmark.BundledPath));
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
     [Fact] public void Output_without_the_rating_lines_has_no_result() => Assert.Null(SevenZipBenchmark.Parse("7-Zip 24.08\nERROR: Can't allocate required memory!"));
 }

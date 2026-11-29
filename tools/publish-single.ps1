@@ -19,6 +19,10 @@ Copy-Item (Join-Path $tray "MazestaTray.exe") $target
 $pawn = Get-ChildItem src/Mazesta.Hardware/obj/redist -Recurse -Filter PawnIO_setup.exe | Select-Object -First 1
 New-Item -ItemType Directory -Force (Join-Path $target "Redist") | Out-Null
 Copy-Item $pawn.FullName (Join-Path $target "Redist")
+# 7-Zip's command-line program (LGPL), for its benchmark on a machine without 7-Zip; fetched and checked by Mazesta.Diagnostics' build.
+$sevenZip = "src/Mazesta.Diagnostics/obj/redist/7zip-26.04"
+Copy-Item "$sevenZip/x64/7za.exe" (Join-Path $target "Redist")
+Copy-Item "$sevenZip/License.txt" (Join-Path $target "Redist/7-Zip-License.txt")
 # OpenRGB (GPL-2.0, a separate program the app only talks to over a socket) rides along as its own folder. It is fetched once from the project's
 # release page into a cache outside the repository and checked against a pinned hash; its source is at the address in the NOTICE file.
 # The pipeline build (OpenRGB's own development build of master, commit f899bc88, 2026-11-25) rather than release 1.1: it lists the newest boards and lighting controllers.
