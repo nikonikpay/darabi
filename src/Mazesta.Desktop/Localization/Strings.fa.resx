@@ -4525,4 +4525,28 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="DriveIssue_WarningTempTime" xml:space="preserve"><value>{0} دقیقه بالاتر از دمای هشدار خودش کار کرده است.</value></data>
   <data name="Spec_DriveBackup" xml:space="preserve"><value>برای جلوگیری از از دست رفتن اطلاعات، همین حالا از آن نسخه‌ی پشتیبان بگیرید.</value></data>
   <data name="Spec_Smart" xml:space="preserve"><value>پارامتر SMART</value></data>
+  <data name="Cooler_Test_Title" xml:space="preserve"><value>تست نمایشگر کولر</value></data>
+  <data name="Cooler_Test_Sub" xml:space="preserve"><value>DeepCool MYSTIQUE</value></data>
+  <data name="Cooler_Test_Note" xml:space="preserve"><value>تصویر صفحه در چهار جهت چرخانده و دو بار پرنور و کم‌نور می‌شود (حدود ۲۰ ثانیه)؛ به کولر نگاه کنید. در این مدت برنامه‌ی سازنده‌ی کولر بسته می‌شود و تصویر صفحه ثابت می‌ماند، بعد برنامه دوباره باز می‌شود. چیزی روی کولر بارگذاری یا از آن پاک نمی‌شود.</value></data>
+  <data name="Cooler_Test_Run" xml:space="preserve"><value>شروع تست صفحه</value></data>
+  <data name="Cooler_Step_Turn" xml:space="preserve"><value>اکنون: چرخش {0} درجه</value></data>
+  <data name="Cooler_Step_Light" xml:space="preserve"><value>اکنون: روشنایی {0}٪</value></data>
+  <data name="Cooler_Turn_Ok" xml:space="preserve"><value>چرخش {0} درجه: خود کولر تأیید کرد</value></data>
+  <data name="Cooler_Turn_No" xml:space="preserve"><value>چرخش {0} درجه: کولر تأیید نکرد</value></data>
+  <data name="Cooler_Light_Ask" xml:space="preserve"><value>نور صفحه دو بار زیاد و کم شد؟ (کولر روشنایی خود را گزارش نمی‌کند.)</value></data>
+  <data name="Cooler_Yes" xml:space="preserve"><value>بله</value></data>
+  <data name="Cooler_No" xml:space="preserve"><value>خیر</value></data>
+  <data name="Cooler_Light_Yes" xml:space="preserve"><value>روشنایی: تغییر آن را دیدید</value></data>
+  <data name="Cooler_Light_No" xml:space="preserve"><value>روشنایی: تغییری ندیدید</value></data>
+  <data name="Cooler_Back" xml:space="preserve"><value>برنامه‌ی سازنده دوباره باز شد و تنظیم خودش را برمی‌گرداند.</value></data>
+  <data name="Cooler_Back_Failed" xml:space="preserve"><value>برنامه‌ی سازنده دوباره باز نشد؛ خودتان آن را باز کنید.</value></data>
+  <data name="Cooler_Back_Absent" xml:space="preserve"><value>برنامه‌ی سازنده باز نبود؛ صفحه در همان جهت قبلی و با روشنایی ۷۰٪ ماند (روشنایی قبلی قابل خواندن نیست).</value></data>
+  <data name="Cooler_NotRestored" xml:space="preserve"><value>برگرداندن جهت صفحه انجام نشد.</value></data>
+  <data name="Cooler_Broke" xml:space="preserve"><value>تست نیمه‌کاره ماند: کولر پاسخ نداد.</value></data>
+  <data name="Cooler_Busy" xml:space="preserve"><value>تست صفحه همین الان در حال اجراست.</value></data>
+  <data name="Cooler_NotFound" xml:space="preserve"><value>نمایشگر کولر پشتیبانی‌شده‌ای پیدا نشد.</value></data>
+  <data name="Cooler_MakerStays" xml:space="preserve"><value>برنامه‌ی سازنده‌ی کولر بسته نشد؛ آن را ببندید و دوباره امتحان کنید.</value></data>
+  <data name="Cooler_OpenFailed" xml:space="preserve"><value>نمایشگر کولر باز نشد؛ شاید برنامه‌ی دیگری آن را در دست دارد.</value></data>
+  <data name="Help_Cooler_Test_Title" xml:space="preserve"><value>صفحه‌ی کولر DeepCool MYSTIQUE را بررسی می‌کند: آیا تصویر می‌چرخد و روشنایی تغییر می‌کند. این کادر فقط وقتی دیده می‌شود که چنین کولری وصل باشد.</value></data>
+  <data name="HelpHow_Cooler_Test_Title" xml:space="preserve"><value>در «فن‌ها» کادر «تست نمایشگر کولر» را پیدا کنید.|«شروع تست صفحه» را بزنید و حدود ۲۰ ثانیه به کولر نگاه کنید.|چرخش‌ها را خود کولر تأیید می‌کند؛ درباره‌ی تغییر نور شما پاسخ دهید.</value></data>
 </root>

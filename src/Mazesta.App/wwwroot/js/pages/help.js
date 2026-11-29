@@ -17,7 +17,7 @@ const TOPICS = [
   ["play", "power", "Gaming_PowerPlan"], ["play", "gamemode", "Gaming_GameMode"], ["play", "gameboost", "GameBoost_Title"], ["games", null, "Nav_Games"], ["overlay", null, "Nav_Overlay"],
   ["tuning", null, "Nav_Tuning"], ["tuning", "curve", "Tuning_Curve_Title"], ["tuning", "fancurve", "Tuning_FanCurve_Title"], ["tuning", "profiles", "Tuning_Profiles"], ["tuning", "rules", "Tuning_Rules_Title"],
   ["tuning", "scene", "Tuning_SceneTest_Title"], ["tuning", "memory", "Tuning_Memory"],
-  ["lights", null, "Nav_Lights"], ["fans", null, "Nav_Fans"],
+  ["lights", null, "Nav_Lights"], ["fans", null, "Nav_Fans"], ["fans", "cooler", "Cooler_Test_Title"],
   ["tools", "dns", "Dns_Title"], ["tools", "netfix", "NetFix_Title"], ["tools", "crashes", "Bsod_Title"], ["tools", "repair", "Tools_Repair"], ["tools", "cleanup", "Tools_Windows"],
   ["tools", "hibernate", "Tools_Hib_Title"], ["tools", "vm", "Tools_Vm_Title"], ["tools", "hosts", "Tools_Hosts_Title"], ["tools", "search", "Files_Search_Title"], ["tools", "space", "Files_Space_Title"], ["tools", "locks", "Files_Lock_Title"], ["tools", "images", "Files_Img_Title"], ["tools", "rename", "Files_Ren_Title"], ["tools", "color", "Files_Color_Title"], ["tools", "mixer", "Files_Mixer_Title"],
   ["tweaks", null, "Nav_Tweaks"], ["wake", null, "Nav_Wake"], ["wake", "devices", "Wake_Dev_Title"], ["wake", "timers", "Wake_Timers_Title"], ["wake", "wol", "Wake_Net_Title"], ["wake", "lastwake", "Wake_Last_Title"], ["autorun", null, "Nav_Autorun"], ["autorun", "services", "Autorun_Svc_Title"], ["autorun", "startup", "Autorun_Start_Title"],
@@ -27,7 +27,7 @@ const TOPICS = [
 ];
 // The boxes' own icons and each section's colour (the part colours of the rest of the app).
 const BOX_ICON = { power: "bolt", gamemode: "gamepad", gameboost: "sparkle", curve: "chart", profiles: "layers", rules: "clock", scene: "play", memory: "ram", "bench.gpu.fur": "gpu", "bench.cpu.render.multi": "cpu",
-  dns: "net", netfix: "net", crashes: "alert", repair: "wrench", cleanup: "win", hibernate: "hourglass", vm: "drive", hosts: "doc", bitlocker: "lock", locks: "lock", space: "drive", images: "camera", rename: "doc", checksum: "check", color: "drop" };
+  cooler: "fan", dns: "net", netfix: "net", crashes: "alert", repair: "wrench", cleanup: "win", hibernate: "hourglass", vm: "drive", hosts: "doc", bitlocker: "lock", locks: "lock", space: "drive", images: "camera", rename: "doc", checksum: "check", color: "drop" };
 const LOOSE_ICON = { Nav_Assistant: "chat", Help_Tray_Title: "pin", Help_Keys_Title: "keyboard", Nav_Dashboard: "home", Nav_Messages: "mail", Nav_Reports: "doc" };
 const HUE = { Nav_Group_Hardware: "--c-cpu", Nav_Group_Tests: "--pass", Nav_Group_Apps: "--c-ram", Nav_Group_Gaming: "--c-gpu", Nav_Tuning: "--c-power",
   Nav_Group_Lights: "--c-board", Nav_Group_Windows: "--c-net", Nav_Reports: "--c-storage" };
