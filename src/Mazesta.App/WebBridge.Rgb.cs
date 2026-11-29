@@ -1,5 +1,5 @@
 using System.Diagnostics; using System.IO; using System.Text.Json; using Mazesta.Core.Rgb; using Mazesta.Core.Tray; using Mazesta.Desktop.Localization; using Mazesta.Hardware.Rgb; using Mazesta.Persistence; using Microsoft.Extensions.Logging;
-using Microsoft.Win32;
+using Mazesta.Monitoring; using Microsoft.Extensions.DependencyInjection; using Microsoft.Win32;
 namespace Mazesta.App;
 
 public sealed partial class WebBridge
@@ -58,6 +58,9 @@ public sealed partial class WebBridge
             if (start) Volatile.Write(ref starting, 1);
             try
             {
+                // The lights' server scans the memory bus as it starts. Started while the sensors were still looking for the memory modules on it, one module's
+                // temperature went missing for the whole run (3950X, the first start after an update), so the sensors finish first.
+                if (start) await _sp.GetRequiredService<PollingEngine>().SettledAsync().ConfigureAwait(true);
                 result = await session.ConnectAsync(start, stopMakers, scene, CancellationToken.None).ConfigureAwait(true);
                 if (result == RgbConnect.Connected && start)
                 {

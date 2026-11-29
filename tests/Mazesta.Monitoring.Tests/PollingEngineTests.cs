@@ -21,6 +21,11 @@ public class PollingEngineTests
         c.Advance(TimeSpan.FromMinutes(15)); e.TickOnce();
         Assert.Equal(2, p.Requests[^1].NodesToUpdate.Count);
     }
+    [Fact] public async Task Settled_waits_until_the_provider_has_finished_starting()
+    {
+        var (e, _, _, _) = Build(); var settled = e.SettledAsync(); Assert.False(settled.IsCompleted);
+        e.PrepareForManualTicks(); await settled.WaitAsync(TimeSpan.FromSeconds(5)); Assert.True(e.SettledAsync().IsCompleted);
+    }
     [Fact] public void Snapshot_is_published_with_history_and_stats_applied()
     {
         var (e, p, c, _) = Build(); SensorSnapshot? got = null; e.SnapshotPublished += s => got = s;

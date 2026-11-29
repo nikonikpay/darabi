@@ -20,6 +20,19 @@ public sealed class PollingEngine : IDisposable
     public PollingEngine(ISensorProvider provider, IClock clock, MonitoringOptions options, IEventLog events)
     { Provider = provider; _clock = clock; _options = options; _events = events; FastInterval = options.FastInterval; History = new HistoryStore(clock.UtcNow); Statistics = new SensorStatistics(clock.UtcNow); }
 
+    /// <summary>Completes once the provider has finished starting, whether it came up or not (three minutes at most: nothing waits for ever). While it starts,
+    /// it finds the memory modules over the SMBus, so whatever else uses that bus waits here.</summary>
+    public Task SettledAsync()
+    {
+        static bool Settled(ProviderStatus s) => s.State is ProviderState.Ready or ProviderState.Degraded or ProviderState.Failed;
+        if (Settled(Provider.Status)) return Task.CompletedTask;
+        var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        void On(ProviderStatus s) { if (Settled(s)) { Provider.StatusChanged -= On; done.TrySetResult(); } }
+        Provider.StatusChanged += On;
+        if (Settled(Provider.Status)) On(Provider.Status);
+        return Task.WhenAny(done.Task, Task.Delay(TimeSpan.FromMinutes(3)));
+    }
+
     public void Start()
     {
         if (_disposed) throw new ObjectDisposedException(nameof(PollingEngine));

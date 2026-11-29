@@ -1,4 +1,4 @@
-using Mazesta.Core.Hardware; using Mazesta.Core.Inventory; using Mazesta.Hardware.Details; using Mazesta.Monitoring; using Microsoft.Extensions.Logging;
+using Mazesta.Core.Inventory; using Mazesta.Hardware.Details; using Mazesta.Monitoring; using Microsoft.Extensions.Logging;
 namespace Mazesta.Desktop.Composition;
 
 /// <summary>
@@ -16,20 +16,9 @@ public sealed class HardwareDetailsCache(IHardwareDetailsProvider provider, Inve
     private async Task<HardwareDetails> ReadAsync()
     {
         var inv = await inventory.GetAsync().ConfigureAwait(false);
-        await SettledAsync().ConfigureAwait(false);
+        await engine.SettledAsync().ConfigureAwait(false);
         var details = await provider.ReadAsync(inv, CancellationToken.None).ConfigureAwait(false);
         log.LogInformation("Hardware details ready: {Modules} SPD module(s), {Errors} error(s)", details.Spd.Count, details.Errors.Count);
         return details;
-    }
-
-    private Task SettledAsync()
-    {
-        static bool Settled(ProviderStatus s) => s.State is ProviderState.Ready or ProviderState.Degraded or ProviderState.Failed;
-        if (Settled(engine.Provider.Status)) return Task.CompletedTask;
-        var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        void On(ProviderStatus s) { if (Settled(s)) { engine.Provider.StatusChanged -= On; done.TrySetResult(); } }
-        engine.Provider.StatusChanged += On;
-        if (Settled(engine.Provider.Status)) On(engine.Provider.Status);
-        return Task.WhenAny(done.Task, Task.Delay(TimeSpan.FromMinutes(3)));   // never wait for ever: without the SPD, the rest still shows
     }
 }
