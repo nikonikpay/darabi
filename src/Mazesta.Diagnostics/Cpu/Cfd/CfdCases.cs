@@ -54,7 +54,7 @@ public static class CfdCases
         return s.Hash();
     }
 
-    public static ulong Reference() => Check([LbmSolver.AllProcessors()[0]], LbmWidth.Scalar);
+    public static ulong Reference() => Check([PinnedCrew.OnePerCore()[0]], LbmWidth.Scalar);
 
     private static readonly LbmSetup CheckAir = new(48, 24, 24, 1f / 0.52f, 0, 0, (x, y, z) => x is >= 26 and < 30 && y is >= 7 and < 17 && z is >= 7 and < 17, null,
         (x, y, z) => x is >= 4 and < 7 && y is >= 6 and < 18 && z is >= 6 and < 18 ? (0.1f, 0.01f, -0.02f) : x < 2 ? (0f, 0f, 0f) : null, 0.12f);
@@ -86,25 +86,26 @@ public static class CfdCases
 
     public static ulong WaterReference() => WaterCheck([LbmSolver.AllProcessors()[0]]);
 
-    /// <summary>Whether an explosion is still physically sane; null, or what is wrong with it.</summary>
-    public static string? Wrong(BlastState s)
+    /// <summary>Whether an explosion is still sane; null, or what is wrong with it. The pressure solve runs a fixed number of iterations,
+    /// so it leaves some of the divergence it starts each step with.</summary>
+    public static string? Wrong(PyroState s)
         => !s.Finite ? "a cell holds a number that is not finite"
-         : s.MinDensity <= 0 || s.MinPressure <= 0 ? string.Create(System.Globalization.CultureInfo.InvariantCulture, $"a cell's density or pressure is not positive ({s.MinDensity:G3}, {s.MinPressure:G3})")
-         : Math.Abs(s.MassDrift) > BlastTolerance || Math.Abs(s.EnergyDrift) > BlastTolerance ? string.Create(System.Globalization.CultureInfo.InvariantCulture, $"mass or energy is not conserved (off by {s.MassDrift:G3} and {s.EnergyDrift:G3})") : null;
-    /// <summary>The share of its mass or energy a closed box may lose or gain: only double precision's rounding.</summary>
-    public const double BlastTolerance = 1e-8;
+         : s.LeastDensity < -1e-4 ? string.Create(System.Globalization.CultureInfo.InvariantCulture, $"a cell's heat, fuel or smoke went below zero ({s.LeastDensity:G3})")
+         : s.TopSpeed > 40 ? string.Create(System.Globalization.CultureInfo.InvariantCulture, $"the gas blew up (speed {s.TopSpeed:G3} cells a step)")
+         : s.Residual > PressureTolerance ? string.Create(System.Globalization.CultureInfo.InvariantCulture, $"the pressure solve left {s.Residual:P0} of the divergence") : null;
+    public const double PressureTolerance = 0.6;
 
-    private static readonly BlastSetup CheckBlast = new(48, 24, 24, 14, 12, 12, 4, Solid: (x, y, z) => x is >= 26 and < 30 && y is >= 7 and < 17 && z is >= 7 and < 17);
+    private static readonly PyroSetup CheckPyro = new(40, 40, 32, 18, 9, 16, 5, 1000, (x, y, z) => x is >= 28 and < 32 && y < 14 && z is >= 8 and < 24, 20);
 
-    /// <summary><see cref="Check"/> for the explosion: a small one with an obstacle, stepped from the same start.</summary>
-    public static ulong BlastCheck(IReadOnlyList<(ushort Group, ulong Mask)> processors, LbmWidth width)
+    /// <summary><see cref="Check"/> for the explosion: a small one beside an obstacle, stepped from the same start. The reference is one thread's.</summary>
+    public static ulong PyroCheck(IReadOnlyList<(ushort Group, ulong Mask)> processors)
     {
-        using var s = new BlastSolver(CheckBlast, processors, width);
-        s.Step(12);
+        using var s = new PyroSolver(CheckPyro, processors);
+        s.Step(20);
         return s.Hash();
     }
 
-    public static ulong BlastReference() => BlastCheck([LbmSolver.AllProcessors()[0]], LbmWidth.Scalar);
+    public static ulong PyroReference() => PyroCheck([LbmSolver.AllProcessors()[0]]);
 
     /// <summary>
     /// Steps a flow for <paramref name="length"/> of wall time in blocks of about a tenth of a second, calling <paramref name="between"/>

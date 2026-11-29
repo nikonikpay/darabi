@@ -15,8 +15,9 @@ public sealed class CpuCfdExecutor : ITestExecutor
     [
         new TestOption(SizeOption, "Test_Option_CfdSize", TestOptionKind.Choice, "auto", () =>
             [new("auto", "Test_Cfd_Auto", true), .. CfdCases.Grids.Select(g => new OptionChoice(g.Id, g.Id + " MB"))]),
+        CfdKind.Threads,
     ]);
-    public static readonly TestDefinition AirSpec = new(new TestId("cpu.air"), "Test_Cpu_Air", 300), BlastSpec = new(new TestId("cpu.blast"), "Test_Cpu_Blast", 300), WaterSpec = new(new TestId("cpu.water"), "Test_Cpu_Water", 300);
+    public static readonly TestDefinition AirSpec = new(new TestId("cpu.air"), "Test_Cpu_Air", 300, [CfdKind.Threads]), BlastSpec = new(new TestId("cpu.blast"), "Test_Cpu_Blast", 300, [CfdKind.Threads]), WaterSpec = new(new TestId("cpu.water"), "Test_Cpu_Water", 300, [CfdKind.Threads]);
 
     private readonly IMemoryProbe _memory; private readonly CfdKind? _kind;   // null: the wind tunnel, its size an option
     private CpuCfdExecutor(IMemoryProbe memory, TestDefinition definition, CfdKind? kind) { _memory = memory; Definition = definition; _kind = kind; }
@@ -46,7 +47,8 @@ public sealed class CpuCfdExecutor : ITestExecutor
     private TestRunResult Run(TestExecutionRequest request, CfdKind kind, DateTimeOffset started, CancellationToken ct)
     {
         double length = request.DurationSeconds, cycle = Math.Clamp(length / 4, 4, 60);
-        request.Note("Log_Cfd_Start", "check: FNV-1a(every bit of the state after N steps) equal in every repeat;  small case on all threads == on one thread", Environment.ProcessorCount);
+        var processors = CfdKind.Processors(request, Definition);
+        request.Note("Log_Cfd_Start", "check: FNV-1a(every bit of the state after N steps) equal in every repeat;  small case on all threads == on one thread", processors.Count);
         ulong reference = kind.Reference(), first = 0; long target = 0, wrong = 0, compared = 0; string solved = "", firstError = ""; bool cancelled = false;
         var wall = Stopwatch.StartNew();
         void Error(string what) { wrong++; if (firstError.Length == 0) firstError = what; request.NoteError("Log_Wrong_Result", what); }
@@ -58,7 +60,7 @@ public sealed class CpuCfdExecutor : ITestExecutor
             while (target == 0 || compared == 0 || wall.Elapsed.TotalSeconds + last / 2 < length)
             {
                 double from = wall.Elapsed.TotalSeconds;
-                using (var scene = window.Open(kind))
+                using (var scene = window.Open(kind, processors))
                 {
                     double one = scene.Step(1).TotalSeconds;
                     while (target == 0 ? wall.Elapsed.TotalSeconds - from < cycle || scene.StepsDone < 3 : scene.StepsDone < target)
@@ -75,7 +77,7 @@ public sealed class CpuCfdExecutor : ITestExecutor
                     else { compared++; if (hash != first) Error($"repeat {compared}: the state after {target} steps differs from the first solution ({hash:X16}, was {first:X16})"); }
                     if (scene.Wrong() is { } why) Error($"after {target} steps: {why}");
                 }
-                if (kind.Check() != reference) Error("the small check case on all threads differs from the one-thread reference");
+                if (kind.Check(processors) != reference) Error("the small check case on all threads differs from the one-thread reference");
                 request.Note("Log_Cfd_Progress", null, compared, target, wrong);
                 last = wall.Elapsed.TotalSeconds - from;
             }

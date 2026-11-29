@@ -2,7 +2,8 @@ using System.Runtime.InteropServices;
 namespace Mazesta.Diagnostics.Cpu.Cfd;
 
 /// <summary>
-/// The simulations' threads: one pinned to each logical processor given, in every processor group, each keeping the same share of the work
+/// The simulations' threads: one pinned to each logical processor given (by default one of each physical core, in every processor group),
+/// each keeping the same share of the work
 /// for the whole run (and writing its memory first, so on a machine with several memory nodes it sits in the node that thread runs on).
 /// Static and pinned on purpose: work that moves between threads moves between the caches of a many-core processor. A job runs on all of
 /// them at once; inside it they meet with <see cref="Meet"/>.
@@ -22,9 +23,14 @@ public sealed class PinnedCrew : IDisposable
     public static IReadOnlyList<(ushort Group, ulong Mask)> AllProcessors()
         => [.. CpuTopology.Cores.SelectMany(c => Enumerable.Range(0, 64).Where(b => (c.Mask & 1UL << b) != 0).Select(b => (c.Group, 1UL << b)))];
 
+    /// <summary>The first logical processor of every physical core, in every group: how simulation programs run. The cores' second
+    /// threads add nothing to this kind of work, and left free they take the other programs, which would otherwise stop a thread the whole
+    /// crew waits for (measured on a busy 16-core desktop: an explosion solved 3 times and water 10 times faster than with 32 threads).</summary>
+    public static IReadOnlyList<(ushort Group, ulong Mask)> OnePerCore() => [.. CpuTopology.Cores.Select(c => (c.Group, c.FirstThreadMask))];
+
     public PinnedCrew(IReadOnlyList<(ushort Group, ulong Mask)>? processors = null)
     {
-        _processors = [.. processors ?? AllProcessors()];
+        _processors = [.. processors ?? OnePerCore()];
         int n = _processors.Length;
         _go = new Barrier(n + 1); _done = new Barrier(n + 1); _step = new SpinBarrier(n);
         _threads = new Thread[n];
@@ -67,23 +73,32 @@ public sealed class PinnedCrew : IDisposable
         if (_closed) return;
         _closed = _closing = true; _go.SignalAndWait();
         foreach (var t in _threads) t.Join();
-        _go.Dispose(); _done.Dispose();
+        _go.Dispose(); _done.Dispose(); _step.Dispose();
     }
 
-    /// <summary>The threads' meeting after a step. It spins (a step of a small grid lasts microseconds, far less than putting a thread to
-    /// sleep and waking it) but gives the processor up when another thread is waiting for it.</summary>
-    private sealed class SpinBarrier(int parties)
+    /// <summary>The threads' meeting after a step. A thread spins briefly (a pass of a small grid lasts microseconds) and then sleeps until
+    /// the last one arrives. It never hands its processor over by yielding: Windows then gives any other ready thread a whole time slice,
+    /// and every thread waits for it - measured, one busy background program slowed a 32-thread run to a sixteenth. A sleeping thread
+    /// that is woken is let back on its processor at once.</summary>
+    private sealed class SpinBarrier(int parties) : IDisposable
     {
         private const int Left = 32, Phase = 64;   // the two counters 128 bytes apart, so those waiting do not slow those arriving
+        private const int Spins = 400;
         private readonly int[] _s = Start(parties);
+        private readonly ManualResetEventSlim[] _gate = [new(false, 1), new(false, 1)];
         private static int[] Start(int parties) { var s = new int[96]; s[Left] = parties; return s; }
         public void Wait()
         {
             int phase = Volatile.Read(ref _s[Phase]);
-            if (Interlocked.Decrement(ref _s[Left]) == 0) { _s[Left] = parties; Volatile.Write(ref _s[Phase], phase + 1); return; }
-            var spin = new SpinWait();
-            while (Volatile.Read(ref _s[Phase]) == phase) spin.SpinOnce(sleep1Threshold: -1);
+            if (Interlocked.Decrement(ref _s[Left]) == 0)
+            {
+                _s[Left] = parties; _gate[(phase + 1) & 1].Reset(); Volatile.Write(ref _s[Phase], phase + 1); _gate[phase & 1].Set();
+                return;
+            }
+            for (int i = 0; i < Spins; i++) { if (Volatile.Read(ref _s[Phase]) != phase) return; Thread.SpinWait(20); }
+            _gate[phase & 1].Wait();
         }
+        public void Dispose() { _gate[0].Dispose(); _gate[1].Dispose(); }
     }
 }
 

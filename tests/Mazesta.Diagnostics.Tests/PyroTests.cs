@@ -1,0 +1,49 @@
+using Xunit; using Xunit.Abstractions; using Mazesta.Diagnostics.Cpu.Cfd;
+namespace Mazesta.Diagnostics.Tests;
+
+[Collection("Simulations")]
+public class PyroTests(ITestOutputHelper output)
+{
+    private static readonly PyroSetup Small = new(48, 56, 40, 24, 10, 20, 7, 1000, (x, y, z) => x is >= 36 and < 40 && y < 16 && z is >= 10 and < 30);
+
+    [Fact] public void The_explosion_is_the_same_bits_on_one_thread_and_on_all()
+        => Assert.Equal(CfdCases.PyroReference(), CfdCases.PyroCheck(PinnedCrew.AllProcessors()));
+
+    [Fact] public void The_fireball_burns_expands_and_rises_and_the_pressure_solve_holds_the_divergence()
+    {
+        using var s = new PyroSolver(Small);
+        (double Height, double Hot, double Smoke) Look()
+        {
+            double heat = 0, up = 0, smoke = 0;
+            for (int z = 0; z < s.Nz; z++) for (int y = 0; y < s.Ny; y++) for (int x = 0; x < s.Nx; x++)
+            { double t = s.Temperature(x, y, z); heat += t; up += t * y; smoke += s.Smoke(x, y, z); }
+            return (heat > 0 ? up / heat : 0, heat, smoke);
+        }
+        var start = Look();
+        s.Step(12); var burning = Look(); var early = s.Measure();
+        s.Step(60); var later = Look(); var state = s.Measure();
+        output.WriteLine($"heat centre {start.Height:F1} -> {burning.Height:F1} -> {later.Height:F1}; smoke {start.Smoke:F0} -> {burning.Smoke:F0} -> {later.Smoke:F0}; residual {early.Residual:F3} / {state.Residual:F3}; top speed {early.TopSpeed:F2} / {state.TopSpeed:F2}; least {state.LeastDensity:G3}");
+        Assert.Null(CfdCases.Wrong(early)); Assert.Null(CfdCases.Wrong(state));
+        Assert.True(burning.Smoke > start.Smoke * 1.5, "burning makes no soot");
+        Assert.True(later.Height > start.Height + 6, "the hot gas does not rise");
+        Assert.True(s.IsSolid(37, 5, 20) && s.Temperature(37, 5, 20) == 0);
+    }
+
+    [Fact] public void A_charge_goes_off_again_after_its_period()
+    {
+        using var s = new PyroSolver(Small with { Period = 20 });
+        double Smoke() { double all = 0; for (int z = 0; z < s.Nz; z++) for (int y = 0; y < s.Ny; y++) for (int x = 0; x < s.Nx; x++) all += s.Smoke(x, y, z); return all; }
+        s.Step(20); double before = Smoke();
+        s.Step(1);   // the air is cleared and a new charge lit: most of the first one's smoke is gone
+        Assert.True(Smoke() < before * 0.7 && s.Age == 1, $"smoke {before:F0} -> {Smoke():F0}, age {s.Age}");
+    }
+
+    [Fact] public void A_broken_explosion_is_named()
+    {
+        Assert.NotNull(CfdCases.Wrong(new PyroState(0.1, 3, 0, false)));
+        Assert.NotNull(CfdCases.Wrong(new PyroState(0.9, 3, 0, true)));
+        Assert.NotNull(CfdCases.Wrong(new PyroState(0.1, 90, 0, true)));
+        Assert.NotNull(CfdCases.Wrong(new PyroState(0.1, 3, -1, true)));
+        Assert.Null(CfdCases.Wrong(new PyroState(0.1, 3, 0, true)));
+    }
+}

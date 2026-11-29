@@ -12,7 +12,7 @@ namespace Mazesta.Diagnostics.Gpu.Cfd;
 /// </summary>
 public sealed class CpuCfdBenchmark(IMemoryProbe memory) : IBenchmark
 {
-    public static readonly TestDefinition Spec = new(new TestId("bench.cpu.cfd"), "Bench_Cfd", 90);
+    public static readonly TestDefinition Spec = new(new TestId("bench.cpu.cfd"), "Bench_Cfd", 90, [CfdKind.Threads]);
     public TestDefinition Definition => Spec;
     public HardwareKind Component => HardwareKind.Cpu;
     /// <summary>The share of the run that only shows the flow develop (on the 90 MB model), before the measured sizes.</summary>
@@ -30,7 +30,7 @@ public sealed class CpuCfdBenchmark(IMemoryProbe memory) : IBenchmark
 
     private BenchmarkResult Run(TestExecutionRequest request, DateTimeOffset started, CancellationToken ct)
     {
-        var processors = LbmSolver.AllProcessors();
+        var processors = CfdKind.Processors(request, Definition);
         ulong reference = CfdCases.Reference();
         BenchmarkResult Wrong(string what) => BenchmarkResult.Failed(Definition.Id, started, request.Clock.UtcNow, what);
         bool Computes() => CfdCases.Check(processors, LbmSolver.BestWidth) == reference;
@@ -42,7 +42,7 @@ public sealed class CpuCfdBenchmark(IMemoryProbe memory) : IBenchmark
         var shown = CfdCases.Grids.First(g => g.Id == ShownGrid);
         if (CfdCases.Fits(shown, memory.Read()))
         {
-            using var scene = (WindScene)window.Open(CfdKind.Wind(shown), $"{shown.Id} MB"); var wall = Stopwatch.StartNew();
+            using var scene = (WindScene)window.Open(CfdKind.Wind(shown), processors, $"{shown.Id} MB"); var wall = Stopwatch.StartNew();
             CfdCases.Measure(scene.Solver, TimeSpan.FromSeconds(length * ShowShare), 1, _ => { window.Show(scene, "showing the flow (not measured)"); request.Report(wall.Elapsed.TotalSeconds / length); }, window.Token);
             if (scene.Wrong() is { } why) return Wrong($"While showing the flow: {why}.");
         }
@@ -56,7 +56,7 @@ public sealed class CpuCfdBenchmark(IMemoryProbe memory) : IBenchmark
             if (!CfdCases.Fits(grid, free)) { notes.Add($"{grid.Id} MB not run: it needs {grid.Bytes >> 20} MB and {CfdCases.Reserve >> 20} MB beside it, {free.AvailableBytes >> 20} MB were free"); continue; }
             try
             {
-                using var scene = (WindScene)window.Open(CfdKind.Wind(grid), $"{grid.Id} MB"); var s = scene.Solver; var wall = Stopwatch.StartNew();
+                using var scene = (WindScene)window.Open(CfdKind.Wind(grid), processors, $"{grid.Id} MB"); var s = scene.Solver; var wall = Stopwatch.StartNew();
                 var (steps, seconds, rate) = CfdCases.Measure(s, TimeSpan.FromSeconds(share), 3, mlups =>
                 {
                     window.Show(scene, string.Create(CultureInfo.InvariantCulture, $"{mlups:0} MLUPS"));
@@ -79,7 +79,7 @@ public sealed class CpuCfdBenchmark(IMemoryProbe memory) : IBenchmark
         List<BenchmarkMetric> metrics = [.. speeds, .. times, new("Bench_Threads", threads, "")];
         CpuBenchmark.AddConditions(metrics, request, true, from, to);
         string width = LbmSolver.BestWidth switch { LbmWidth.Avx512 => "AVX-512", LbmWidth.Avx2 => "AVX2 + FMA", _ => "scalar (no AVX2)" };
-        string detail = $"lattice Boltzmann wind tunnel (D3Q19, one relaxation time, single precision, two copies of the field), {width}, {threads} threads, one pinned to each logical processor ({pinned} pinned), {coverage}. "
+        string detail = $"lattice Boltzmann wind tunnel (D3Q19, one relaxation time, single precision, two copies of the field), {width}, {threads} threads, one pinned to each {(threads == Cpu.CpuTopology.Cores.Count ? "physical core" : "logical processor")} ({pinned} pinned), {coverage}. "
             + string.Join("; ", notes) + string.Create(CultureInfo.InvariantCulture, $". Check flow on all threads equal to the one-thread scalar reference before and after ({reference:X16}). ")
             + string.Create(CultureInfo.InvariantCulture, $"A size's time for the wind to cross the tunnel once is its length / {CfdCases.Inflow} steps at the measured rate. A speed is the median of blocks of about 0.1 s of solver steps (the average is beside it above); the view is drawn between blocks and is not timed.");
         return new(Definition.Id, BenchmarkStatus.Completed, started, request.Clock.UtcNow, metrics, detail);

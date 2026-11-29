@@ -13,7 +13,7 @@ public sealed class CfdSceneBenchmark : IBenchmark
     private readonly CfdKind _kind; private readonly IMemoryProbe _memory;
     private CfdSceneBenchmark(CfdKind kind, TestDefinition definition, IMemoryProbe memory) { _kind = kind; Definition = definition; _memory = memory; }
 
-    public static readonly TestDefinition AirSpec = new(new TestId("bench.cpu.air"), "Bench_Air", 90), BlastSpec = new(new TestId("bench.cpu.blast"), "Bench_Blast", 90), WaterSpec = new(new TestId("bench.cpu.water"), "Bench_Water", 90);
+    public static readonly TestDefinition AirSpec = new(new TestId("bench.cpu.air"), "Bench_Air", 90, [CfdKind.Threads]), BlastSpec = new(new TestId("bench.cpu.blast"), "Bench_Blast", 90, [CfdKind.Threads]), WaterSpec = new(new TestId("bench.cpu.water"), "Bench_Water", 90, [CfdKind.Threads]);
     public static CfdSceneBenchmark Air(IMemoryProbe memory) => new(CfdKind.Air, AirSpec, memory);
     public static CfdSceneBenchmark Blast(IMemoryProbe memory) => new(CfdKind.Blast, BlastSpec, memory);
     public static CfdSceneBenchmark Water(IMemoryProbe memory) => new(CfdKind.Water, WaterSpec, memory);
@@ -36,10 +36,10 @@ public sealed class CfdSceneBenchmark : IBenchmark
     {
         const string Mismatch = "The check case solved on all threads is not the one solved on one thread: the processor (or its memory) computed wrongly.";
         BenchmarkResult Wrong(string what) => BenchmarkResult.Failed(Definition.Id, started, request.Clock.UtcNow, what);
-        ulong reference = _kind.Reference();
-        if (_kind.Check() != reference) return Wrong(Mismatch);
+        ulong reference = _kind.Reference(); var processors = CfdKind.Processors(request, Definition);
+        if (_kind.Check(processors) != reference) return Wrong(Mismatch);
         using var window = new CfdWindow(ct);
-        using var scene = window.Open(_kind);
+        using var scene = window.Open(_kind, processors);
         var length = TimeSpan.FromSeconds(request.DurationSeconds);
         var speeds = new List<double>(); long counted = 0; double seconds = 0, work = 0;
         double one = scene.Step(1).TotalSeconds;   // uncounted: the first step finds the caches cold
@@ -57,7 +57,7 @@ public sealed class CfdSceneBenchmark : IBenchmark
         }
         var to = request.Clock.UtcNow;
         if (scene.Wrong() is { } why) return Wrong($"After {scene.StepsDone} steps: {why}.");
-        if (_kind.Check() != reference) return Wrong(Mismatch);
+        if (_kind.Check(processors) != reference) return Wrong(Mismatch);
 
         double speed = CfdCases.Middle(speeds);
         List<BenchmarkMetric> metrics = [new(_kind.SpeedKey, speed, _kind.SpeedUnit), new("Bench_Cfd_Steps", scene.StepsDone, ""), .. scene.Reached(), new("Bench_Threads", scene.Crew.Count, "")];

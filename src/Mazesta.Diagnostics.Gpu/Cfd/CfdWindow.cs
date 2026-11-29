@@ -15,11 +15,11 @@ internal sealed class CfdWindow(CancellationToken ct) : IDisposable
     public CancellationToken Token => _cts.Token;
 
     /// <summary>Starts a simulation and shows it as it begins.</summary>
-    public ICfdScene Open(CfdKind kind, string preparing = "")
+    public ICfdScene Open(CfdKind kind, IReadOnlyList<(ushort, ulong)> processors, string preparing = "")
     {
         Pump(); Token.ThrowIfCancellationRequested();
         _window.Title = $"Mazesta — CFD — preparing {preparing}";
-        var scene = kind.Create();
+        var scene = kind.Create(processors);
         _drawn = 0; Show(scene, "");
         return scene;
     }
