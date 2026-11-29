@@ -667,6 +667,8 @@ final class Mazesta_Connect
             }
         }
         $o->overclocked = isset($run->overclocked) && $run->overclocked === true;
+        $alias = self::alias(isset($run->alias) ? $run->alias : '');
+        if ($alias !== '') { $o->alias = $alias; }
         if (isset($run->details) && is_array($run->details)) {
             $o->details = array();
             foreach (array_slice($run->details, 0, 80) as $d) {
@@ -676,6 +678,14 @@ final class Mazesta_Connect
             }
         }
         return $o;
+    }
+
+    /** A user's nickname as it is kept (BenchmarkPeers.CleanAlias): one line, no control or direction-override characters, at most 40 characters. */
+    private static function alias($raw)
+    {
+        if (!is_string($raw)) { return ''; }
+        $s = (string) preg_replace('/[\x00-\x1F\x7F-\x9F\x{202A}-\x{202E}\x{2066}-\x{2069}]/u', '', $raw);
+        return self::text(trim((string) preg_replace('/\s+/u', ' ', $s)), 40);
     }
 
     /** Adds the runs not yet held (each once, by its id): approved when they came with the shop's key, else waiting for review. */
@@ -844,6 +854,7 @@ final class Mazesta_Connect
             $rows[] = array(
                 'benchmark' => $run->benchmark, 'name' => $name !== '' ? $name : $run->benchmark, 'settings' => $run->settings, 'value' => $run->value, 'unit' => $run->unit,
                 'part' => self::part_name($run->part), 'at' => $run->at, 'version' => $run->version,
+                'oc' => !empty($run->overclocked) ? 1 : 0, 'nick' => isset($run->alias) ? $run->alias : '',
             );
         }
         if (!$rows) { return new WP_Error('mazesta_runs', 'No valid runs in the request.', array('status' => 400)); }
@@ -862,8 +873,8 @@ final class Mazesta_Connect
         $ok = $db->replace(self::t('shares'), array('token' => $token, 'who' => $who, 'created' => MZC_Stats::dt($share['created']), 'app' => $share['app'], 'owner' => $share['owner'], 'cpu' => $share['cpu'], 'gpu' => $share['gpu'], 'os' => $share['os'], 'ram_gb' => $share['ramGb']));
         $db->delete(self::t('share_rows'), array('token' => $token));
         $vals = array();
-        foreach ($share['rows'] as $i => $r) { $vals[] = $db->prepare('(%s, %d, %s, %s, %s, %f, %s, %s, %s, %d)', $token, $i, $r['benchmark'], self::text($r['name'], 80), $r['settings'], $r['value'], $r['unit'], $r['part'], MZC_Stats::dt($r['at']), $r['version']); }
-        if ($ok && !$db->query('INSERT INTO `' . self::t('share_rows') . '` (token, pos, benchmark, name, settings, value, unit, part, at, version) VALUES ' . implode(',', $vals))) { $ok = false; }
+        foreach ($share['rows'] as $i => $r) { $vals[] = $db->prepare('(%s, %d, %s, %s, %s, %f, %s, %s, %s, %d, %d, %s)', $token, $i, $r['benchmark'], self::text($r['name'], 80), $r['settings'], $r['value'], $r['unit'], $r['part'], MZC_Stats::dt($r['at']), $r['version'], $r['oc'], $r['nick']); }
+        if ($ok && !$db->query('INSERT INTO `' . self::t('share_rows') . '` (token, pos, benchmark, name, settings, value, unit, part, at, version, oc, nick) VALUES ' . implode(',', $vals))) { $ok = false; }
         // the oldest pages go when there are too many
         $over = (int) $db->get_var('SELECT COUNT(*) FROM `' . self::t('shares') . '`') - self::MAX_SHARES;
         if ($over > 0) { foreach ((array) $db->get_col($db->prepare('SELECT token FROM `' . self::t('shares') . '` ORDER BY created LIMIT %d', $over)) as $old) { self::drop_share($old); } }
@@ -945,7 +956,10 @@ final class Mazesta_Connect
             $entries = array();
             foreach ($parts as $group) {
                 $best = array();   // each system once, with its best run
+                $latest_of = array();   // and by the nickname of its latest one (taken away since: none)
                 foreach ($group as $x) {
+                    $sys = (string) $x['run']->system;
+                    if (!isset($latest_of[$sys]) || $x['ts'] > $latest_of[$sys]['ts']) { $latest_of[$sys] = $x; }
                     $sys = (string) $x['run']->system; $v = (float) $x['run']->value;
                     if (!isset($best[$sys]) || ($higher ? $v > (float) $best[$sys]['run']->value : $v < (float) $best[$sys]['run']->value)) { $best[$sys] = $x; }
                 }
@@ -962,7 +976,12 @@ final class Mazesta_Connect
                     'systems' => $n, 'runs' => count($group), 'last' => isset($last['run']->at) ? $last['run']->at : $built, 'overclocked' => $group[0]['oc'],
                     'sample' => self::sample($near['run'], $near['oc']),
                     // The model's systems one by one, best first (the entry is their median); a very common model keeps its best 200.
-                    'members' => array_map(function ($x) use ($built) { return array('value' => (float) $x['run']->value, 'at' => isset($x['run']->at) ? $x['run']->at : $built); }, array_slice($higher ? array_reverse($per) : $per, 0, 200)),
+                    'members' => array_map(function ($x) use ($built, $latest_of) {
+                        $m = array('value' => (float) $x['run']->value, 'at' => isset($x['run']->at) ? $x['run']->at : $built);
+                        $last_run = $latest_of[(string) $x['run']->system]['run'];
+                        if (!empty($last_run->alias)) { $m['name'] = (string) $last_run->alias; }
+                        return $m;
+                    }, array_slice($higher ? array_reverse($per) : $per, 0, 200)),
                 );
             }
             if (!$entries) { continue; }
@@ -1126,8 +1145,8 @@ final class Mazesta_Connect
     {
         $db = self::db(); if (!$db || !preg_match('/^[0-9a-f]{24}$/', (string) $token)) { return null; }
         $s = $db->get_row($db->prepare('SELECT * FROM `' . self::t('shares') . '` WHERE token = %s', $token), ARRAY_A); if (!$s) { return null; }
-        $rows = (array) $db->get_results($db->prepare('SELECT benchmark, name, settings, value, unit, part, at, version FROM `' . self::t('share_rows') . '` WHERE token = %s ORDER BY pos', $token), ARRAY_A);
-        foreach ($rows as &$r) { $r['value'] = (float) $r['value']; $r['version'] = (int) $r['version']; $r['at'] = self::iso($r['at']); } unset($r);
+        $rows = (array) $db->get_results($db->prepare('SELECT benchmark, name, settings, value, unit, part, at, version, oc, nick FROM `' . self::t('share_rows') . '` WHERE token = %s ORDER BY pos', $token), ARRAY_A);
+        foreach ($rows as &$r) { $r['value'] = (float) $r['value']; $r['version'] = (int) $r['version']; $r['oc'] = !empty($r['oc']); $r['at'] = self::iso($r['at']); } unset($r);
         return array('created' => self::iso($s['created']), 'app' => $s['app'], 'owner' => $s['owner'], 'cpu' => $s['cpu'], 'gpu' => $s['gpu'], 'os' => $s['os'], 'ramGb' => $s['ram_gb'] !== null ? (float) $s['ram_gb'] : null, 'rows' => $rows);
     }
 
@@ -1153,7 +1172,7 @@ final class Mazesta_Connect
             . 'dl{display:grid;grid-template-columns:auto 1fr;gap:2px 16px;margin:0}dt{color:#8a9097}dd{margin:0;direction:ltr;text-align:right;unicode-bidi:isolate}'
             . 'table{width:100%;border-collapse:collapse}th,td{padding:9px 8px;border-bottom:1px solid #262a2f;text-align:right}th{color:#8a9097;font-weight:normal;font-size:13px}'
             . '.n{direction:ltr;unicode-bidi:isolate;font-weight:bold;color:#fff;white-space:nowrap}.n small{color:#fdd400;font-weight:normal}.p{direction:ltr;unicode-bidi:isolate;color:#c3c7cc;font-size:13px}'
-            . '.warn{background:#2a1a12;border-color:#7a3a1a;color:#f0c8a0}.warn p{margin:6px 0 0}.old{background:#7a3a1a;color:#fff;border-radius:3px;padding:0 6px;font-size:11px;white-space:nowrap}'
+            . '.warn{background:#2a1a12;border-color:#7a3a1a;color:#f0c8a0}.warn p{margin:6px 0 0}.old{background:#7a3a1a;color:#fff;border-radius:3px;padding:0 6px;font-size:11px;white-space:nowrap}.oc{border:1px solid #b97a12;color:#ffc766;border-radius:3px;padding:0 6px;font-size:11px;white-space:nowrap}'
             . 'footer{color:#8a9097;font-size:13px;margin-top:18px}a{color:#fdd400}'
             . '</style></head><body><main><h1>نتایج بنچمارک <b>Mazesta Test</b></h1><p class="sub">' . $e($owner) . ' · ثبت‌شده در ' . $e(MZC_Crm::jtime((int) strtotime($s['created']))) . '</p>';
         if ($spec) {
@@ -1172,7 +1191,7 @@ final class Mazesta_Connect
         }
         echo '<div class="box"><table><thead><tr><th>بنچمارک</th><th>نتیجه</th><th>قطعه</th><th>تاریخ اجرا</th></tr></thead><tbody>';
         foreach ($s['rows'] as $r) {
-            echo '<tr><td>' . $e($r['name']) . (isset($r['version']) && self::is_old($r['benchmark'], $r['version']) ? ' <span class="old">نسخه قدیمی</span>' : '') . ($r['settings'] !== '' ? ' <span class="p">' . $e($r['settings']) . '</span>' : '') . '</td><td class="n">' . $e(self::number($r['value'])) . ' <small>' . $e($r['unit']) . '</small></td>'
+            echo '<tr><td>' . $e($r['name']) . (isset($r['version']) && self::is_old($r['benchmark'], $r['version']) ? ' <span class="old">نسخه قدیمی</span>' : '') . ($r['settings'] !== '' ? ' <span class="p">' . $e($r['settings']) . '</span>' : '') . (!empty($r['oc']) ? ' <span class="oc">اورکلاک</span>' : '') . '</td><td class="n">' . $e(self::number($r['value'])) . ' <small>' . $e($r['unit']) . '</small></td>'
                 . '<td class="p">' . $e($r['part']) . '</td><td>' . $e(MZC_Crm::jdate(MZC_Crm::ymd((int) strtotime($r['at'])))) . '</td></tr>';
         }
         echo '</tbody></table></div><footer>این اعداد را برنامه Mazesta Test روی همین سیستم اندازه گرفته و کاربر آن فرستاده است. <a href="' . esc_url(home_url('/')) . '">' . $e(get_bloginfo('name')) . '</a></footer></main></body></html>';
@@ -1290,7 +1309,8 @@ final class Mazesta_Connect
                 // one result per user in a list and part: a newer one takes the older one's place (an equal or older one is the same, and stays)
                 if ($db) { $db->query($db->prepare('DELETE FROM `' . self::t('bench_runs') . '` WHERE id = %s AND run_at < %s', $o->id, MZC_Stats::dt($row['at']))); }
                 $o->system = 'share' . $t; $o->at = $row['at']; $o->benchmark = $row['benchmark']; $o->version = (int) $row['version'];
-                $o->settings = $row['settings']; $o->part = $row['part']; $o->spec = $row['part']; $o->value = (float) $row['value']; $o->unit = $row['unit'];
+                $o->settings = $row['settings']; $o->part = $row['part']; $o->spec = $row['part']; $o->overclocked = !empty($row['oc']);
+                if (isset($row['nick']) && $row['nick'] !== '') { $o->alias = $row['nick']; } $o->value = (float) $row['value']; $o->unit = $row['unit'];
                 if (!empty($sh['app'])) { $o->app = $sh['app']; }
                 $runs[] = $o;
             }
@@ -1300,10 +1320,11 @@ final class Mazesta_Connect
         self::back('shares', $added > 0 ? 'saved' : 'nothing');
     }
 
-    /** A share's row as a run's id: the same user, benchmark, version, settings and part always give the same id, so adding twice never doubles it. */
+    /** A share's row as a run's id: the same user, benchmark, version, settings, part and mode always give the same id, so adding twice never doubles it.
+     * (A stock row's id is the one it had before overclocked rows had their own.) */
     private static function share_run_id($token, $row)
     {
-        return 'sh' . substr(md5($token . '|' . $row['benchmark'] . '|' . (int) $row['version'] . '|' . $row['settings'] . '|' . $row['part']), 0, 20);
+        return 'sh' . substr(md5($token . '|' . $row['benchmark'] . '|' . (int) $row['version'] . '|' . $row['settings'] . '|' . $row['part'] . (!empty($row['oc']) ? '|oc' : '')), 0, 20);
     }
 
     public static function act_share_delete()
@@ -1385,12 +1406,20 @@ final class Mazesta_Connect
         }
     }
 
+    /** Beside a run's part in the dashboard: that it was overclocked, and the nickname it would be shown by. */
+    private static function run_marks($r)
+    {
+        $run = json_decode((string) $r['run']);
+        $oc = $r['oc'] !== null ? (bool) $r['oc'] : (is_object($run) && !empty($run->overclocked));
+        return ($oc ? ' <strong>(اورکلاک)</strong>' : '') . (is_object($run) && !empty($run->alias) ? ' <span dir="auto">«' . esc_html($run->alias) . '»</span>' : '');
+    }
+
     private static function value_text($r) { return esc_html(self::number($r['value']) . ' ' . $r['unit']); }
 
     private static function tab_bench()
     {
         $db = self::db(); if (!$db) { echo '<p>' . esc_html(MZC_Crm_Db::error() ?: 'پایگاه دادهٔ CRM آماده نیست.') . '</p>'; return; }
-        $tb = self::t('bench_runs'); $cols = 'id, list AS `table`, part, value, unit, featured, run_at AS runAt, received';
+        $tb = self::t('bench_runs'); $cols = 'id, list AS `table`, part, value, unit, featured, run_at AS runAt, received, oc, run';
         $pending = array(); foreach ((array) $db->get_results("SELECT $cols FROM `$tb` WHERE approved = 0 ORDER BY received DESC LIMIT 200", ARRAY_A) as $r) { $pending[$r['id']] = $r; }
         $lists = array(); $approved = 0;
         foreach ((array) $db->get_results("SELECT list, COUNT(*) AS runs, COUNT(DISTINCT part) AS parts, MAX(received) AS last FROM `$tb` WHERE approved = 1 GROUP BY list ORDER BY list", ARRAY_A) as $l) {
@@ -1404,7 +1433,7 @@ final class Mazesta_Connect
             echo '<p>' . self::post_link('run_approve', array('all' => 1), 'تأیید همه', 'button button-primary', 'همه اجراهای در انتظار وارد فهرست‌ها شوند؟') . '</p>';
             echo '<table class="widefat striped"><thead><tr><th>بنچمارک</th><th>قطعه</th><th>نتیجه</th><th>زمان اجرا</th><th></th></tr></thead><tbody>';
             foreach ($pending as $id => $r) {
-                echo '<tr><td>' . self::list_label($r['table']) . '</td><td dir="ltr" class="mzc-ltr-r">' . esc_html($r['part']) . '</td><td dir="ltr" class="mzc-ltr-r">' . self::value_text($r) . '</td><td>' . self::local($r['runAt']) . '</td><td>'
+                echo '<tr><td>' . self::list_label($r['table']) . '</td><td dir="ltr" class="mzc-ltr-r">' . esc_html($r['part']) . self::run_marks($r) . '</td><td dir="ltr" class="mzc-ltr-r">' . self::value_text($r) . '</td><td>' . self::local($r['runAt']) . '</td><td>'
                     . self::post_link('run_approve', array('id' => (string) $id), 'تأیید', 'button button-small button-primary') . ' ' . self::post_link('run_delete', array('id' => (string) $id), 'حذف', 'button button-small', 'این اجرا پاک شود؟') . '</td></tr>';
             }
             echo '</tbody></table>';
@@ -1427,7 +1456,7 @@ final class Mazesta_Connect
             echo '<h3>' . self::list_label($key) . '</h3><p class="description">«نتیجه مرجع» (★) اجرایی است که مازستا تأیید می‌کند نتیجه درست این مدل در این بنچمارک است. مدلی که نتیجه مرجع داشته باشد در برنامه با <strong>میانه نتایج مرجعش</strong> نشان داده می‌شود (با برچسب «مرجع»)؛ مدلی که ندارد با میانه همه سیستم‌هایش. نتیجه مرجع را فقط از همین‌جا یا از نسخه مازستایی برنامه می‌توان انتخاب کرد؛ کاربران نمی‌توانند.</p><table class="widefat striped"><thead><tr><th>قطعه</th><th>نتیجه</th><th>زمان اجرا</th><th></th></tr></thead><tbody>';
             foreach (array_slice($runs, 0, 500, true) as $id => $r) {
                 $star = !empty($r['featured']);
-                echo '<tr><td dir="ltr" class="mzc-ltr-r">' . ($star ? '★ ' : '') . esc_html($r['part']) . '</td><td dir="ltr" class="mzc-ltr-r">' . self::value_text($r) . '</td><td>' . self::local($r['runAt']) . '</td><td>'
+                echo '<tr><td dir="ltr" class="mzc-ltr-r">' . ($star ? '★ ' : '') . esc_html($r['part']) . self::run_marks($r) . '</td><td dir="ltr" class="mzc-ltr-r">' . self::value_text($r) . '</td><td>' . self::local($r['runAt']) . '</td><td>'
                     . self::post_link('run_feature', $star ? array('id' => (string) $id, 'off' => 1) : array('id' => (string) $id), $star ? 'برداشتن از مرجع' : 'انتخاب به‌عنوان نتیجه مرجع') . ' '
                     . self::post_link('run_delete', array('id' => (string) $id), 'حذف', 'button button-small', 'این اجرا پاک شود؟') . '</td></tr>';
             }
@@ -1446,7 +1475,7 @@ final class Mazesta_Connect
         $in = array(); $held = array(); $had = array();   // $had: a result of this page went into the lists before (so a page that is not "in" now was sent again, newer)
         if ($db && $index) {
             foreach ((array) $db->get_results('SELECT id, run_at FROM `' . self::t('bench_runs') . "` WHERE id LIKE 'sh%'", ARRAY_A) as $h) { $held[$h['id']] = $h['run_at']; }
-            foreach ((array) $db->get_results('SELECT token, benchmark, version, settings, part, at FROM `' . self::t('share_rows') . '`', ARRAY_A) as $r) {
+            foreach ((array) $db->get_results('SELECT token, benchmark, version, settings, part, at, oc FROM `' . self::t('share_rows') . '`', ARRAY_A) as $r) {
                 $id = self::share_run_id($r['token'], $r); $ok = isset($held[$id]) && $held[$id] >= MZC_Stats::dt($r['at']);
                 $in[$r['token']] = (isset($in[$r['token']]) ? $in[$r['token']] : true) && $ok;
                 if (isset($held[$id])) { $had[$r['token']] = true; }

@@ -8,7 +8,7 @@ if (!defined('ABSPATH')) { exit; }
  */
 final class MZC_Crm_Db
 {
-    const SCHEMA = 24;
+    const SCHEMA = 25;
     private static $db = false;     // false: not tried yet; null: no connection
     private static $error = '';
     private static $cfg = null;
@@ -235,6 +235,8 @@ final class MZC_Crm_Db
         $cols['revisions'] += array('clash' => 'TINYINT NOT NULL DEFAULT 0');
         // schema 22: calls about a new computer too (job_id 0 then), and the day the next one is due
         $cols['job_calls'] = array('build_id' => 'BIGINT UNSIGNED NULL', 'next_at' => 'DATE NULL');
+        // schema 25: a shared row says whether its part was overclocked, and by which nickname its user chose to be shown
+        $cols['share_rows'] = array('oc' => 'TINYINT NOT NULL DEFAULT 0', 'nick' => "VARCHAR(40) NOT NULL DEFAULT ''");
         foreach ($cols as $tb => $list) {
             $have = (array) $db->get_col('SHOW COLUMNS FROM `' . $t($tb) . '`', 0);
             foreach ($list as $c => $def) {
