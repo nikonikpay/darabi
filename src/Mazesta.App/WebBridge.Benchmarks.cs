@@ -10,9 +10,9 @@ public sealed partial class WebBridge
     /// <summary>The comparison lists downloaded from the shop's site (Data/benchdb); the update page reloads them after a download.</summary>
     private PeerDatabase PeerDb => _peerDb ??= new PeerDatabase(_paths.BenchDbDir, _paths.BenchSiteDir);
     private event Action? PeersChanged;
-    /// <summary>The technician says this machine is overclocked: the runs made from now on are logged so (and ranked apart). Not kept across
-    /// restarts, so the next customer's machine is not labelled by mistake.</summary>
-    private static bool s_overclocked;
+    /// <summary>The parts the user says are overclocked: the runs of their benchmarks made from now on are logged so (and ranked apart); other
+    /// parts' runs are not touched. Not kept across restarts, so the next customer's machine is not labelled by mistake.</summary>
+    private static readonly HashSet<PeerPart> s_overclocked = [];
 
     /// <summary>This machine as the benchmark records know it: <see cref="Key"/> its name with its CPU and GPUs (a portable copy carried from machine to
     /// machine keeps each one's records apart, and a changed CPU or GPU starts fresh ones), and a hash of it that names it in the comparison lists.</summary>
@@ -35,7 +35,7 @@ public sealed partial class WebBridge
         var compared = _benchCompared = new Dictionary<string, BenchmarkComparison?>(); var memo = new Dictionary<string, object?>();
         // What the page shows of a row is the last run made with the options the row has now (ray tracing on and off are two results
         // of one row): each finished run is kept under its record key, and the row's last key says a run was made at all.
-        var shown = new Dictionary<string, (BenchmarkResult Result, BenchmarkComparison? Compared)>(); var lastKey = new Dictionary<string, string>();
+        var shown = new Dictionary<string, (BenchmarkResult Result, BenchmarkComparison? Compared, bool Overclocked)>(); var lastKey = new Dictionary<string, string>();
 
         // The hardware list arrives a few seconds after start-up; until then the system is not known (0.6 and earlier saved records under the bare
         // machine name at that moment; they are moved under the full name here).
@@ -53,6 +53,11 @@ public sealed partial class WebBridge
         }
         _benchRunLog = runs; _benchSystemHash = () => System()?.Hash;   // the assistant's benchmark-history tool reads the same log
         string Key(BenchmarkRowViewModel r) => BenchmarkRecords.RecordKey(r.Benchmark.Definition.Id.Value, r.KeyOptions());
+        // Whether the row's part is ticked as overclocked now: its record, its "this system" figure and its standing are that mode's.
+        bool Oc(BenchmarkRowViewModel r) => BenchmarkRecords.Headline(r.Benchmark.Definition.Id.Value) is { } h && s_overclocked.Contains(h.Part);
+        string RecordKeyNow(BenchmarkRowViewModel r) => BenchmarkRecords.RecordKey(r.Benchmark.Definition.Id.Value, r.KeyOptions(), Oc(r));
+        // The nickname the lists show this system by: the users' edition only (Mazesta's copy measures customers' machines).
+        string? Alias() => Staff ? null : BenchmarkPeers.CleanAlias(_config.DisplayName);
         HeadlineMetric? Headline(BenchmarkRowViewModel r) => BenchmarkRecords.Headline(r.Benchmark.Definition.Id.Value) is { Part: not PeerPart.None } h ? h : null;
         string Table(BenchmarkRowViewModel r, HeadlineMetric h) => BenchmarkPeers.TableKey(r.Benchmark.Definition.Id.Value, h.Version, BenchmarkPeers.Settings(r.Benchmark.Definition.Id.Value, r.KeyOptions()));
 
@@ -80,9 +85,9 @@ public sealed partial class WebBridge
             return [.. own, .. BenchmarkDetails.Machine(inv, part)];
         }
 
-        // The overclock mark as it was when the run or its queue started (BusyChanged fires once for a whole queue).
-        bool ocAtStart = s_overclocked;
-        void OnBusy(bool busy) { if (busy) ocAtStart = s_overclocked; }
+        // The overclock marks as they were when the run or its queue started (BusyChanged fires once for a whole queue).
+        HashSet<PeerPart> ocAtStart = [.. s_overclocked];
+        void OnBusy(bool busy) { if (busy) ocAtStart = [.. s_overclocked]; }
         runner.BusyChanged += OnBusy; _cleanup.Add(() => runner.BusyChanged -= OnBusy);
         async void OnFinishedUi(RecordedBenchmark run)
         {
@@ -94,11 +99,11 @@ public sealed partial class WebBridge
                 // the page while it ran must not take the result. The overclock mark is the one set when the run (or its queue) started.
                 var row = bench.Rows.FirstOrDefault(r => r.Benchmark.Definition.Id == run.Definition.Id);
                 if (row is null) return;
-                var options = run.Options ?? row.OptionValues(); bool overclocked = ocAtStart;
+                var options = run.Options ?? row.OptionValues(); bool overclocked = BenchmarkRecords.Headline(run.Definition.Id.Value) is { } own && ocAtStart.Contains(own.Part);
                 var s = System() ?? new SystemId(Environment.MachineName + " | ", Environment.MachineName, "", "");
-                var c = records.Offer(s.Key, s.Name, BenchmarkRecords.RecordKey(run.Definition.Id.Value, options), run.Result);
+                var c = records.Offer(s.Key, s.Name, BenchmarkRecords.RecordKey(run.Definition.Id.Value, options, overclocked), run.Result);
                 compared[run.Definition.Id.Value] = c;
-                string rk = BenchmarkRecords.RecordKey(run.Definition.Id.Value, options); shown[rk] = (run.Result, c); lastKey[run.Definition.Id.Value] = rk;
+                string rk = BenchmarkRecords.RecordKey(run.Definition.Id.Value, options); shown[rk] = (run.Result, c, overclocked); lastKey[run.Definition.Id.Value] = rk;
                 if (c is { Saved: false }) _log.LogInformation("Benchmark {Id}: {Value} is below the record {Best}; not kept", run.Definition.Id.Value, c.Current.Value, c.Previous?.Value);
                 PushSoon("bench", State);
                 if (c is not null && run.Result.Status == BenchmarkStatus.Completed && BenchmarkRecords.Headline(run.Definition.Id.Value) is { Part: PeerPart.None })
@@ -135,7 +140,7 @@ public sealed partial class WebBridge
                     }
                     else if (h.Part == PeerPart.Gpu) only = n => string.Equals(BenchmarkPeers.PartName(n.Name), BenchmarkPeers.PartName(part), StringComparison.OrdinalIgnoreCase);
                     runs.Append(new BenchmarkRun(Guid.NewGuid().ToString("N"), c.Current.At, run.Definition.Id.Value, h.Version, BenchmarkPeers.Settings(run.Definition.Id.Value, options), BenchmarkPeers.PartName(part),
-                        s.Hash, Environment.MachineName, s.Name, c.Current.Value, c.Current.Unit, app, c.Current.Metrics, overclocked, [.. run.Result.Setup ?? [], .. details], BenchmarkTrace.Capture(engine, run.Result.StartedAt, run.Result.FinishedAt, row.Benchmark.Component, only, run.Result.Series)));
+                        s.Hash, Environment.MachineName, s.Name, c.Current.Value, c.Current.Unit, app, c.Current.Metrics, overclocked, [.. run.Result.Setup ?? [], .. details], BenchmarkTrace.Capture(engine, run.Result.StartedAt, run.Result.FinishedAt, row.Benchmark.Component, only, run.Result.Series), Alias()));
                     memo.Clear(); PushSoon("bench", State);
                 }
                 catch (Exception e) { _log.LogWarning(e, "Benchmark run not logged for comparison"); }
@@ -147,17 +152,17 @@ public sealed partial class WebBridge
         void OnPeers() { memo.Clear(); PushSoon("bench", State); }
         PeersChanged += OnPeers; _cleanup.Add(() => PeersChanged -= OnPeers);
 
-        // This system's latest logged run of a list: its conditions and specifications stand for "this system" in a comparison.
-        BenchmarkRun? MyLast(string table) => System()?.Hash is { } hash ? runs.Of(table).FirstOrDefault(x => x.System == hash) : null;
-        object? Best(BenchmarkRowViewModel r) => System() is { } s && records.Best(s.Key, Key(r)) is { } b ? Record(b) : null;
-        object? Compared(BenchmarkRowViewModel r) => shown.TryGetValue(Key(r), out var last) && last.Compared is { } c
+        // This system's latest logged run of a list (in one mode, when asked): its conditions and specifications stand for "this system" in a comparison.
+        BenchmarkRun? MyLast(string table, bool? oc = null) => System()?.Hash is { } hash ? runs.Of(table).FirstOrDefault(x => x.System == hash && (oc is null || x.Overclocked == oc)) : null;
+        object? Best(BenchmarkRowViewModel r) => System() is { } s && records.Best(s.Key, RecordKeyNow(r)) is { } b ? Record(b) : null;
+        object? Compared(BenchmarkRowViewModel r) => shown.TryGetValue(Key(r), out var last) && last.Overclocked == Oc(r) && last.Compared is { } c
             ? new { now = Record(c.Current), previous = c.Previous is { } p ? Record(p) : null, change = c.ChangePercent, saved = c.Saved } : null;
 
         // This system's result for the comparison: the run just made, or else the best kept one; and the part it measured, as the run log last named it
         // on this machine (a drive or memory name needs a WMI read, which a state push must not wait for).
         (double? Value, string? Part) Mine(BenchmarkRowViewModel r, string table)
         {
-            double? value = (shown.TryGetValue(Key(r), out var last) ? last.Compared?.Current.Value : null) ?? (System() is { } s ? records.Best(s.Key, Key(r))?.Value : null);
+            double? value = (shown.TryGetValue(Key(r), out var last) && last.Overclocked == Oc(r) ? last.Compared?.Current.Value : null) ?? (System() is { } s ? records.Best(s.Key, RecordKeyNow(r))?.Value : null);
             string? part = MyLast(table)?.Part;
             if (part is null && Headline(r) is { Part: PeerPart.Cpu } && System() is { } sys) part = sys.Cpu;
             if (part is null && Headline(r) is { Part: PeerPart.Gpu }) part = GpuName(r.OptionValues());
@@ -169,7 +174,7 @@ public sealed partial class WebBridge
         object PeerJson(PeerRow p, string unit) => new
         {
             part = p.Entry.Part, oc = p.Entry.Overclocked, value = Units.FormatMeasured(p.Entry.Median, unit), best = Units.FormatMeasured(p.Entry.Best, unit),
-            systems = p.Entry.Systems, runs = p.Entry.Runs, references = p.Entry.References, diff = double.IsFinite(p.DiffPercent) ? p.DiffPercent : (double?)null, gap = GapJson(p.Gap), local = p.Local, same = p.Same,
+            systems = p.Entry.Systems, runs = p.Entry.Runs, references = p.Entry.References, name = p.Entry.Members is [var only] ? only.Name : null, diff = double.IsFinite(p.DiffPercent) ? p.DiffPercent : (double?)null, gap = GapJson(p.Gap), local = p.Local, same = p.Same,
         };
         string UnitOf(string table) => PeerDb.Table(table)?.Unit ?? runs.Of(table).FirstOrDefault()?.Unit ?? "";
         // Mazesta's reference runs of a list: the published ones, and ones marked on this copy and not yet published. They are not listed
@@ -187,7 +192,7 @@ public sealed partial class WebBridge
         {
             if (Headline(r) is not { } h) return null;
             string table = Table(r, h); var (mine, part) = Mine(r, table);
-            string key = $"{table}#{mine}#{part}";
+            string key = $"{table}#{mine}#{part}#{Oc(r)}#{Alias()}";
             if (memo.TryGetValue(key, out var cached)) return cached;
             var k = Ranking(r, h, table, mine, part); string unit = UnitOf(table);
             int at = mine is null ? 0 : k.MineIndex, from = Math.Max(0, at - 3), to = Math.Min(k.Rows.Count, at + 3);
@@ -195,7 +200,7 @@ public sealed partial class WebBridge
             {
                 total = k.Total, beaten = mine is null ? (int?)null : k.Beaten, mineIndex = mine is null ? (int?)null : k.MineIndex, from,
                 around = k.Rows.Skip(from).Take(to - from).Select(p => PeerJson(p, unit)),
-                mine = mine is { } m ? Units.FormatMeasured(m, unit) : null, part, oc = MyLast(table)?.Overclocked ?? false,
+                mine = mine is { } m ? Units.FormatMeasured(m, unit) : null, part, oc = Oc(r), alias = Alias(),
             };
         }
         // A row's numbers: the run made with the row's present options (its results apart from the conditions it ran in and how it was
@@ -218,7 +223,7 @@ public sealed partial class WebBridge
         static IEnumerable<string> Tags(BenchmarkRowViewModel r) => r.Options.Where(o => o.Value == "on" && BenchmarkRecords.Effective(r.Benchmark.Definition.Id.Value, new Dictionary<string, string> { [o.Option.Key] = "on" })!.Count > 0 && o.Choices.Count == 2 && o.Choices[0].Value == "off").Select(o => o.Label);
         object State() => new
         {
-            running = bench.IsRunning, queue = bench.QueueText, canRunSelected = bench.RunSelectedCommand.CanExecute(null), overclocked = s_overclocked,
+            running = bench.IsRunning, queue = bench.QueueText, canRunSelected = bench.RunSelectedCommand.CanExecute(null), overclocked = s_overclocked.Select(x => x.ToString()), alias = Staff ? null : _config.DisplayName,
             rows = bench.Rows.Select(r => new
             {
                 id = r.Benchmark.Definition.Id.Value, name = r.Name, component = r.Benchmark.Component.ToString(), selected = r.IsSelected, duration = r.DurationText, durations = r.Durations,
@@ -248,7 +253,7 @@ public sealed partial class WebBridge
             string table = Table(r, h); var (mine, part) = Mine(r, table); var k = Ranking(r, h, table, mine, part); string unit = UnitOf(table);
             return new
             {
-                name = r.Name, metric = Loc.Get(h.Key), higherIsBetter = h.HigherIsBetter, mine = mine is { } m ? Units.FormatMeasured(m, unit) : null, part, oc = MyLast(table)?.Overclocked ?? false,
+                name = r.Name, metric = Loc.Get(h.Key), higherIsBetter = h.HigherIsBetter, mine = mine is { } m ? Units.FormatMeasured(m, unit) : null, part, oc = Oc(r), alias = Alias(),
                 mineIndex = mine is null ? (int?)null : k.MineIndex, beaten = k.Beaten, built = PeerDb.Table(table)?.Built.ToLocalTime().ToString("yyyy/MM/dd", Loc.Culture),
                 rows = k.Rows.Select(x => PeerJson(x, unit)),
             };
@@ -258,17 +263,17 @@ public sealed partial class WebBridge
         {
             var r = Row(p);
             if (Headline(r) is not { } h) return null;
-            string table = Table(r, h); string unit = UnitOf(table); var last = MyLast(table);
+            string table = Table(r, h); string unit = UnitOf(table); var last = MyLast(table, Oc(r));
             var (mine, part) = Mine(r, table);
             object? theirs = null, members = null; string? median = null;
             string name = Str(p, "part"); bool oc = Bool(p, "oc");
             var row = Ranking(r, h, table, mine, part).Rows.FirstOrDefault(x => x.Entry.Overclocked == oc && string.Equals(x.Entry.Part, name, StringComparison.OrdinalIgnoreCase));
             if (row?.Entry.Sample is { } s) theirs = Detail(s.Value, unit, s.Overclocked, s.At, s.Metrics, s.Details);
-            members = row?.Entry.Members?.Select(m => new { value = Units.FormatMeasured(m.Value, unit), at = m.At.ToLocalTime().ToString("yyyy/MM/dd", Loc.Culture), gap = GapJson(mine is { } my ? BenchmarkPeers.Gap(my, m.Value, h.HigherIsBetter) : null) });
+            members = row?.Entry.Members?.Select(m => new { name = m.Name, value = Units.FormatMeasured(m.Value, unit), at = m.At.ToLocalTime().ToString("yyyy/MM/dd", Loc.Culture), gap = GapJson(mine is { } my ? BenchmarkPeers.Gap(my, m.Value, h.HigherIsBetter) : null) });
             median = row is null ? null : Units.FormatMeasured(row.Entry.Median, unit);
             int references = row?.Entry.References ?? 0;
-            var metrics = last?.Metrics ?? (shown.TryGetValue(Key(r), out var mineLast) ? mineLast.Compared?.Current.Metrics : null) ?? (System() is { } sys ? records.Best(sys.Key, Key(r))?.Metrics : null);
-            return new { mine = mine is { } v ? Detail(v, unit, last?.Overclocked ?? false, last?.At, metrics, last?.Details) : null, theirs, members, median, references };
+            var metrics = last?.Metrics ?? (shown.TryGetValue(Key(r), out var mineLast) && mineLast.Overclocked == Oc(r) ? mineLast.Compared?.Current.Metrics : null) ?? (System() is { } sys ? records.Best(sys.Key, RecordKeyNow(r))?.Metrics : null);
+            return new { mine = mine is { } v ? Detail(v, unit, Oc(r), last?.At, metrics, last?.Details) : null, theirs, members, median, references };
         });
         // This copy's own runs of a row's list: every machine it has measured, newest first, each with its conditions, specifications and the shop's marks.
         Method("bench.history", p =>
@@ -313,7 +318,20 @@ public sealed partial class WebBridge
             memo.Clear(); PushSoon("bench", State);
             return null;
         });
-        Method("bench.oc", p => { s_overclocked = Bool(p, "value"); PushSoon("bench", State); return null; });
+        Method("bench.oc", p =>
+        {
+            if (!Enum.TryParse<PeerPart>(Str(p, "part"), out var part) || !BenchmarkRecords.CanOverclock(part)) throw new ArgumentException("unknown part");
+            if (Bool(p, "value")) s_overclocked.Add(part); else s_overclocked.Remove(part);
+            memo.Clear(); PushSoon("bench", State); return null;
+        });
+        // The nickname is the settings' display name (one name, set from either page); empty takes it away.
+        Method("bench.alias", p =>
+        {
+            if (Staff) throw new InvalidOperationException("the users' edition only");
+            _config.DisplayName = BenchmarkPeers.CleanAlias(Str(p, "value")) ?? ""; _store.Save(_config);
+            if (_settingsVm is { } settings) settings.DisplayName = _config.DisplayName;
+            memo.Clear(); PushSoon("bench", State); return null;
+        });
         Method("bench.set", p =>
         {
             var row = Row(p);

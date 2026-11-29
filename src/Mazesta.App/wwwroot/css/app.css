@@ -208,8 +208,9 @@ input, select, textarea, button { font: inherit; color: inherit; caret-color: va
 .btn.quiet.pick:hover:not(:disabled) { border-color: var(--paper-3); background: var(--ink-4); }
 .dock-set { display: inline-flex; align-items: center; gap: 8px; }
 .dock-set + .dock-set { padding-inline-start: 12px; margin-inline-start: 4px; border-inline-start: 1px solid var(--rule-2); }
-.dock .oc-toggle { padding: 5px 11px; border: 1px solid color-mix(in oklab, var(--warn) 50%, transparent); border-radius: var(--r-ctl); background: color-mix(in oklab, var(--warn) 10%, var(--ink-3)); color: #ffc766; font-weight: 600; }
-.dock .oc-toggle:has(input:checked) { background: color-mix(in oklab, var(--warn) 24%, var(--ink-3)); border-color: var(--warn); }
+.panel-head .oc-toggle { padding: 5px 11px; border: 1px solid color-mix(in oklab, var(--warn) 50%, transparent); border-radius: var(--r-ctl); background: color-mix(in oklab, var(--warn) 10%, var(--ink-3)); color: #ffc766; font-weight: 600; }
+.panel-head .oc-toggle:has(input:checked) { background: color-mix(in oklab, var(--warn) 24%, var(--ink-3)); border-color: var(--warn); }
+.bench-alias { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--paper-2); white-space: nowrap; } .bench-alias .field { inline-size: 150px; }
 /* A run's length: the benchmark's own, 3 and 10 minutes; the chosen one is filled, each with its own hue. */
 .dur-choice { display: inline-flex; gap: 6px; }
 .dur-pick { --d: var(--c-ram); font: inherit; font-size: 12.5px; font-weight: 600; padding: 4px 11px; border-radius: var(--r-ctl); cursor: pointer; white-space: nowrap;
@@ -570,7 +571,7 @@ body.popout .chart { height: 100%; min-height: 120px; }
 .dock .grow { flex: 1; }
 /* A narrow window: the dock's controls go onto a second line instead of squeezing a label into a column of single words. */
 .dock { flex-wrap: wrap; row-gap: 8px; }
-.dock > label, .dock .oc-toggle { white-space: nowrap; }
+.dock > label, .oc-toggle { white-space: nowrap; }
 /* A short window (a laptop, 768 px or less): tighter rows and group heads, so more of the list shows above the dock. */
 @media (max-height: 800px) {
   .groups > .group > .panel-head { padding-block: 8px; }

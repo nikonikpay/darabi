@@ -1629,8 +1629,9 @@ The update services stopped and disabled</value></data>
   <data name="Web_Runs_Oc" xml:space="preserve"><value>Overclocked</value></data>
   <data name="Web_Runs_NoteLabel" xml:space="preserve"><value>Note (e.g. "water cooled")</value></data>
   <data name="Web_Runs_MarkHint" xml:space="preserve"><value>Star: this run becomes a reference result of its model. Once published, every copy shows that model by the median of its reference results instead of the median of all its systems. “Overclocked”: ranked apart from the model's usual results.</value></data>
-  <data name="Bench_Overclocked" xml:space="preserve"><value>This system is overclocked</value></data>
-  <data name="Bench_OverclockedHint" xml:space="preserve"><value>The next runs are logged as overclocked and compared apart from usual results. Turns off when the app closes.</value></data>
+  <data name="Bench_Overclocked" xml:space="preserve"><value>Overclocked</value></data>
+  <data name="Bench_OverclockedHint" xml:space="preserve"><value>Tick only if this part is overclocked. The next runs of this part's benchmarks are logged as overclocked, kept and compared apart from the stock ones; other parts are not affected. Cleared when the app closes.</value></data>
+  <data name="Bench_Alias_Placeholder" xml:space="preserve"><value>Optional</value></data>
   <data name="Web_Quiet_Title" xml:space="preserve"><value>Benchmark mode</value></data>
   <data name="Web_Quiet_Text" xml:space="preserve"><value>Until the run ends the rest of the app is paused; only the sensors the measurement needs and the overlay keep working.</value></data>
   <data name="Test_Outcome_Error" xml:space="preserve"><value>Test error</value></data>
@@ -3170,10 +3171,10 @@ Next: repeat with another cable and port; connect the two computers directly; up
   <data name="Bsod_Title" xml:space="preserve"><value>Blue screens</value></data>
   <data name="Bsod_Unknown" xml:space="preserve"><value>Stop code not in the app's list</value></data>
   <data name="Bsod_Uptime" xml:space="preserve"><value>Windows had been up {0} minutes</value></data>
-  <data name="Site_Share_Confirm" xml:space="preserve"><value>Send this computer's latest benchmark results to the site? The names of the processor and graphics card, the memory size and the Windows version go with them; the computer's name does not. Anyone with the link can see the page.</value></data>
+  <data name="Site_Share_Confirm" xml:space="preserve"><value>Send this computer's latest benchmark results to the site? The names of the processor and graphics card, the memory size and the Windows version go with them; the computer's name does not. Anyone with the link can see the page. Your nickname is sent too, if you wrote one.</value></data>
   <data name="Site_Share_Done" xml:space="preserve"><value>{0} results are on the site; their page is open in your browser.</value></data>
   <data name="Site_Share_Done_Copied" xml:space="preserve"><value>{0} results are on the site; the link was copied and the page is open in your browser.</value></data>
-  <data name="Site_Share_Hint" xml:space="preserve"><value>Sends this computer's newest result of each benchmark to the site and gives you a link to pass on</value></data>
+  <data name="Site_Share_Hint" xml:space="preserve"><value>Sends this system's latest stock and latest overclocked result of each benchmark to the site and gives a link to pass on</value></data>
   <data name="Site_Share_None" xml:space="preserve"><value>There is no benchmark result to share yet; run a benchmark first.</value></data>
   <data name="Site_Share_Send" xml:space="preserve"><value>Share my latest results</value></data>
   <data name="Site_Err_NotAKey" xml:space="preserve"><value>That is not the site's key (it begins with mz_). Nothing was saved or sent. Copy the key from Mazesta Connect &gt; settings on the site, or use «Connect by signing in to the site».</value></data>
@@ -3361,8 +3362,8 @@ Next: repeat with another cable and port; connect the two computers directly; up
   <data name="Detail_Word_Uncorrected" xml:space="preserve"><value>uncorrected read/write errors</value></data>
   <data name="Detail_Word_Wear" xml:space="preserve"><value>wear</value></data>
   <data name="Detail_yes" xml:space="preserve"><value>yes</value></data>
-  <data name="Settings_DisplayName" xml:space="preserve"><value>Display name</value></data>
-  <data name="Settings_DisplayName_Hint" xml:space="preserve"><value>Benchmark results you share go under this name. Left empty, they go under “Mazesta user”.</value></data>
+  <data name="Settings_DisplayName" xml:space="preserve"><value>Nickname</value></data>
+  <data name="Settings_DisplayName_Hint" xml:space="preserve"><value>Optional. Benchmark results you share go under this name; if Mazesta adds them to the comparison lists, others see the name beside the result. Left empty: no name.</value></data>
   <data name="Site_Share_Anonymous" xml:space="preserve"><value>Mazesta user</value></data>
   <data name="Web_Diag_Note_Client" xml:space="preserve"><value>If something does not work or a sensor is missing, save this file and send it to Mazesta support.</value></data>
   <data name="Web_Peers_Members_Ref" xml:space="preserve"><value>{0} system(s) of this model, each with its best run. The row's number is the median of Mazesta's {2} reference result(s) ({1})</value></data>
@@ -4120,7 +4121,7 @@ Cancel: stop.</value></data>
   <data name="HelpHow_Nav_Storage" xml:space="preserve"><value>Open Storage.|Check each drive's health and temperature.|A drive with warnings should be backed up first, then tested or replaced.</value></data>
   <data name="HelpHow_Nav_Network" xml:space="preserve"><value>Open Network.|Find the adapter in use and watch its live traffic.|For connection problems use the internet troubleshooter in Windows tools.</value></data>
   <data name="HelpHow_Nav_Tests" xml:space="preserve"><value>Close other programs.|Tick the tests you want and set how long each runs.|Press Start; the tests run one after another while temperatures are watched.|Read the result and open the saved report.</value></data>
-  <data name="HelpHow_Nav_Benchmarks" xml:space="preserve"><value>Close other programs and plug a laptop in.|Pick a benchmark and run it.|Compare the score with other systems that have the same parts.</value></data>
+  <data name="HelpHow_Nav_Benchmarks" xml:space="preserve"><value>Close other programs and plug a laptop in.|Pick a benchmark and run it.|Compare the score with other systems that have the same parts.|If the processor, graphics card or RAM is overclocked, tick “Overclocked” on that part's group only, before the run; its result is kept apart from the stock one.</value></data>
   <data name="HelpHow_Nav_Checkup" xml:space="preserve"><value>Open Checkup and press Start.|Wait for the short test of each part and the settings check.|Read the list: what is fine, and what needs attention with the reason.</value></data>
   <data name="HelpHow_Nav_Checks" xml:space="preserve"><value>Open Hands-on checks and choose one: screen, keyboard, speakers, microphone or mouse.|Follow what it shows: look at the colours, press every key, listen or speak.|Mark it as passed or failed yourself.</value></data>
   <data name="HelpHow_Nav_Apps" xml:space="preserve"><value>Open Apps.|Search or pick a program.|See whether this system meets its minimum and recommended specs, and which part falls short.</value></data>

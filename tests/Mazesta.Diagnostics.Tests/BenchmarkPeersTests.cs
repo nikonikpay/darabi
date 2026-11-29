@@ -16,6 +16,36 @@ public class BenchmarkPeersTests : IDisposable
         Assert.Equal([120.0, 110.0, 100.0], e.Members!.Select(m => m.Value));   // each system once, with its best run
     }
 
+    [Fact] public void One_system_s_stock_and_overclocked_runs_are_two_rows_of_one_model()
+    {
+        var entries = BenchmarkPeers.Aggregate([Run("9950X", "s1", 100), Run("9950X", "s1", 130) with { Overclocked = true }], T0).Single().Entries;
+        Assert.Equal([(true, 130.0, 1), (false, 100.0, 1)], entries.Select(e => (e.Overclocked, e.Median, e.Systems)));
+    }
+
+    [Fact] public void A_system_shows_by_the_nickname_of_its_latest_run_and_a_nameless_one_by_none()
+    {
+        var e = BenchmarkPeers.Aggregate([Run("A", "s1", 100) with { Alias = "old" }, Run("A", "s1", 90, minutes: 5) with { Alias = " Ali " }, Run("A", "s2", 80),
+            Run("A", "s3", 70) with { Alias = "gone" }, Run("A", "s3", 60, minutes: 9)], T0).Single().Entries.Single();
+        Assert.Equal(["Ali", null, null], e.Members!.Select(m => m.Name));
+    }
+
+    [Theory]
+    [InlineData("  Saeed \t  R  ", "Saeed R")]
+    [InlineData("a\u202Eb\nc", "abc")]
+    [InlineData("   ", null)]
+    [InlineData("0123456789012345678901234567890123456789XYZ", "0123456789012345678901234567890123456789")]
+    public void A_nickname_is_one_clean_short_line(string raw, string? kept) => Assert.Equal(kept, BenchmarkPeers.CleanAlias(raw));
+
+    [Fact] public void Sharing_takes_the_newest_stock_and_the_newest_overclocked_run_of_each_list()
+    {
+        var oc = Run("A", "me", 130, minutes: 1) with { Overclocked = true };
+        var shared = BenchmarkPeers.Shareable([Run("A", "me", 100), Run("A", "me", 101, minutes: 2), oc, Run("A", "me", 50, bench: "bench.cpu.single")], null, 60);
+        Assert.Equal([("bench.cpu.multi@1", false, 101.0), ("bench.cpu.multi@1", true, 130.0), ("bench.cpu.single@1", false, 50.0)], shared.Select(r => (r.Table, r.Overclocked, r.Value)));
+        // the shop's later word on a run counts: marked as stock, it is the stock one's rival and the newer of the two goes
+        var marked = BenchmarkPeers.Shareable([Run("A", "me", 101, minutes: 2), oc], new Dictionary<string, BenchmarkMark> { [oc.Id] = new(false, false, null, T0) }, 60);
+        Assert.Equal(101.0, Assert.Single(marked).Value);
+    }
+
     [Fact] public void A_system_is_not_a_row_to_compare_itself_with()
     {
         var log = new BenchmarkRunLog(_dir);

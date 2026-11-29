@@ -8,7 +8,8 @@ namespace Mazesta.Diagnostics.Benchmarks;
 /// own files and never go into the lists.
 /// </summary>
 public sealed record BenchmarkRun(string Id, DateTimeOffset At, string Benchmark, int Version, string Settings, string Part, string System, string Machine, string Spec,
-    double Value, string Unit, string? App = null, IReadOnlyList<BenchmarkMetric>? Metrics = null, bool Overclocked = false, IReadOnlyList<SpecItem>? Details = null, IReadOnlyList<TraceSeries>? Trace = null)
+    double Value, string Unit, string? App = null, IReadOnlyList<BenchmarkMetric>? Metrics = null, bool Overclocked = false, IReadOnlyList<SpecItem>? Details = null, IReadOnlyList<TraceSeries>? Trace = null,
+    string? Alias = null)
 {
     [JsonIgnore] public string Table => BenchmarkPeers.TableKey(Benchmark, Version, Settings);
 }
@@ -27,8 +28,9 @@ public sealed record FeaturedRun(string Id, string Part, double Value, bool Over
 /// <summary>One part model in a comparison list: the median of its systems' best runs (each system counts once, however often it ran), the
 /// fastest of them, how many systems and runs it stands for, and the latest run. An overclocked part is an entry of its own, so it neither lifts
 /// the model's usual figure nor hides among it. <see cref="Sample"/> is the run nearest the median, with its conditions and specifications.</summary>
-/// <summary>One system of a model in a list: its best run and when. No name and no id, as everywhere in a list.</summary>
-public sealed record PeerMember(double Value, DateTimeOffset At);
+/// <summary>One system of a model in a list: its best run and when. No machine name and no id, as everywhere in a list; <see cref="Name"/> is
+/// there only when that system's user chose a nickname to be shown by.</summary>
+public sealed record PeerMember(double Value, DateTimeOffset At, string? Name = null);
 
 public sealed record PeerEntry(string Part, double Median, double Best, int Systems, int Runs, DateTimeOffset Last, bool Overclocked = false, RunSample? Sample = null,
     IReadOnlyList<PeerMember>? Members = null)
@@ -140,11 +142,31 @@ public static partial class BenchmarkPeers
         var perSystem = all.GroupBy(r => r.System).Select(s => higher ? s.MaxBy(r => r.Value)! : s.MinBy(r => r.Value)!).OrderBy(r => r.Value).ToList();
         double median = perSystem.Count % 2 == 1 ? perSystem[perSystem.Count / 2].Value : (perSystem[perSystem.Count / 2 - 1].Value + perSystem[perSystem.Count / 2].Value) / 2;
         var sample = perSystem.MinBy(r => Math.Abs(r.Value - median))!;
+        // A system goes by the nickname of its latest run: one taken away since is gone from the list too.
+        var names = all.GroupBy(r => r.System).ToDictionary(s => s.Key, s => CleanAlias(s.MaxBy(r => r.At)!.Alias));
         return new PeerEntry(part, median, higher ? perSystem[^1].Value : perSystem[0].Value, perSystem.Count, all.Count, all.Max(r => r.At), all[0].Overclocked,
             new RunSample(sample.Value, sample.Overclocked, sample.At, sample.Metrics, sample.Details),
             // The model's systems one by one, best first (the entry is their median); a very common model keeps its best MaxMembers.
-            [.. (higher ? perSystem.AsEnumerable().Reverse() : perSystem).Take(MaxMembers).Select(r => new PeerMember(r.Value, r.At))]);
+            [.. (higher ? perSystem.AsEnumerable().Reverse() : perSystem).Take(MaxMembers).Select(r => new PeerMember(r.Value, r.At, names[r.System]))]);
     }
+
+    public const int MaxAlias = 40;
+    /// <summary>A user's nickname as it is kept and shown: one line, no control or direction-override characters, at most <see cref="MaxAlias"/>
+    /// characters; null when nothing is left.</summary>
+    public static string? CleanAlias(string? raw)
+    {
+        if (raw is null) return null;
+        var s = Spaces().Replace(new string([.. raw.Where(c => !char.IsControl(c) && c is not ((>= '\u202A' and <= '\u202E') or (>= '\u2066' and <= '\u2069')))]), " ").Trim();
+        if (s.Length > MaxAlias) s = s[..(char.IsHighSurrogate(s[MaxAlias - 1]) ? MaxAlias - 1 : MaxAlias)].TrimEnd();
+        return s.Length == 0 ? null : s;
+    }
+
+    /// <summary>What a system shares of its runs: for each list the newest stock run and the newest overclocked one, so neither hides the other.
+    /// Runs of an earlier workload are left out, and the shop's later marks on a run are applied first.</summary>
+    public static IReadOnlyList<BenchmarkRun> Shareable(IEnumerable<BenchmarkRun> runs, IReadOnlyDictionary<string, BenchmarkMark>? marks, int max)
+        => [.. runs.Where(r => BenchmarkRecords.Headline(r.Benchmark)?.Version is not { } v || v == r.Version).Select(r => Marked(r, marks))
+            .GroupBy(r => (r.Table, r.Overclocked)).Select(g => g.MaxBy(r => r.At)!)
+            .OrderBy(r => r.Benchmark, StringComparer.Ordinal).ThenBy(r => r.Table, StringComparer.Ordinal).ThenBy(r => r.Overclocked).Take(max)];
 
     /// <summary>How far apart this result and another are, or null when either is missing.</summary>
     public static PeerGap? Gap(double mine, double theirs, bool higherIsBetter)

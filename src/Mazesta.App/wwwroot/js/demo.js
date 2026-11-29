@@ -163,7 +163,7 @@ const DEMO_LOG = [
   ["12:42:14", "storage.sequential", "Step", "Log_Storage_SeqPass", ["1", "2140", "3380"], "MB/s = bytes / seconds / 1e6;  every 1 MiB block read back == seeded random data"],
 ].map(([at, test, level, key, args, formula]) => ({ at, test, level, key, args, formula: formula || null }));
 const BENCH = [["Bench_Cpu_Single", "Cpu"], ["Bench_Cpu_Multi", "Cpu"], ["Bench_Memory", "Memory"], ["Bench_Storage", "Storage"], ["Bench_Gpu_SceneD3D", "Gpu"], ["Bench_Gpu_Rt", "Gpu"], ["Bench_Gpu_Ai", "Gpu"], ["Bench_Net_Internet", "Network"]];
-const bench = () => ({ running: false, queue: "", canRunSelected: true,
+const bench = () => ({ running: false, queue: "", canRunSelected: true, overclocked: ["Cpu"], alias: "",
   rows: BENCH.map(([k, c], i) => ({ id: k, name: strings[k], component: c, selected: i === 0 || i === 3, duration: "60", durations: [60, 180, 600], percent: i < 2 ? 100 : 0, status: i < 2 ? strings.Bench_Status_CompletedAt.replace("{0}", "01:40") : "", active: false, options: [], tags: i === 5 ? [strings.Test_Option_RayTracing] : [],
     numbers: { detail: null, metrics: i === 0 ? [{ name: strings.Bench_Cpu_Gflops, value: "21.40 GFLOPS" }]
       : i === 1 ? [{ name: strings.Bench_Cpu_Gflops, value: "412 GFLOPS" }, { name: strings.Bench_Cpu_PerThread, value: "12.9 GFLOPS" }] : [],
@@ -187,7 +187,7 @@ function demoLast() {
   return { total: 2, beaten: 0, mineIndex: 2, from: 0, around, mine: "0.82 GFLOPS", part: "AMD Ryzen 5 PRO 3400G with Radeon Vega Graphics", oc: false };
 }
 function demoPeers(all) {
-  const mine = 412, rows = PEERS.map(([part, v, systems, runs], k) => ({ part, oc: k === 1, value: `${v} GFLOPS`, best: `${Math.round(v * 1.04)} GFLOPS`, systems, runs, diff: (mine - v) / v * 100, gap: demoGap(mine, v), local: k === 8, same: k === 3, references: k === 0 ? 2 : 0 }));
+  const mine = 412, rows = PEERS.map(([part, v, systems, runs], k) => ({ part, oc: k === 1, value: `${v} GFLOPS`, best: `${Math.round(v * 1.04)} GFLOPS`, systems, runs, diff: (mine - v) / v * 100, gap: demoGap(mine, v), local: k === 8, name: k === 2 ? "Saeed" : null, same: k === 3, references: k === 0 ? 2 : 0 }));
   const mineIndex = rows.filter((r) => r.diff < 0).length, from = Math.max(0, mineIndex - 3);
   return all ? { name: strings.Bench_Cpu_Multi, metric: strings.Bench_Cpu_Gflops, higherIsBetter: true, mine: "412 GFLOPS", part: "AMD Ryzen 9 3950X", mineIndex, beaten: rows.length - mineIndex, built: "2026/09/29", rows }
     : { total: rows.length, beaten: rows.length - mineIndex, mineIndex, from, around: rows.slice(from, mineIndex + 3), mine: "412 GFLOPS", part: "AMD Ryzen 9 3950X", oc: false };
@@ -377,7 +377,7 @@ export async function call(m, p, emit) {
     case "bench.history": return [["1405/07/07 12:24", "DESKTOP-CBSHJEH", "Intel Core i9-13900K", "1012 GFLOPS", true], ["1405/07/07 12:42", "ALI", "AMD Ryzen 9 3950X", "412 GFLOPS", false]].map(([at, machine, part, value, hybrid], k) => ({ id: `r${k}`, at, machine, part, value, app: "0.7.1", featured: k === 0, note: k === 0 ? "خنک‌کننده آبی ۳۶۰" : null, detail: demoDetail(value, hybrid, at.slice(0, 10), hybrid) }));
     case "bench.detail": return { mine: demoDetail("412 GFLOPS", false, "2026/09/29", false), theirs: demoDetail("861 GFLOPS", !!p.oc, "2026/09/20", true), median: "905 GFLOPS", references: p.part === "AMD Ryzen 9 7950X" ? 2 : 0,
       members: [["921 GFLOPS", "2026/09/21"], ["905 GFLOPS", "2026/09/12"], ["880 GFLOPS", "2026/08/30"]].map(([value, at]) => ({ value, at, gap: demoGap(412, parseFloat(value)) })) };
-    case "bench.mark": case "bench.oc": return null;
+    case "bench.mark": case "bench.oc": case "bench.alias": return null;
     case "checkup.state": return { running: false, own: false, minutes: 8, plan: [strings.Test_Cpu_Stress, strings.Test_Cpu_SingleCore, strings.Test_Memory_Pattern, strings.Test_Gpu_Steady, strings.Test_Storage_Smart],
       tests: [{ id: "cpu.stress", name: strings.Test_Cpu_Stress, at: "14:20", outcome: "Passed", outcomeText: strings.Test_Outcome_Passed, findings: DEMO_FINDINGS.cpu() },
         { id: "memory.pattern", name: strings.Test_Memory_Pattern, at: "14:23", outcome: "Passed", outcomeText: strings.Test_Outcome_Passed, findings: [] },

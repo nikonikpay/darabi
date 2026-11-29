@@ -60,12 +60,17 @@ public sealed class BenchmarkRecords
     /// <summary>The record key: the benchmark, the options it ran with in a fixed order, and its workload's version from the second on. A record of
     /// an earlier workload stays in the file under its old key but is never compared with the new one (the first version's keys had no version,
     /// so they are still its own).</summary>
-    public static string RecordKey(string benchmarkId, IReadOnlyDictionary<string, string>? options)
+    /// <remarks>An overclocked part has a record of its own (<c>|oc</c> at the end), so it neither replaces the stock one nor is measured against it.</remarks>
+    public static string RecordKey(string benchmarkId, IReadOnlyDictionary<string, string>? options, bool overclocked = false)
     {
         options = Effective(benchmarkId, options);
         string key = Normalized( options is null || options.Count == 0 ? benchmarkId : benchmarkId + "|" + string.Join("|", options.OrderBy(o => o.Key, StringComparer.Ordinal).Select(o => $"{o.Key}={o.Value}")));
-        return Headline(benchmarkId)?.Version is > 1 and int v ? key + "|v=" + v.ToString(System.Globalization.CultureInfo.InvariantCulture) : key;
+        if (Headline(benchmarkId)?.Version is > 1 and int v) key += "|v=" + v.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        return overclocked ? key + "|oc" : key;
     }
+
+    /// <summary>The parts a person can say are overclocked; a benchmark is marked by its own part's word alone.</summary>
+    public static bool CanOverclock(PeerPart part) => part is PeerPart.Cpu or PeerPart.Gpu or PeerPart.Memory;
 
     /// <summary>The garden benchmarks gained a resolution and a quality option after their first records and comparison lists existed. At the
     /// settings they measured before (the defaults) the work is the same, so those options are left out of the keys: the old records and lists

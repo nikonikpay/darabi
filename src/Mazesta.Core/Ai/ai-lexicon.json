@@ -116,6 +116,8 @@
     "tuning/autooverclock": ["اورکلاک خودکار", "اور کلاک خودکار", "auto overclock"],
     "benchmarks/bench.cpu.render.multi": ["بنچمارک رندر", "رندر پردازنده", "بنچمارک رندر پردازنده", "رندر سی پی یو", "بنچمارک سینبنچ", "سینبنچ", "سینه بنچ", "cinebench", "cpu render", "render benchmark", "path tracing"],
     "benchmarks/bench.gpu.fur": ["بنچمارک دمای گرافیک", "بنچمارک دمای کارت گرافیک", "بنچمارک فرمارک", "بنچمارک دما", "بنچمارک پرز", "بنچمارک شمسه", "شمسه پرزدار", "فرمارک", "فور مارک", "furmark", "fur benchmark"],
+    "benchmarks/ocmark": ["تیک اورکلاک", "نتیجه اورکلاک", "بنچمارک اورکلاک", "overclocked tick", "overclock mark"],
+    "benchmarks/nickname": ["اسم مستعار", "نام مستعار", "نیک نیم", "nickname"],
     "tuning/curve": ["منحنی ولتاژ", "منحنی فرکانس", "کرو", "منحنی", "voltage curve", "curve"],
     "tuning/profiles": ["پروفایل اورکلاک", "پروفایلها", "پروفایل ها", "profiles"],
     "tuning/memory": ["xmp", "docp", "expo", "پروفایل رم", "فرکانس رم", "ایکس ام پی", "دی او سی پی", "ای ایکس پی او"],

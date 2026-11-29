@@ -20,13 +20,17 @@ function durationChoice(r, onPick) {
   return { el, set(v) { const cur = Number.parseInt(v, 10); values.forEach((x, i) => btns[i].setAttribute("aria-checked", String(x === cur))); } };
 }
 
+// The parts a person can say are overclocked (the host's PeerPart names, which are the groups' too).
+const OC_PARTS = ["Cpu", "Gpu", "Memory"];
+
 // The list, optionally only one part's benchmarks (the component pages reuse it).
 export function benchList(component = null) {
   const wrap = h("div", {});
   const runSel = h("button", { class: "btn go", onclick: () => call("bench.exec", { cmd: "runSelected" }) }, icon("play"), t("Bench_RunSelected"));
   const cancel = h("button", { class: "btn stop", onclick: () => call("bench.exec", { cmd: "cancel" }) }, icon("stop"), t("Bench_Cancel"));
   const queue = h("span", { class: "pill run", hidden: true });
-  const oc = h("input", { type: "checkbox", class: "check", onchange: (e) => call("bench.oc", { value: e.target.checked }) });
+  // The nickname the comparison lists and the shared page show this system by; optional, and the users' edition only (Mazesta's copy measures customers' machines).
+  const alias = boot.staff ? null : h("input", { class: "field", maxlength: "40", dir: "auto", placeholder: t("Bench_Alias_Placeholder"), onchange: (e) => call("bench.alias", { value: e.target.value }) });
   const list = h("div", { class: "groups" });
   // This copy's logged runs go to Mazesta's site, which builds the comparison lists every copy reads (Mazesta's edition only).
   const upload = !boot.staff ? null : h("button", { class: "btn quiet", title: t("Site_Runs_Hint"), "data-a": "send-site", onclick: async () => {
@@ -60,11 +64,10 @@ export function benchList(component = null) {
   const keyed = (s) => { if (s) hasKey = !!s.hasKey; };
   if (boot.staff) call("site.state").then(keyed).catch(() => {});
   const offSite = on("site", keyed);
-  // Three kinds of control, each with its own colour and a rule between: what runs (white go, red stop), what goes to the site (blue share, green send), and what is ticked (amber overclock mark, neutral select).
+  // Three kinds of control, each with its own colour and a rule between: what runs (white go, red stop), what goes to the site (the nickname, blue share, green send), and what is ticked.
   const bar = (...c) => h("span", { class: "dock-set" }, ...c.filter(Boolean));
   wrap.append(list, h("div", { class: "dock" }, bar(runSel, cancel, queue), h("span", { class: "grow" }),
-    bar(share && (share.classList.remove("quiet"), share.classList.add("tint", "t-share"), share), upload && (upload.classList.remove("quiet"), upload.classList.add("tint", "t-send"), upload)),
-    bar(h("label", { class: "oc-toggle", title: t("Bench_OverclockedHint") }, oc, t("Bench_Overclocked"))),
+    bar(alias && h("label", { class: "bench-alias", title: t("Settings_DisplayName_Hint"), "data-a": "nickname" }, t("Settings_DisplayName"), alias), share && (share.classList.remove("quiet"), share.classList.add("tint", "t-share"), share), upload && (upload.classList.remove("quiet"), upload.classList.add("tint", "t-send"), upload)),
     bar(h("button", { class: "btn quiet pick", onclick: () => call("bench.exec", { cmd: "selectAll" }) }, t("Test_SelectAll")),
       h("button", { class: "btn quiet pick", onclick: () => call("bench.exec", { cmd: "clear" }) }, t("Test_ClearSelection")))));
 
@@ -76,8 +79,14 @@ export function benchList(component = null) {
     const index = new Map(parts.flatMap(([, members]) => members).map((r, i) => [r.id, i]));
     let gi = 0;
     for (const [kind, members] of parts) {
-      const g = groupPanel("bench", kind, gi++, (on) => { for (const r of members) call("bench.set", { id: r.id, field: "selected", value: on }); }, { noAdv: true });
-      groups.push({ g, ids: members.map((r) => r.id) }); list.append(g.el);
+      // Each part that can be overclocked says so for itself, in its own head: only that part's runs are then logged as overclocked.
+      let oc = null, mark = null;
+      if (OC_PARTS.includes(kind)) {
+        oc = h("input", { type: "checkbox", class: "check", onchange: (e) => call("bench.oc", { part: kind, value: e.target.checked }) });
+        mark = h("label", { class: "oc-toggle", title: t("Bench_OverclockedHint"), "data-a": "ocmark", onclick: (e) => e.stopPropagation() }, oc, t("Bench_Overclocked"));
+      }
+      const g = groupPanel("bench", kind, gi++, (on) => { for (const r of members) call("bench.set", { id: r.id, field: "selected", value: on }); }, { noAdv: true, extra: mark });
+      groups.push({ g, kind, oc, ids: members.map((r) => r.id) }); list.append(g.el);
       for (const r of members) addRow(r, index.get(r.id), g.body);
     }
   }
@@ -112,7 +121,7 @@ export function benchList(component = null) {
     if (!rows.size) build(s);
     runSel.disabled = !s.canRunSelected; cancel.disabled = !s.running;
     queue.hidden = !s.queue; queue.textContent = s.queue || "";
-    oc.checked = !!s.overclocked; oc.disabled = s.running;
+    if (alias && document.activeElement !== alias) alias.value = s.alias || "";
     for (const r of s.rows) {
       const x = rows.get(r.id); if (!x) continue;
       x.check.checked = r.selected; x.check.disabled = !!r.unavailable; x.dur.set(r.duration); x.run.disabled = s.running || !!r.unavailable;
@@ -147,7 +156,8 @@ export function benchList(component = null) {
       else if (r.peers === null && !r.active) x.peers.hidden = true;
     }
     const byId = new Map(s.rows.map((r) => [r.id, r]));
-    for (const { g, ids } of groups) {
+    for (const { g, kind, oc, ids } of groups) {
+      if (oc) { oc.checked = (s.overclocked || []).includes(kind); oc.disabled = s.running; }
       const rs = ids.map((id) => byId.get(id)).filter(Boolean);
       g.sync(rs.length, rs.filter((r) => r.selected).length, rs.some((r) => r.active));
     }
@@ -215,6 +225,8 @@ function gapCell(g) {
   return h("span", { class: `pd ${g.lead ? "behind" : "up"}`, title: t("Web_Peers_GapHint") }, phrase(g.lead ? "Web_Peers_TheyFaster" : "Web_Peers_YouFaster", g.text));
 }
 const ocTag = () => h("span", { class: "tag oc" }, t("Web_Peers_Oc"));
+// A nickname is its user's own text, in whichever direction it is written.
+const nickTag = (name) => name ? h("span", { class: "tag nick" }, h("bdi", {}, name)) : null;
 
 // Where this system stands among other systems: the comparison list is one entry per part model, from Mazesta's published lists and this
 // copy's own runs. An entry's number is the median of the reference runs Mazesta verified for that model where there are any (the row says
@@ -270,13 +282,13 @@ function membersBox(d) {
   if (!d?.members?.length) return null;
   return h("details", { class: "cmp-group members", open: d.members.length > 1 || null },
     h("summary", {}, d.references ? t("Web_Peers_Members_Ref", fa(d.members.length), d.median || "", fa(d.references)) : t("Web_Peers_Members", fa(d.members.length), d.median || "")),
-    h("ol", { class: "peer-list" }, d.members.map((m, i) => h("li", { class: "peer" }, h("span", { class: "rk num" }, i + 1), h("span", { class: "pn caption lat" }, m.at),
+    h("ol", { class: "peer-list" }, d.members.map((m, i) => h("li", { class: "peer" }, h("span", { class: "rk num" }, i + 1), h("span", { class: "pn" }, nickTag(m.name), h("span", { class: "caption lat" }, m.at)),
       h("span", { class: "pv num" }, m.value), h("span", { class: "ps" }), gapCell(m.gap)))));
 }
 
 function addPeer(list, r, e, rank) {
   const li = h("li", { class: `peer ${e.same ? "same" : ""}` }, h("span", { class: "rk num" }, rank),
-    h("span", { class: "pn" }, h("span", { class: "lat" }, e.part), e.oc ? ocTag() : null, e.references ? h("span", { class: "tag ref", title: t("Web_Peers_ReferenceMedian", fa(e.references)) }, icon("star"), t("Web_Peers_Reference")) : null,
+    h("span", { class: "pn" }, h("span", { class: "lat" }, e.part), nickTag(e.name), e.oc ? ocTag() : null, e.references ? h("span", { class: "tag ref", title: t("Web_Peers_ReferenceMedian", fa(e.references)) }, icon("star"), t("Web_Peers_Reference")) : null,
       e.same ? h("span", { class: "tag" }, t("Web_Peers_Same")) : null, e.local ? h("span", { class: "tag" }, t("Web_Peers_Local")) : null),
     h("span", { class: "pv num", title: e.references ? t("Web_Peers_ReferenceMedian", fa(e.references)) : t("Web_Peers_Median") }, e.value), h("span", { class: "ps caption" }, t("Web_Peers_Systems", fa(e.systems), fa(e.runs))), gapCell(e.gap));
   openable(li, list, () => call("bench.detail", { id: r.id, part: e.part, oc: !!e.oc }));
@@ -284,7 +296,7 @@ function addPeer(list, r, e, rank) {
 
 function youRow(p, rank) {
   return h("li", { class: "peer you" }, h("span", { class: "rk num" }, rank),
-    h("span", { class: "pn" }, h("b", {}, t("Web_Peers_You")), p.part ? h("span", { class: "sep" }, "·") : null, p.part ? h("span", { class: "lat" }, p.part) : null, p.oc ? ocTag() : null),
+    h("span", { class: "pn" }, h("b", {}, t("Web_Peers_You")), p.part ? h("span", { class: "sep" }, "·") : null, p.part ? h("span", { class: "lat" }, p.part) : null, nickTag(p.alias), p.oc ? ocTag() : null),
     h("span", { class: "pv num" }, p.mine || ""), h("span", { class: "ps" }), h("span", { class: "pd" }));
 }
 
@@ -360,7 +372,7 @@ async function allPeers(r) {
     for (const c of chips.children) c.classList.toggle("on", c.dataset.k === filter);
     const q = search.value.trim().toLowerCase(), match = (s) => !q || s.toLowerCase().includes(q);
     list.replaceChildren();
-    const hits = items.filter((it) => it.you || (match(it.e.part) && (filter !== "stock" || !it.e.oc) && (filter !== "featured" || it.e.references)));
+    const hits = items.filter((it) => it.you || ((match(it.e.part) || (!!it.e.name && match(it.e.name))) && (filter !== "stock" || !it.e.oc) && (filter !== "featured" || it.e.references)));
     for (const it of hits.slice(0, shown)) { if (it.you) list.append(youRow(d, it.rank)); else addPeer(list, r, it.e, it.rank); }
     found.textContent = t("Web_Peers_Found", fa(hits.filter((it) => !it.you).length));
     more.hidden = hits.length <= shown; more.textContent = t("Web_Peers_More", fa(Math.min(PAGE, hits.length - shown)));

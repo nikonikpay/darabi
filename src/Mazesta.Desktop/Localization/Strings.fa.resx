@@ -1629,8 +1629,9 @@
   <data name="Web_Runs_Oc" xml:space="preserve"><value>اورکلاک</value></data>
   <data name="Web_Runs_NoteLabel" xml:space="preserve"><value>یادداشت (مثلاً «خنک‌کننده آبی»)</value></data>
   <data name="Web_Runs_MarkHint" xml:space="preserve"><value>ستاره: این اجرا نتیجهٔ مرجع آن مدل می‌شود. پس از انتشار، همهٔ نسخه‌ها آن مدل را با میانهٔ نتایج مرجعش نشان می‌دهند، نه میانهٔ همهٔ سیستم‌ها. «اورکلاک»: جدا از نتایج عادی همان مدل حساب می‌شود.</value></data>
-  <data name="Bench_Overclocked" xml:space="preserve"><value>این سیستم اورکلاک شده است</value></data>
-  <data name="Bench_OverclockedHint" xml:space="preserve"><value>اجراهای بعدی با برچسب اورکلاک ثبت و جدا از نتایج عادی مقایسه می‌شوند. با بستن برنامه خاموش می‌شود.</value></data>
+  <data name="Bench_Overclocked" xml:space="preserve"><value>اورکلاک شده</value></data>
+  <data name="Bench_OverclockedHint" xml:space="preserve"><value>فقط اگر قطعه‌ی همین بخش اورکلاک است تیک بزنید. اجراهای بعدی بنچمارک‌های همین بخش با برچسب اورکلاک ثبت و جدا از نتایج عادی نگه داشته و مقایسه می‌شوند؛ بخش‌های دیگر تغییری نمی‌کنند. با بستن برنامه خاموش می‌شود.</value></data>
+  <data name="Bench_Alias_Placeholder" xml:space="preserve"><value>اختیاری</value></data>
   <data name="Web_Quiet_Title" xml:space="preserve"><value>حالت بنچمارک</value></data>
   <data name="Web_Quiet_Text" xml:space="preserve"><value>تا پایان اجرا بخش‌های دیگر برنامه متوقف‌اند؛ فقط سنسورهای لازم برای اندازه‌گیری و اورلی کار می‌کنند.</value></data>
   <data name="Test_Outcome_Error" xml:space="preserve"><value>خطای اجرای آزمون</value></data>
@@ -3170,10 +3171,10 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Bsod_Title" xml:space="preserve"><value>صفحه‌های آبی (Blue Screen)</value></data>
   <data name="Bsod_Unknown" xml:space="preserve"><value>کد خطا در فهرست برنامه نیست</value></data>
   <data name="Bsod_Uptime" xml:space="preserve"><value>ویندوز {0} دقیقه روشن بود</value></data>
-  <data name="Site_Share_Confirm" xml:space="preserve"><value>آخرین نتایج بنچمارک این سیستم به سایت فرستاده شود؟ نام پردازنده و کارت گرافیک، مقدار رم و نسخهٔ ویندوز هم فرستاده می‌شود؛ نام کامپیوتر فرستاده نمی‌شود. هر کس پیوند را داشته باشد صفحه را می‌بیند.</value></data>
+  <data name="Site_Share_Confirm" xml:space="preserve"><value>آخرین نتایج بنچمارک این سیستم به سایت فرستاده شود؟ نام پردازنده و کارت گرافیک، مقدار رم و نسخهٔ ویندوز هم فرستاده می‌شود؛ نام کامپیوتر فرستاده نمی‌شود. هر کس پیوند را داشته باشد صفحه را می‌بیند. اسم مستعار هم، اگر نوشته باشید، فرستاده می‌شود.</value></data>
   <data name="Site_Share_Done" xml:space="preserve"><value>{0} نتیجه روی سایت قرار گرفت؛ صفحهٔ آن در مرورگر باز شد.</value></data>
   <data name="Site_Share_Done_Copied" xml:space="preserve"><value>{0} نتیجه روی سایت قرار گرفت؛ پیوند کپی شد و صفحه در مرورگر باز شد.</value></data>
-  <data name="Site_Share_Hint" xml:space="preserve"><value>آخرین نتیجهٔ هر بنچمارک این سیستم را به سایت می‌فرستد و پیوندی برای فرستادن به دیگران می‌دهد</value></data>
+  <data name="Site_Share_Hint" xml:space="preserve"><value>آخرین نتیجه‌ی عادی و آخرین نتیجه‌ی اورکلاک هر بنچمارک این سیستم را به سایت می‌فرستد و پیوندی برای فرستادن به دیگران می‌دهد</value></data>
   <data name="Site_Share_None" xml:space="preserve"><value>هنوز نتیجهٔ بنچمارکی برای اشتراک‌گذاری نیست؛ اول یک بنچمارک اجرا کنید.</value></data>
   <data name="Site_Share_Send" xml:space="preserve"><value>اشتراک‌گذاری آخرین نتیجه</value></data>
   <data name="Site_Err_NotAKey" xml:space="preserve"><value>این کلید سایت نیست (کلید سایت با mz_ شروع می‌شود). چیزی ذخیره یا فرستاده نشد. کلید را از «Mazesta Connect › تنظیمات» در سایت کپی کنید، یا «اتصال با ورود به سایت» را بزنید.</value></data>
@@ -3361,8 +3362,8 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Detail_Word_Uncorrected" xml:space="preserve"><value>خطای اصلاح‌نشدهٔ خواندن/نوشتن</value></data>
   <data name="Detail_Word_Wear" xml:space="preserve"><value>فرسودگی</value></data>
   <data name="Detail_yes" xml:space="preserve"><value>دارد</value></data>
-  <data name="Settings_DisplayName" xml:space="preserve"><value>نام نمایشی</value></data>
-  <data name="Settings_DisplayName_Hint" xml:space="preserve"><value>نتایج بنچمارکی که به اشتراک می‌گذارید با این نام نمایش داده می‌شوند. اگر خالی بماند، با نام «کاربر مازستا» ثبت می‌شوند.</value></data>
+  <data name="Settings_DisplayName" xml:space="preserve"><value>اسم مستعار</value></data>
+  <data name="Settings_DisplayName_Hint" xml:space="preserve"><value>اختیاری. نتایج بنچمارکی که به اشتراک می‌گذارید با این اسم نمایش داده می‌شوند؛ اگر مازستا آن‌ها را به لیست‌های مقایسه اضافه کند، دیگران هم این اسم را کنار نتیجه می‌بینند. خالی: بدون اسم.</value></data>
   <data name="Site_Share_Anonymous" xml:space="preserve"><value>کاربر مازستا</value></data>
   <data name="Web_Diag_Note_Client" xml:space="preserve"><value>اگر چیزی درست کار نمی‌کند یا سنسوری دیده نمی‌شود، این فایل را ذخیره کنید و برای پشتیبانی مازستا بفرستید.</value></data>
   <data name="Web_Peers_Members_Ref" xml:space="preserve"><value>{0} سیستم از این مدل، هر کدام با بهترین اجرایش. عدد ردیف میانهٔ {2} نتیجهٔ مرجع مازستاست ({1})</value></data>
@@ -4120,7 +4121,7 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="HelpHow_Nav_Storage" xml:space="preserve"><value>درایوها را باز کنید.|سلامت و دمای هر درایو را ببینید.|از درایوی که هشدار دارد اول پشتیبان بگیرید، بعد تستش کنید یا عوضش کنید.</value></data>
   <data name="HelpHow_Nav_Network" xml:space="preserve"><value>شبکه را باز کنید.|کارت شبکه‌ی در حال استفاده را پیدا کنید و ترافیک زنده‌اش را ببینید.|برای مشکل اتصال از عیب‌یاب اینترنت در ابزارهای ویندوز استفاده کنید.</value></data>
   <data name="HelpHow_Nav_Tests" xml:space="preserve"><value>برنامه‌های دیگر را ببندید.|تست‌های مورد نظر را تیک بزنید و مدت هر کدام را تعیین کنید.|شروع را بزنید؛ تست‌ها پشت‌سرهم اجرا می‌شوند و دماها زیر نظرند.|نتیجه را بخوانید و گزارش ذخیره‌شده را باز کنید.</value></data>
-  <data name="HelpHow_Nav_Benchmarks" xml:space="preserve"><value>برنامه‌های دیگر را ببندید و لپ‌تاپ را به برق بزنید.|یک بنچمارک انتخاب و اجرا کنید.|امتیاز را با سیستم‌های دیگری که همین قطعه‌ها را دارند مقایسه کنید.</value></data>
+  <data name="HelpHow_Nav_Benchmarks" xml:space="preserve"><value>برنامه‌های دیگر را ببندید و لپ‌تاپ را به برق بزنید.|یک بنچمارک انتخاب و اجرا کنید.|امتیاز را با سیستم‌های دیگری که همین قطعه‌ها را دارند مقایسه کنید.|اگر پردازنده، کارت گرافیک یا رم اورکلاک است، پیش از اجرا تیک «اورکلاک شده» را فقط بالای بخش همان قطعه بزنید؛ نتیجه‌ی اورکلاک جدا از نتیجه‌ی عادی می‌ماند.</value></data>
   <data name="HelpHow_Nav_Checkup" xml:space="preserve"><value>بررسی سلامت را باز کنید و شروع را بزنید.|صبر کنید تا تست کوتاه هر قطعه و بررسی تنظیمات تمام شود.|فهرست را بخوانید: چه چیزی سالم است و چه چیزی با چه دلیلی نیاز به توجه دارد.</value></data>
   <data name="HelpHow_Nav_Checks" xml:space="preserve"><value>بررسی‌های دستی را باز کنید و یکی را انتخاب کنید: صفحه، کیبورد، اسپیکر، میکروفون یا ماوس.|طبق آنچه نشان می‌دهد عمل کنید: رنگ‌ها را نگاه کنید، همه‌ی کلیدها را بزنید، گوش کنید یا صحبت کنید.|خودتان قبول یا رد را بزنید.</value></data>
   <data name="HelpHow_Nav_Apps" xml:space="preserve"><value>برنامه‌ها را باز کنید.|برنامه را جستجو یا انتخاب کنید.|ببینید این سیستم حداقل و پیشنهادی آن را دارد یا نه و کدام قطعه کم است.</value></data>

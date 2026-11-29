@@ -22,6 +22,15 @@ public class BenchmarkRecordsTests : IDisposable
         Assert.Equal("resolution=3840x2160", BenchmarkPeers.Settings("bench.gpu.scene.d3d", other));
         Assert.NotEqual(BenchmarkRecords.RecordKey("bench.gpu.scene.d3d", null), BenchmarkRecords.RecordKey("bench.gpu.scene.d3d", other));
     }
+    [Fact] public void An_overclocked_run_has_a_record_of_its_own_and_leaves_the_stock_key_as_it_was()
+    {
+        Assert.Equal("bench.cpu.multi", BenchmarkRecords.RecordKey("bench.cpu.multi", null));
+        var r = new BenchmarkRecords(_dir);
+        r.Offer("pc", "PC", BenchmarkRecords.RecordKey("bench.cpu.multi", null), Cpu(100));
+        Assert.Null(r.Offer("pc", "PC", BenchmarkRecords.RecordKey("bench.cpu.multi", null, true), Cpu(130, 5))!.Previous);
+        var again = new BenchmarkRecords(_dir);
+        Assert.Equal((100.0, 130.0), (again.Best("pc", "bench.cpu.multi")!.Value, again.Best("pc", "bench.cpu.multi|oc")!.Value));
+    }
     [Fact] public void The_first_complete_run_sets_the_record()
     {
         var c = new BenchmarkRecords(_dir).Offer("pc", "PC", "bench.cpu.multi", Cpu(100))!;

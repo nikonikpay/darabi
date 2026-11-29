@@ -177,8 +177,7 @@ public sealed partial class WebBridge
         MethodAsync("site.share", async _ =>
         {
             if (_benchRunLog is not { } log || _benchSystemHash?.Invoke() is not { } hash) return new { error = Loc.Get("Site_Err_NoRuns") };
-            var latest = log.Recent(hash, 2000).Where(r => BenchmarkRecords.Headline(r.Benchmark)?.Version is not { } v || v == r.Version)
-                .GroupBy(r => r.Table).Select(g => g.First()).OrderBy(r => r.Benchmark, StringComparer.Ordinal).Take(SiteClient.RunsPerShare).ToList();
+            var latest = BenchmarkPeers.Shareable(log.Recent(hash, 2000), log.Marks.All(), SiteClient.RunsPerShare);
             if (latest.Count == 0) return new { error = Loc.Get("Site_Share_None") };
             var names = latest.Select(r => r.Benchmark).Distinct().ToDictionary(b => b, b => _benchVm?.Rows.FirstOrDefault(x => x.Benchmark.Definition.Id.Value == b)?.Name ?? b);
             var higher = names.Keys.ToDictionary(b => b, b => BenchmarkRecords.Headline(b)?.HigherIsBetter ?? true);
@@ -191,7 +190,9 @@ public sealed partial class WebBridge
                     inv.Os is { } os ? $"{os.Caption} {os.Version}".Trim() : null);
                 // Under the name the user chose in the settings; without one, the one name every unnamed user gets (the company's copies: its own).
                 string owner = Staff ? Loc.Get("Web_Company_Title") : _config.DisplayName.Trim() is { Length: > 0 } chosen ? chosen : Loc.Get("Site_Share_Anonymous");
-                var receipt = await site.ShareAsync([.. latest.Select(r => JsonNode.Parse(BenchmarkPeers.WriteRun(r with { Machine = "" }))!)], names, higher, machine with { Name = owner }, app, CancellationToken.None).ConfigureAwait(true);
+                // Shared runs go under the nickname as it is now, or under none: a name taken away is not sent again.
+                string? alias = Staff ? null : BenchmarkPeers.CleanAlias(_config.DisplayName);
+                var receipt = await site.ShareAsync([.. latest.Select(r => JsonNode.Parse(BenchmarkPeers.WriteRun(r with { Machine = "", Alias = alias }))!)], names, higher, machine with { Name = owner }, app, CancellationToken.None).ConfigureAwait(true);
                 if (!ShopFeed.IsShopLink(receipt.Link)) return new { error = Loc.Format("Site_Err_Site", "link") };
                 try { Directory.CreateDirectory(Path.GetDirectoryName(shareFile)!); File.WriteAllText(shareFile, JsonSerializer.Serialize(new { link = receipt.Link, at = DateTimeOffset.Now })); }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }   // shared all the same; the link is in the answer
