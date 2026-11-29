@@ -1,6 +1,6 @@
 # Research: pictures and video on cooler screens
 
-2026-11-29. Investigation only: nothing was sent to the cooler and nothing here is implemented.
+2026-11-29. Investigation only: the cooler got one standard USB descriptor read, no command of its own protocol, and nothing was written to it. Nothing here is implemented.
 
 ## The cooler on the test machine
 Read on the machine:
