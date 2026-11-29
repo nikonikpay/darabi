@@ -1,6 +1,7 @@
 using Xunit; using Xunit.Abstractions; using Mazesta.Diagnostics.Cpu.Cfd;
 namespace Mazesta.Diagnostics.Tests;
 
+[Collection("Simulations")]
 public class WaterTests(ITestOutputHelper output)
 {
     // Two separate hollow letters: a box and an L, with a wall between them.

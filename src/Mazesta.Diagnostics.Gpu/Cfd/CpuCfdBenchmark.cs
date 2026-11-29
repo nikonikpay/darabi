@@ -42,9 +42,9 @@ public sealed class CpuCfdBenchmark(IMemoryProbe memory) : IBenchmark
         var shown = CfdCases.Grids.First(g => g.Id == ShownGrid);
         if (CfdCases.Fits(shown, memory.Read()))
         {
-            using var s = window.Open(shown); var wall = Stopwatch.StartNew();
-            CfdCases.Measure(s, TimeSpan.FromSeconds(length * ShowShare), 1, _ => { window.Show(s, "showing the flow (not measured)"); request.Report(wall.Elapsed.TotalSeconds / length); }, window.Token);
-            if (CfdCases.Wrong(s.Measure(), s.StepsDone) is { } why) return Wrong($"While showing the flow: {why}.");
+            using var scene = (WindScene)window.Open(CfdKind.Wind(shown), $"{shown.Id} MB"); var wall = Stopwatch.StartNew();
+            CfdCases.Measure(scene.Solver, TimeSpan.FromSeconds(length * ShowShare), 1, _ => { window.Show(scene, "showing the flow (not measured)"); request.Report(wall.Elapsed.TotalSeconds / length); }, window.Token);
+            if (scene.Wrong() is { } why) return Wrong($"While showing the flow: {why}.");
         }
 
         var speeds = new List<BenchmarkMetric>(); var times = new List<BenchmarkMetric>(); var notes = new List<string>(); string coverage = ""; int threads = 0, pinned = 0;
@@ -56,10 +56,10 @@ public sealed class CpuCfdBenchmark(IMemoryProbe memory) : IBenchmark
             if (!CfdCases.Fits(grid, free)) { notes.Add($"{grid.Id} MB not run: it needs {grid.Bytes >> 20} MB and {CfdCases.Reserve >> 20} MB beside it, {free.AvailableBytes >> 20} MB were free"); continue; }
             try
             {
-                using var s = window.Open(grid); var wall = Stopwatch.StartNew();
+                using var scene = (WindScene)window.Open(CfdKind.Wind(grid), $"{grid.Id} MB"); var s = scene.Solver; var wall = Stopwatch.StartNew();
                 var (steps, seconds, rate) = CfdCases.Measure(s, TimeSpan.FromSeconds(share), 3, mlups =>
                 {
-                    window.Show(s, string.Create(CultureInfo.InvariantCulture, $"{mlups:0} MLUPS"));
+                    window.Show(scene, string.Create(CultureInfo.InvariantCulture, $"{mlups:0} MLUPS"));
                     request.Report((before + Math.Min(share, wall.Elapsed.TotalSeconds)) / length);
                 }, window.Token);
                 var state = s.Measure();

@@ -1,9 +1,10 @@
 using System.Diagnostics; using System.Runtime.CompilerServices; using System.Runtime.Intrinsics; using System.Runtime.Intrinsics.X86;
 namespace Mazesta.Diagnostics.Cpu.Cfd;
 
-/// <summary>An explosion in a closed box: a ball of gas at <paramref name="Pressure"/> in a gas at <paramref name="Ambient"/>, density 1
-/// everywhere, in cells.</summary>
-public sealed record BlastSetup(int Nx, int Ny, int Nz, double X, double Y, double Z, double Radius, double Pressure = 100, double Ambient = 0.01, Func<int, int, int, bool>? Solid = null);
+/// <summary>An explosion in a closed box: a ball of gas at <paramref name="Pressure"/> (and any <paramref name="More"/> balls at the same
+/// pressure) in a gas at <paramref name="Ambient"/>, density 1 everywhere, in cells.</summary>
+public sealed record BlastSetup(int Nx, int Ny, int Nz, double X, double Y, double Z, double Radius, double Pressure = 100, double Ambient = 0.01, Func<int, int, int, bool>? Solid = null,
+    IReadOnlyList<(double X, double Y, double Z, double Radius)>? More = null);
 
 /// <param name="MassDrift">How far the box's total mass is from the start's, as a share of it: the walls let nothing out.</param>
 public readonly record struct BlastState(double MassDrift, double EnergyDrift, double MinDensity, double MinPressure, bool Finite);
@@ -71,8 +72,10 @@ public sealed unsafe class BlastSolver : IDisposable
             for (int x = -G; x < Nx + G; x++)
             {
                 bool solid = outer || x < 0 || x >= Nx || (s.Solid?.Invoke(x, y, z) ?? false);
-                double dx = x + 0.5 - s.X, dy = y + 0.5 - s.Y, dz = z + 0.5 - s.Z;
-                double p = !solid && dx * dx + dy * dy + dz * dz < s.Radius * s.Radius ? s.Pressure : s.Ambient;
+                bool Within(double cx, double cy, double cz, double radius) { double dx = x + 0.5 - cx, dy = y + 0.5 - cy, dz = z + 0.5 - cz; return dx * dx + dy * dy + dz * dz < radius * radius; }
+                bool charged = Within(s.X, s.Y, s.Z, s.Radius);
+                if (s.More is not null) foreach (var c in s.More) charged |= Within(c.X, c.Y, c.Z, c.Radius);
+                double p = !solid && charged ? s.Pressure : s.Ambient;
                 nint i = At(x, y, z);
                 Solid[i] = solid ? 1 : 0;
                 U(0)[i] = U1(0)[i] = W(0)[i] = 1;

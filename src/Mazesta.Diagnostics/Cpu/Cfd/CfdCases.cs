@@ -30,7 +30,7 @@ public static class CfdCases
     public const double MassTolerance = 1e-3, MassPerStep = 1e-9;
 
     /// <summary>The median; of an even count, the mean of the two in the middle.</summary>
-    internal static double Middle(IEnumerable<double> values) { var v = values.Order().ToArray(); return (v[(v.Length - 1) / 2] + v[v.Length / 2]) / 2; }
+    public static double Middle(IEnumerable<double> values) { var v = values.Order().ToArray(); return (v[(v.Length - 1) / 2] + v[v.Length / 2]) / 2; }
 
     public static bool Fits(CfdGrid grid, MemoryStatus memory) => memory.AvailableBytes - grid.Bytes >= Reserve;
 

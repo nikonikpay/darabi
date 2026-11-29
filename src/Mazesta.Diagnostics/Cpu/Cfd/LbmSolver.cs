@@ -49,6 +49,7 @@ public sealed unsafe class LbmSolver : IDisposable
     /// <summary>How many of the threads Windows let pin to their processor.</summary>
     public int Pinned => _crew.Pinned;
     public CpuCoverage Coverage => _crew.Coverage;
+    public PinnedCrew Crew => _crew;
 
     public static LbmWidth BestWidth => Avx512F.IsSupported ? LbmWidth.Avx512 : Avx2.IsSupported && Fma.IsSupported ? LbmWidth.Avx2 : LbmWidth.Scalar;
 

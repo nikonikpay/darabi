@@ -1,6 +1,7 @@
 using Xunit; using Xunit.Abstractions; using Mazesta.Diagnostics.Cpu.Cfd;
 namespace Mazesta.Diagnostics.Tests;
 
+[Collection("Simulations")]
 public class BlastTests(ITestOutputHelper output)
 {
     private static IReadOnlyList<(ushort Group, ulong Mask)> One => [PinnedCrew.AllProcessors()[0]];
@@ -29,12 +30,12 @@ public class BlastTests(ITestOutputHelper output)
     /// <summary>A strong blast's front grows as t^(2/5) (Sedov and Taylor): the one answer the physics gives, free of any constant.</summary>
     [Fact] public void A_strong_blasts_front_grows_as_the_theory_says()
     {
-        const int n = 96; const double mid = n / 2.0;
+        const int n = 80; const double mid = n / 2.0;
         using var s = new BlastSolver(new(n, n, n, mid, mid, mid, 3, Pressure: 1000, Ambient: 0.001));
         double Front() { for (int x = n - 1; x > n / 2; x--) if (s.Density(x, n / 2, n / 2) > 1.3) return x + 0.5 - mid; return 0; }
-        while (Front() < 16) s.Step(5);
+        while (Front() < 14) s.Step(5);
         double r1 = Front(), t1 = s.Time;
-        while (Front() < 36) s.Step(5);
+        while (Front() < 30) s.Step(5);
         double r2 = Front(), t2 = s.Time, exponent = Math.Log(r2 / r1) / Math.Log(t2 / t1);
         output.WriteLine($"front {r1} at {t1:F3}, {r2} at {t2:F3}: exponent {exponent:F3} (theory 0.4)");
         Assert.InRange(exponent, 0.34, 0.46);

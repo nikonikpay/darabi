@@ -16,14 +16,18 @@ internal sealed class CfdLogo
     /// <summary>Its lowest and highest corner in cells.</summary>
     public (Vector3 Low, Vector3 High) Bounds { get; }
 
-    public CfdLogo(CfdGrid grid)
+    /// <summary>Whether the logo covers the column at height <paramref name="y"/> and place across <paramref name="z"/>.</summary>
+    public bool Front(int y, int z) => _front[z + _nz * y];
+
+    /// <param name="at">How far along the grid the logo stands, as a share of its length.</param>
+    public CfdLogo(CfdGrid grid, float at = 0.28f)
     {
         var (mesh, indices) = ShamsehScene.ReadLogo(); int n = mesh.Length / 6;
         var low = new Vector3(float.MaxValue); var high = new Vector3(float.MinValue);
         for (int i = 0; i < n; i++) { var p = new Vector3(mesh[i * 6], mesh[i * 6 + 1], mesh[i * 6 + 2]); low = Vector3.Min(low, p); high = Vector3.Max(high, p); }
         var size = high - low; var middle = (low + high) / 2;
         float scale = Math.Min(0.6f * grid.Ny / size.Y, 0.6f * grid.Nz / size.X);
-        _nz = grid.Nz; _from = (int)(grid.Nx * 0.28f); _to = _from + Math.Max(3, (int)MathF.Round(size.Z * scale));
+        _nz = grid.Nz; _from = (int)(grid.Nx * at); _to = _from + Math.Max(3, (int)MathF.Round(size.Z * scale));
         float depth = _to - _from;
         Indices = indices; Vertices = new Vector3[n];
         // The logo's front (+z) looks upstream (-x), its right (+x) is the viewer's right looking downstream (+z).

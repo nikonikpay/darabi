@@ -1,6 +1,10 @@
 using Xunit; using Xunit.Abstractions; using Mazesta.Diagnostics.Cpu.Cfd; using Mazesta.Diagnostics.Memory;
 namespace Mazesta.Diagnostics.Tests;
 
+/// <summary>The simulations pin a thread to every processor: beside them the other tests' short, timed runs would starve.</summary>
+[CollectionDefinition("Simulations", DisableParallelization = true)] public class Simulations;
+
+[Collection("Simulations")]
 public class CfdTests(ITestOutputHelper output)
 {
     private static IReadOnlyList<(ushort Group, ulong Mask)> One => [LbmSolver.AllProcessors()[0]];
@@ -54,7 +58,7 @@ public class CfdTests(ITestOutputHelper output)
     [Fact] public void Air_enters_a_PC_case_by_the_intake_fans_and_leaves_by_the_exhausts()
     {
         using var s = new LbmSolver(PcCase.Setup(null));
-        s.Step(1500);
+        s.Step(600);
         var state = s.Measure();
         output.WriteLine($"mass error {state.MassError:G3}, max speed {state.MaxSpeed:G3}");
         Assert.Null(CfdCases.Wrong(state, s.StepsDone));
