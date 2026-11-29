@@ -1,6 +1,6 @@
 # Research: pictures and video on cooler screens
 
-2026-11-29. Investigation only: the cooler got one standard USB descriptor read, no command of its own protocol, and nothing was written to it. Nothing here is implemented.
+2026-11-29. Investigation, then a first probe of status, rotation and brightness (below). No picture was uploaded and nothing was erased. Nothing here is in the app yet.
 
 ## The cooler on the test machine
 Read on the machine:
@@ -10,13 +10,23 @@ Read on the machine:
 
 Not known: whether this unit is the 240 or the 360.
 
-## The protocol, as published by others (not run by us)
+## Measured on this machine (2026-11-29, revision `0247`)
+Only `0x10` (status) and `0x02` (settings) were sent, from a throwaway WinUSB program, with DeepCool closed. No other command.
+- While DeepCool runs, opening the device fails with Win32 error 5: one program at a time.
+- Both commands are answered (`55 2E`, byte 2 echoes `0x10`; `0x02` answers `55 2E 02 00`). No init sequence was sent first (DeepCool had initialised the cooler earlier in the boot).
+- Status byte 4 reported rotation 0, 1, 2 and 3 as set. It changes about 0.1 s after `0x02`: a read right after the write still shows the old value. Status byte 5 was `FF`.
+- A rotation stayed for 30 s after the handle was closed, with DeepCool still closed.
+- After DeepCool was started again the rotation was back at its saved value (0): DeepCool re-applies its own settings, within a second or so of starting by its log.
+- Brightness 30 and 90 were accepted; there is no read-back and nobody was watching the screen.
+- Payload sent: `01, gyro, rotation, 00, brightness`; rotation needs gyro `0`. DeepCool's saved values for this cooler: gyro on, rotation 0, brightness 30.
+
+## The protocol, as published by others
 - 48-byte command: `AA 2E`, command byte, payload, `HIDC`, 16-bit sum.
 - Pictures and GIFs are **stored on the cooler** and keep showing after the program closes. Each frame is a baseline JPEG (JFIF header, standard Huffman tables), 480×640, behind a 64-byte `DCLd` header with frame count (one byte), frame index and delay.
 - No video format is documented: a video would have to be cut into a short run of frames.
-- Rotation and brightness: command `0x02`. Live sensor screen: the host has to keep sending it.
+- Rotation and brightness: command `0x02` (confirmed above). Live sensor screen: the host has to keep sending it.
 - Erase (`0x14`) deletes the stored content; reported as needed before another upload.
-- Open points: which endpoint takes picture data differs between the 240 and 360 reports; upload was verified on a 240 (Linux), the Windows driver in these projects does sensors and rotation only; no one reports revision `0247`.
+- Open points: which endpoint takes picture data differs between the 240 and 360 reports; upload was verified on a 240 (Linux), the Windows driver in these projects does sensors and rotation only; we found no report of revision `0247`.
 - One process at a time can hold the device, so the maker's program must be closed while another writes.
 
 ## Ways to do it in Mazesta
