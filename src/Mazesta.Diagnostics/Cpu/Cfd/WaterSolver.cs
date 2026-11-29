@@ -168,11 +168,12 @@ public sealed unsafe class WaterSolver : IDisposable
         _crew.Meet();
         var (from, to) = _crew.Share(worker, _count);
         Sort(worker, from, to);
-        _pairsBy[worker] = Density(from, to);
+        _pairsBy[worker] = 0;
+        _crew.Each(worker, _count, (a, b) => _pairsBy[worker] += Density(a, b));
         _crew.Meet();
-        Force(from, to);
+        _crew.Each(worker, _count, Force);
         _crew.Meet();
-        Move(from, to);
+        _crew.Each(worker, _count, Move);
         _crew.Meet();
         if (worker == 0) { Pairs += _pairsBy.Sum(); ParticleSteps += _count; StepsDone++; }
         _crew.Meet();

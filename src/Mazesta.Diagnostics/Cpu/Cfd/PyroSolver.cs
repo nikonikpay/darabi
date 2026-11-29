@@ -199,36 +199,26 @@ public sealed unsafe class PyroSolver : IDisposable
 
     private void OneStep(int worker)
     {
-        var (from, to) = _crew.Share(worker, _rows);
-        bool again = StepsDone > 0 && Age == 0;
-        if (again) { for (int r = from; r < to; r++) Charge(r); _crew.Meet(); if (worker == 0) Launch(); _crew.Meet(); }
+        void Pass(Action<int> row) { _crew.Each(worker, _rows, (from, to) => { for (int r = from; r < to; r++) row(r); }); _crew.Meet(); }
+        if (StepsDone > 0 && Age == 0) { Pass(Charge); if (worker == 0) Launch(); _crew.Meet(); }
         // Advection, forward then back for the correction.
-        for (int r = from; r < to; r++) AdvectForward(r);
-        _crew.Meet();
-        for (int r = from; r < to; r++) AdvectCorrect(r);
-        _crew.Meet();
+        Pass(AdvectForward);
+        Pass(AdvectCorrect);
         if (worker == 0) for (int k = 0; k < State; k++) { var t = _a[k]; _a[k] = _c[k]; _c[k] = t; }
         _crew.Meet();
-        for (int r = from; r < to; r++) Burn(r);
-        _crew.Meet();
-        for (int r = from; r < to; r++) Curl(r);
-        _crew.Meet();
-        for (int r = from; r < to; r++) CellForces(r);
-        _crew.Meet();
-        for (int r = from; r < to; r++) Forces(r);
-        _crew.Meet();
-        for (int r = from; r < to; r++) Divergence(r, _before);
-        _crew.Meet();
+        Pass(Burn);
+        Pass(Curl);
+        Pass(CellForces);
+        Pass(Forces);
+        Pass(r => Divergence(r, _before));
         for (int it = 0; it < _s.Pressure; it++)
         {
             float* src = (it & 1) == 0 ? _p0 : _p1, dst = (it & 1) == 0 ? _p1 : _p0;
-            for (int r = from; r < to; r++) Jacobi(r, src, dst);
-            _crew.Meet();
+            nint from = (nint)src, to = (nint)dst;
+            Pass(r => Jacobi(r, (float*)from, (float*)to));
         }
-        for (int r = from; r < to; r++) Subtract(r);
-        _crew.Meet();
-        for (int r = from; r < to; r++) Divergence(r, _after);
-        _crew.Meet();
+        Pass(Subtract);
+        Pass(r => Divergence(r, _after));
         if (worker == 0) { FlyDebris(); StepsDone++; }
         _crew.Meet();
     }
