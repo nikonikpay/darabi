@@ -279,6 +279,8 @@ internal sealed class SearchForm : Form
         uint front = GetWindowThreadProcessId(GetForegroundWindow(), out _), me = GetCurrentThreadId();
         bool joined = front != 0 && front != me && AttachThreadInput(me, front, true);
         try { SetForegroundWindow(Handle); Activate(); } finally { if (joined) AttachThreadInput(me, front, false); }
+        // raised too: behind a full-screen window the foreground call can give this one the keyboard and leave it unseen
+        TopMost = true; TopMost = false;
     }
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
