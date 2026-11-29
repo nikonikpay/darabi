@@ -4525,8 +4525,7 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="DriveIssue_WarningTempTime" xml:space="preserve"><value>{0} دقیقه بالاتر از دمای هشدار خودش کار کرده است.</value></data>
   <data name="Spec_DriveBackup" xml:space="preserve"><value>برای جلوگیری از از دست رفتن اطلاعات، همین حالا از آن نسخه‌ی پشتیبان بگیرید.</value></data>
   <data name="Spec_Smart" xml:space="preserve"><value>پارامتر SMART</value></data>
-  <data name="Cooler_Test_Title" xml:space="preserve"><value>تست نمایشگر کولر</value></data>
-  <data name="Cooler_Test_Sub" xml:space="preserve"><value>DeepCool MYSTIQUE</value></data>
+  <data name="Cooler_Test_Title" xml:space="preserve"><value>نمایشگر کولر</value></data>
   <data name="Cooler_Test_Note" xml:space="preserve"><value>تصویر صفحه در چهار جهت چرخانده و دو بار پرنور و کم‌نور می‌شود (حدود ۲۰ ثانیه)؛ به کولر نگاه کنید. در این مدت برنامه‌ی سازنده‌ی کولر بسته می‌شود و تصویر صفحه ثابت می‌ماند، بعد برنامه دوباره باز می‌شود. چیزی روی کولر بارگذاری یا از آن پاک نمی‌شود.</value></data>
   <data name="Cooler_Test_Run" xml:space="preserve"><value>شروع تست صفحه</value></data>
   <data name="Cooler_Step_Turn" xml:space="preserve"><value>اکنون: چرخش {0} درجه</value></data>
@@ -4547,6 +4546,36 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Cooler_NotFound" xml:space="preserve"><value>نمایشگر کولر پشتیبانی‌شده‌ای پیدا نشد.</value></data>
   <data name="Cooler_MakerStays" xml:space="preserve"><value>برنامه‌ی سازنده‌ی کولر بسته نشد؛ آن را ببندید و دوباره امتحان کنید.</value></data>
   <data name="Cooler_OpenFailed" xml:space="preserve"><value>نمایشگر کولر باز نشد؛ شاید برنامه‌ی دیگری آن را در دست دارد.</value></data>
-  <data name="Help_Cooler_Test_Title" xml:space="preserve"><value>صفحه‌ی کولر DeepCool MYSTIQUE را بررسی می‌کند: آیا تصویر می‌چرخد و روشنایی تغییر می‌کند. این کادر فقط وقتی دیده می‌شود که چنین کولری وصل باشد.</value></data>
-  <data name="HelpHow_Cooler_Test_Title" xml:space="preserve"><value>در «نور RGB» کادر «تست نمایشگر کولر» را پیدا کنید.|«شروع تست صفحه» را بزنید و حدود ۲۰ ثانیه به کولر نگاه کنید.|چرخش‌ها را خود کولر تأیید می‌کند؛ درباره‌ی تغییر نور شما پاسخ دهید.</value></data>
+  <data name="Help_Cooler_Test_Title" xml:space="preserve"><value>عکس، GIF یا ویدئوی کوتاه را روی نمایشگر کولر می‌گذارد، آن را حذف می‌کند و صفحه را تست می‌کند (چرخش و نور). فعلاً DeepCool MYSTIQUE پشتیبانی می‌شود؛ کادر فقط وقتی دیده می‌شود که این کولر وصل باشد.</value></data>
+  <data name="HelpHow_Cooler_Test_Title" xml:space="preserve"><value>در «نور RGB» کادر «نمایشگر کولر» را پیدا کنید.|فایل را انتخاب کنید، جای‌گیری و چرخش را تنظیم کنید، «ارسال به کولر» را بزنید و تأیید کنید: محتوای قبلی کولر پاک می‌شود.|به کولر نگاه کنید و بگویید دیده می‌شود یا نه.|«حذف از کولر» آن را برمی‌دارد؛ «شروع تست صفحه» تصویر را می‌چرخاند و نور را کم و زیاد می‌کند.</value></data>
+  <data name="Cooler_Media_Title" xml:space="preserve"><value>عکس، GIF یا ویدئو</value></data>
+  <data name="Cooler_Media_Note" xml:space="preserve"><value>فایل به اندازه‌ی صفحه ({0} در {1}) چیده و روی خود کولر ذخیره می‌شود. ارسال، هر چه الان روی آن ذخیره است را پاک می‌کند. GIF و ویدئو حداکثر {2} فریم می‌شوند (ویدئو: ده فریم در ثانیه).</value></data>
+  <data name="Cooler_Pick" xml:space="preserve"><value>انتخاب فایل</value></data>
+  <data name="Cooler_Fit" xml:space="preserve"><value>جای‌گیری تصویر</value></data>
+  <data name="Cooler_Fit_cover" xml:space="preserve"><value>پر کردن صفحه (با برش لبه‌ها)</value></data>
+  <data name="Cooler_Fit_contain" xml:space="preserve"><value>کل تصویر (با حاشیه‌ی مشکی)</value></data>
+  <data name="Cooler_Rotate" xml:space="preserve"><value>چرخاندن تصویر</value></data>
+  <data name="Cooler_Start" xml:space="preserve"><value>شروع ویدئو از ثانیه</value></data>
+  <data name="Cooler_Reading" xml:space="preserve"><value>در حال خواندن فایل…</value></data>
+  <data name="Cooler_Info_Still" xml:space="preserve"><value>عکس ثابت</value></data>
+  <data name="Cooler_Info_Anim" xml:space="preserve"><value>{0} فریم، {1} ثانیه</value></data>
+  <data name="Cooler_File_Bad" xml:space="preserve"><value>این فایل اینجا خوانده نشد. عکس JPEG، PNG یا GIF، یا ویدئوی MP4 یا WebM انتخاب کنید.</value></data>
+  <data name="Cooler_Send" xml:space="preserve"><value>ارسال به کولر</value></data>
+  <data name="Cooler_Send_Ask" xml:space="preserve"><value>هر چه الان روی صفحه‌ی کولر ذخیره است پاک و جایگزین می‌شود. ادامه می‌دهید؟</value></data>
+  <data name="Cooler_Send_Yes" xml:space="preserve"><value>پاک کن و بفرست</value></data>
+  <data name="Cooler_Cancel" xml:space="preserve"><value>انصراف</value></data>
+  <data name="Cooler_Sending" xml:space="preserve"><value>در حال ارسال فریم {0} از {1}…</value></data>
+  <data name="Cooler_Sent" xml:space="preserve"><value>ارسال {0} ثانیه طول کشید.</value></data>
+  <data name="Cooler_Sent_Ask" xml:space="preserve"><value>فایل شما روی صفحه‌ی کولر دیده می‌شود؟ (کولر این را گزارش نمی‌کند.)</value></data>
+  <data name="Cooler_Seen_Yes" xml:space="preserve"><value>آن را روی صفحه دیدید</value></data>
+  <data name="Cooler_Seen_No" xml:space="preserve"><value>روی صفحه دیده نشد</value></data>
+  <data name="Cooler_Send_Broke" xml:space="preserve"><value>ارسال پیش از پاک شدن چیزی متوقف شد: کولر پاسخ نداد.</value></data>
+  <data name="Cooler_Send_BrokeErased" xml:space="preserve"><value>ارسال نیمه‌کاره ماند و محتوای قبلی کولر ممکن است پاک شده باشد. دوباره امتحان کنید؛ اگر صفحه پاسخ نداد، کامپیوتر را ری‌استارت کنید.</value></data>
+  <data name="Cooler_Clear" xml:space="preserve"><value>حذف از کولر</value></data>
+  <data name="Cooler_Clear_Ask" xml:space="preserve"><value>عکس‌های ذخیره‌شده روی کولر پاک می‌شوند و صفحه به نمایش اطلاعات برمی‌گردد. ادامه می‌دهید؟</value></data>
+  <data name="Cooler_Clear_Yes" xml:space="preserve"><value>پاک کن</value></data>
+  <data name="Cooler_Cleared" xml:space="preserve"><value>پاک شد.</value></data>
+  <data name="Cooler_Frames_Count" xml:space="preserve"><value>بین ۱ تا {0} فریم می‌شود فرستاد.</value></data>
+  <data name="Cooler_Frames_Bad" xml:space="preserve"><value>تصویر برای صفحه‌ی کولر آماده نشد.</value></data>
+  <data name="Cooler_Test_Section" xml:space="preserve"><value>تست صفحه</value></data>
 </root>

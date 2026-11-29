@@ -3,28 +3,147 @@ import { t } from "./i18n.js";
 import { h, icon } from "./ui.js";
 import { box } from "./groups.js";
 
-// The screen of a cooler that has one (a DeepCool MYSTIQUE): turned and made bright and dim. Turns are confirmed by the cooler; brightness only by the eye,
-// so the person is asked. The box is shown only when such a cooler is there.
+const VIDEO_STEP = 0.1;    // a video is taken ten frames a second
+const SOURCE_SIDE = 960;   // frames are kept no larger than this on their longer side: enough for any of these screens
+
+// The size a source frame is kept at.
+const kept = (w, h) => { const k = Math.min(1, SOURCE_SIDE / Math.max(w, h)); return { resizeWidth: Math.max(1, Math.round(w * k)), resizeHeight: Math.max(1, Math.round(h * k)), resizeQuality: "high" }; };
+
+// A GIF's frames, thinned evenly to the screen's limit; a kept frame stays as long as the ones left out after it did.
+async function gifFrames(file, max) {
+  const decoder = new ImageDecoder({ data: await file.arrayBuffer(), type: "image/gif" });
+  try {
+    await decoder.completed; await decoder.tracks.ready;
+    const total = decoder.tracks.selectedTrack.frameCount, count = Math.min(total, max), frames = [];
+    for (let i = 0; i < total; i++) {
+      const { image } = await decoder.decode({ frameIndex: i });
+      const delay = Math.round((image.duration ?? 100000) / 1000) || 100, slot = Math.floor((i * count) / total);
+      if (slot === frames.length) frames.push({ bitmap: await createImageBitmap(image, kept(image.displayWidth, image.displayHeight)), delay });
+      else frames[frames.length - 1].delay += delay;
+      image.close();
+    }
+    return count > 1 ? frames : [{ ...frames[0], delay: 0 }];
+  } finally { decoder.close(); }
+}
+
+// A video's frames from the chosen second on, as far as the screen's limit reaches.
+async function videoFrames(file, start, max) {
+  const video = h("video", { muted: true, preload: "auto" }), url = URL.createObjectURL(file);
+  const wait = (event) => new Promise((done, fail) => {
+    const timer = setTimeout(() => fail(new Error("timeout")), 8000);
+    video.addEventListener(event, () => { clearTimeout(timer); done(); }, { once: true });
+    video.addEventListener("error", () => { clearTimeout(timer); fail(new Error("video")); }, { once: true });
+  });
+  try {
+    const loaded = wait("loadeddata"); video.src = url; await loaded;
+    if (!video.videoWidth) throw new Error("video");
+    const frames = [], from = Math.min(Math.max(0, start), Math.max(0, video.duration - VIDEO_STEP));
+    for (let i = 0; i < max; i++) {
+      const at = from + i * VIDEO_STEP + 0.001; if (i && at >= video.duration) break;
+      const seeked = wait("seeked"); video.currentTime = at; await seeked;
+      frames.push({ bitmap: await createImageBitmap(video, kept(video.videoWidth, video.videoHeight)), delay: VIDEO_STEP * 1000 });
+    }
+    return frames.length > 1 ? frames : [{ ...frames[0], delay: 0 }];
+  } finally { video.removeAttribute("src"); video.load(); URL.revokeObjectURL(url); }
+}
+
+const isVideo = (f) => f.type.startsWith("video/") || /\.(mp4|m4v|webm|mov|mkv)$/i.test(f.name);
+async function readFrames(file, start, max) {
+  if (isVideo(file)) return videoFrames(file, start, max);
+  if (file.type === "image/gif") return gifFrames(file, max);
+  const full = await createImageBitmap(file), bitmap = await createImageBitmap(full, kept(full.width, full.height)); full.close();
+  return [{ bitmap, delay: 0 }];
+}
+
+// One frame laid on the screen's own size: filling it (cut at the edges) or whole (black around it), turned by quarter turns.
+function lay(canvas, bitmap, fit, turn) {
+  const g = canvas.getContext("2d"), W = canvas.width, H = canvas.height, side = turn % 2;
+  const k = (fit === "cover" ? Math.max : Math.min)((side ? H : W) / bitmap.width, (side ? W : H) / bitmap.height);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = "#000"; g.fillRect(0, 0, W, H); g.imageSmoothingQuality = "high";
+  g.translate(W / 2, H / 2); g.rotate((turn * Math.PI) / 2);
+  g.drawImage(bitmap, (-bitmap.width * k) / 2, (-bitmap.height * k) / 2, bitmap.width * k, bitmap.height * k);
+}
+
+// The screen of a cooler that has one: a picture, GIF or video put on it, and a test of the screen itself. What the cooler cannot report (brightness,
+// whether a picture shows) is asked of the person. The box is shown only when such a cooler is there.
 export function coolerScreen() {
+  let screen = null, file = null, frames = [], turn = 0, timer = 0, reading = 0, busy = false;
   const now = h("p", { class: "msg", "aria-live": "polite" }), out = h("div", { class: "cooler-result" });
-  const go = h("button", { class: "btn primary", type: "button", onclick: run }, icon("play"), t("Cooler_Test_Run"));
-  const el = box({ cls: "p-cpu", ico: "fan", title: t("Cooler_Test_Title"), sub: t("Cooler_Test_Sub"), a: "cooler", body: [h("p", { class: "note" }, t("Cooler_Test_Note")), h("div", { class: "btn-row" }, go), now, out] });
-  el.hidden = true;
   const line = (ok, text) => h("p", { class: `note ${ok ? "ok" : "warn"}` }, text);
-  const off = on("cooler", (d) => { now.className = "msg"; now.textContent = t(d.what === "turn" ? "Cooler_Step_Turn" : "Cooler_Step_Light", d.value); });
-  call("cooler.state").then((s) => { el.hidden = !s.found; go.disabled = !!s.busy; }).catch(() => {});
-  async function run() {
-    go.disabled = true; out.replaceChildren(); now.className = "msg"; now.textContent = t("Tools_Working");
-    try {
-      const r = await call("cooler.test");
-      const seen = h("div", {});
-      const answer = (yes) => seen.replaceChildren(line(yes, t(yes ? "Cooler_Light_Yes" : "Cooler_Light_No")));
-      if (r.light) seen.append(h("p", { class: "note" }, t("Cooler_Light_Ask")), h("div", { class: "btn-row" }, h("button", { class: "btn primary", type: "button", onclick: () => answer(true) }, t("Cooler_Yes")), h("button", { class: "btn", type: "button", onclick: () => answer(false) }, t("Cooler_No"))));
-      out.replaceChildren(...r.turns.map((x) => line(x.confirmed, t(x.confirmed ? "Cooler_Turn_Ok" : "Cooler_Turn_No", x.degrees))), seen,
-        ...[r.error ? line(false, r.error) : null, r.restored ? null : line(false, t("Cooler_NotRestored")),
-          line(r.maker !== "failed", t(r.maker === "back" ? "Cooler_Back" : r.maker === "failed" ? "Cooler_Back_Failed" : "Cooler_Back_Absent"))].filter(Boolean));
-      now.textContent = "";
-    } catch (e) { now.className = "msg fail"; now.textContent = String(e.message || e); } finally { go.disabled = false; }
+  const say = (text, fail = false) => { now.className = `msg ${fail ? "fail" : ""}`; now.textContent = text; };
+  const button = (cls, label, onclick, ico) => h("button", { class: cls, type: "button", onclick }, ico ? icon(ico) : null, label);
+  const askOnce = (question, yes, no, then) => out.replaceChildren(h("p", { class: "note warn" }, question),
+    h("div", { class: "btn-row" }, button("btn primary", yes, () => { out.replaceChildren(); then(); }), button("btn", no, () => out.replaceChildren())));
+  // A question only the person looking at the cooler can answer.
+  const seen = (question, yes, no) => {
+    const e = h("div", {}), answer = (ok) => e.replaceChildren(line(ok, t(ok ? yes : no)));
+    e.append(h("p", { class: "note" }, t(question)), h("div", { class: "btn-row" }, button("btn primary", t("Cooler_Yes"), () => answer(true)), button("btn", t("Cooler_No"), () => answer(false))));
+    return e;
+  };
+  const maker = (m) => line(m !== "failed", t(m === "back" ? "Cooler_Back" : m === "failed" ? "Cooler_Back_Failed" : "Cooler_Back_Absent"));
+  // after a picture or an erase the maker's program coming back is only worth a line when it did not
+  const makerLost = (m) => m === "failed" ? line(false, t("Cooler_Back_Failed")) : null;
+
+  const input = h("input", { type: "file", hidden: true, accept: "image/jpeg,image/png,image/bmp,image/webp,image/gif,video/mp4,video/webm,.mkv,.mov,.m4v", onchange: () => { file = input.files[0] || null; input.value = ""; if (file) load(); } });
+  const pick = button("btn", t("Cooler_Pick"), () => input.click(), "camera"), name = h("span", { class: "caption lat" });
+  const fit = h("select", { class: "field", "aria-label": t("Cooler_Fit"), onchange: () => preview() }, ["cover", "contain"].map((v) => h("option", { value: v }, t(`Cooler_Fit_${v}`))));
+  const rotate = button("btn", t("Cooler_Rotate"), () => { turn = (turn + 1) % 4; preview(); }, "refresh");
+  const start = h("input", { type: "number", class: "field num", min: 0, step: 1, value: 0, "aria-label": t("Cooler_Start"), onchange: () => load() });
+  const startRow = h("label", { class: "rgb-field", hidden: true }, h("span", {}, t("Cooler_Start")), start);
+  const canvas = h("canvas", { class: "cooler-preview", role: "img", "aria-label": t("Cooler_Media_Title") }), info = h("p", { class: "caption" });
+  const shown = h("div", { class: "cooler-shown", hidden: true }, canvas, h("div", { class: "cooler-opts" }, info, h("label", { class: "rgb-field" }, h("span", {}, t("Cooler_Fit")), fit), startRow, h("div", { class: "btn-row" }, rotate)));
+  const send = button("btn primary", t("Cooler_Send"), () => askOnce(t("Cooler_Send_Ask"), t("Cooler_Send_Yes"), t("Cooler_Cancel"), upload), "check");
+  const clear = button("btn", t("Cooler_Clear"), () => askOnce(t("Cooler_Clear_Ask"), t("Cooler_Clear_Yes"), t("Cooler_Cancel"), erase));
+  const test = button("btn", t("Cooler_Test_Run"), run, "play");
+  const note = h("p", { class: "note" });
+  const el = box({ cls: "p-cpu", ico: "fan", title: t("Cooler_Test_Title"), sub: "", a: "cooler", body: [
+    h("h3", { class: "h3" }, t("Cooler_Media_Title")), note, h("div", { class: "btn-row" }, pick, name), input, shown,
+    h("div", { class: "btn-row" }, send, clear), now, out,
+    h("h3", { class: "h3" }, t("Cooler_Test_Section")), h("p", { class: "note" }, t("Cooler_Test_Note")), h("div", { class: "btn-row" }, test)] });
+  el.hidden = true;
+  const lock = (on_) => { busy = on_; for (const b of [pick, clear, test, rotate, fit, start]) b.disabled = on_; send.disabled = on_ || !frames.length; };
+  lock(false);
+
+  const off = on("cooler", (d) => say(d.what === "frame" ? t("Cooler_Sending", d.value, d.total) : t(d.what === "turn" ? "Cooler_Step_Turn" : "Cooler_Step_Light", d.value)));
+  call("cooler.state").then((s) => {
+    screen = s; el.hidden = !s.found; lock(!!s.busy);
+    el.querySelector(".panel-head .ttl").append(h("div", { class: "panel-sub fa" }, s.name));
+    canvas.width = s.width; canvas.height = s.height; note.textContent = t("Cooler_Media_Note", s.width, s.height, s.maxFrames);
+  }).catch(() => {});
+
+  // The chosen file as it will look, running at its own pace.
+  function preview() {
+    clearTimeout(timer); if (!frames.length) return;
+    let i = 0;
+    const step = () => { lay(canvas, frames[i].bitmap, fit.value, turn); if (frames.length > 1) timer = setTimeout(() => { i = (i + 1) % frames.length; step(); }, Math.max(20, frames[i].delay)); };
+    step();
   }
-  return { el, stop: () => off?.() };
+  function drop() { clearTimeout(timer); for (const f of frames) f.bitmap.close(); frames = []; }
+  async function load() {
+    const mine = ++reading; lock(true); out.replaceChildren(); say(t("Cooler_Reading"));
+    try {
+      const next = await readFrames(file, Number(start.value) || 0, screen.maxFrames);
+      if (mine !== reading) { for (const f of next) f.bitmap.close(); return; }
+      drop(); frames = next; name.textContent = file.name; startRow.hidden = !isVideo(file); shown.hidden = false;
+      info.textContent = frames.length > 1 ? t("Cooler_Info_Anim", frames.length, Math.round(frames.reduce((a, f) => a + f.delay, 0) / 100) / 10) : t("Cooler_Info_Still");
+      say(""); preview();
+    } catch { drop(); shown.hidden = true; name.textContent = ""; say(t("Cooler_File_Bad"), true); } finally { if (mine === reading) lock(false); }
+  }
+
+  async function work(first, method, params, done) {
+    lock(true); out.replaceChildren(); say(first);
+    try { const r = await call(method, params); say(""); out.replaceChildren(...done(r).filter(Boolean)); }
+    catch (e) { say(String(e.message || e), true); } finally { lock(false); }
+  }
+  function upload() {
+    const sheet = h("canvas", { width: screen.width, height: screen.height });
+    const data = frames.map((f) => { lay(sheet, f.bitmap, fit.value, turn); return { data: sheet.toDataURL("image/jpeg", 0.95).split(",")[1], delay: f.delay }; });
+    work(t("Tools_Working"), "cooler.upload", { frames: data }, (r) => [r.done ? seen("Cooler_Sent_Ask", "Cooler_Seen_Yes", "Cooler_Seen_No") : line(false, r.error), r.done ? line(true, t("Cooler_Sent", r.seconds)) : null, makerLost(r.maker)]);
+  }
+  function erase() { work(t("Tools_Working"), "cooler.clear", undefined, (r) => [line(r.done, r.done ? t("Cooler_Cleared") : r.error), makerLost(r.maker)]); }
+  function run() {
+    work(t("Tools_Working"), "cooler.test", undefined, (r) => [...r.turns.map((x) => line(x.confirmed, t(x.confirmed ? "Cooler_Turn_Ok" : "Cooler_Turn_No", x.degrees))),
+      r.light ? seen("Cooler_Light_Ask", "Cooler_Light_Yes", "Cooler_Light_No") : null, r.error ? line(false, r.error) : null, r.restored ? null : line(false, t("Cooler_NotRestored")), maker(r.maker)]);
+  }
+  return { el, stop: () => { off?.(); reading++; drop(); } };
 }

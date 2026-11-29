@@ -1,6 +1,6 @@
 # Research: pictures and video on cooler screens
 
-2026-11-29. Investigation, then a first probe of status, rotation and brightness (below). No picture was uploaded and nothing was erased. The screen test built from this is in the app (Lighting page; it was on the Fans page at first); nothing else here is.
+2026-11-29. Investigation, a probe of status, rotation and brightness, then picture upload. In the app (Lighting page, "Cooler screen"): the screen test, and sending a picture, GIF or short video and removing it.
 
 ## The cooler on the test machine
 Read on the machine:
@@ -27,6 +27,13 @@ Decided by the owner: a test only, nothing lasting. Run in the published staff b
 - the window closed in the middle of a test: the test was cancelled, DeepCool was back within seconds and the app exited.
 While DeepCool is closed the screen keeps showing its last picture, still (seen by the owner).
 Not run: a machine without the cooler (the box is then hidden), a MYSTIQUE of another revision, a machine where DeepCool is not installed.
+## Pictures sent from the app (same day)
+The owner agreed to the erase before the first upload. Sent from the published staff build with the sequence of NguyenPhan2810/deepcool-mystique-aio (opening block, `0x14`, `0x0F`, header and JPEG in 64-byte pieces, `dcldfinish`, `0x08 01`, clock, status, info), all on the first pipe pair except status:
+- one still picture (20 520 bytes, 1.7 s): the owner saw it, upright and uncut, at rotation 0;
+- it was still there after DeepCool was started again (its saved screen mode was the readings page). Not checked: after a reboot or power-off;
+- eight frames (713 385 bytes, 3.8 s): they animate, but much faster than the 500 ms written in each header (about a second for all eight by the owner's eye). The delay field matches both published builders; open.
+Not run: the erase on its own ("Remove from the cooler"), a video sent to the cooler, more than 8 frames, a MYSTIQUE of another revision or size.
+
 ## The protocol, as published by others
 - 48-byte command: `AA 2E`, command byte, payload, `HIDC`, 16-bit sum.
 - Pictures and GIFs are **stored on the cooler** and keep showing after the program closes. Each frame is a baseline JPEG (JFIF header, standard Huffman tables), 480×640, behind a 64-byte `DCLd` header with frame count (one byte), frame index and delay.

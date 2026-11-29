@@ -5,7 +5,7 @@ namespace Mazesta.Hardware.Cooler;
 /// The screen of a DeepCool MYSTIQUE cooler, through the WinUSB driver Windows gives it by itself. One program at a time can hold it: while the maker's program
 /// runs, opening it is refused (see <see cref="MakerApp"/>). Commands go in on the first pipe pair, the status question on the second.
 /// </summary>
-public sealed class MystiqueDevice : ICoolerScreen, IDisposable
+public sealed class MystiqueDevice : ICoolerScreen, ICoolerWire, IDisposable
 {
     private const string HardwareId = "vid_3633&pid_0009";
     private const byte SettingsOut = 0x01, SettingsIn = 0x81, StatusOut = 0x02, StatusIn = 0x82;
@@ -41,12 +41,30 @@ public sealed class MystiqueDevice : ICoolerScreen, IDisposable
         if (file.IsInvalid) { int code = Marshal.GetLastWin32Error(); file.Dispose(); throw new IOException($"The cooler's screen could not be opened (Windows error {code}{(code == 5 ? ": another program holds it" : "")})."); }
         if (!WinUsb_Initialize(file, out nint usb)) { int code = Marshal.GetLastWin32Error(); file.Dispose(); throw new IOException($"The cooler's screen could not be opened (WinUSB error {code})."); }
         var device = new MystiqueDevice(file, usb);
-        foreach (byte pipe in new[] { SettingsOut, SettingsIn, StatusOut, StatusIn })
-        {
-            uint milliseconds = 1500;   // without a limit an unanswered read waits for ever, and keeps the maker's program out
-            if (!WinUsb_SetPipePolicy(usb, pipe, 3 /* transfer timeout */, 4, ref milliseconds)) { int code = Marshal.GetLastWin32Error(); device.Dispose(); throw new IOException($"The cooler's screen did not take its settings (WinUSB error {code})."); }
-        }
+        try { foreach (byte pipe in new[] { SettingsOut, SettingsIn, StatusOut, StatusIn }) device.Limit(pipe, AnswerMs); }
+        catch (IOException) { device.Dispose(); throw; }
         return device;
+    }
+
+    private const uint AnswerMs = 1500, PictureMs = 10_000;
+
+    // without a limit an unanswered transfer waits for ever, and keeps the maker's program out
+    private void Limit(byte pipe, uint milliseconds)
+    {
+        if (!WinUsb_SetPipePolicy(_usb, pipe, 3 /* transfer timeout */, 4, ref milliseconds)) throw new IOException($"The cooler's screen did not take its settings (WinUSB error {Marshal.GetLastWin32Error()}).");
+    }
+
+    public void Ask(byte[] packet, bool statusPipe)
+    {
+        Limit(SettingsOut, AnswerMs);
+        Exchange(statusPipe ? StatusOut : SettingsOut, statusPipe ? StatusIn : SettingsIn, packet);
+    }
+
+    public void Write(byte[] bytes)
+    {
+        ObjectDisposedException.ThrowIf(_usb == 0, this);
+        Limit(SettingsOut, PictureMs);   // the cooler may take its time storing a piece
+        if (!WinUsb_WritePipe(_usb, SettingsOut, bytes, bytes.Length, out int sent, 0) || sent != bytes.Length) throw new IOException($"The cooler did not take the picture (WinUSB error {Marshal.GetLastWin32Error()}).");
     }
 
     public void Apply(ScreenSetting setting) => Exchange(SettingsOut, SettingsIn, MystiqueProtocol.DisplayRequest(setting));

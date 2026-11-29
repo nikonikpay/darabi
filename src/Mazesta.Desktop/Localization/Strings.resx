@@ -4525,8 +4525,7 @@ Cancel: stop.</value></data>
   <data name="DriveIssue_WarningTempTime" xml:space="preserve"><value>It has run {0} minutes above its own warning temperature.</value></data>
   <data name="Spec_DriveBackup" xml:space="preserve"><value>Back up its data now to prevent data loss.</value></data>
   <data name="Spec_Smart" xml:space="preserve"><value>SMART parameter</value></data>
-  <data name="Cooler_Test_Title" xml:space="preserve"><value>Cooler screen test</value></data>
-  <data name="Cooler_Test_Sub" xml:space="preserve"><value>DeepCool MYSTIQUE</value></data>
+  <data name="Cooler_Test_Title" xml:space="preserve"><value>Cooler screen</value></data>
   <data name="Cooler_Test_Note" xml:space="preserve"><value>The picture is turned four ways, then made bright and dim twice (about 20 seconds): watch the cooler. The maker's program is closed meanwhile, the picture on the screen stands still, and the program is then started again. Nothing is uploaded to the cooler or erased from it.</value></data>
   <data name="Cooler_Test_Run" xml:space="preserve"><value>Test the screen</value></data>
   <data name="Cooler_Step_Turn" xml:space="preserve"><value>Now: turned {0} degrees</value></data>
@@ -4547,6 +4546,36 @@ Cancel: stop.</value></data>
   <data name="Cooler_NotFound" xml:space="preserve"><value>No supported cooler screen was found.</value></data>
   <data name="Cooler_MakerStays" xml:space="preserve"><value>The maker's program did not close; close it and try again.</value></data>
   <data name="Cooler_OpenFailed" xml:space="preserve"><value>The cooler's screen could not be opened; another program may be holding it.</value></data>
-  <data name="Help_Cooler_Test_Title" xml:space="preserve"><value>Checks the screen of a DeepCool MYSTIQUE cooler: whether it turns the picture and changes its brightness. The box shows only when such a cooler is plugged in.</value></data>
-  <data name="HelpHow_Cooler_Test_Title" xml:space="preserve"><value>In "Lighting (RGB)", find the "Cooler screen test" box.|Press "Test the screen" and watch the cooler for about 20 seconds.|Each turn is confirmed by the cooler itself; answer whether you saw the brightness change.</value></data>
+  <data name="Help_Cooler_Test_Title" xml:space="preserve"><value>Puts a picture, GIF or short video on the screen of a cooler that has one, takes it off again, and tests the screen (turning and brightness). Today the DeepCool MYSTIQUE is supported; the box shows only when it is plugged in.</value></data>
+  <data name="HelpHow_Cooler_Test_Title" xml:space="preserve"><value>In "Lighting (RGB)", find the "Cooler screen" box.|Choose a file, set its placing and turn, then press "Send to the cooler" and confirm: what was stored on the cooler is erased.|Look at the cooler and answer whether it shows.|"Remove from the cooler" takes it off; "Test the screen" turns the picture and changes the brightness.</value></data>
+  <data name="Cooler_Media_Title" xml:space="preserve"><value>Picture, GIF or video</value></data>
+  <data name="Cooler_Media_Note" xml:space="preserve"><value>The file is laid out for the screen ({0}×{1}) and stored on the cooler. Sending erases whatever is stored there now. A GIF or a video is cut to at most {2} frames (a video: ten frames a second).</value></data>
+  <data name="Cooler_Pick" xml:space="preserve"><value>Choose a file</value></data>
+  <data name="Cooler_Fit" xml:space="preserve"><value>Placing</value></data>
+  <data name="Cooler_Fit_cover" xml:space="preserve"><value>Fill the screen (cut at the edges)</value></data>
+  <data name="Cooler_Fit_contain" xml:space="preserve"><value>Whole picture (black around it)</value></data>
+  <data name="Cooler_Rotate" xml:space="preserve"><value>Turn the picture</value></data>
+  <data name="Cooler_Start" xml:space="preserve"><value>Video starts at (second)</value></data>
+  <data name="Cooler_Reading" xml:space="preserve"><value>Reading the file…</value></data>
+  <data name="Cooler_Info_Still" xml:space="preserve"><value>Still picture</value></data>
+  <data name="Cooler_Info_Anim" xml:space="preserve"><value>{0} frames, {1} seconds</value></data>
+  <data name="Cooler_File_Bad" xml:space="preserve"><value>This file cannot be read here. Choose a JPEG, PNG or GIF picture, or an MP4 or WebM video.</value></data>
+  <data name="Cooler_Send" xml:space="preserve"><value>Send to the cooler</value></data>
+  <data name="Cooler_Send_Ask" xml:space="preserve"><value>Whatever is stored on the cooler's screen now is erased and replaced. Continue?</value></data>
+  <data name="Cooler_Send_Yes" xml:space="preserve"><value>Erase and send</value></data>
+  <data name="Cooler_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Cooler_Sending" xml:space="preserve"><value>Sending frame {0} of {1}…</value></data>
+  <data name="Cooler_Sent" xml:space="preserve"><value>Sending took {0} seconds.</value></data>
+  <data name="Cooler_Sent_Ask" xml:space="preserve"><value>Do you see your picture on the cooler's screen? (The cooler does not report this.)</value></data>
+  <data name="Cooler_Seen_Yes" xml:space="preserve"><value>You saw it on the screen</value></data>
+  <data name="Cooler_Seen_No" xml:space="preserve"><value>It is not on the screen</value></data>
+  <data name="Cooler_Send_Broke" xml:space="preserve"><value>Sending stopped before anything was erased: the cooler did not answer.</value></data>
+  <data name="Cooler_Send_BrokeErased" xml:space="preserve"><value>Sending stopped halfway, and what was on the cooler may already be erased. Try again; if the screen does not answer, restart the computer.</value></data>
+  <data name="Cooler_Clear" xml:space="preserve"><value>Remove from the cooler</value></data>
+  <data name="Cooler_Clear_Ask" xml:space="preserve"><value>The pictures stored on the cooler are erased and its screen goes back to the readings. Continue?</value></data>
+  <data name="Cooler_Clear_Yes" xml:space="preserve"><value>Erase</value></data>
+  <data name="Cooler_Cleared" xml:space="preserve"><value>Erased.</value></data>
+  <data name="Cooler_Frames_Count" xml:space="preserve"><value>Between 1 and {0} frames can be sent.</value></data>
+  <data name="Cooler_Frames_Bad" xml:space="preserve"><value>The picture could not be prepared for the screen.</value></data>
+  <data name="Cooler_Test_Section" xml:space="preserve"><value>Screen test</value></data>
 </root>

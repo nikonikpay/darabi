@@ -1893,6 +1893,8 @@ body.popout .chart { height: 100%; min-height: 120px; }
 .rgb-scan { border: 1px solid var(--rule); border-radius: 12px; padding: 12px 16px; margin: 10px 0 4px; background: var(--ink-2); }
 .rgb-scan .h3 { margin: 0 0 8px; } .rgb-scan .note { margin: 8px 0 0; } .rgb-scan .note.ok { color: var(--pass); } .rgb-scan .note.warn { color: var(--warn); }
 .cooler-result .note { margin: 8px 0 0; } .cooler-result .note.ok { color: var(--pass); } .cooler-result .note.warn { color: var(--warn); }
+.cooler-shown { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; margin: 12px 0; } .cooler-preview { inline-size: 210px; max-inline-size: 100%; aspect-ratio: 3 / 4; border-radius: 10px; border: 1px solid var(--rule-2); background: #000; }
+.cooler-opts { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; } .cooler-opts .field.num { inline-size: 96px; }
 .rgb-scan-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .rgb-scan-list li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } .rgb-scan-list svg { width: 18px; height: 18px; flex: none; color: var(--paper-2); } .rgb-scan-list li small { color: var(--paper-3); } .rgb-scan-list li.none { color: var(--paper-3); }
 .rgb-more summary { cursor: pointer; color: var(--paper-3); font-size: 12.5px; } .rgb-more .note { margin: 6px 0 0; }

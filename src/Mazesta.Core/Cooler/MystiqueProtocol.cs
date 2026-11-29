@@ -10,10 +10,13 @@ public sealed record ScreenSetting(bool Gyro, int Rotation, int Brightness)
 
 /// <summary>
 /// The 48-byte messages of the DeepCool MYSTIQUE screen (USB 3633:0009), as published by others and confirmed on one cooler (revision 0247), see
-/// docs/RESEARCH-COOLER-SCREEN.md. Only the status question and the display setting are here: nothing that uploads, erases or changes the cooler's firmware.
+/// docs/RESEARCH-COOLER-SCREEN.md. The status question and the display setting are here, the pictures in <see cref="MystiqueUpload"/>: nothing changes the
+/// cooler's firmware.
 /// </summary>
 public static class MystiqueProtocol
 {
+    /// <summary>The screen, upright: 480 wide, 640 high. The app sends at most 60 frames: the cooler's storage size is published nowhere.</summary>
+    public static CoolerScreenInfo Screen { get; } = new("DeepCool MYSTIQUE", 480, 640, 60);
     public const int Length = 48;
     public const byte Status = 0x10, Display = 0x02;
 
@@ -33,7 +36,7 @@ public static class MystiqueProtocol
     /// <summary>The rotation a status reply reports, or null when the reply is not a status or the value is no rotation. It follows a change by about a tenth of a second.</summary>
     public static int? Rotation(ReadOnlySpan<byte> reply) => reply.Length >= 6 && reply[0] == 0x55 && reply[1] == 0x2E && reply[2] == Status && reply[4] <= 3 ? reply[4] : null;
 
-    private static byte[] Packet(byte command, ReadOnlySpan<byte> payload)
+    internal static byte[] Packet(byte command, ReadOnlySpan<byte> payload)
     {
         var p = new byte[Length]; p[0] = 0xAA; p[1] = 0x2E; p[2] = command; payload.CopyTo(p.AsSpan(3));
         Encoding.ASCII.GetBytes("HIDC").CopyTo(p, 42);
