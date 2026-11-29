@@ -56,6 +56,26 @@ public static class CfdCases
 
     public static ulong Reference() => Check([LbmSolver.AllProcessors()[0]], LbmWidth.Scalar);
 
+    /// <summary>Whether an explosion is still physically sane; null, or what is wrong with it.</summary>
+    public static string? Wrong(BlastState s)
+        => !s.Finite ? "a cell holds a number that is not finite"
+         : s.MinDensity <= 0 || s.MinPressure <= 0 ? string.Create(System.Globalization.CultureInfo.InvariantCulture, $"a cell's density or pressure is not positive ({s.MinDensity:G3}, {s.MinPressure:G3})")
+         : Math.Abs(s.MassDrift) > BlastTolerance || Math.Abs(s.EnergyDrift) > BlastTolerance ? string.Create(System.Globalization.CultureInfo.InvariantCulture, $"mass or energy is not conserved (off by {s.MassDrift:G3} and {s.EnergyDrift:G3})") : null;
+    /// <summary>The share of its mass or energy a closed box may lose or gain: only double precision's rounding.</summary>
+    public const double BlastTolerance = 1e-8;
+
+    private static readonly BlastSetup CheckBlast = new(48, 24, 24, 14, 12, 12, 4, Solid: (x, y, z) => x is >= 26 and < 30 && y is >= 7 and < 17 && z is >= 7 and < 17);
+
+    /// <summary><see cref="Check"/> for the explosion: a small one with an obstacle, stepped from the same start.</summary>
+    public static ulong BlastCheck(IReadOnlyList<(ushort Group, ulong Mask)> processors, LbmWidth width)
+    {
+        using var s = new BlastSolver(CheckBlast, processors, width);
+        s.Step(12);
+        return s.Hash();
+    }
+
+    public static ulong BlastReference() => BlastCheck([LbmSolver.AllProcessors()[0]], LbmWidth.Scalar);
+
     /// <summary>
     /// Steps a flow for <paramref name="length"/> of wall time in blocks of about a tenth of a second, calling <paramref name="between"/>
     /// after each with that block's speed (million cells updated a second); the threads wait while it runs and its time is not counted. After

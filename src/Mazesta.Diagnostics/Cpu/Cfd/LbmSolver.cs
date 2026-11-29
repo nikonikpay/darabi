@@ -1,4 +1,4 @@
-using System.Diagnostics; using System.Runtime.CompilerServices; using System.Runtime.InteropServices; using System.Runtime.Intrinsics.X86;
+using System.Diagnostics; using System.Runtime.CompilerServices; using System.Runtime.Intrinsics.X86;
 namespace Mazesta.Diagnostics.Cpu.Cfd;
 
 /// <summary>A flow to solve: the box's cells (periodic in all three directions), the relaxation rate, the wind's speed in cells a step, the
@@ -15,9 +15,7 @@ public readonly record struct LbmState(double MassError, double MaxSpeed, bool F
 /// numbers read and written for every cell at every time step, over a grid that is far larger than any cache. Two copies of the field,
 /// one array per direction, each cell pulling from its neighbours; a solid cell sends back what reaches it.
 ///
-/// One thread is pinned to each logical processor given, in every processor group, and keeps the same rows of the grid for the whole run;
-/// it also writes those rows first, so on a machine with several memory nodes they sit in the node that thread runs on. The threads meet
-/// after every step. Static and pinned on purpose: work that moves between threads moves between the caches of a many-core processor.
+/// Its threads (<see cref="PinnedCrew"/>) each keep the same rows of the grid for the whole run and meet after every step.
 /// The numbers are kept as their difference from the resting fluid, which keeps single precision's rounding small.
 /// </summary>
 public sealed unsafe class LbmSolver : IDisposable
@@ -29,13 +27,12 @@ public sealed unsafe class LbmSolver : IDisposable
                                   Cy = [0, 0, 0, 1, -1, 0, 0, 1, -1, -1, 1, 0, 0, 0, 0, 1, -1, 1, -1],
                                   Cz = [0, 0, 0, 0, 0, 1, -1, 0, 0, 0, 0, 1, -1, -1, 1, 1, -1, -1, 1];
 
-    private readonly LbmSetup _setup; private readonly (ushort Group, ulong Mask)[] _processors;
+    private readonly LbmSetup _setup;
     private readonly int _rows, _stride; private readonly nint _span;
     private float* _field; private byte* _solid; private readonly bool[] _rowSolid;
     private int _now;                      // which of the two copies holds the field
 
-    private readonly Thread[] _threads; private readonly Barrier _go, _done; private readonly SpinBarrier _step;
-    private Action<int>? _job; private Exception? _fault; private bool _closing; private int _pinned;
+    private readonly PinnedCrew _crew;
 
     public int Nx => _setup.Nx;
     public int Ny => _setup.Ny;
@@ -44,16 +41,14 @@ public sealed unsafe class LbmSolver : IDisposable
     public long Cells => (long)Nx * Ny * Nz;
     public long StepsDone { get; private set; }
     public LbmWidth Width { get; }
-    public int Threads => _threads.Length;
+    public int Threads => _crew.Count;
     /// <summary>How many of the threads Windows let pin to their processor.</summary>
-    public int Pinned => _pinned;
-    public CpuCoverage Coverage { get; } = new();
+    public int Pinned => _crew.Pinned;
+    public CpuCoverage Coverage => _crew.Coverage;
 
     public static LbmWidth BestWidth => Avx512F.IsSupported ? LbmWidth.Avx512 : Avx2.IsSupported && Fma.IsSupported ? LbmWidth.Avx2 : LbmWidth.Scalar;
 
-    /// <summary>Every logical processor Windows reports, core by core and group by group, so neighbouring rows run on neighbouring cores.</summary>
-    public static IReadOnlyList<(ushort Group, ulong Mask)> AllProcessors()
-        => [.. CpuTopology.Cores.SelectMany(c => Enumerable.Range(0, 64).Where(b => (c.Mask & 1UL << b) != 0).Select(b => (c.Group, 1UL << b)))];
+    public static IReadOnlyList<(ushort Group, ulong Mask)> AllProcessors() => PinnedCrew.AllProcessors();
 
     private static nint SpanOf(int nx, int ny, int nz) => ((nint)ny * nz * (nx + Pad) + 2 * Pad + Skew + 1023) / 1024 * 1024 + Skew;
     /// <summary>The memory a grid takes: two copies of 19 floats a cell and a byte of solid mask, with the padding.</summary>
@@ -65,44 +60,15 @@ public sealed unsafe class LbmSolver : IDisposable
         if (setup.Fringe % 16 != 0 || setup.Fringe < 0 || setup.Fringe >= setup.Nx) throw new ArgumentException("The fringe must be a multiple of 16 shorter than the box.", nameof(setup));
         Width = width ?? BestWidth;
         if (Width > BestWidth) throw new PlatformNotSupportedException($"This processor does not run {Width}.");
-        _setup = setup; _processors = [.. processors ?? AllProcessors()];
+        _setup = setup;
         _rows = setup.Ny * setup.Nz; _stride = setup.Nx + Pad; _span = SpanOf(setup.Nx, setup.Ny, setup.Nz); _rowSolid = new bool[_rows];
-        // VirtualAlloc hands out pages nobody has touched: each lands in the memory node of the thread that writes it first (below).
-        _field = (float*)Allocate(2 * Directions * _span * sizeof(float));
-        try { _solid = (byte*)Allocate((nint)_rows * _stride + 2 * Pad); } catch { Free(_field); throw; }
-
-        int n = _processors.Length;
-        _go = new Barrier(n + 1); _done = new Barrier(n + 1); _step = new SpinBarrier(n);
-        _threads = new Thread[n];
-        for (int i = 0; i < n; i++)
-        {
-            int worker = i;
-            _threads[i] = new Thread(() => Work(worker), 256 * 1024) { IsBackground = true, Name = $"Mazesta CFD {worker}" };
-            _threads[i].Start();
-        }
-        try { Run(Initialise); } catch { Dispose(); throw; }
+        _field = (float*)FreshMemory.Allocate(2 * Directions * _span * sizeof(float));
+        try { _solid = (byte*)FreshMemory.Allocate((nint)_rows * _stride + 2 * Pad); } catch { FreshMemory.Free(_field); throw; }
+        _crew = new PinnedCrew(processors);
+        try { _crew.Run(Initialise); } catch { Dispose(); throw; }
     }
 
-    private void Work(int worker)
-    {
-        if (CpuTopology.Pin(_processors[worker].Group, _processors[worker].Mask)) Interlocked.Increment(ref _pinned);
-        while (true)
-        {
-            _go.SignalAndWait();
-            if (_closing) return;
-            try { _job!(worker); }
-            catch (Exception e) { Interlocked.CompareExchange(ref _fault, e, null); }
-            _done.SignalAndWait();
-        }
-    }
-
-    private void Run(Action<int> job)
-    {
-        _job = job; _go.SignalAndWait(); _done.SignalAndWait();
-        if (_fault is { } e) throw new InvalidOperationException("The flow solver failed: " + e.Message, e);
-    }
-
-    private (int From, int To) Rows(int worker) => ((int)((long)_rows * worker / _threads.Length), (int)((long)_rows * (worker + 1) / _threads.Length));
+    private (int From, int To) Rows(int worker) => _crew.Share(worker, _rows);
     private float* Array(int copy, int q) => _field + (copy * Directions + q) * _span + Pad;
     private nint Row(int r) => (nint)r * _stride;
 
@@ -145,10 +111,10 @@ public sealed unsafe class LbmSolver : IDisposable
     {
         if (steps <= 0) return TimeSpan.Zero;
         long started = 0, ended = 0; int first = _now;
-        Run(worker =>
+        _crew.Run(worker =>
         {
             var (from, to) = Rows(worker);
-            _step.Wait(); if (worker == 0) started = Stopwatch.GetTimestamp();
+            _crew.Meet(); if (worker == 0) started = Stopwatch.GetTimestamp();
             for (int s = 0; s < steps; s++)
             {
                 int src = (first + s) & 1;
@@ -159,7 +125,7 @@ public sealed unsafe class LbmSolver : IDisposable
                         case LbmWidth.Avx2: Advance<Lane8>(src, r); break;
                         default: Advance<Lane1>(src, r); break;
                     }
-                _step.Wait();
+                _crew.Meet();
             }
             if (worker == 0) ended = Stopwatch.GetTimestamp();
             Coverage.Mark();   // after the timing: it is a write all threads share
@@ -247,8 +213,8 @@ public sealed unsafe class LbmSolver : IDisposable
     /// <summary>What shows the run is physically sane: no cell holds anything but a finite number, the fastest fluid cell, and the mass.</summary>
     public LbmState Measure()
     {
-        var mass = new double[_threads.Length]; var speed = new double[_threads.Length]; var bad = new bool[_threads.Length];
-        Run(worker =>
+        var mass = new double[Threads]; var speed = new double[Threads]; var bad = new bool[Threads];
+        _crew.Run(worker =>
         {
             var (from, to) = Rows(worker); double sum = 0, max = 0; Span<float> g = stackalloc float[Directions];
             for (int r = from; r < to; r++)
@@ -287,7 +253,7 @@ public sealed unsafe class LbmSolver : IDisposable
     public ulong Hash()
     {
         var rows = new ulong[_rows];
-        Run(worker =>
+        _crew.Run(worker =>
         {
             var (from, to) = Rows(worker);
             for (int r = from; r < to; r++)
@@ -304,33 +270,6 @@ public sealed unsafe class LbmSolver : IDisposable
     public void Dispose()
     {
         if (_field == null) return;
-        _closing = true; _go.SignalAndWait();
-        foreach (var t in _threads) t.Join();
-        _go.Dispose(); _done.Dispose(); Free(_field); Free(_solid); _field = null; _solid = null;
-    }
-
-    private static void* Allocate(nint bytes)
-    {
-        var p = VirtualAlloc(null, bytes, 0x3000 /* MEM_COMMIT | MEM_RESERVE */, 0x04 /* PAGE_READWRITE */);
-        return p != null ? p : throw new OutOfMemoryException($"Windows would not give {bytes >> 20} MB for the flow's grid (error {Marshal.GetLastPInvokeError()}).");
-    }
-    private static void Free(void* p) { if (p != null) VirtualFree(p, 0, 0x8000 /* MEM_RELEASE */); }
-    [DllImport("kernel32.dll", SetLastError = true)] private static extern void* VirtualAlloc(void* address, nint size, uint type, uint protect);
-    [DllImport("kernel32.dll", SetLastError = true)] private static extern int VirtualFree(void* address, nint size, uint type);
-
-    /// <summary>The threads' meeting after a step. It spins (a step of a small grid lasts microseconds, far less than putting a thread to
-    /// sleep and waking it) but gives the processor up when another thread is waiting for it.</summary>
-    private sealed class SpinBarrier(int parties)
-    {
-        private const int Left = 32, Phase = 64;   // the two counters 128 bytes apart, so those waiting do not slow those arriving
-        private readonly int[] _s = Start(parties);
-        private static int[] Start(int parties) { var s = new int[96]; s[Left] = parties; return s; }
-        public void Wait()
-        {
-            int phase = Volatile.Read(ref _s[Phase]);
-            if (Interlocked.Decrement(ref _s[Left]) == 0) { _s[Left] = parties; Volatile.Write(ref _s[Phase], phase + 1); return; }
-            var spin = new SpinWait();
-            while (Volatile.Read(ref _s[Phase]) == phase) spin.SpinOnce(sleep1Threshold: -1);
-        }
+        _crew?.Dispose(); FreshMemory.Free(_field); FreshMemory.Free(_solid); _field = null; _solid = null;
     }
 }
