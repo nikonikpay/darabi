@@ -224,6 +224,21 @@ internal static class TrayText
     public static string SearchOpen => T("باز کردن", "Open");
     public static string SearchOpenFolder => T("باز کردن پوشه‌ی آن", "Open its folder");
     public static string SearchCopyPath => T("کپی مسیر", "Copy path");
+    public static string SearchWhere => T("محل جستجو:", "Search in:");
+    public static string SearchWhole => T("کل سیستم", "Whole system");
+    public static string SearchDrive => T("درایو…", "Drive…");
+    public static string SearchPathHint => T("آدرس درایو یا پوشه، سپس Enter", "Drive or folder address, then Enter");
+    public static string SearchPick => T("انتخاب پوشه…", "Pick a folder…");
+    // the path sits inside an embedding mark (U+202A … U+202C), so its slashes and Latin names keep their order in a Persian line
+    public static string SearchIn(string path) => T($"فقط در \u202A{path}\u202C", $"only in {path}");
+    internal static string SearchScopeProblem(FileSearch.ScopeState state, string path) => state switch
+    {
+        FileSearch.ScopeState.NotAPath => T($"این آدرس کامل نیست: \u202A{path}\u202C — مثلاً \u202AD:\\\u202C یا \u202AD:\\Photos\u202C بنویسید.", $"Not a full address: {path} — write one like D:\\ or D:\\Photos."),
+        FileSearch.ScopeState.Missing => T($"پوشه‌ای با این آدرس پیدا نشد: \u202A{path}\u202C", $"No folder with this address: {path}"),
+        FileSearch.ScopeState.NotCovered => T($"جستجوی سریع این محل را پوشش نمی‌دهد (فقط درایوهای ثابت؛ نه شبکه یا فلش): \u202A{path}\u202C", $"The quick search does not cover this place (fixed drives only; no network or removable drives): {path}"),
+        FileSearch.ScopeState.Reading => T($"فهرست این درایو هنوز خوانده نشده است؛ کمی صبر کنید: \u202A{path}\u202C", $"This drive's list is not read yet; wait a moment: {path}"),
+        _ => T($"این پوشه در فهرست جستجو نیست، پس جستجو در آن ممکن نیست: \u202A{path}\u202C", $"This folder is not in the search's list, so it cannot be searched: {path}"),
+    };
     public static string SearchMenu(string? key) => key is null ? Search : $"{Search}  ({key})";
     public static string SearchReading(int ready, int all) => F(Fa, $"در حال خواندن درایوها: {ready} از {all}", $"Reading drives: {ready} of {all}");
     public static string SearchIndexed(long names, int drives) => F(Fa, $"{names:N0} نام در {drives} درایو", $"{names:N0} names on {drives} drives");

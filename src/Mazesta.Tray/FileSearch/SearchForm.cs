@@ -18,6 +18,9 @@ internal sealed class SearchForm : Form
     private List<(FileIndex Index, int Entry)> _hits = []; private readonly Dictionary<int, ListViewItem> _rows = [];
     private CancellationTokenSource? _cts; private int _total; private long _ms;
     private bool? _dirs; private HashSet<string>? _exts;   // the chips: files or folders only, one kind of file only
+    // the place searched: null is the whole system (as every opening starts), else a drive or folder as typed or picked, with the controls that set it
+    private string? _scope; private (ScopeState State, string Path)? _problem;
+    private readonly CheckBox _whole; private readonly ComboBox _drive; private readonly TextBox _path; private readonly Label _notice; private readonly string[] _roots;
 
     private static HashSet<string> Ext(string list) => new(list.Split(' '), StringComparer.OrdinalIgnoreCase);
     private static readonly HashSet<string>[] Kinds =
@@ -54,13 +57,29 @@ internal sealed class SearchForm : Form
         field.Controls.Add(_box); field.Controls.Add(lens); boxPad.Controls.Add(field);
         // the list sits in a frame with round corners (the frame clips it to them)
         var frame = new Theme.RoundPanel { Dock = DockStyle.Fill, Padding = new Padding(2), Fill = Theme.Well, Radius = 12 }; frame.Controls.Add(_list);
+        // takes the list's place when the chosen folder cannot be searched, so that never reads as "nothing found"
+        _notice = new Label { Dock = DockStyle.Fill, Visible = false, ForeColor = Theme.Warn, BackColor = Theme.Well, Font = Theme.Semi(11f), TextAlign = ContentAlignment.MiddleCenter, RightToLeft = TrayText.Dir, Padding = new Padding(24) }; frame.Controls.Add(_notice);
+        // the place searched: the whole system in one click, a drive from the list, an address typed or pasted, or a folder picked
+        var where = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, ColumnCount = 5, RowCount = 1, Padding = new Padding(12, 0, 12, 2), RightToLeft = TrayText.Dir, BackColor = Theme.Ink };
+        foreach (var style in new[] { SizeType.AutoSize, SizeType.AutoSize, SizeType.AutoSize, SizeType.Percent, SizeType.AutoSize }) where.ColumnStyles.Add(new ColumnStyle(style, 100));
+        _whole = Theme.Chip(TrayText.SearchWhole); _whole.Checked = true; _whole.Click += (_, _) => { SetScope(null); _box.Focus(); };
+        _drive = new ComboBox { Width = 170, Margin = new Padding(4, 4, 4, 0), RightToLeft = RightToLeft.No }; Theme.Combo(_drive);
+        _roots = _drives.Roots; _drive.Items.Add(TrayText.SearchDrive); foreach (var r in _roots) _drive.Items.Add($"{r}  {Label(r)}"); _drive.SelectedIndex = 0;
+        _drive.SelectionChangeCommitted += (_, _) => SetScope(_drive.SelectedIndex > 0 ? _roots[_drive.SelectedIndex - 1] : _scope);
+        _path = new TextBox { PlaceholderText = TrayText.SearchPathHint, RightToLeft = RightToLeft.No, AccessibleName = TrayText.SearchWhere };
+        var pathBox = Theme.Boxed(_path, 200, 32); pathBox.Anchor = AnchorStyles.Left | AnchorStyles.Right; pathBox.Margin = new Padding(4, 3, 4, 3);
+        _path.Leave += (_, _) => { if (_path.Text.Trim() != (_scope ?? "")) SetScope(_path.Text); };
+        var pick = Theme.Button(TrayText.SearchPick, false, ""); pick.Margin = new Padding(0, 1, 0, 1); pick.Click += (_, _) => PickFolder();
+        where.Controls.Add(new Label { Text = TrayText.SearchWhere, AutoSize = true, ForeColor = Dim, Anchor = AnchorStyles.Left | AnchorStyles.Right, TextAlign = ContentAlignment.MiddleLeft, Margin = new Padding(0, 0, 6, 0) }, 0, 0);
+        where.Controls.Add(_whole, 1, 0); where.Controls.Add(_drive, 2, 0); where.Controls.Add(pathBox, 3, 0); where.Controls.Add(pick, 4, 0);
         frame.SizeChanged += (_, _) => { if (frame.Width < 4 || frame.Height < 4) return; using var rr = Theme.RoundRect(new Rectangle(0, 0, frame.Width, frame.Height), 12); frame.Region?.Dispose(); frame.Region = new Region(rr); };
         var listHost = new Panel { Dock = DockStyle.Fill, Padding = new Padding(12, 2, 12, 8), BackColor = Theme.Ink }; listHost.Controls.Add(frame);
         var chips = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Padding = new Padding(12, 0, 12, 4), RightToLeft = TrayText.Dir, BackColor = Theme.Ink };
         Group<bool?>(chips, [(TrayText.SearchAll, null, ""), (TrayText.SearchFiles, false, ""), (TrayText.SearchFolders, true, "\uF12B")], v => _dirs = v);
         chips.Controls.Add(new Panel { Width = 16, Height = 1, Margin = Padding.Empty });   // a gap between the two groups of chips
         Group<HashSet<string>?>(chips, [(TrayText.SearchAnyKind, null, ""), (TrayText.SearchDocs, Kinds[0], ""), (TrayText.SearchImages, Kinds[1], ""), (TrayText.SearchVideo, Kinds[2], ""), (TrayText.SearchAudio, Kinds[3], ""), (TrayText.SearchArchives, Kinds[4], ""), (TrayText.SearchPrograms, Kinds[5], ""), (TrayText.SearchCode, Kinds[6], "")], v => _exts = v);
-        Controls.Add(listHost); Controls.Add(_status); Controls.Add(chips); Controls.Add(boxPad); Controls.Add(Theme.Banner(Theme.Search, Theme.Gpu, TrayText.SearchTitle, TrayText.SearchSub));
+        Controls.Add(listHost); Controls.Add(_status); Controls.Add(chips); Controls.Add(where); Controls.Add(boxPad); Controls.Add(Theme.Banner(Theme.Search, Theme.Gpu, TrayText.SearchTitle, TrayText.SearchSub));
+        boxPad.TabIndex = 0; where.TabIndex = 1; chips.TabIndex = 2; listHost.TabIndex = 3;   // Tab goes down the window
         var menu = new ContextMenuStrip { RightToLeft = TrayText.Dir, ShowImageMargin = false };
         menu.Items.Add(TrayText.SearchOpen, null, (_, _) => Open(false)); menu.Items.Add(TrayText.SearchOpenFolder, null, (_, _) => Open(true)); menu.Items.Add(TrayText.SearchCopyPath, null, (_, _) => CopyPath());
         _list.ContextMenuStrip = menu;
@@ -75,21 +94,49 @@ internal sealed class SearchForm : Form
     public void Summon()
     {
         var screen = Screen.FromPoint(Cursor.Position).WorkingArea;
-        if (!Visible) { var size = new Size(Math.Max(MinimumSize.Width, Math.Min(screen.Width * 55 / 100, LogicalToDeviceUnits(1100))), Math.Max(MinimumSize.Height, screen.Height * 60 / 100)); Bounds = new Rectangle(screen.X + (screen.Width - size.Width) / 2, screen.Y + (screen.Height - size.Height) / 3, size.Width, size.Height); }
+        bool opening = !Visible;
+        if (opening) { var size = new Size(Math.Max(MinimumSize.Width, Math.Min(screen.Width * 55 / 100, LogicalToDeviceUnits(1100))), Math.Max(MinimumSize.Height, screen.Height * 60 / 100)); Bounds = new Rectangle(screen.X + (screen.Width - size.Width) / 2, screen.Y + (screen.Height - size.Height) / 3, size.Width, size.Height); }
         Show(); Front(); _box.Focus(); _box.SelectAll();
+        if (opening) SetScope(null);
         Task.Run(() => { _drives.Refresh(); try { BeginInvoke(Find); } catch (InvalidOperationException) { } });
+    }
+
+    private static string Label(string root) { try { return new DriveInfo(root).VolumeLabel; } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return ""; } }
+
+    // the one place the searched place changes: the controls show it, and the search runs again within it
+    private void SetScope(string? text)
+    {
+        _scope = string.IsNullOrWhiteSpace(text) ? null : SearchScope.Normalize(text) ?? text.Trim();
+        _whole.Checked = _scope is null; _path.Text = _scope ?? "";
+        _drive.SelectedIndex = Array.FindIndex(_roots, r => r.Equals(_scope, StringComparison.OrdinalIgnoreCase)) + 1;
+        Find();
+    }
+
+    private void PickFolder()
+    {
+        using var d = new FolderBrowserDialog { Description = TrayText.SearchPick, UseDescriptionForTitle = true, ShowNewFolderButton = false };
+        if (_scope is { } s && Directory.Exists(s)) d.InitialDirectory = s;
+        if (d.ShowDialog(this) == DialogResult.OK) SetScope(d.SelectedPath);
+        _box.Focus();
     }
 
     private void Find()
     {
         _cts?.Cancel(); var cts = _cts = new CancellationTokenSource();
-        var query = FileQuery.Parse(_box.Text);
-        if (query is null) { ShowHits([], 0, 0); return; }
-        query.Dirs = _dirs; query.Extensions = _exts;
+        var query = FileQuery.Parse(_box.Text); var scope = _scope;
+        if (scope is null && query is null) { _problem = null; ShowHits([], 0, 0); return; }
+        if (query is not null) { query.Dirs = _dirs; query.Extensions = _exts; }
         Task.Run(() =>
         {
             var clock = Stopwatch.StartNew();
-            try { var (hits, total) = _drives.Search(query, Max, cts.Token); hits = Sorted(hits); long ms = clock.ElapsedMilliseconds; BeginInvoke(() => { if (!cts.IsCancellationRequested) ShowHits(hits, total, ms); }); }
+            try
+            {
+                (ScopeState State, string Path, FileIndex? Index, int Entry)? place = scope is null ? null : _drives.Locate(scope);
+                (ScopeState, string)? problem = place is { State: not ScopeState.Ready } p ? (p.State, p.Path) : null;
+                var (hits, total) = query is null || problem is not null ? ([], 0) : _drives.Search(query, Max, cts.Token, place is { Index: { } x } found ? (x, found.Entry) : null);
+                hits = Sorted(hits); long ms = clock.ElapsedMilliseconds;
+                BeginInvoke(() => { if (!cts.IsCancellationRequested) { _problem = problem; ShowHits(hits, total, ms); } });
+            }
             catch (OperationCanceledException) { }
             catch (InvalidOperationException) { }   // the window closed meanwhile
         });
@@ -141,7 +188,10 @@ internal sealed class SearchForm : Form
     {
         var (ready, all, names) = _drives.State;
         string index = ready < all ? TrayText.SearchReading(ready, all) : TrayText.SearchIndexed(names, all);
-        _status.Text = _box.TextLength == 0 ? $"{index} · {_shortcut}" : $"{TrayText.SearchFound(_total, _hits.Count, _ms)} · {index}";
+        string? problem = _problem is { } p ? TrayText.SearchScopeProblem(p.State, p.Path) : null;
+        _notice.Text = problem ?? ""; _notice.Visible = problem is not null; _list.Visible = problem is null;
+        string found = _box.Text.Trim().Length == 0 ? $"{index} · {_shortcut}" : $"{TrayText.SearchFound(_total, _hits.Count, _ms)} · {index}";
+        _status.Text = problem ?? (_scope is { } s ? $"{TrayText.SearchIn(s)} · {found}" : found);
     }
 
     private ListViewItem Row(int i)
@@ -199,14 +249,16 @@ internal sealed class SearchForm : Form
     {
         switch (keys)
         {
-            case Keys.Escape: Hide(); return true;
-            case Keys.Enter: Open(false); return true;
+            case Keys.Escape when !_drive.DroppedDown: Hide(); return true;
+            case Keys.Control | Keys.L: _path.Focus(); _path.SelectAll(); return true;
+            case Keys.Enter when _path.Focused: SetScope(_path.Text); _box.Focus(); return true;
+            case Keys.Enter when _box.Focused || _list.Focused: Open(false); return true;   // on a button, a chip or the drive list Enter is theirs
             case Keys.Control | Keys.Enter: Open(true); return true;
             case Keys.Down or Keys.Up or Keys.PageDown or Keys.PageUp when _box.Focused && _hits.Count > 0:
                 int at = _list.SelectedIndices.Count > 0 ? _list.SelectedIndices[0] : 0, page = Math.Max(1, _list.ClientSize.Height / Math.Max(1, _list.Font.Height + 6));
                 at = Math.Clamp(at + keys switch { Keys.Down => 1, Keys.Up => -1, Keys.PageDown => page, _ => -page }, 0, _hits.Count - 1);
                 _list.SelectedIndices.Clear(); _list.SelectedIndices.Add(at); _list.EnsureVisible(at); return true;
-            case Keys.Control | Keys.C when !_box.Focused || _box.SelectionLength == 0: CopyPath(); return true;
+            case Keys.Control | Keys.C when _list.Focused || (_box.Focused && _box.SelectionLength == 0): CopyPath(); return true;
         }
         return base.ProcessCmdKey(ref msg, keys);
     }

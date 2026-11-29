@@ -91,18 +91,42 @@ public sealed class FileIndex
     }
 
     /// <summary>
-    /// Every entry that matches, counted; the <paramref name="max"/> best of them (by <see cref="FileQuery.Rank"/>, then the shorter name, then
-    /// the shorter folder name: C:\Windows before a long WinSxS folder) added to <paramref name="best"/> as (key, entry).
+    /// The folder at a full path on this drive ("D:\Foo\Bar", no trailing slash), in any case: 0 for the drive itself, -1 when the index has no such folder.
     /// </summary>
-    public int Search(FileQuery query, int max, List<(long Key, int Entry)> best, CancellationToken ct = default)
+    public int FindFolder(string path)
+    {
+        if (!path.StartsWith(Root, StringComparison.OrdinalIgnoreCase)) return -1;
+        var parts = path[Root.Length..].Split('\\', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 0) return 0;
+        _lock.EnterReadLock();
+        try
+        {
+            Span<char> text = stackalloc char[512];
+            for (int e = 1; e < _count; e++)
+            {
+                int at = e, k = parts.Length - 1;   // the entry's own name against the last part, then up its parents: the chain must end at the root
+                while (k >= 0 && at > 0 && (_flags[at] & (Dir | Gone)) == Dir && ((ReadOnlySpan<char>)text[..Encoding.UTF8.GetChars(_names.AsSpan(_start[at], _len[at]), text)]).Equals(parts[k], StringComparison.OrdinalIgnoreCase)) { at = _parent[at]; k--; }
+                if (k < 0 && at == 0) return e;
+            }
+            return -1;
+        }
+        finally { _lock.ExitReadLock(); }
+    }
+
+    /// <summary>
+    /// Every entry that matches, counted; the <paramref name="max"/> best of them (by <see cref="FileQuery.Rank"/>, then the shorter name, then
+    /// the shorter folder name: C:\Windows before a long WinSxS folder) added to <paramref name="best"/> as (key, entry). With <paramref name="under"/>
+    /// (a folder's entry) only what lies in it, its subfolders included, is counted and kept.
+    /// </summary>
+    public int Search(FileQuery query, int max, List<(long Key, int Entry)> best, CancellationToken ct = default, int under = 0)
     {
         _lock.EnterReadLock();
-        try { return query.Anchor is { } a && _frozen > 1 ? SearchPool(query, a, max, best, ct) : SearchEach(query, max, best, ct); }
+        try { return query.Anchor is { } a && _frozen > 1 ? SearchPool(query, under, a, max, best, ct) : SearchEach(query, under, max, best, ct); }
         finally { _lock.ExitReadLock(); }
     }
 
     /// <summary>The first word looked for in the whole pool at once (vectorised), each hit placed in its name and that name ranked; then the late names.</summary>
-    private int SearchPool(FileQuery query, FileQuery.Word word, int max, List<(long Key, int Entry)> best, CancellationToken ct)
+    private int SearchPool(FileQuery query, int under, FileQuery.Word word, int max, List<(long Key, int Entry)> best, CancellationToken ct)
     {
         int total = 0, w = word.Utf8.Length; object merge = new();
         const int Chunk = 1 << 21;
@@ -117,36 +141,43 @@ public sealed class FileIndex
                 hit += at;
                 int e = Array.BinarySearch(_frozenStart, 0, _frozen, hit); if (e < 0) e = ~e - 1;   // the name that starts at or before the hit
                 int end = _frozenStart[e] + _len[e];
-                if (e > 0 && (_flags[e] & Gone) == 0 && _start[e] == _frozenStart[e] && hit + w <= end) Offer(query, e, local);
+                if (e > 0 && (_flags[e] & Gone) == 0 && _start[e] == _frozenStart[e] && hit + w <= end) Offer(query, under, e, local);
                 at = Math.Max(hit + 1, end + 1);   // one hit a name is enough: the rest of it is skipped
             }
             return local;
         }, local => { lock (merge) { total += local.Count; local.Into(best); } });
         var late = new Top(max);
-        foreach (int e in _late) if (e > 0 && (_flags[e] & Gone) == 0) Offer(query, e, late);
+        foreach (int e in _late) if (e > 0 && (_flags[e] & Gone) == 0) Offer(query, under, e, late);
         total += late.Count; late.Into(best);
         return total;
     }
 
     /// <summary>Every name tried in turn (patterns only, or a word with letters of other alphabets that have case, or an index not yet fixed).</summary>
-    private int SearchEach(FileQuery query, int max, List<(long Key, int Entry)> best, CancellationToken ct)
+    private int SearchEach(FileQuery query, int under, int max,List<(long Key, int Entry)> best, CancellationToken ct)
     {
         int total = 0, count = _count; object merge = new();
         const int Chunk = 1 << 15;
         Parallel.For(0, (count + Chunk - 1) / Chunk, new ParallelOptions { CancellationToken = ct }, () => new Top(max), (c, loop, local) =>
         {
             int end = Math.Min(count, (c + 1) * Chunk);
-            for (int i = Math.Max(1, c * Chunk); i < end; i++) if ((_flags[i] & Gone) == 0) Offer(query, i, local);
+            for (int i = Math.Max(1, c * Chunk); i < end; i++) if ((_flags[i] & Gone) == 0) Offer(query, under, i, local);
             return local;
         }, local => { lock (merge) { total += local.Count; local.Into(best); } });
         return total;
     }
 
-    private void Offer(FileQuery query, int e, Top top)
+    // by the chain of parents, not by comparing paths: "D:\Foo" can then never take in "D:\FooBar", and a renamed or moved folder carries its files along
+    private bool Inside(int e, int folder)
+    {
+        for (int a = _parent[e], n = 0; a >= 0 && n < 256; a = _parent[a], n++) if (a == folder) return true;
+        return false;
+    }
+
+    private void Offer(FileQuery query, int under, int e, Top top)
     {
         if (!query.Allows((_flags[e] & Dir) != 0, _names.AsSpan(_start[e], _len[e]))) return;
         int rank = query.Rank(_names.AsSpan(_start[e], _len[e]));
-        if (rank < 0) return;
+        if (rank < 0 || (under > 0 && !Inside(e, under))) return;
         // among equal names the shorter path first (C:\Windows\System32\cmd.exe before WinSxS\...\r\cmd.exe): measured up the chain only for the
         // name itself, which few entries are; the others go by their folder's name
         int p = _parent[e], tie = 0;
@@ -184,6 +215,22 @@ public sealed class FileIndex
     {
         size = Math.Max(size, 1);
         Array.Resize(ref _parent, size); Array.Resize(ref _start, size); Array.Resize(ref _len, size); Array.Resize(ref _flags, size);
+    }
+}
+
+/// <summary>The place a search is limited to, as a person types or pastes it.</summary>
+public static class SearchScope
+{
+    /// <summary>
+    /// The full path meant ("D:\", "D:\Foo\Bar"): quotes and spaces around it dropped, "D:" read as the drive, slashes either way, none left at
+    /// the end but a drive's own. Null when it is not a full address.
+    /// </summary>
+    public static string? Normalize(string? text)
+    {
+        var p = (text ?? "").Trim().Trim('"').Trim();
+        if (p.Length == 2 && p[1] == ':') p += "\\";
+        try { return Path.IsPathFullyQualified(p) ? Path.TrimEndingDirectorySeparator(Path.GetFullPath(p)) : null; }
+        catch (Exception e) when (e is ArgumentException or PathTooLongException or NotSupportedException) { return null; }
     }
 }
 

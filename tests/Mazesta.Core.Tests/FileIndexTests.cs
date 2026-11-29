@@ -94,6 +94,45 @@ public class FileIndexTests
         Assert.Equal(@"C:\Users\beach.jpg", x.PathOf(photo)); Assert.Empty(Find(x, "photo")); Assert.Equal(6, x.Count);
     }
 
+    [Theory]
+    [InlineData(@"D:", @"D:\"), InlineData(@"d:\", @"d:\"), InlineData(@"  ""D:\Foo\""  ", @"D:\Foo"), InlineData(@"D:/Foo//Bar/", @"D:\Foo\Bar"), InlineData(@"D:\عکس‌های سفر\ سال ۱۴۰۵", @"D:\عکس‌های سفر\ سال ۱۴۰۵"),
+     InlineData(@"D:\Foo\..\Bar", @"D:\Bar"), InlineData(@"\\server\share\x", @"\\server\share\x"), InlineData("Foo", null), InlineData(@"\Foo", null), InlineData(@"D:Foo", null), InlineData("\"\"", null), InlineData(null, null)]
+    public void A_typed_place_is_read_as_a_full_path(string? typed, string? path) => Assert.Equal(path, SearchScope.Normalize(typed));
+
+    [Fact] public void A_search_under_a_folder_takes_in_its_subfolders_and_nothing_beside_it()
+    {
+        var x = new FileIndex(@"D:\");
+        int foo = x.Add(0, "Foo", true), bar = x.Add(0, "FooBar", true), sub = x.Add(foo, "پوشه من", true), deepFoo = x.Add(bar, "Foo", true);
+        x.Add(foo, "note.txt", false); x.Add(sub, "note گزارش.txt", false); x.Add(bar, "note.txt", false); x.Add(deepFoo, "note.txt", false); x.Add(0, "note.txt", false);
+        Assert.Equal(foo, x.FindFolder(@"d:\FOO")); Assert.Equal(sub, x.FindFolder(@"D:\foo\پوشه من")); Assert.Equal(deepFoo, x.FindFolder(@"D:\FooBar\Foo")); Assert.Equal(0, x.FindFolder(@"D:\"));
+        Assert.Equal(-1, x.FindFolder(@"D:\Fo")); Assert.Equal(-1, x.FindFolder(@"D:\Foo\note.txt")); Assert.Equal(-1, x.FindFolder(@"D:\پوشه من")); Assert.Equal(-1, x.FindFolder(@"C:\Foo"));
+        foreach (bool trimmed in new[] { false, true })
+        {
+            if (trimmed) x.Trim();
+            foreach (var q in new[] { "note", "*.txt" })   // through the pool search and through every name in turn
+            {
+                var best = new List<(long Key, int Entry)>();
+                Assert.Equal(2, x.Search(FileQuery.Parse(q)!, 100, best, under: foo));
+                Assert.Equal([@"D:\Foo\note.txt", @"D:\Foo\پوشه من\note گزارش.txt"], best.Select(b => x.PathOf(b.Entry)).Order(StringComparer.Ordinal));
+                Assert.Equal(5, x.Search(FileQuery.Parse(q)!, 100, []));
+            }
+        }
+        Assert.Equal(0, x.Search(FileQuery.Parse("Foo")!, 100, [], under: foo));   // the folder itself is not in itself
+        x.Edit(i => i.Add(sub, "late note.txt", false)); Assert.Equal(3, x.Search(FileQuery.Parse("note")!, 100, [], under: foo));
+        x.Edit(i => { i.Move(sub, bar, "moved"); return 0; });   // a folder moved away takes its files with it
+        Assert.Equal(1, x.Search(FileQuery.Parse("note")!, 100, [], under: foo)); Assert.Equal(-1, x.FindFolder(@"D:\Foo\پوشه من"));
+    }
+
+    [Fact] public void The_limit_on_results_hides_nothing_inside_the_chosen_folder()
+    {
+        var x = new FileIndex(@"D:\");
+        int mine = x.Add(0, "mine", true);
+        for (int i = 0; i < 1000; i++) x.Add(0, "report", false);   // better matches, all outside
+        int wanted = x.Add(mine, "an old report of last year.docx", false); x.Trim();
+        var best = new List<(long Key, int Entry)>();
+        Assert.Equal(1, x.Search(FileQuery.Parse("report")!, 5, best, under: mine)); Assert.Equal(wanted, Assert.Single(best).Entry);
+    }
+
     [Fact] public void All_matches_are_counted_and_the_best_are_kept()
     {
         var x = new FileIndex(@"D:\");

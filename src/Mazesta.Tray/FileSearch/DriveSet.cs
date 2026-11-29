@@ -1,6 +1,9 @@
 using Mazesta.Core.Search; using Mazesta.Hardware.Files;
 namespace Mazesta.Tray.FileSearch;
 
+/// <summary>Whether a place typed as the search's limit can be searched, and if not, why (said to the user, never shown as "nothing found").</summary>
+internal enum ScopeState { Ready, NotAPath, Missing, NotCovered, Reading, NotIndexed }
+
 /// <summary>
 /// Every fixed drive's index for the quick file search. Read once in the background (NTFS from its file table, others by walking their
 /// folders), then brought up to date only when the window opens (<see cref="Refresh"/>): an NTFS drive from its change journal, in
@@ -47,18 +50,53 @@ internal sealed class DriveSet : IDisposable
         }
     }
 
+    /// <summary>The drives the search covers ("C:\"), the system drive first.</summary>
+    public string[] Roots => [.. _drives.ToArray().Select(d => d.Root)];
+
     /// <summary>
-    /// Every drive searched; the best <paramref name="max"/> of all of them by rank (the name itself, then its start, then anywhere; shorter
-    /// names first), with the count of every match.
+    /// Where a typed place is in the index: its drive's index and its folder's entry, or why it cannot be searched. A path through a junction or a
+    /// symbolic link is followed to where the files really are, as that is where the index lists them.
     /// </summary>
-    public (List<(FileIndex Index, int Entry)> Hits, int Total) Search(FileQuery query, int max, CancellationToken ct)
+    public (ScopeState State, string Path, FileIndex? Index, int Entry) Locate(string text)
+    {
+        if (SearchScope.Normalize(text) is not { } path) return (ScopeState.NotAPath, text, null, 0);
+        if (!Directory.Exists(path)) return (ScopeState.Missing, path, null, 0);
+        string real = Real(path);
+        var drive = _drives.ToArray().FirstOrDefault(d => d.Root.Equals(System.IO.Path.GetPathRoot(real), StringComparison.OrdinalIgnoreCase));
+        if (drive is null) return (ScopeState.NotCovered, path, null, 0);
+        if (drive.Index is not { } x) return (ScopeState.Reading, path, null, 0);
+        int entry = x.FindFolder(real);
+        return entry < 0 ? (ScopeState.NotIndexed, path, null, 0) : (ScopeState.Ready, path, x, entry);
+    }
+
+    private static string Real(string path)
+    {
+        try
+        {
+            for (int hops = 0; hops < 16; hops++)   // a cap: links that point at each other
+            {
+                DirectoryInfo? link = new(path); while (link is { Parent: not null, LinkTarget: null }) link = link.Parent;
+                if (link?.Parent is null || link.ResolveLinkTarget(true) is not { } target) break;
+                path = System.IO.Path.TrimEndingDirectorySeparator(System.IO.Path.GetFullPath(System.IO.Path.Combine(target.FullName, System.IO.Path.GetRelativePath(link.FullName, path))));
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }   // a link that cannot be read: looked for as written
+        return path;
+    }
+
+    /// <summary>
+    /// Every drive searched, or only one folder of one (<paramref name="within"/>, from <see cref="Locate"/>); the best <paramref name="max"/> by rank
+    /// (the name itself, then its start, then anywhere; shorter names first), with the count of every match.
+    /// </summary>
+    public (List<(FileIndex Index, int Entry)> Hits, int Total) Search(FileQuery query, int max, CancellationToken ct, (FileIndex Index, int Entry)? within = null)
     {
         var all = new List<(long Key, FileIndex Index, int Entry)>(); int total = 0;
-        foreach (var d in _drives.ToArray())
+        FileIndex?[] indexes = within is { } w ? [w.Index] : [.. _drives.ToArray().Select(d => d.Index)];
+        foreach (var index in indexes)
         {
-            if (d.Index is not { } x) continue;
+            if (index is not { } x) continue;
             var best = new List<(long Key, int Entry)>();
-            total += x.Search(query, max, best, ct);
+            total += x.Search(query, max, best, ct, within?.Entry ?? 0);
             foreach (var (k, e) in best) all.Add((k, x, e));
         }
         return ([.. all.OrderBy(a => a.Key).ThenBy(a => a.Index.Root, StringComparer.Ordinal).Take(max).Select(a => (a.Index, a.Entry))], total);
