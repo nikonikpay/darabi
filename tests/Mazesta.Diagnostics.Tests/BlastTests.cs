@@ -18,7 +18,7 @@ public class BlastTests(ITestOutputHelper output)
     [Fact] public void An_explosion_among_walls_and_an_obstacle_keeps_its_mass_and_energy_and_stays_positive()
     {
         using var s = new BlastSolver(new(48, 32, 32, 14, 16, 16, 4, Solid: (x, y, z) => x is >= 24 and < 30 && y is >= 8 and < 24 && z is >= 8 and < 24));
-        s.Step(150);   // long enough for the shock to come back off the walls
+        s.Step(400);   // long enough for the shock to reach the walls, come back and pass the obstacle
         var state = s.Measure();
         output.WriteLine($"time {s.Time:F2}: mass {state.MassDrift:G3}, energy {state.EnergyDrift:G3}, least density {state.MinDensity:G3}, least pressure {state.MinPressure:G3}");
         Assert.Null(CfdCases.Wrong(state));
