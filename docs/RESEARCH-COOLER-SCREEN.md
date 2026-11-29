@@ -1,6 +1,6 @@
 # Research: pictures and video on cooler screens
 
-2026-11-29. Investigation, then a first probe of status, rotation and brightness (below). No picture was uploaded and nothing was erased. Nothing here is in the app yet.
+2026-11-29. Investigation, then a first probe of status, rotation and brightness (below). No picture was uploaded and nothing was erased. The screen test built from this is in the app (Fans page); nothing else here is.
 
 ## The cooler on the test machine
 Read on the machine:
@@ -17,9 +17,16 @@ Only `0x10` (status) and `0x02` (settings) were sent, from a throwaway WinUSB pr
 - Status byte 4 reported rotation 0, 1, 2 and 3 as set. It changes about 0.1 s after `0x02`: a read right after the write still shows the old value. Status byte 5 was `FF`.
 - A rotation stayed for 30 s after the handle was closed, with DeepCool still closed.
 - After DeepCool was started again the rotation was back at its saved value (0): DeepCool re-applies its own settings, within a second or so of starting by its log.
-- Brightness 30 and 90 were accepted; there is no read-back and nobody was watching the screen.
+- Brightness has no read-back; in a later run (100 and 10, three times) the owner saw it change.
 - Payload sent: `01, gyro, rotation, 00, brightness`; rotation needs gyro `0`. DeepCool's saved values for this cooler: gyro on, rotation 0, brightness 30.
 
+## The screen test in the app (same day, build `89cef6c`)
+Decided by the owner: a test only, nothing lasting. Run in the published staff build on this machine:
+- all four turns confirmed by the cooler's report; brightness sent (the owner had seen it change in the earlier probe);
+- DeepCool closed for about 19 s and started again without administrator rights (token not elevated), with `-autoRun`;
+- the window closed in the middle of a test: the test was cancelled, DeepCool was back within seconds and the app exited.
+While DeepCool is closed the screen keeps showing its last picture, still (seen by the owner).
+Not run: a machine without the cooler (the box is then hidden), a MYSTIQUE of another revision, a machine where DeepCool is not installed.
 ## The protocol, as published by others
 - 48-byte command: `AA 2E`, command byte, payload, `HIDC`, 16-bit sum.
 - Pictures and GIFs are **stored on the cooler** and keep showing after the program closes. Each frame is a baseline JPEG (JFIF header, standard Huffman tables), 480×640, behind a 64-byte `DCLd` header with frame count (one byte), frame index and delay.
