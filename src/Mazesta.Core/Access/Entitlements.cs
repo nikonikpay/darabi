@@ -11,6 +11,11 @@ public sealed record Entitlements(bool Enforce, bool Login, string Plan, DateTim
     public static readonly Entitlements Free = new(false, false, "free", null, null, [], [], "");
     public static readonly IReadOnlyList<string> Open = ["dashboard", "messages", "settings", "appupdate", "help"];
 
+    /// <summary>By what they say, the lists too (a record compares a list by which object it is): the same answer asked again is no change, so the app does not redraw the page for it.</summary>
+    public bool Equals(Entitlements? other) => other is not null && Enforce == other.Enforce && Login == other.Login && Plan == other.Plan && Until == other.Until && Account == other.Account && Message == other.Message
+        && Locks.SequenceEqual(other.Locks) && FreeLocks.SequenceEqual(other.FreeLocks);
+    public override int GetHashCode() => HashCode.Combine(Enforce, Login, Plan, Until, Account, Message, Locks.Count, FreeLocks.Count);
+
     /// <summary>The locks that apply at <paramref name="now"/>: a Pro plan whose end date has passed (the site could not be asked since) falls back to the free locks.</summary>
     public IReadOnlyList<string> Effective(DateTimeOffset now) => Plan == "pro" && Until is { } u && u <= now ? FreeLocks : Locks;
 

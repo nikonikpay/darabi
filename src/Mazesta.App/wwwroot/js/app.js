@@ -76,7 +76,7 @@ export const boot = {};
 const still = new URLSearchParams(location.search).has("still");
 if (still) document.documentElement.dataset.still = "";
 const app = document.getElementById("app"), stage = document.getElementById("stage"), index = document.getElementById("index"), band = document.getElementById("band"), asst = document.getElementById("asst");
-let unmount = null, current = null, ready = false;
+let unmount = null, current = null, ready = false, shownLocked = false;   // shownLocked: the open page is the lock's panel
 
 export function go(id) { if (location.hash !== `#/${id}`) location.hash = `#/${id}`; else show(id); }
 
@@ -101,6 +101,7 @@ async function show(id) {
     })));
     const el = h("div", { class: "page" }); stage.append(el);
     stage.style.setProperty("--tabs-h", `${stage.querySelector(".tabs")?.offsetHeight || 0}px`);
+    shownLocked = locked;
     if (locked) el.append(lockedPage(boot)); else unmount = mod.mount(el, page.arg) || null;
     document.title = `${t(page.key)} — Mazesta`;
   };
@@ -185,7 +186,13 @@ function markLocks() {
     if (f.pages.every((id) => isLocked(id, f.key))) a.append(h("span", { class: "lock-mark", title: t("Access_Locked") }, icon("lock")));
   });
 }
-function onAccess() { markLocks(); if (ready && current) { const id = current.id; current = null; show(id); } }
+// The open page is drawn again only when the answer concerns it (it got locked or unlocked, or the lock's panel is showing and its text or account changed):
+// otherwise a check with the site would blank the page under the user's hands.
+function onAccess() {
+  markLocks();
+  if (!ready || !current || (!shownLocked && !isLocked(current.id, familyOf(current.id).key))) return;
+  const id = current.id; current = null; show(id);
+}
 
 async function start() {
   const info = await call("app.boot");

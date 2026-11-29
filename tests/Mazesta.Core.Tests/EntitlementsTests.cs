@@ -21,6 +21,14 @@ public class EntitlementsTests
         Assert.False(e.IsLocked("settings", "Nav_Settings", Now)); Assert.False(e.IsLocked("messages", "Nav_Messages", Now));
     }
 
+    [Fact] public void The_same_answer_asked_again_is_no_change_and_a_new_lock_is()
+    {
+        const string answer = """{"v":1,"enforce":true,"plan":"free","locks":["page:lights"],"freeLocks":["page:lights"]}""";
+        Assert.Equal(Entitlements.Parse(answer), Entitlements.Parse(answer)); Assert.Equal(Entitlements.Parse(answer).GetHashCode(), Entitlements.Parse(answer).GetHashCode());
+        Assert.Equal(Entitlements.Free, Entitlements.Parse("""{"v":1,"enforce":false,"locks":[]}"""));
+        Assert.NotEqual(Entitlements.Parse(answer), Entitlements.Parse("""{"v":1,"enforce":true,"plan":"free","locks":["page:fans"],"freeLocks":["page:lights"]}"""));
+    }
+
     [Fact] public void A_pro_account_has_no_locks_until_its_plan_runs_out_while_offline()
     {
         var e = Entitlements.Parse("""{"enforce":true,"plan":"pro","until":"2026-11-01T00:00:00Z","account":"0912***567","locks":[],"freeLocks":["page:lights"]}""");
