@@ -52,7 +52,9 @@ public sealed partial class SevenZipBenchmark : IBenchmark
         var output = p.StandardOutput.ReadToEndAsync(CancellationToken.None); var errors = p.StandardError.ReadToEndAsync(CancellationToken.None);
         // 7-Zip decides how long its passes take; the bar moves on the definition's length and the run is ended if it takes far longer.
         var clock = Stopwatch.StartNew(); var limit = TimeSpan.FromSeconds(Math.Max(60, request.DurationSeconds) * 10);
-        while (!p.WaitForExit(250))
+        // Waited for without holding the thread: the page's call runs here, and a blocked one drew no progress and took no Cancel until 7-Zip ended.
+        var exited = p.WaitForExitAsync(CancellationToken.None);
+        while (await Task.WhenAny(exited, Task.Delay(250, CancellationToken.None)).ConfigureAwait(false) != exited)
         {
             if (ct.IsCancellationRequested || clock.Elapsed > limit)
             {
