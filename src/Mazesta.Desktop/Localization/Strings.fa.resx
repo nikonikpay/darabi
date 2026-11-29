@@ -4581,4 +4581,26 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Cooler_Reopen" xml:space="preserve"><value>برنامه‌ی سازنده بعد از ارسال باز شود</value></data>
   <data name="Cooler_Reopen_Note" xml:space="preserve"><value>برنامه‌ی سازنده‌ی کولر برای ارسال بسته می‌شود. اگر دوباره باز شود، ممکن است تصویر خودش را روی فایل شما بیندازد.</value></data>
   <data name="Cooler_Maker_Closed" xml:space="preserve"><value>برنامه‌ی سازنده بسته ماند تا فایل شما روی صفحه بماند. اگر دوباره باز شود (از جمله بعد از ری‌استارت ویندوز) ممکن است تصویر خودش را برگرداند؛ اجرای خودکارش را می‌شود در صفحه‌ی «راه‌اندازی خودکار» خاموش کرد.</value></data>
+  <data name="Bench_Cfd" xml:space="preserve"><value>شبیه‌سازی سیالات با پردازنده (CFD)</value></data>
+  <data name="Bench_Cfd_Mlups" xml:space="preserve"><value>سرعت حل مدل ۲٫۲ گیگابایت (عدد رتبه‌بندی)</value></data>
+  <data name="Bench_Cfd_S12" xml:space="preserve"><value>سرعت حل مدل ۱۲ مگابایت</value></data>
+  <data name="Bench_Cfd_S40" xml:space="preserve"><value>سرعت حل مدل ۴۰ مگابایت</value></data>
+  <data name="Bench_Cfd_S90" xml:space="preserve"><value>سرعت حل مدل ۹۰ مگابایت</value></data>
+  <data name="Bench_Cfd_S230" xml:space="preserve"><value>سرعت حل مدل ۲۳۰ مگابایت</value></data>
+  <data name="Bench_Cfd_S560" xml:space="preserve"><value>سرعت حل مدل ۵۶۰ مگابایت</value></data>
+  <data name="Bench_Cfd_S8800" xml:space="preserve"><value>سرعت حل مدل ۸٫۸ گیگابایت</value></data>
+  <data name="Bench_Cfd_T12" xml:space="preserve"><value>یک بار عبور باد از تونل، مدل ۱۲ مگابایت</value></data>
+  <data name="Bench_Cfd_T40" xml:space="preserve"><value>یک بار عبور باد از تونل، مدل ۴۰ مگابایت</value></data>
+  <data name="Bench_Cfd_T90" xml:space="preserve"><value>یک بار عبور باد از تونل، مدل ۹۰ مگابایت</value></data>
+  <data name="Bench_Cfd_T230" xml:space="preserve"><value>یک بار عبور باد از تونل، مدل ۲۳۰ مگابایت</value></data>
+  <data name="Bench_Cfd_T560" xml:space="preserve"><value>یک بار عبور باد از تونل، مدل ۵۶۰ مگابایت</value></data>
+  <data name="Bench_Cfd_T2200" xml:space="preserve"><value>یک بار عبور باد از تونل، مدل ۲٫۲ گیگابایت</value></data>
+  <data name="Bench_Cfd_T8800" xml:space="preserve"><value>یک بار عبور باد از تونل، مدل ۸٫۸ گیگابایت</value></data>
+  <data name="Help_Bench_Cfd" xml:space="preserve"><value>پردازنده همان کاری را می‌کند که برنامه‌های شبیه‌سازی سیالات (CFD) می‌کنند: جریان باد دور لوگوی سه‌بعدی مازستا را حل می‌کند (روش لاتیس–بولتزمن) و یک پنجره جریان را نشان می‌دهد. همین تونل باد در هفت اندازه حل می‌شود، از ۱۲ مگابایت (در حافظه‌ی نهان پردازنده‌ی دسکتاپ جا می‌شود) تا ۸٫۸ گیگابایت (فقط رم). عدد هر اندازه «میلیون خانه در ثانیه» (MLUPS) است: اندازه‌های کوچک اثر کش را نشان می‌دهند و اندازه‌های بزرگ اثر پهنای‌باند رم را (چند کانال پر است و با چه سرعتی). رتبه‌بندی با مدل ۲٫۲ گیگابایتی است. همه‌ی رشته‌ها کار می‌کنند، حتی بیشتر از ۶۴ تا. نتیجه فقط وقتی پذیرفته می‌شود که درستی خود را نشان دهد: یک جریان کوچک روی همه‌ی رشته‌ها باید بیت‌به‌بیت با نتیجه‌ی تک‌رشته یکی باشد و جرم هر جریان ثابت بماند.</value></data>
+  <data name="HelpHow_Bench_Cfd" xml:space="preserve"><value>برنامه‌های دیگر را ببندید: همه‌ی رشته‌ها استفاده می‌شوند و برنامه‌ی پرکار پس‌زمینه عدد را پایین می‌آورد.|«شبیه‌سازی سیالات با پردازنده (CFD)» را تیک بزنید و اجرا کنید.|پنجره‌ای باز می‌شود و عبور باد از لوگو را نشان می‌دهد؛ بستن آن اجرا را لغو می‌کند. تصویر بین گام‌های اندازه‌گیری‌شده کشیده می‌شود.|دو سیستم را اندازه به اندازه مقایسه کنید. اندازه‌ای که در رم آزاد جا نشود «اجرا نشده» گزارش می‌شود.|در ایستگاه کاری پرهسته همه‌ی کانال‌های رم را پر کنید: در اندازه‌های بزرگ، سرعت را رم تعیین می‌کند.</value></data>
+  <data name="Test_Cpu_Cfd" xml:space="preserve"><value>CPU · شبیه‌سازی سیالات (CFD)</value></data>
+  <data name="Test_Option_CfdSize" xml:space="preserve"><value>اندازه‌ی مدل</value></data>
+  <data name="Test_Cfd_Auto" xml:space="preserve"><value>خودکار (تا ۲٫۲ گیگابایت)</value></data>
+  <data name="Log_Cfd_Start" xml:space="preserve"><value>{4} رشته تونل باد {0} مگابایتی ({1}x{2}x{3}) را بارها از یک نقطه‌ی شروع حل می‌کنند؛ همه‌ی بیت‌های نتیجه مقایسه می‌شود.</value></data>
+  <data name="Log_Cfd_Progress" xml:space="preserve"><value>{0} تکرار مقایسه شد (هر کدام {1} گام)؛ {2} خطا.</value></data>
 </root>

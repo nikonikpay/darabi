@@ -31,7 +31,7 @@ public sealed class CpuRenderBenchmark(bool allThreads) : IBenchmark
     internal static Task<T> OwnThread<T>(Func<T> run)
     {
         var done = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
-        new Thread(() => { try { done.SetResult(run()); } catch (Exception e) { done.SetException(e); } }) { IsBackground = true, Name = "Mazesta CPU render" }.Start();
+        new Thread(() => { try { done.SetResult(run()); } catch (Exception e) { done.SetException(e); } }) { IsBackground = true, Name = "Mazesta CPU window" }.Start();
         return done.Task;
     }
 
@@ -47,12 +47,12 @@ public sealed class CpuRenderBenchmark(bool allThreads) : IBenchmark
         while (!work.IsCompleted)
         {
             if (!window.Pump()) cts.Cancel();
-            if (watch.ElapsedMilliseconds - shown >= 500) { shown = watch.ElapsedMilliseconds; Blit(window, render, pixels); progress(watch.Elapsed / length); tick?.Invoke(); }
+            if (watch.ElapsedMilliseconds - shown >= 500) { shown = watch.ElapsedMilliseconds; render.Show(pixels); Blit(window, pixels, Width, Height); progress(watch.Elapsed / length); tick?.Invoke(); }
             Thread.Sleep(30);
         }
         work.GetAwaiter().GetResult();
         if (cts.IsCancellationRequested) return false;
-        Blit(window, render, pixels); window.Pump();
+        render.Show(pixels); Blit(window, pixels, Width, Height); window.Pump();
         return true;
     }
 
@@ -78,12 +78,12 @@ public sealed class CpuRenderBenchmark(bool allThreads) : IBenchmark
         return new(Definition.Id, BenchmarkStatus.Completed, started, to, metrics, detail);
     }
 
-    private static void Blit(TestWindow window, ProgressiveRender render, uint[] pixels)
+    /// <summary>A picture of <paramref name="width"/> x <paramref name="height"/> (top row first) stretched over the window.</summary>
+    internal static void Blit(TestWindow window, uint[] pixels, int width, int height)
     {
-        render.Show(pixels);
-        var info = new BitmapInfoHeader { Size = 40, Width = Width, Height = -Height, Planes = 1, BitCount = 32 };   // a negative height: the top row first
+        var info = new BitmapInfoHeader { Size = 40, Width = width, Height = -height, Planes = 1, BitCount = 32 };   // a negative height: the top row first
         IntPtr dc = GetDC(window.Handle); if (dc == IntPtr.Zero) return;
-        try { SetStretchBltMode(dc, 4 /* HALFTONE */); _ = StretchDIBits(dc, 0, 0, window.Width, window.Height, 0, 0, Width, Height, pixels, ref info, 0, 0x00CC0020 /* SRCCOPY */); }
+        try { SetStretchBltMode(dc, 4 /* HALFTONE */); _ = StretchDIBits(dc, 0, 0, window.Width, window.Height, 0, 0, width, height, pixels, ref info, 0, 0x00CC0020 /* SRCCOPY */); }
         finally { _ = ReleaseDC(window.Handle, dc); }
     }
 

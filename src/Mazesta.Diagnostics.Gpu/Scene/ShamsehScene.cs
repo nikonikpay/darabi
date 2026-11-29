@@ -148,15 +148,23 @@ internal sealed unsafe class ShamsehScene : IDisposable
     private const float LogoWidth = 0.4f, LogoZ = 0.1f, LogoFoot = 0.01f;
     private static (float[] Vertices, uint[] Indices) LogoMesh()
     {
-        using var raw = typeof(ShamsehScene).Assembly.GetManifestResourceStream("Mazesta.Diagnostics.Gpu.Scene.logo.mzlogo") ?? throw new InvalidDataException("The logo is not in this build.");
-        using var r = new BinaryReader(raw); int n = r.ReadInt32(), ni = r.ReadInt32(); var v = new float[n * 9]; float low = 0;
+        var (mesh, ix) = ReadLogo(); int n = mesh.Length / 6; var v = new float[n * 9]; float low = 0;
         for (int i = 0; i < n; i++)
         {
-            float x = r.ReadSingle(), y = r.ReadSingle(), z = r.ReadSingle(), nx = r.ReadSingle(), ny = r.ReadSingle(), nz = r.ReadSingle(); low = Math.Min(low, y);
+            float x = mesh[i * 6], y = mesh[i * 6 + 1], z = mesh[i * 6 + 2], nx = mesh[i * 6 + 3], ny = mesh[i * 6 + 4], nz = mesh[i * 6 + 5]; low = Math.Min(low, y);
             float[] w = [x * LogoWidth, y * LogoWidth, LogoZ + z * LogoWidth, nx, ny, nz, 0, 0, 2];
             Array.Copy(w, 0, v, i * 9, 9);
         }
         for (int i = 0; i < n; i++) v[i * 9 + 1] += LogoFoot - low * LogoWidth;   // its foot in the grass
+        return (v, ix);
+    }
+
+    /// <summary>The logo's mesh as the file holds it: x y z and the normal a vertex, width 1, facing +z. The CPU's wind tunnel stands it in the wind (CfdView).</summary>
+    internal static (float[] Vertices, uint[] Indices) ReadLogo()
+    {
+        using var raw = typeof(ShamsehScene).Assembly.GetManifestResourceStream("Mazesta.Diagnostics.Gpu.Scene.logo.mzlogo") ?? throw new InvalidDataException("The logo is not in this build.");
+        using var r = new BinaryReader(raw); int n = r.ReadInt32(), ni = r.ReadInt32(); var v = new float[n * 6];
+        for (int i = 0; i < v.Length; i++) v[i] = r.ReadSingle();
         var ix = new uint[ni]; for (int i = 0; i < ni; i++) ix[i] = r.ReadUInt32();
         return (v, ix);
     }
