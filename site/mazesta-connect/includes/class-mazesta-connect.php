@@ -1137,7 +1137,9 @@ final class Mazesta_Connect
     public static function number($v)
     {
         $v = (float) $v;
-        return rtrim(rtrim(number_format($v, abs($v) >= 100 ? 0 : 2, '.', ','), '0'), '.');
+        $s = number_format($v, abs($v) >= 100 ? 0 : 2, '.', ',');
+        // only a fraction's zeros are trailing ones: a whole number's last zeros are part of it
+        return strpos($s, '.') === false ? $s : rtrim(rtrim($s, '0'), '.');
     }
 
     /** A shared page as it was kept (created, app, owner, cpu, gpu, os, ramGb, rows), or null. */
