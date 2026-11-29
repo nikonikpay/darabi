@@ -8,7 +8,7 @@ Read on the machine:
 - One vendor-specific interface (class `FF`), four bulk endpoints `0x01`/`0x81`/`0x02`/`0x82`, 64 bytes, full speed.
 - Maker's program: DeepCool 1.2.2 (`C:\DeepCool\DeepCool.exe -autoRun`, plus "Deep Cool Helper Service", which ships HWiNFO). It bundles ffmpeg, ImageMagick and a firmware file `MYSTIQUE_2.70.bin`.
 
-Not known: whether this unit is the 240 or the 360.
+The owner says this unit is the 360, and that the 240 carries the same LCD (the 360 has one more fan; its fan lights already behave). Nothing in the app depends on the size. Not checked: that a 240 reports the same USB id (the app matches `3633:0009` only).
 
 ## Measured on this machine (2026-11-29, revision `0247`)
 Only `0x10` (status) and `0x02` (settings) were sent, from a throwaway WinUSB program, with DeepCool closed. No other command.
@@ -42,6 +42,8 @@ Not run: a machine without the cooler (the box is then hidden), a MYSTIQUE of an
 3. Driving the maker's window by UI automation: fragile, not recommended.
 
 ## Other brands
+Wanted by the owner: the same capability for every cooler with a screen. Today only the MYSTIQUE above is driven; no other has been run on a real machine.
+
 Each maker has its own protocol. liquidctl documents pictures/GIFs for NZXT Kraken (Z and 2023/2024 models; GIF not on 2023 firmware 2.x) and experimental uploads for MSI MPG Coreliquid. For Corsair, Lian Li, Thermalright and ID-COOLING the search found no confirmed open driver for their screens (it was not exhaustive).
 
 ## Sources

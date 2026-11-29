@@ -37,6 +37,10 @@ Put logic in the lowest layer that can hold it, so it is unit-testable without a
 - A pass must be backed by measured evidence (see `SensorEvidence`), not by the test's own say-so.
 - Sensor display names come only from verified catalogs (`SensorNameCatalog`); do not invent board-specific names.
 
+## All models and parts (the owner's standing rule)
+- Every feature is for all models and parts, never only the one in the owner's machine. Choose the code path from what the device reports (USB/PCI ids, revision, replies), not from a model the user has to name.
+- Hardware without verified support is shown as found but not supported or not tested, and is sent no guessed commands. Say which models were verified on a real machine.
+
 ## Code style
 - File-scoped namespaces, 4 spaces, LF (`.editorconfig`). Match the surrounding code: compact style, several short statements per line where the neighbours do, terse `[Fact]` one-liners, `/// <summary>` only where it explains *why*.
 - Comments explain intent and non-obvious constraints, not what the code does.
