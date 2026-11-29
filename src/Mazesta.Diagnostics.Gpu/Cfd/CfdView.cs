@@ -94,7 +94,7 @@ internal sealed class CfdView
         {
             var centre = new Vector3(nx * 0.46f, ny * 0.5f, nz * 0.5f);
             // It swings slowly from nearly in front of the logo to the tunnel's side and back.
-            float turn = (48 + 20 * MathF.Sin(frame * 0.012f)) * MathF.PI / 180, tilt = 20 * MathF.PI / 180, far = nx * 1.12f;
+            float turn = (40 + 28 * MathF.Sin(frame * 0.012f)) * MathF.PI / 180, tilt = 20 * MathF.PI / 180, far = nx * 1.18f;
             _eye = centre + far * new Vector3(-MathF.Cos(turn) * MathF.Cos(tilt), MathF.Sin(tilt), MathF.Sin(turn) * MathF.Cos(tilt));
             _forward = Vector3.Normalize(centre - _eye); _right = Vector3.Normalize(Vector3.Cross(_forward, Vector3.UnitY)); _up = Vector3.Cross(_right, _forward);
             _focal = Width * 1.12f;

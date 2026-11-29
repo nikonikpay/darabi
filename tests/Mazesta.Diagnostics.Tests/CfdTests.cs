@@ -62,8 +62,8 @@ public class CfdTests(ITestOutputHelper output)
     [Fact] public void Measuring_counts_its_steps_and_stops_when_cancelled()
     {
         using var s = new LbmSolver(CfdCases.Tunnel(CfdCases.Grids[0], null));
-        int calls = 0; var (steps, seconds) = CfdCases.Measure(s, TimeSpan.FromMilliseconds(500), 3, _ => calls++, CancellationToken.None);
-        Assert.True(steps >= 3 && seconds > 0 && calls > 0);
+        int calls = 0; var (steps, seconds, speed) = CfdCases.Measure(s, TimeSpan.FromMilliseconds(500), 3, _ => calls++, CancellationToken.None);
+        Assert.True(steps >= 3 && seconds > 0 && speed > 0 && calls > 0);
         using var cts = new CancellationTokenSource(); cts.Cancel();
         Assert.Throws<OperationCanceledException>(() => CfdCases.Measure(s, TimeSpan.FromSeconds(5), 3, _ => { }, cts.Token));
     }

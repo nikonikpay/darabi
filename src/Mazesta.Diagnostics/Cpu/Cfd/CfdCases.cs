@@ -28,6 +28,9 @@ public static class CfdCases
     /// <summary>The most the stored density may drift, per cell, from rounding alone; the solver's tests measure how far inside it a good run stays.</summary>
     public const double MassTolerance = 1e-3;
 
+    /// <summary>The median; of an even count, the mean of the two in the middle.</summary>
+    internal static double Middle(IEnumerable<double> values) { var v = values.Order().ToArray(); return (v[(v.Length - 1) / 2] + v[v.Length / 2]) / 2; }
+
     public static bool Fits(CfdGrid grid, MemoryStatus memory) => memory.AvailableBytes - grid.Bytes >= Reserve;
 
     public static LbmSetup Tunnel(CfdGrid grid, Func<int, int, int, bool>? solid) => new(grid.Nx, grid.Ny, grid.Nz, Omega, Inflow, 16, solid);
@@ -54,12 +57,14 @@ public static class CfdCases
 
     /// <summary>
     /// Steps a flow for <paramref name="length"/> of wall time in blocks of about a tenth of a second, calling <paramref name="between"/>
-    /// after each with the speed so far (million cells updated a second); the threads wait while it runs and its time is not counted. After
-    /// such a pause one uncounted step brings the field back into the caches. Returns the counted steps and their seconds.
+    /// after each with that block's speed (million cells updated a second); the threads wait while it runs and its time is not counted. After
+    /// such a pause one uncounted step brings the field back into the caches. Returns the counted steps, their seconds, and the middle one
+    /// of the blocks' speeds: every thread is pinned and they all wait for the slowest, so a moment another program takes one processor stalls
+    /// that whole block, and the average would measure that program as much as the machine.
     /// </summary>
-    public static (long Steps, double Seconds) Measure(LbmSolver solver, TimeSpan length, int minimumSteps, Action<double> between, CancellationToken ct)
+    public static (long Steps, double Seconds, double Mlups) Measure(LbmSolver solver, TimeSpan length, int minimumSteps, Action<double> between, CancellationToken ct)
     {
-        long steps = 0; double seconds = 0; var wall = Stopwatch.StartNew();
+        long steps = 0; double seconds = 0; var wall = Stopwatch.StartNew(); var speeds = new List<double>();
         double one = solver.Step(1).TotalSeconds;   // uncounted: the first step finds the cache cold
         while (wall.Elapsed < length || steps < minimumSteps)
         {
@@ -68,8 +73,9 @@ public static class CfdCases
             if (block > 1) solver.Step(1);
             double took = solver.Step(block).TotalSeconds;
             steps += block; seconds += took; one = took / block;
-            between(solver.Cells * (double)steps / seconds / 1e6);
+            speeds.Add(solver.Cells * (double)block / took / 1e6);
+            between(speeds[^1]);
         }
-        return (steps, seconds);
+        return (steps, seconds, Middle(speeds));
     }
 }

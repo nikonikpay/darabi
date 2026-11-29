@@ -4,8 +4,8 @@ namespace Mazesta.Diagnostics.Gpu.Cfd;
 /// <summary>
 /// The processor as a simulation program uses it: the wind past the Mazesta logo (<see cref="LbmSolver"/>), solved on a sweep of model
 /// sizes from one a desktop's cache holds to several gigabytes, so that what the cache gives and what the memory's bandwidth gives are seen
-/// apart. Each size has the same share of the run and is measured in million cells updated a second, by the time of the solver's steps alone
-/// (the picture is drawn while its threads wait). The run is ranked by one size every machine with 8 GB can run; a size that does not fit in
+/// apart. Each size has the same share of the run and is measured in million cells updated a second: the median of its blocks of steps, timed
+/// without the picture, which is drawn while the solver's threads wait. The run is ranked by one size every machine with 8 GB can run; a size that does not fit in
 /// the free RAM is named as not run. Nothing is counted unless the solver proves itself: a small flow solved on all threads must come out the
 /// same bits as on one thread in plain floats, before and after, and every size must keep its mass and stay finite and bounded.
 /// It lives with the GPU tests only because the logo and the window do.
@@ -57,19 +57,18 @@ public sealed class CpuCfdBenchmark(IMemoryProbe memory) : IBenchmark
             try
             {
                 using var s = window.Open(grid); var wall = Stopwatch.StartNew();
-                var (steps, seconds) = CfdCases.Measure(s, TimeSpan.FromSeconds(share), 3, mlups =>
+                var (steps, seconds, rate) = CfdCases.Measure(s, TimeSpan.FromSeconds(share), 3, mlups =>
                 {
                     window.Show(s, string.Create(CultureInfo.InvariantCulture, $"{mlups:0} MLUPS"));
                     request.Report((before + Math.Min(share, wall.Elapsed.TotalSeconds)) / length);
                 }, window.Token);
                 var state = s.Measure();
                 if (CfdCases.Wrong(state) is { } why) return Wrong($"The {grid.Id} MB flow after {s.StepsDone} steps: {why}.");
-                double rate = grid.Cells * (double)steps / seconds / 1e6;
                 bool ranked = grid.Id == CfdCases.RankedGrid;
                 speeds.Insert(ranked ? 0 : speeds.Count, new(ranked ? "Bench_Cfd_Mlups" : "Bench_Cfd_S" + grid.Id, rate, "MLUPS"));
-                times.Add(new("Bench_Cfd_T" + grid.Id, grid.Nx / CfdCases.Inflow * seconds / steps, "s"));
+                times.Add(new("Bench_Cfd_T" + grid.Id, grid.Nx / CfdCases.Inflow * grid.Cells / (rate * 1e6), "s"));
                 threads = s.Threads; pinned = s.Pinned; coverage = s.Coverage.Describe(Cpu.CpuTopology.Cores);
-                notes.Add(string.Create(CultureInfo.InvariantCulture, $"{grid.Id} MB: {grid.Nx}x{grid.Ny}x{grid.Nz}, {steps} measured steps in {seconds:F2} s, mass error {state.MassError:G2}, top speed {state.MaxSpeed:F3}"));
+                notes.Add(string.Create(CultureInfo.InvariantCulture, $"{grid.Id} MB: {grid.Nx}x{grid.Ny}x{grid.Nz}, {steps} measured steps in {seconds:F2} s (median block {rate:F1} MLUPS, average {grid.Cells * (double)steps / seconds / 1e6:F1}), mass error {state.MassError:G2}, top speed {state.MaxSpeed:F3}"));
             }
             catch (OutOfMemoryException e) { notes.Add($"{grid.Id} MB not run: {e.Message}"); }
         }
@@ -82,7 +81,7 @@ public sealed class CpuCfdBenchmark(IMemoryProbe memory) : IBenchmark
         string width = LbmSolver.BestWidth switch { LbmWidth.Avx512 => "AVX-512", LbmWidth.Avx2 => "AVX2 + FMA", _ => "scalar (no AVX2)" };
         string detail = $"lattice Boltzmann wind tunnel (D3Q19, one relaxation time, single precision, two copies of the field), {width}, {threads} threads, one pinned to each logical processor ({pinned} pinned), {coverage}. "
             + string.Join("; ", notes) + string.Create(CultureInfo.InvariantCulture, $". Check flow on all threads equal to the one-thread scalar reference before and after ({reference:X16}). ")
-            + string.Create(CultureInfo.InvariantCulture, $"A size's time for the wind to cross the tunnel once is its length / {CfdCases.Inflow} steps at the measured rate. Speeds count the solver's steps only; the view is drawn between them.");
+            + string.Create(CultureInfo.InvariantCulture, $"A size's time for the wind to cross the tunnel once is its length / {CfdCases.Inflow} steps at the measured rate. A speed is the median of blocks of about 0.1 s of solver steps (the average is beside it above); the view is drawn between blocks and is not timed.");
         return new(Definition.Id, BenchmarkStatus.Completed, started, request.Clock.UtcNow, metrics, detail);
     }
 }
