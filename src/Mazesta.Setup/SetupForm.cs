@@ -58,7 +58,7 @@ internal sealed class SetupForm : Form
         // Buttons sit in reading order: the primary one at the end (left in Persian, right in English). FlowDirection LeftToRight with RightToLeft=Yes mirrors by itself.
         if (_page < 0)
         {
-            // The first thing the installer asks. It sets the installer's own language only.
+            // The first thing the installer asks. It is the installer's language and the one the app then opens in (Installer.LanguageFile).
             footer.Controls.Add(Btn(SetupText.Cancel, false, (_, _) => Close()));
             var pick = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 70, FlowDirection = FlowDirection.LeftToRight, RightToLeft = RightToLeft.No, BackColor = Ink };
             foreach (var (label, english) in new[] { ("فارسی", false), ("English", true) })

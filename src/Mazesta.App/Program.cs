@@ -151,6 +151,7 @@ internal sealed class Program : ApplicationContext
         var store = new JsonStore<AppConfig>(paths.ConfigFile, new SchemaMigrator(AppConfig.Migrations), AppConfig.CurrentSchemaVersion, log); _store = store;
         if (paths.Flash) store.ForDisk = c => { var copy = System.Text.Json.JsonSerializer.Deserialize<AppConfig>(System.Text.Json.JsonSerializer.Serialize(c, JsonStore<AppConfig>.Options), JsonStore<AppConfig>.Options)!; copy.SiteKey = ""; KeepFlashKey(paths, c.SiteKey); return copy; };
         var load = store.Load(); var config = load.Value; if (paths.Flash && flashKey.Length > 0) config.SiteKey = flashKey; _config = config; _configCorrupt = load.Outcome == LoadOutcome.Corrupt; FirstRun = load.Outcome == LoadOutcome.Defaulted && !paths.Flash;
+        if (!paths.Flash && SetupChoice.Apply(config, AppContext.BaseDirectory)) store.Save(config);   // the language picked in the setup, once for each install
         Loc.SetLanguage(config.Language);
         _services = Bootstrapper.Build(paths, config, store, lf);
         string version = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "";

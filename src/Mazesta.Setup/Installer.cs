@@ -9,7 +9,9 @@ namespace Mazesta.Setup;
 internal static class Installer
 {
     public const string AppExe = "Mazesta.exe", ShortcutName = "Mazesta Test", Publisher = "Mazesta", UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\MazestaTest", Marker = "installed.flag";
-    public static string Version => typeof(Installer).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "";
+    /// <summary>The app reads this same name (SetupChoice.FileName).</summary>
+    public const string LanguageFile = "setup.language";
+    public static string Version =>typeof(Installer).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "";
     public static string DefaultFolder => Path.Combine(Environment.GetEnvironmentVariable("ProgramW6432") ?? Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Mazesta Test");
     public static string ProfileRoot => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Mazesta Test");
     public static bool HasPayload => typeof(Installer).Assembly.GetManifestResourceStream("payload.zip") is not null;
@@ -85,6 +87,8 @@ internal static class Installer
         string exe = Path.Combine(folder, AppExe);
         if (!File.Exists(exe)) throw new InvalidDataException(AppExe);
         File.WriteAllText(Path.Combine(folder, Marker), "Mazesta Test: this copy is installed; each user's Data is in %LocalAppData%\\Mazesta Test\\Data.");
+        // The language picked here is the app's too: each user's copy takes it over once for this install (the time tells installs apart).
+        File.WriteAllText(Path.Combine(folder, LanguageFile), (SetupText.English ? "en " : "fa ") + DateTime.UtcNow.ToString("O", System.Globalization.CultureInfo.InvariantCulture));
         progress.Report((91, SetupText.Shortcuts));
         string menu = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms), ShortcutName);
         Directory.CreateDirectory(menu);
