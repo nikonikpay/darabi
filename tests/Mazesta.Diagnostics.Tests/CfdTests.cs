@@ -41,6 +41,36 @@ public class CfdTests(ITestOutputHelper output)
         Assert.Equal(s.Threads, s.Pinned);
     }
 
+    [Fact] public void The_fans_and_the_eddy_model_give_the_same_bits_on_every_width_and_thread_count()
+    {
+        ulong reference = CfdCases.AirReference();
+        foreach (var width in Enum.GetValues<LbmWidth>().Where(w => w <= LbmSolver.BestWidth))
+        {
+            Assert.Equal(reference, CfdCases.AirCheck(One, width));
+            Assert.Equal(reference, CfdCases.AirCheck(PinnedCrew.AllProcessors(), width));
+        }
+    }
+
+    [Fact] public void Air_enters_a_PC_case_by_the_intake_fans_and_leaves_by_the_exhausts()
+    {
+        using var s = new LbmSolver(PcCase.Setup(null));
+        s.Step(1500);
+        var state = s.Measure();
+        output.WriteLine($"mass error {state.MassError:G3}, max speed {state.MaxSpeed:G3}");
+        Assert.Null(CfdCases.Wrong(state, s.StepsDone));
+        foreach (var f in PcCase.Fans.Where(f => f.InWall))
+        {
+            // Beyond the wall on the case's inner or outer side, a few cells from the fan's middle, beside its hub.
+            int way = f.Way; var c = f.Centre; (int X, int Y, int Z) at = ((int)c.X, (int)c.Y, (int)(c.Z + 11));
+            if (f.Axis == 0) at.X += 6 * way; else at.Y += 6 * way;
+            var u = s.Velocity(at.X, at.Y, at.Z); float along = (f.Axis == 0 ? u.X : u.Y) * way;
+            output.WriteLine($"{(f.Intake ? "intake " : "exhaust")} axis {f.Axis} at {c}: {along:F3}");
+            Assert.True(along > PcCase.FanSpeed / 5, $"fan at {c}: the air moves at {along}");
+        }
+        Assert.True(s.IsSolid(103, 120, 40) || s.IsSolid(102, 120, 40), "no cooler fin");
+        Assert.Equal((0f, 0f, 0f), PcCase.Held(0, 50, 50));
+    }
+
     [Fact] public void A_broken_flow_is_named()
     {
         Assert.NotNull(CfdCases.Wrong(new(0, 0.1, false), 10));

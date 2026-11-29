@@ -3,9 +3,12 @@ namespace Mazesta.Diagnostics.Cpu.Cfd;
 
 /// <summary>A flow to solve: the box's cells (periodic in all three directions), the relaxation rate, the wind's speed in cells a step, the
 /// first <see cref="Fringe"/> cells along x that are reset to that wind every step (the tunnel's inlet; 0 for none), what is solid, and the
-/// velocity each fluid cell starts with (null: the wind's).</summary>
+/// velocity each fluid cell starts with (null: the wind's). <see cref="Forced"/> cells are held at a velocity of their own, as a fan holds
+/// the air in it (keeping their density), and <see cref="Smagorinsky"/> above 0 adds the Smagorinsky model of the eddies too small for the
+/// grid (more work a cell, and what keeps a fast, turbulent flow stable).</summary>
 public sealed record LbmSetup(int Nx, int Ny, int Nz, float Omega, float Inflow, int Fringe = 16,
-    Func<int, int, int, bool>? Solid = null, Func<int, int, int, (float X, float Y, float Z)>? Start = null);
+    Func<int, int, int, bool>? Solid = null, Func<int, int, int, (float X, float Y, float Z)>? Start = null,
+    Func<int, int, int, (float X, float Y, float Z)?>? Forced = null, float Smagorinsky = 0);
 
 /// <param name="MassError">The mean change of density a cell since the start (it started at exactly 1 everywhere): only rounding should be in it.</param>
 public readonly record struct LbmState(double MassError, double MaxSpeed, bool Finite);
@@ -30,6 +33,7 @@ public sealed unsafe class LbmSolver : IDisposable
     private readonly LbmSetup _setup;
     private readonly int _rows, _stride; private readonly nint _span;
     private float* _field; private byte* _solid; private readonly bool[] _rowSolid;
+    private byte* _forced; private float* _push; private readonly bool[] _rowForced; private readonly bool _turbulent;
     private int _now;                      // which of the two copies holds the field
 
     private readonly PinnedCrew _crew;
@@ -61,9 +65,15 @@ public sealed unsafe class LbmSolver : IDisposable
         Width = width ?? BestWidth;
         if (Width > BestWidth) throw new PlatformNotSupportedException($"This processor does not run {Width}.");
         _setup = setup;
-        _rows = setup.Ny * setup.Nz; _stride = setup.Nx + Pad; _span = SpanOf(setup.Nx, setup.Ny, setup.Nz); _rowSolid = new bool[_rows];
+        _rows = setup.Ny * setup.Nz; _stride = setup.Nx + Pad; _span = SpanOf(setup.Nx, setup.Ny, setup.Nz); _rowSolid = new bool[_rows]; _rowForced = new bool[_rows];
+        _turbulent = setup.Smagorinsky > 0 || setup.Forced is not null;
         _field = (float*)FreshMemory.Allocate(2 * Directions * _span * sizeof(float));
-        try { _solid = (byte*)FreshMemory.Allocate((nint)_rows * _stride + 2 * Pad); } catch { FreshMemory.Free(_field); throw; }
+        try
+        {
+            _solid = (byte*)FreshMemory.Allocate((nint)_rows * _stride + 2 * Pad);
+            if (setup.Forced is not null) { _forced = (byte*)FreshMemory.Allocate((nint)_rows * _stride + 2 * Pad); _push = (float*)FreshMemory.Allocate(3 * _span * sizeof(float)); }
+        }
+        catch { Dispose(); throw; }
         _crew = new PinnedCrew(processors);
         try { _crew.Run(Initialise); } catch { Dispose(); throw; }
     }
@@ -86,6 +96,13 @@ public sealed unsafe class LbmSolver : IDisposable
                 for (int q = 0; q < Directions; q++) { Array(0, q)[Row(r) + x] = eq[q]; Array(1, q)[Row(r) + x] = eq[q]; }
             }
             _rowSolid[r] = any;
+            if (_forced != null)
+                for (int x = 0; x < Nx; x++)
+                {
+                    if (solid[x] != 0 || _setup.Forced!(x, y, z) is not { } f) continue;
+                    _forced[Pad + Row(r) + x] = 1; _rowForced[r] = true;
+                    _push[Pad + Row(r) + x] = f.X; _push[_span + Pad + Row(r) + x] = f.Y; _push[2 * _span + Pad + Row(r) + x] = f.Z;
+                }
             for (int q = 0; q < Directions; q++) { Ghosts(Array(0, q) + Row(r), Nx); Ghosts(Array(1, q) + Row(r), Nx); }
         }
     }
@@ -147,8 +164,15 @@ public sealed unsafe class LbmSolver : IDisposable
             to[q] = Array(src ^ 1, q) + Row(r);
         }
         byte* solid = _rowSolid[r] ? _solid + Pad + Row(r) : null;
+        if (_turbulent)
+        {
+            bool held = _rowForced[r];
+            Turbulent<T>(from, to, solid, held ? _forced + Pad + Row(r) : null, held ? _push + Pad + Row(r) : null, _span, Nx, 1 / _setup.Omega, 18 * MathF.Sqrt(2) * _setup.Smagorinsky * _setup.Smagorinsky);
+        }
+        else {
         if (_setup.Fringe > 0) Collide<T>(from, to, solid, 0, _setup.Fringe, 1, true, _setup.Inflow);
         Collide<T>(from, to, solid, _setup.Fringe, Nx, _setup.Omega, false, 0);
+        }
         for (int q = 0; q < Directions; q++) if (Cx[q] != 0) Ghosts(to[q], Nx);
     }
 
@@ -200,6 +224,59 @@ public sealed unsafe class LbmSolver : IDisposable
             o7.Store(d[7] + x); o8.Store(d[8] + x); o9.Store(d[9] + x); o10.Store(d[10] + x); o11.Store(d[11] + x); o12.Store(d[12] + x); o13.Store(d[13] + x);
             o14.Store(d[14] + x); o15.Store(d[15] + x); o16.Store(d[16] + x); o17.Store(d[17] + x); o18.Store(d[18] + x);
         }
+    }
+
+    /// <summary><see cref="Collide"/> with the eddy model and cells held at a velocity: all 19 equilibria first, what is left of the cell's
+    /// numbers beyond them gives the stress the unresolved eddies carry, and that stress raises the viscosity there (Smagorinsky). A held
+    /// cell takes the equilibrium of its velocity outright, keeping its density.</summary>
+    [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
+    private static void Turbulent<T>(float** p, float** d, byte* solid, byte* held, float* push, nint span, int nx, float tau, float eddy) where T : unmanaged, ILane<T>
+    {
+        T one = T.Of(1), half = T.Of(0.5f), two = T.Of(2), c15 = T.Of(1.5f), c45 = T.Of(4.5f), c3 = T.Of(3), w0 = T.Of(1f / 3), w1 = T.Of(1f / 18), w2 = T.Of(1f / 36),
+          t0 = T.Of(tau), t2 = T.Of(tau * tau), les = T.Of(eddy);
+        T* g = stackalloc T[Directions]; T* n = stackalloc T[Directions];
+        for (int x = 0; x < nx; x += T.Width)
+        {
+            for (int q = 0; q < Directions; q++) g[q] = T.Load(p[q] + x);
+            T dr = g[0] + (g[1] + g[2]) + (g[3] + g[4]) + (g[5] + g[6]) + (g[7] + g[8]) + (g[9] + g[10]) + (g[11] + g[12]) + (g[13] + g[14]) + (g[15] + g[16]) + (g[17] + g[18]);
+            T rho = one + dr, inv = one / rho;
+            T ux = ((g[1] - g[2]) + (g[7] - g[8]) + (g[9] - g[10]) + (g[11] - g[12]) + (g[13] - g[14])) * inv;
+            T uy = ((g[3] - g[4]) + (g[7] - g[8]) - (g[9] - g[10]) + (g[15] - g[16]) + (g[17] - g[18])) * inv;
+            T uz = ((g[5] - g[6]) + (g[11] - g[12]) - (g[13] - g[14]) + (g[15] - g[16]) - (g[17] - g[18])) * inv;
+            T fan = default;
+            if (held != null)
+            {
+                fan = T.Mask(held + x);
+                ux = T.Pick(fan, T.Load(push + x), ux); uy = T.Pick(fan, T.Load(push + span + x), uy); uz = T.Pick(fan, T.Load(push + 2 * span + x), uz);
+            }
+            T baseline = dr - rho * (c15 * T.MulAdd(ux, ux, T.MulAdd(uy, uy, uz * uz))), r45 = rho * c45, r3 = rho * c3;
+            n[0] = g[0] - w0 * baseline;
+            Beyond(ux, w1, g + 1, n + 1, baseline, r45, r3); Beyond(uy, w1, g + 3, n + 3, baseline, r45, r3); Beyond(uz, w1, g + 5, n + 5, baseline, r45, r3);
+            Beyond(ux + uy, w2, g + 7, n + 7, baseline, r45, r3); Beyond(ux - uy, w2, g + 9, n + 9, baseline, r45, r3); Beyond(ux + uz, w2, g + 11, n + 11, baseline, r45, r3);
+            Beyond(ux - uz, w2, g + 13, n + 13, baseline, r45, r3); Beyond(uy + uz, w2, g + 15, n + 15, baseline, r45, r3); Beyond(uy - uz, w2, g + 17, n + 17, baseline, r45, r3);
+            T xy = n[7] + n[8] + n[9] + n[10], xz = n[11] + n[12] + n[13] + n[14], yz = n[15] + n[16] + n[17] + n[18];
+            T pxx = n[1] + n[2] + xy + xz, pyy = n[3] + n[4] + xy + yz, pzz = n[5] + n[6] + xz + yz;
+            T qxy = n[7] + n[8] - n[9] - n[10], qxz = n[11] + n[12] - n[13] - n[14], qyz = n[15] + n[16] - n[17] - n[18];
+            T stress = T.Sqrt(pxx * pxx + pyy * pyy + pzz * pzz + two * (qxy * qxy + qxz * qxz + qyz * qyz));
+            T om = one / (half * (t0 + T.Sqrt(t2 + les * stress * inv)));
+            if (held != null) om = T.Pick(fan, one, om);
+            for (int q = 0; q < Directions; q++) n[q] = g[q] - om * n[q];
+            if (solid != null)
+            {
+                T m = T.Mask(solid + x);
+                n[0] = T.Pick(m, g[0], n[0]);
+                for (int q = 1; q < Directions; q += 2) { n[q] = T.Pick(m, g[q + 1], n[q]); n[q + 1] = T.Pick(m, g[q], n[q + 1]); }
+            }
+            for (int q = 0; q < Directions; q++) n[q].Store(d[q] + x);
+        }
+    }
+
+    /// <summary>What two opposite directions hold beyond their equilibrium.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void Beyond<T>(T cu, T w, T* g, T* n, T baseline, T r45, T r3) where T : unmanaged, ILane<T>
+    {
+        T even = w * T.MulAdd(r45, cu * cu, baseline), odd = w * (r3 * cu);
+        n[0] = g[0] - (even + odd); n[1] = g[1] - (even - odd);
     }
 
     /// <summary>The two opposite directions together: they share the even part of the equilibrium and differ in the sign of the odd one.</summary>
@@ -270,6 +347,6 @@ public sealed unsafe class LbmSolver : IDisposable
     public void Dispose()
     {
         if (_field == null) return;
-        _crew?.Dispose(); FreshMemory.Free(_field); FreshMemory.Free(_solid); _field = null; _solid = null;
+        _crew?.Dispose(); FreshMemory.Free(_field); FreshMemory.Free(_solid); FreshMemory.Free(_forced); FreshMemory.Free(_push); _field = null; _solid = null; _forced = null; _push = null;
     }
 }

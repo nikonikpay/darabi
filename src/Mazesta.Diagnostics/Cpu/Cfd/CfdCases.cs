@@ -56,6 +56,19 @@ public static class CfdCases
 
     public static ulong Reference() => Check([LbmSolver.AllProcessors()[0]], LbmWidth.Scalar);
 
+    private static readonly LbmSetup CheckAir = new(48, 24, 24, 1f / 0.52f, 0, 0, (x, y, z) => x is >= 26 and < 30 && y is >= 7 and < 17 && z is >= 7 and < 17, null,
+        (x, y, z) => x is >= 4 and < 7 && y is >= 6 and < 18 && z is >= 6 and < 18 ? (0.1f, 0.01f, -0.02f) : x < 2 ? (0f, 0f, 0f) : null, 0.12f);
+
+    /// <summary><see cref="Check"/> for the PC case's flow: held fan cells, an obstacle and the eddy model.</summary>
+    public static ulong AirCheck(IReadOnlyList<(ushort Group, ulong Mask)> processors, LbmWidth width)
+    {
+        using var s = new LbmSolver(CheckAir, processors, width);
+        s.Step(CheckSteps);
+        return s.Hash();
+    }
+
+    public static ulong AirReference() => AirCheck([LbmSolver.AllProcessors()[0]], LbmWidth.Scalar);
+
     /// <summary>Whether an explosion is still physically sane; null, or what is wrong with it.</summary>
     public static string? Wrong(BlastState s)
         => !s.Finite ? "a cell holds a number that is not finite"
