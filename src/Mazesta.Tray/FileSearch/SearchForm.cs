@@ -50,7 +50,7 @@ internal sealed class SearchForm : Form
         _list = new ListView { Dock = DockStyle.Fill, View = View.Details, VirtualMode = true, HideSelection = false, MultiSelect = false, SmallImageList = _icons };
         Theme.List(_list, () => _sortCol < 0 ? null : (_sortCol, _sortUp), SortBy, flex: 1); Theme.DarkScroll(_list);
         _list.Columns.Add(TrayText.SearchName, 300); _list.Columns.Add(TrayText.SearchFolder, 460); _list.Columns.Add(TrayText.SearchSize, 100, HorizontalAlignment.Right); _list.Columns.Add(TrayText.SearchDate, 165);
-        _status = new Label { Dock = DockStyle.Bottom, Height = 32, ForeColor = Dim, BackColor = Theme.Ink2, TextAlign = ContentAlignment.MiddleRight, RightToLeft = TrayText.Dir, Padding = new Padding(12, 0, 12, 0) };
+        _status = new Label { Dock = DockStyle.Bottom, Height = 32, ForeColor = Dim, BackColor = Theme.Ink2, TextAlign = ContentAlignment.MiddleRight, RightToLeft = TrayText.Dir, Padding = new Padding(12, 0, 12, 0), AutoEllipsis = true };
         var boxPad = new Panel { Dock = DockStyle.Top, Height = 62, Padding = new Padding(12, 10, 12, 6), BackColor = Theme.Ink };
         var field = new Theme.RoundPanel { Dock = DockStyle.Fill, Padding = TrayText.Rtl ? new Padding(14, 9, 0, 0) : new Padding(0, 9, 14, 0), Radius = 12 }; field.Active = () => _box.Focused; _box.GotFocus += (_, _) => field.Invalidate(); _box.LostFocus += (_, _) => field.Invalidate();
         var lens = new Label { Dock = TrayText.Rtl ? DockStyle.Right : DockStyle.Left, Width = 44, Text = Theme.Search, Font = new Font("Segoe MDL2 Assets", 13f), ForeColor = Theme.Paper3, BackColor = Theme.Ink3, TextAlign = ContentAlignment.MiddleCenter };
@@ -107,7 +107,7 @@ internal sealed class SearchForm : Form
     private void SetScope(string? text)
     {
         _scope = string.IsNullOrWhiteSpace(text) ? null : SearchScope.Normalize(text) ?? text.Trim();
-        _whole.Checked = _scope is null; _path.Text = _scope ?? "";
+        _whole.Checked = _scope is null; _path.Text = _scope ?? ""; _path.Select(_path.TextLength, 0);   // a long path shows its end, the folder's own name
         _drive.SelectedIndex = Array.FindIndex(_roots, r => r.Equals(_scope, StringComparison.OrdinalIgnoreCase)) + 1;
         Find();
     }
@@ -190,8 +190,9 @@ internal sealed class SearchForm : Form
         string index = ready < all ? TrayText.SearchReading(ready, all) : TrayText.SearchIndexed(names, all);
         string? problem = _problem is { } p ? TrayText.SearchScopeProblem(p.State, p.Path) : null;
         _notice.Text = problem ?? ""; _notice.Visible = problem is not null; _list.Visible = problem is null;
-        string found = _box.Text.Trim().Length == 0 ? $"{index} · {_shortcut}" : $"{TrayText.SearchFound(_total, _hits.Count, _ms)} · {index}";
-        _status.Text = problem ?? (_scope is { } s ? $"{TrayText.SearchIn(s)} · {found}" : found);
+        string? found = _box.Text.Trim().Length == 0 ? null : TrayText.SearchFound(_total, _hits.Count, _ms);
+        // limited: the count first and the place last, so a long path is what gets cut off
+        _status.Text = problem ?? (_scope is { } s ? (found is null ? TrayText.SearchIn(s) : $"{found} · {TrayText.SearchIn(s)}") : found is null ? $"{index} · {_shortcut}" : $"{found} · {index}");
     }
 
     private ListViewItem Row(int i)

@@ -226,9 +226,10 @@ internal static class TrayText
     public static string SearchCopyPath => T("کپی مسیر", "Copy path");
     public static string SearchWhere => T("محل جستجو:", "Search in:");
     public static string SearchWhole => T("کل سیستم", "Whole system");
-    public static string SearchDrive => T("درایو…", "Drive…");
-    public static string SearchPathHint => T("آدرس درایو یا پوشه، سپس Enter", "Drive or folder address, then Enter");
-    public static string SearchPick => T("انتخاب پوشه…", "Pick a folder…");
+    // no "…" in the Persian ones: in the left-to-right drop-down and button it lands before the words. The hint's marks (U+202B … U+202C) keep "Enter" last.
+    public static string SearchDrive => T("درایو", "Drive…");
+    public static string SearchPathHint => T("‫آدرس درایو یا پوشه، سپس Enter‬", "Drive or folder address, then Enter");
+    public static string SearchPick => T("انتخاب پوشه", "Pick a folder…");
     // the path sits inside an embedding mark (U+202A … U+202C), so its slashes and Latin names keep their order in a Persian line
     public static string SearchIn(string path) => T($"فقط در \u202A{path}\u202C", $"only in {path}");
     internal static string SearchScopeProblem(FileSearch.ScopeState state, string path) => state switch
