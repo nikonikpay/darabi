@@ -7,6 +7,7 @@ import { call } from "../bridge.js";
 import { t } from "../i18n.js";
 import { h, icon } from "../ui.js";
 import { box } from "../groups.js";
+import { coolerScreen } from "../cooler-screen.js";
 
 const ICON = { Motherboard: "board", Memory: "ram", Graphics: "gpu", Cooler: "fan", Strip: "strip", Keyboard: "keyboard", Mouse: "mouse", Storage: "drive", Case: "case", Other: "bolt" };
 const HUE = { Motherboard: "p-board", Memory: "p-ram", Graphics: "p-gpu", Cooler: "p-cpu", Storage: "p-storage", Strip: "p-net" };
@@ -295,8 +296,9 @@ export function mount(el) {
       makers, msg, scanBox,
       h("details", { class: "rgb-more" }, h("summary", {}, t("Rgb_More")), h("p", { class: "note" }, t("Rgb_Note")), h("p", { class: "note" }, t("Rgb_PowerEnd_Note")))),
     hdrs);
-  el.append(h("header", { class: "page-head" }, h("div", {}, h("h1", { class: "page-title" }, t("Nav_Lights")), h("p", { class: "page-lede" }, t("Rgb_Page_Lede")))), bar,
+  const cooler = coolerScreen();
+  el.append(h("header", { class: "page-head" }, h("div", {}, h("h1", { class: "page-title" }, t("Nav_Lights")), h("p", { class: "page-lede" }, t("Rgb_Page_Lede")))), bar, cooler.el,
     h("div", { class: "rgb-grid" }, allBox, list));
   run("rgb.state");
-  return () => { alive = false; clearTimeout(poll); /* the connection is the host's: it is let go by the button or when the app closes */ };
+  return () => { alive = false; clearTimeout(poll); cooler.stop(); /* the connection is the host's: it is let go by the button or when the app closes */ };
 }

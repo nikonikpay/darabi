@@ -2,7 +2,7 @@
 // that the app follows while it runs, drawn and dragged like the board makers' own fan programs. The curve takes its temperature from the processor, the
 // graphics card or the hotter of the two; a ready-made one (silent, standard, performance, full speed) is a click. The page says what is held, the floor a
 // duty never goes below, and that the board gets its fans back when the app closes.
-import { call, on } from "../bridge.js";
+import { call } from "../bridge.js";
 import { t } from "../i18n.js";
 import { h, icon } from "../ui.js";
 import { box } from "../groups.js";
@@ -69,32 +69,6 @@ export function curveEditor({ onChange }) {
   return { svg, set(points, f, c) { pts = points.map((p) => [p[0], p[1]]); floor = f; ceil = c; draw(); }, get: () => pts.map((p) => [...p]), live(temp) { now = temp; draw(); }, readOnly(v) { readOnly = v; svg.classList.toggle("ro", v); draw(); } };
 }
 
-// The screen of a cooler that has one (a DeepCool MYSTIQUE): turned and made bright and dim. Turns are confirmed by the cooler; brightness only by the eye,
-// so the person is asked. The box is shown only when such a cooler is there.
-function coolerScreen() {
-  const now = h("p", { class: "msg", "aria-live": "polite" }), out = h("div", { class: "cooler-result" });
-  const go = h("button", { class: "btn primary", type: "button", onclick: run }, icon("play"), t("Cooler_Test_Run"));
-  const el = box({ cls: "p-cpu", ico: "fan", title: t("Cooler_Test_Title"), sub: t("Cooler_Test_Sub"), a: "cooler", body: [h("p", { class: "note" }, t("Cooler_Test_Note")), h("div", { class: "btn-row" }, go), now, out] });
-  el.hidden = true;
-  const line = (ok, text) => h("p", { class: `note ${ok ? "ok" : "warn"}` }, text);
-  const off = on("cooler", (d) => { now.className = "msg"; now.textContent = t(d.what === "turn" ? "Cooler_Step_Turn" : "Cooler_Step_Light", d.value); });
-  call("cooler.state").then((s) => { el.hidden = !s.found; go.disabled = !!s.busy; }).catch(() => {});
-  async function run() {
-    go.disabled = true; out.replaceChildren(); now.className = "msg"; now.textContent = t("Tools_Working");
-    try {
-      const r = await call("cooler.test");
-      const seen = h("div", {});
-      const answer = (yes) => seen.replaceChildren(line(yes, t(yes ? "Cooler_Light_Yes" : "Cooler_Light_No")));
-      if (r.light) seen.append(h("p", { class: "note" }, t("Cooler_Light_Ask")), h("div", { class: "btn-row" }, h("button", { class: "btn primary", type: "button", onclick: () => answer(true) }, t("Cooler_Yes")), h("button", { class: "btn", type: "button", onclick: () => answer(false) }, t("Cooler_No"))));
-      out.replaceChildren(...r.turns.map((x) => line(x.confirmed, t(x.confirmed ? "Cooler_Turn_Ok" : "Cooler_Turn_No", x.degrees))), seen,
-        ...[r.error ? line(false, r.error) : null, r.restored ? null : line(false, t("Cooler_NotRestored")),
-          line(r.maker !== "failed", t(r.maker === "back" ? "Cooler_Back" : r.maker === "failed" ? "Cooler_Back_Failed" : "Cooler_Back_Absent"))].filter(Boolean));
-      now.textContent = "";
-    } catch (e) { now.className = "msg fail"; now.textContent = String(e.message || e); } finally { go.disabled = false; }
-  }
-  return { el, stop: () => off?.() };
-}
-
 export function mount(el) {
   const cards = new Map();   // channel id → its card, kept so the live values change without drawing the editors again
   let guard = 85, floor = 20, timer = 0, saveTimer = 0, last = null;
@@ -115,7 +89,6 @@ export function mount(el) {
     delBtn.hidden = !s.profiles.custom.includes(s.profile);
   }
   const resetAll = h("button", { class: "btn", type: "button", hidden: true, onclick: () => act("fans.reset") }, icon("refresh"), t("Fans_Reset"));
-  const cooler = coolerScreen();
 
   const act = async (method, params) => {
     try { render(await call(method, params)); msg.textContent = ""; msg.className = "msg"; } catch (e) { msg.className = "msg fail"; msg.textContent = String(e.message || e); }
@@ -199,8 +172,8 @@ export function mount(el) {
   el.append(h("header", { class: "page-head" }, h("div", {}, h("h1", { class: "page-title" }, t("Nav_Fans")), h("p", { class: "page-lede" }, t("Fans_Lede")))),
     banner, box({ cls: "p-cpu", ico: "sliders", title: t("Fans_Profiles_Title"), sub: t("Fans_Profiles_Sub"), a: "fans", i: 0,
       body: [profileBar, h("div", { class: "rgb-row" }, h("label", { class: "rgb-field grow" }, saveName), saveBtn, delBtn), h("p", { class: "note" }, t("Fans_Profile_Tray"))] }),
-    h("div", { class: "btn-row", style: { marginTop: 0 } }, resetAll, h("span", { class: "grow" }), temps), msg, wiredNote, grid, h("p", { class: "note" }, t("Fans_Note")), cooler.el);
+    h("div", { class: "btn-row", style: { marginTop: 0 } }, resetAll, h("span", { class: "grow" }), temps), msg, wiredNote, grid, h("p", { class: "note" }, t("Fans_Note")));
   call("fans.state").then(render).catch((e) => { msg.className = "msg fail"; msg.textContent = String(e.message || e); });
   timer = setInterval(poll, 2000);
-  return () => { clearInterval(timer); clearTimeout(saveTimer); cooler.stop(); };
+  return () => { clearInterval(timer); clearTimeout(saveTimer); };
 }

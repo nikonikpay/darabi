@@ -4548,5 +4548,5 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Cooler_MakerStays" xml:space="preserve"><value>برنامه‌ی سازنده‌ی کولر بسته نشد؛ آن را ببندید و دوباره امتحان کنید.</value></data>
   <data name="Cooler_OpenFailed" xml:space="preserve"><value>نمایشگر کولر باز نشد؛ شاید برنامه‌ی دیگری آن را در دست دارد.</value></data>
   <data name="Help_Cooler_Test_Title" xml:space="preserve"><value>صفحه‌ی کولر DeepCool MYSTIQUE را بررسی می‌کند: آیا تصویر می‌چرخد و روشنایی تغییر می‌کند. این کادر فقط وقتی دیده می‌شود که چنین کولری وصل باشد.</value></data>
-  <data name="HelpHow_Cooler_Test_Title" xml:space="preserve"><value>در «فن‌ها» کادر «تست نمایشگر کولر» را پیدا کنید.|«شروع تست صفحه» را بزنید و حدود ۲۰ ثانیه به کولر نگاه کنید.|چرخش‌ها را خود کولر تأیید می‌کند؛ درباره‌ی تغییر نور شما پاسخ دهید.</value></data>
+  <data name="HelpHow_Cooler_Test_Title" xml:space="preserve"><value>در «نور RGB» کادر «تست نمایشگر کولر» را پیدا کنید.|«شروع تست صفحه» را بزنید و حدود ۲۰ ثانیه به کولر نگاه کنید.|چرخش‌ها را خود کولر تأیید می‌کند؛ درباره‌ی تغییر نور شما پاسخ دهید.</value></data>
 </root>

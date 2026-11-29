@@ -85,7 +85,7 @@ public static class AppGuide
         P("tuning", "Nav_Tuning", "graphics card tuning (the page is called «تنظیم کارت گرافیک»): automatic and manual overclock and undervolt, clocks, voltage curve, power limit, the card's fan, saved profiles that switch by program; RAM XMP"),
         P("lights", "Nav_Lights", "RGB lighting colours and effects of memory, graphics card, board, fans and strips (Corsair, ASUS, Gigabyte, MSI), through OpenRGB; the LED count of a board header"),
         P("fans", "Nav_Fans", "motherboard fan control: automatic, fixed speed, or a temperature curve you drag (silent, standard, performance, full speed)"),
-        T("fans", "cooler", "Cooler_Test_Title", "test of a cooler's own screen (DeepCool MYSTIQUE): turns the picture each quarter turn and makes it bright and dim, then starts the maker's program again; nothing is uploaded or erased", null),
+        T("lights", "cooler", "Cooler_Test_Title", "test of a cooler's own screen (DeepCool MYSTIQUE): turns the picture each quarter turn and makes it bright and dim, then starts the maker's program again; nothing is uploaded or erased", null),
         T("tuning", "autoundervolt", "Tuning_AutoUndervolt", "finds the lowest stable voltage by itself (10 to 25 minutes)", "Assist_Hint_Tuning"),
         T("tuning", "autooverclock", "Tuning_AutoOverclock", "raises the clocks step by step while the card stays correct (10 to 25 minutes)", "Assist_Hint_Tuning"),
         T("tuning", "curve", "Tuning_Curve_Title", "measures and shows the card's voltage-frequency curve", null),

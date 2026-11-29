@@ -1,6 +1,6 @@
 # Research: pictures and video on cooler screens
 
-2026-11-29. Investigation, then a first probe of status, rotation and brightness (below). No picture was uploaded and nothing was erased. The screen test built from this is in the app (Fans page); nothing else here is.
+2026-11-29. Investigation, then a first probe of status, rotation and brightness (below). No picture was uploaded and nothing was erased. The screen test built from this is in the app (Lighting page; it was on the Fans page at first); nothing else here is.
 
 ## The cooler on the test machine
 Read on the machine:
