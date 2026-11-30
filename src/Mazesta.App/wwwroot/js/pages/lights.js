@@ -212,6 +212,7 @@ export function mount(el) {
     if (first || !had) drawAll(s);   // drawn once the devices are there, then kept (so a slider in use is not taken away)
     list.replaceChildren(...s.devices.map(card)); drawHdrs(s);
     if (!s.error && s.report) msg.textContent = reportText(s.report);
+    if (!s.error && s.note) msg.textContent = [msg.textContent, s.note].filter(Boolean).join(" ");
   }
 
   function reportText(r) {

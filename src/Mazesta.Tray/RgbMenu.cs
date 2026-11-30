@@ -173,10 +173,10 @@ internal sealed class RgbMenu : IDisposable
                 await _session.ApplyAsync(scene, CancellationToken.None); UpdateWatch();
                 _notify(TrayText.LightsOn, ToolTipIcon.Info);
             }
-            else _notify(result == RgbConnect.NotFound ? TrayText.LightsNoProgram : TrayText.LightsNoServer, ToolTipIcon.Warning);
+            else _notify(result == RgbConnect.NotFound ? TrayText.LightsNoProgram : result == RgbConnect.Died ? TrayText.LightsDied : TrayText.LightsNoServer, ToolTipIcon.Warning);
         }
         catch (Exception e) when (e is System.Net.Sockets.SocketException or IOException or InvalidDataException or OperationCanceledException or InvalidOperationException)
-        { _session.Client.Disconnect(); _notify(e.Message, ToolTipIcon.Warning); }
+        { _session.Client.Disconnect(); _notify(e is System.Net.Sockets.SocketException or IOException ? TrayText.LightsDied : e.Message, ToolTipIcon.Warning); }
         finally { Volatile.Write(ref _busy, 0); }
     }
 

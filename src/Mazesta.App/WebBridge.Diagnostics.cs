@@ -33,6 +33,11 @@ public sealed partial class WebBridge
                 foreach (var f in Directory.EnumerateFiles(_paths.LogsDir)) Add(archive, f, "logs/" + Path.GetFileName(f));
                 Add(archive, _paths.ConfigFile, "config/appconfig.json");
                 Add(archive, TrayCheckLog.FileIn(_paths), "tray/checks.json");
+                // The lights' server's own settings and newest logs: what it was searching for when it crashed is written only there.
+                string lights = Path.Combine(_paths.DataRoot, "openrgb"), lightLogs = Path.Combine(lights, "logs");
+                foreach (var n in new[] { "OpenRGB.json", "mazesta-skipped.txt" }) Add(archive, Path.Combine(lights, n), "lights/" + n);
+                if (Directory.Exists(lightLogs))
+                    foreach (var f in new DirectoryInfo(lightLogs).GetFiles("*.log").OrderByDescending(f => f.LastWriteTimeUtc).Take(5)) Add(archive, f.FullName, "lights/" + f.Name);
                 // The newest reports: what each test found, and why one broke (its detail), beside the log lines of the same minute.
                 if (Directory.Exists(_paths.ReportsDir))
                     foreach (var d in new DirectoryInfo(_paths.ReportsDir).EnumerateDirectories().OrderByDescending(x => x.Name).Take(5))

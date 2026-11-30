@@ -1,7 +1,8 @@
 using System.Diagnostics; using Mazesta.Core.Rgb; using Microsoft.Extensions.Logging;
 namespace Mazesta.Hardware.Rgb;
 
-public enum RgbConnect { Connected, NotConnected, NotFound, NoServer }
+/// <summary><see cref="Died"/>: the lights' server went away while the lights were being brought up, again after every restart.</summary>
+public enum RgbConnect { Connected, NotConnected, NotFound, NoServer, Died }
 
 /// <summary>How a look reached a device: by its own mode (Native), driven by the app frame by frame (Simulated), as a still colour or gradient (Static), or not at all (Skipped).</summary>
 public enum RgbHow { Skipped, Native, Simulated, Static }
@@ -15,8 +16,12 @@ public sealed class RgbSession : IDisposable
 {
     private readonly string _appFolder, _configDir; private readonly ILogger _log;
     private Process? _server;
+    private readonly RgbQuarantine _quarantine;
+    /// <summary>How often a server that went away while being brought up is started again, and how many device searches that crash it are switched off.</summary>
+    private const int MostRestarts = 4, MostSkipped = 3;
 
     public RgbSession(string appFolder, string configDir, ILogger log) { _appFolder = appFolder; _configDir = configDir; _log = log; Client = new(); Runner = new(Client, log);
+        _quarantine = new(configDir, Exe);
         Conflicts = new(Path.Combine(configDir, "rgb-makers-stopped.txt")); Conflicts.RestoreStale(); }   // a service a crashed run left disabled is put back first
 
     /// <summary>The port the server is on (after a connect).</summary>
@@ -25,53 +30,89 @@ public sealed class RgbSession : IDisposable
     /// <summary>Runs the effects the devices have not themselves (see <see cref="RgbEffects"/>).</summary>
     public RgbEffectRunner Runner { get; }
     public RgbConflicts Conflicts { get; }
+    /// <summary>The device searches switched off because they crashed the server on this machine (see <see cref="RgbQuarantine"/>).</summary>
+    public IReadOnlyList<string> Skipped => _quarantine.Skipped;
+    public void ForgetSkipped() => _quarantine.Restore(onlyIfBuildChanged: false);
     public string? Exe => OpenRgbHost.Find(_appFolder);
     /// <summary>True after a connect that gave a header its default length: the scene has changed and is to be saved.</summary>
     public bool ZonesDefaulted { get; set; }   // the saver clears it: a connect that was skipped (already connected) must not make it save again and again
 
     /// <summary>Connects to the server, starting it first when <paramref name="start"/> (and stopping the makers' programs when <paramref name="stopMakers"/>), waits until
-    /// its device scan has settled and gives the headers their lengths (the scene's, else the default).</summary>
-    public async Task<RgbConnect> ConnectAsync(bool start, bool stopMakers, RgbScene scene, CancellationToken ct, bool retried = false)
+    /// its device scan has settled and gives the headers their lengths (the scene's, else the default). A server that goes away on the way is started again; a device search
+    /// that crashed it twice in a row is switched off first (<paramref name="deaths"/> and <paramref name="suspect"/> carry that from one start to the next).</summary>
+    public async Task<RgbConnect> ConnectAsync(bool start, bool stopMakers, RgbScene scene, CancellationToken ct)
     {
-        bool fresh = false; ZonesDefaulted = false;
-        if (!Client.Connected)
+        using var turn = start ? await StartTurn.TakeAsync(ct).ConfigureAwait(false) : null;
+        return await BringUpAsync(start, stopMakers, scene, ct).ConfigureAwait(false);
+    }
+
+    private async Task<RgbConnect> BringUpAsync(bool start, bool stopMakers, RgbScene scene, CancellationToken ct, bool retried = false, int deaths = 0, string? suspect = null)
+    {
+        bool fresh = false; if (deaths == 0) ZonesDefaulted = false;
+        try
         {
-            if (await OpenRgbHost.FindListeningAsync(ct).ConfigureAwait(false) is { } found) Port = found;
-            else
+            if (!Client.Connected)
             {
-                if (!start) return RgbConnect.NotConnected;
-                if (Exe is not { } exe) { _log.LogWarning("Lights: OpenRGB.exe was not found beside the app ({Folder}); nothing can be detected", _appFolder); return RgbConnect.NotFound; }
-                if (stopMakers)
+                if (await OpenRgbHost.FindListeningAsync(ct).ConfigureAwait(false) is { } found) Port = found;
+                else
                 {
-                    var stopped = await Task.Run(Conflicts.StopAll, ct).ConfigureAwait(false);
-                    if (stopped.Count > 0) _log.LogInformation("Stopped for the lights: {Makers}", string.Join(", ", stopped));
+                    if (!start) return RgbConnect.NotConnected;
+                    if (Exe is not { } exe) { _log.LogWarning("Lights: OpenRGB.exe was not found beside the app ({Folder}); nothing can be detected", _appFolder); return RgbConnect.NotFound; }
+                    if (stopMakers)
+                    {
+                        var stopped = await Task.Run(Conflicts.StopAll, ct).ConfigureAwait(false);
+                        if (stopped.Count > 0) _log.LogInformation("Stopped for the lights: {Makers}", string.Join(", ", stopped));
+                    }
+                    // The server opens the memory bus through the PawnIO driver as it starts, and keeps going without it: started while the driver was being put in
+                    // again, it found no memory's lights. So the driver is seen to first (this waits for a setup that is running).
+                    await Task.Run(() => Lhm.PawnIoDriver.EnsureInstalled(IsElevated(), _log), ct).ConfigureAwait(false);
+                    // Nothing listens, so an OpenRGB of this folder that still runs is a leftover (a crashed run, a scan that hung): it holds the SMBus lock, and a second server then
+                    // finds no motherboard (the "found once, not the next time" report). It is ended before a new one starts.
+                    await Task.Run(StopBundledServer, ct).ConfigureAwait(false);
+                    _quarantine.Restore(onlyIfBuildChanged: true);   // a new build of the server is given every search again
+                    _server?.Dispose(); _server = null;
+                    foreach (int port in OpenRgbHost.Ports.Where(OpenRgbHost.CanBind).Take(3))
+                    {
+                        _server = await OpenRgbHost.StartAsync(exe, port, _configDir, ct).ConfigureAwait(false);
+                        if (_server is null) { _log.LogWarning("The lights' server did not come up on port {Port}", port); continue; }
+                        Port = port; fresh = true; break;
+                    }
+                    if (_server is null) { _log.LogWarning("Lights: the server could not be started on any free port ({Ports}); OpenRGB's own log: {Tail}", string.Join(", ", OpenRgbHost.Ports), ServerLogTail()); Conflicts.RestoreAll(); return RgbConnect.NoServer; }
                 }
-                // The server opens the memory bus through the PawnIO driver as it starts, and keeps going without it: started while the driver was being put in
-                // again, it found no memory's lights. So the driver is seen to first (this waits for a setup that is running).
-                await Task.Run(() => Lhm.PawnIoDriver.EnsureInstalled(IsElevated(), _log), ct).ConfigureAwait(false);
-                // Nothing listens, so an OpenRGB of this folder that still runs is a leftover (a crashed run, a scan that hung): it holds the SMBus lock, and a second server then
-                // finds no motherboard (the "found once, not the next time" report). It is ended before a new one starts.
-                await Task.Run(StopBundledServer, ct).ConfigureAwait(false);
-                foreach (int port in OpenRgbHost.Ports.Where(OpenRgbHost.CanBind).Take(3))
-                {
-                    _server = await OpenRgbHost.StartAsync(exe, port, _configDir, ct).ConfigureAwait(false);
-                    if (_server is null) { _log.LogWarning("The lights' server did not come up on port {Port}", port); continue; }
-                    Port = port; fresh = true; break;
-                }
-                if (_server is null) { _log.LogWarning("Lights: the server could not be started on any free port ({Ports}); OpenRGB's own log: {Tail}", string.Join(", ", OpenRgbHost.Ports), ServerLogTail()); Conflicts.RestoreAll(); return RgbConnect.NoServer; }
+                await Client.ConnectAsync(Port, ct).ConfigureAwait(false);
             }
-            await Client.ConnectAsync(Port, ct).ConfigureAwait(false);
+            await WaitForDevicesAsync(fresh, ct).ConfigureAwait(false);
+            // A server found already running that lists nothing is a stale scan: ours is ended and started again, once.
+            if (start && !fresh && !retried && Client.Devices.Count == 0 && Exe is not null) { _log.LogWarning("Lights: the server found running lists no device; starting it afresh"); return await RestartAsync(scene, ct, true).ConfigureAwait(false); }
+            if (start) await SizeZonesAsync(scene, ct).ConfigureAwait(false);
+            _log.LogInformation("OpenRGB devices: {Devices}", string.Join(" | ", Client.Devices.Select(d => $"{d.Kind} {d.Vendor} {d.Name} [{string.Join(", ", d.Zones.Select(z => $"{z.Name}:{z.LedsCount}/{z.LedsMax}"))}]")));
+            // OpenRGB lists a graphics card by vendor + subsystem id (an ASUS Astral/Strix is found only when its exact id is in OpenRGB's table), so the ids go in the log.
+            if (!Client.Devices.Any(d => d.Kind.ToString().Contains("Graphics", StringComparison.OrdinalIgnoreCase))) _log.LogWarning("Lights: no graphics card among the devices; the cards here are {Cards}", VideoCards());
+            // Where it stuck: the server's own scan log says which buses and devices it tried and what each answered.
+            if (Client.Devices.Count == 0) _log.LogWarning("Lights: the server answered but found no device (elevated: {Elevated}); OpenRGB's own log: {Tail}", IsElevated(), ServerLogTail());
+            return RgbConnect.Connected;
         }
-        await WaitForDevicesAsync(fresh, ct).ConfigureAwait(false);
-        // A server found already running that lists nothing is a stale scan: ours is ended and started again, once.
-        if (start && !fresh && !retried && Client.Devices.Count == 0 && Exe is not null) { _log.LogWarning("Lights: the server found running lists no device; starting it afresh"); return await RecoverAsync(scene, ct, true).ConfigureAwait(false); }
-        if (start) await SizeZonesAsync(scene, ct).ConfigureAwait(false);
-        _log.LogInformation("OpenRGB devices: {Devices}", string.Join(" | ", Client.Devices.Select(d => $"{d.Kind} {d.Vendor} {d.Name} [{string.Join(", ", d.Zones.Select(z => $"{z.Name}:{z.LedsCount}/{z.LedsMax}"))}]")));
-        // OpenRGB lists a graphics card by vendor + subsystem id (an ASUS Astral/Strix is found only when its exact id is in OpenRGB's table), so the ids go in the log.
-        if (!Client.Devices.Any(d => d.Kind.ToString().Contains("Graphics", StringComparison.OrdinalIgnoreCase))) _log.LogWarning("Lights: no graphics card among the devices; the cards here are {Cards}", VideoCards());
-        // Where it stuck: the server's own scan log says which buses and devices it tried and what each answered.
-        if (Client.Devices.Count == 0) _log.LogWarning("Lights: the server answered but found no device (elevated: {Elevated}); OpenRGB's own log: {Tail}", IsElevated(), ServerLogTail());
-        return RgbConnect.Connected;
+        catch (Exception e) when (start && (e is IOException or System.Net.Sockets.SocketException))
+        {
+            // The connection broke. Only a server that is gone is dealt with here; one that still listens had some other trouble, which the caller hears of.
+            int? exit = fresh ? await Task.Run(() => ExitCode(_server), ct).ConfigureAwait(false) : null;
+            if (exit is null && await OpenRgbHost.ListeningAsync(Port, ct).ConfigureAwait(false)) throw;
+            Client.Disconnect();
+            // Crashed, not ended: Windows' own failure codes (0xC0000409 is an abort). One this app or the tray ended gives -1, and its search is not to blame.
+            bool crashed = exit is { } code && code != -1 && (uint)code >= 0xC0000000;
+            string? culprit = crashed ? RgbScanLog.Culprit(_quarantine.NewestLogLines()) : null;
+            _log.LogWarning(e, "Lights: the server went away while starting (exit code {Exit}, device search running: {Culprit}, restart {Restart}); its log: {Tail}", exit is { } x ? $"0x{x:X8}" : "unknown", culprit ?? "none", deaths + 1, ServerLogTail());
+            // Once can be chance (a busy bus); the same search twice running is the one. It is switched off and the rest of the lights are brought up.
+            if (culprit is not null && culprit == suspect && _quarantine.Skipped.Count < MostSkipped && _quarantine.Skip(culprit)) _log.LogWarning("Lights: the search for {Device} crashed the server twice; it is switched off", culprit);
+            if (deaths >= MostRestarts) { Conflicts.RestoreAll(); return RgbConnect.Died; }
+            return await BringUpAsync(true, stopMakers, scene, ct, retried, deaths + 1, culprit).ConfigureAwait(false);
+        }
+    }
+
+    private static int? ExitCode(Process? p)
+    {
+        try { return p is not null && p.WaitForExit(5000) ? p.ExitCode : null; }
+        catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { return null; }
     }
 
     /// <summary>The graphics adapters Windows lists, by name (empty when Windows does not answer).</summary>
@@ -91,25 +132,20 @@ public sealed class RgbSession : IDisposable
     /// <summary>The last lines of the newest log OpenRGB wrote in its config folder (what it found on SMBus, I2C and USB, and what failed), for the app's own log.</summary>
     private string ServerLogTail()
     {
-        try
-        {
-            var file = new DirectoryInfo(Path.Combine(_configDir, "logs")) is { Exists: true } dir ? dir.GetFiles("*.log").OrderByDescending(f => f.LastWriteTimeUtc).FirstOrDefault() : null;
-            if (file is null) return "(no log file in " + _configDir + ")";
-            using var fs = new FileStream(file.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite); using var rd = new StreamReader(fs);
-            return string.Join(" / ", rd.ReadToEnd().Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).TakeLast(40));
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return "(log not readable: " + e.Message + ")"; }
+        var lines = _quarantine.NewestLogLines().Where(l => !l.Contains("[Trace", StringComparison.Ordinal)).TakeLast(40).ToList();
+        return lines.Count > 0 ? string.Join(" / ", lines) : "(no log to read in " + _configDir + ")";
     }
 
-    /// <summary>The server listens before its first scan has finished: the devices are read again until their number has stayed the same for two reads.</summary>
+    /// <summary>The server listens before its first scan has finished: the devices are read again until their number has stayed the same for two reads and the server's log no longer
+    /// says it is searching (nothing is written to a device while it is).</summary>
     private async Task WaitForDevicesAsync(bool fresh, CancellationToken ct)
     {
         if (fresh) await Task.Delay(2500, ct).ConfigureAwait(false);
         int last = -1;
-        for (int i = 0; i < (fresh ? 24 : 4); i++)
+        for (int i = 0; i < (fresh ? 24 : 4) || (i < 40 && _quarantine.Scanning()); i++)
         {
             await Client.RefreshAsync(ct).ConfigureAwait(false);
-            if (Client.Devices.Count > 0 && Client.Devices.Count == last) return;
+            if (Client.Devices.Count > 0 && Client.Devices.Count == last && !_quarantine.Scanning()) return;
             last = Client.Devices.Count;
             await Task.Delay(1500, ct).ConfigureAwait(false);
         }
@@ -247,13 +283,19 @@ public sealed class RgbSession : IDisposable
     /// <summary>After sleep the lights' devices are not what the server found at its start (a controller that lost its power has a new handle, an old one writes into nothing): the
     /// connection is dropped, the bundled server this app starts is ended and started again, and the devices are found afresh. A server somebody else runs (their own
     /// OpenRGB) is not touched: it is only connected to again.</summary>
-    public async Task<RgbConnect> RecoverAsync(RgbScene scene, CancellationToken ct, bool retried = false)
+    public async Task<RgbConnect> RecoverAsync(RgbScene scene, CancellationToken ct)
+    {
+        using var turn = await StartTurn.TakeAsync(ct).ConfigureAwait(false);
+        return await RestartAsync(scene, ct).ConfigureAwait(false);
+    }
+
+    private async Task<RgbConnect> RestartAsync(RgbScene scene, CancellationToken ct, bool retried = false)
     {
         Runner.Stop(); Client.Disconnect();
         await Task.Run(StopBundledServer, ct).ConfigureAwait(false);
         try { _server?.Dispose(); } catch (InvalidOperationException) { }
         _server = null; await Task.Delay(500, ct).ConfigureAwait(false);
-        return await ConnectAsync(true, scene.StopMakers, scene, ct, retried).ConfigureAwait(false);
+        return await BringUpAsync(true, scene.StopMakers, scene, ct, retried).ConfigureAwait(false);
     }
 
     /// <summary>Ends the OpenRGB that sits in this app's own folder (the one started for the lights, by this process or another of the app's); the user's own install is left alone.</summary>
@@ -283,4 +325,22 @@ public sealed class RgbSession : IDisposable
     }
 
     public void Dispose() { Release(); Runner.Dispose(); Client.Dispose(); }
+
+    /// <summary>One start of the server at a time between the app and the tray: both react to the same button, and each used to end the server the other had just started, so a
+    /// crash of one showed to the other as a plain end. A semaphore, not a mutex: it is let go on another thread than the one that took it.</summary>
+    private sealed class StartTurn : IDisposable
+    {
+        private readonly Semaphore _gate = new(1, 1, @"Local\Mazesta.Lights.Start"); private bool _held;
+
+        // ponytail: after two minutes the start goes on without its turn (a holder that was killed never lets go while another still waits).
+        public static async Task<StartTurn> TakeAsync(CancellationToken ct)
+        {
+            var turn = new StartTurn();
+            try { for (int i = 0; i < 480 && !(turn._held = turn._gate.WaitOne(0)); i++) await Task.Delay(250, ct).ConfigureAwait(false); }
+            catch { turn.Dispose(); throw; }
+            return turn;
+        }
+
+        public void Dispose() { if (_held) _gate.Release(); _held = false; _gate.Dispose(); }
+    }
 }

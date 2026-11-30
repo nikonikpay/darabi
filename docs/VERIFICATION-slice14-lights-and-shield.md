@@ -49,3 +49,21 @@ Run on the owner's machine (`--selftest=shield`, then the app started by it):
 - The two right-click entries are now written at the app's first start (they were behind a switch that began off, which is why "Show more options" showed nothing); read back from `HKCU\Software\Classes\exefile\shell\MazestaFirewallBlock` and `Directory\shell\MazestaAvExclude`.
 
 Not run, on purpose or for lack of means: turning the real antivirus or firewall off (it changes the owner's security; the scripts, the read-back and the refusal path are covered by unit tests with a stand-in Windows only); the start-up task that puts the antivirus back after a restart (never created for real; a restart was not made); the tray menu entries and the `--av-stop` / `--fw-off` / `--fw-on` boxes (built, not clicked); the entries in Windows 11's "Show more options" menu itself (only the registry was read).
+
+## 2026-11-30: the lights' server crashing on a customer PC
+
+Report: MSI MAG X670E Tomahawk, Ryzen 5 7500X3D, RX 9060 XT (app 0.15.24): turning the lights on ended with a raw "connection forcibly closed" error.
+Its diagnostics file shows the bundled lighting program crashing about 5 s after each start (8 Windows reports, exception 0xC0000409 in ucrtbase). It held none of that program's own logs, so **which device it crashes on is not known**.
+
+Change: the program writes its detailed log; a start that dies is repeated (at most 4 more); a device search that was running at two crashes in a row is switched off (at most 3) and named on the page; the app and the tray start it one at a time; "search again" and a new build of the program switch the searches on again; the diagnostics file carries the logs.
+
+Run on this PC (3950X, ASUS Prime B550M-A, 2x ENE DRAM, PNY RTX 3090), published app, crashes forced with TerminateProcess:
+- Selftest and a normal start: 4 devices.
+- Crash during the "ASUS Aura Motherboard" search (first build, without the one-at-a-time start) and during "Corsair DRAM" (0.3 s after the start): switched off after two crashes, the other lights came up, message shown.
+- Ended (not crashed) on every start: message shown after 5 starts (about 30 s each for the tray and then the app), nothing switched off.
+- Ended while connected, then "apply to all": the new message instead of the socket error.
+- The diagnostics file holds OpenRGB.json and the 5 newest logs.
+
+Seen and not explained: after those tests, several starts of the program stopped right after it opened the SMBus, for as long as the app was running (with the app closed it finished); the app then said it found no device after about 2 minutes. A later run with the app open did not repeat it and the shared SMBus mutex was free. Not checked against the previous build.
+
+Not run: the customer's PC and its parts; any real crash of the program.

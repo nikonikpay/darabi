@@ -3419,6 +3419,8 @@ Cancel: stop.</value></data>
   <data name="Rgb_NoServer" xml:space="preserve"><value>The lights service did not start. Close any other lighting program that may be open, wait a moment and try again.</value></data>
   <data name="Rgb_NotConnected" xml:space="preserve"><value>The lights are not found yet. Press "Turn on the lights".</value></data>
   <data name="Rgb_Failed" xml:space="preserve"><value>The connection to the lights service failed: {0}</value></data>
+  <data name="Rgb_Died" xml:space="preserve"><value>The lights service closed unexpectedly. Press the button to turn the lights on again; if it keeps happening, make a diagnostics file on the Settings page and send it to us.</value></data>
+  <data name="Rgb_Skipped" xml:space="preserve"><value>The lights service kept closing while searching for “{0}”, so that search was switched off and the light of that part (if it has one) is not controlled. “Search again from the start” tries it once more.</value></data>
   <data name="Rgb_Empty" xml:space="preserve"><value>The lights service is ready but lists no device yet. Wait a few seconds and press the button again; if there is still none, the maker's own program may be holding the lights.</value></data>
   <data name="Rgb_Kind_Motherboard" xml:space="preserve"><value>Motherboard</value></data>
   <data name="Rgb_Kind_Memory" xml:space="preserve"><value>Memory</value></data>

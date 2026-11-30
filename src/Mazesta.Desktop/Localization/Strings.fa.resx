@@ -3419,6 +3419,8 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Rgb_NoServer" xml:space="preserve"><value>سرویس نور بالا نیامد. اگر برنامهٔ نورپردازی دیگری باز است ببندید، کمی صبر کنید و دوباره امتحان کنید.</value></data>
   <data name="Rgb_NotConnected" xml:space="preserve"><value>هنوز نورها پیدا نشده‌اند. دکمهٔ «روشن کردن نورها» را بزنید.</value></data>
   <data name="Rgb_Failed" xml:space="preserve"><value>اتصال به سرویس نور ناموفق بود: {0}</value></data>
+  <data name="Rgb_Died" xml:space="preserve"><value>سرویس نور ناگهان بسته شد. دوباره دکمهٔ روشن کردن نورها را بزنید؛ اگر تکرار شد، در صفحهٔ تنظیمات فایل عیب‌یابی بسازید و برای ما بفرستید.</value></data>
+  <data name="Rgb_Skipped" xml:space="preserve"><value>سرویس نور هنگام جستجوی «{0}» بسته می‌شد؛ آن جستجو کنار گذاشته شد و نور آن قطعه (اگر دارد) کنترل نمی‌شود. «جستجوی دوباره از اول» یک بار دیگر امتحانش می‌کند.</value></data>
   <data name="Rgb_Empty" xml:space="preserve"><value>سرویس نور آماده است ولی هنوز قطعه‌ای نشان نمی‌دهد. چند ثانیه صبر کنید و دوباره دکمه را بزنید؛ اگر باز هم نبود، شاید برنامهٔ خود سازنده نور را در دست دارد.</value></data>
   <data name="Rgb_Kind_Motherboard" xml:space="preserve"><value>مادربرد</value></data>
   <data name="Rgb_Kind_Memory" xml:space="preserve"><value>رم</value></data>
