@@ -87,12 +87,13 @@ where a loop of arithmetic only gains 3.2 times):
 - Threads meeting in groups of sixteen, each clearing its own cursor (`ecaa559`): an empty pass 6, 9 and 23 µs (16 in a later run). The
   sort clears and sums only the cells its particles reach (`ebacb52`): measured on version 4's water setup, 0.472 → 1.395 Gpairs/s (3.0
   times), the sort 1.20 → 0.68 s on 16 cores. Neither was measured on more than 64 threads.
-- Version 5 as committed, two runs each: explosion 3.89 and 3.93 MCUPS on 4 cores, 7.31 and 7.59 on 16 (about 1.9 times); water 0.473 and
-  0.468 Gpairs/s on 4, 1.00 and 1.11 on 16 (2.1 to 2.4 times; its sort 0.62-0.66 s against 1.14-1.60 s). **The 16-core runs were
-  disturbed:** the app, its tray and OpenRGB were open and the arithmetic loop beside them read 91 to 126 G mul-add/s (about 40 on 4
-  cores, steady; about 130 on 16 when quiet). The sort, where the threads meet most often, suffers most from that; in the app's full water
-  round on 32 threads it took 7 % of the solving time. A quiet 16-core figure for version 5's water has not been taken.
-- The explosion's advection (arithmetic) gains about 3.6 times from 4 to 16 cores; its pressure solve (memory) nothing.
+- Version 5 as committed, on 4 cores (two runs): explosion 3.89 and 3.93 MCUPS, water 0.473 and 0.468 Gpairs/s. On 16 cores with the app
+  closed (three runs): explosion 7.88, 8.60 and 8.21 (median **2.1 times** the 4 cores), water 1.08, 1.41 and 1.34 (median **2.9 times**;
+  from 2.3 to 3.0), its sort 0.40 to 1.26 s against about 0.63 s on 4. With the app, its tray and OpenRGB open, 16 cores gave less
+  (explosion 7.31 and 7.59, water 1.00 and 1.11): the sort, where the threads meet most often, suffers most from other programs. In the
+  app's full water round on 32 threads it took 7 % of the solving time. The arithmetic loop beside the runs is too short (0.1 s) to judge
+  how quiet the machine was (it read 76 to 139 G mul-add/s on 16 cores).
+- The explosion's advection (arithmetic) gains about 3.6 times from 4 to 16 cores; its pressure solve (memory) next to nothing.
 - The pressure solve is deliberately plain Jacobi over the whole box, bound by memory bandwidth (the owner wants the memory to count). A
   version solving blocks several sweeps at a time gave the same bits and was about 50 % faster on the 3950X but leaned much less on the
   memory; it was taken out again and is not in git.
