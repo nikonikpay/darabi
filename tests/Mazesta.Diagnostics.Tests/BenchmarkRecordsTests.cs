@@ -114,5 +114,5 @@ public class BenchmarkRecordsTests : IDisposable
         Assert.Equal("bench.cpu.multi|duration=180", BenchmarkRecords.RecordKey("bench.cpu.multi", new Dictionary<string, string> { ["duration"] = "180" }));
         Assert.NotEqual(own, BenchmarkRecords.RecordKey("bench.cpu.multi", new Dictionary<string, string> { ["duration"] = "600" }));
     }
-    [Fact] public void Lengths_end_on_whole_cycles() { Assert.Equal([162, 486, 810], BenchmarkRecords.DurationChoices("bench.gpu.scene.d3d", 162)); Assert.Equal([120, 240, 600], BenchmarkRecords.DurationChoices("bench.gpu.video", 120)); Assert.Equal([60, 180, 600], BenchmarkRecords.DurationChoices("bench.memory", 60)); Assert.Equal([20, 180, 600], BenchmarkRecords.DurationChoices("bench.storage", 20)); }
+    [Fact] public void Lengths_end_on_whole_cycles() { Assert.Equal([162, 486, 810], BenchmarkRecords.DurationChoices("bench.gpu.scene.d3d", 162)); Assert.Equal([120, 240, 600], BenchmarkRecords.DurationChoices("bench.gpu.video", 120)); Assert.Equal([60, 180, 600], BenchmarkRecords.DurationChoices("bench.memory", 60)); Assert.Equal([20, 180, 600], BenchmarkRecords.DurationChoices("bench.storage", 20)); Assert.Equal([150, 450, 750], BenchmarkRecords.DurationChoices("bench.cpu.blast", 150)); }
 }

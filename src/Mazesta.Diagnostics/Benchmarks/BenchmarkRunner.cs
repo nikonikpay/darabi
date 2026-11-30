@@ -131,7 +131,9 @@ public sealed class BenchmarkRunner(IEnumerable<IBenchmark> benchmarks, IClock c
     /// device options name the part, which is kept apart). Values are as chosen; a choice keeps its label.</summary>
     internal static IEnumerable<SpecItem> Setup(TestDefinition definition, int seconds, IReadOnlyDictionary<string, string> options)
     {
-        yield return new(BenchmarkDetails.RunGroup, "Bench_Set_Duration", $"{seconds} s");
+        // A simulation's length names a count of rounds of fixed work, not a time.
+        bool rounds = definition.Id.Value is "bench.cpu.blast" or "bench.cpu.water";
+        yield return new(BenchmarkDetails.RunGroup, "Bench_Set_Duration", rounds ? $"{Math.Max(1, seconds / definition.DefaultDurationSeconds)} round(s)" : $"{seconds} s");
         if (BenchmarkRecords.Headline(definition.Id.Value) is { } h) yield return new(BenchmarkDetails.RunGroup, "Bench_Set_Version", h.Version.ToString(System.Globalization.CultureInfo.InvariantCulture));
         foreach (var o in definition.Options.Where(o => !BenchmarkPeers.DeviceOptions.Contains(o.Key)))
         {

@@ -16,7 +16,7 @@ internal interface ICfdScene : IDisposable
     Canvas3D Draw();
     /// <summary>The size and how far it got, for the window's title.</summary>
     string Title { get; }
-    /// <summary>What the run reached beside its speed.</summary>
+    /// <summary>What the finished work came to, beside its speed.</summary>
     IEnumerable<BenchmarkMetric> Reached();
     /// <summary>What was solved, for the result's details.</summary>
     string Describe();
@@ -24,9 +24,9 @@ internal interface ICfdScene : IDisposable
 
 /// <summary>A kind of simulation: how much memory it needs, how to start it, its self-check (the same small case on all threads and on one
 /// as the reference) and what its speed is called.</summary>
-/// <param name="Window">The speed is measured over the blocks that start within these first steps. The water's cost a step changes as it
-/// fills, so every machine is measured on the same stretch of it, whatever it reaches by the run's end.</param>
-internal sealed record CfdKind(string Id, long Bytes, Func<IReadOnlyList<(ushort, ulong)>, ICfdScene> Create, Func<ulong> Reference, Func<IReadOnlyList<(ushort, ulong)>, ulong> Check, string SpeedKey, string SpeedUnit, long Window = long.MaxValue)
+/// <param name="Round">The steps of one round, the benchmark's fixed work: a step's cost changes as the explosion or the water goes, so
+/// every machine solves the same steps from the same start and is timed over all of them.</param>
+internal sealed record CfdKind(string Id, long Bytes, Func<IReadOnlyList<(ushort, ulong)>, ICfdScene> Create, Func<ulong> Reference, Func<IReadOnlyList<(ushort, ulong)>, ulong> Check, string SpeedKey, string SpeedUnit, int Round)
 {
     public const string ThreadsOption = "threads";
     /// <summary>The choice of how many threads a simulation runs on, for the benchmarks and the tests alike. All logical processors by
@@ -35,9 +35,9 @@ internal sealed record CfdKind(string Id, long Bytes, Func<IReadOnlyList<(ushort
     public static IReadOnlyList<(ushort Group, ulong Mask)> Processors(TestExecutionRequest request, TestDefinition definition)
         => (request.Options ?? TestOptions.None(definition)).Get(ThreadsOption) == "cores" ? PinnedCrew.OnePerCore() : PinnedCrew.AllProcessors();
     public static readonly CfdKind Blast = new("blast", PyroSolver.Bytes(BlastScene.Nx, BlastScene.Ny, BlastScene.Nz),
-        on => new BlastScene(on), CfdCases.PyroReference, CfdCases.PyroCheck, "Bench_Blast_Mcups", "MCUPS");
+        on => new BlastScene(on), CfdCases.PyroReference, CfdCases.PyroCheck, "Bench_Blast_Mcups", "MCUPS", BlastScene.Period);
     public static readonly CfdKind Water = new("water", 80L << 20,
-        on => new WaterScene(on), CfdCases.WaterReference, CfdCases.WaterCheck, "Bench_Water_Pairs", "Gpairs/s", 1500);
+        on => new WaterScene(on), CfdCases.WaterReference, CfdCases.WaterCheck, "Bench_Water_Pairs", "Gpairs/s", WaterScene.Round);
 
     internal static string Hardware(PinnedCrew crew, string width) => $"{width}, {crew.Count} threads, one pinned to each {(crew.Count == CpuTopology.Cores.Count ? "physical core" : "logical processor")} ({crew.Pinned} pinned), {crew.Coverage.Describe(CpuTopology.Cores)}";
     internal static string Inv(FormattableString s) => s.ToString(CultureInfo.InvariantCulture);
@@ -48,6 +48,7 @@ internal sealed record CfdKind(string Id, long Bytes, Func<IReadOnlyList<(ushort
 internal sealed class WaterScene : ICfdScene
 {
     private const int Depth = 24;
+    public const int Round = 4000;
     private readonly WaterSolver _s; private readonly Canvas3D _canvas = new(1280, 720); private readonly int _width, _height;
     private readonly List<(Vector3 A, Vector3 B)> _outline = []; private int _frame;
     private readonly (Vector3 At, float Radius, uint Colour)[] _balls;
@@ -80,7 +81,7 @@ internal sealed class WaterScene : ICfdScene
     public string? Wrong() => CfdCases.Wrong(_s.Measure());
     public ulong Hash() => _s.Hash();
     public string Title => CfdKind.Inv($"water filling the logo — {_s.Particles:N0} particles, {(double)_s.Particles / _s.Capacity:P0} full — colour = speed — step {_s.StepsDone}");
-    public IEnumerable<BenchmarkMetric> Reached() => [new("Bench_Water_Fill", 100.0 * _s.Particles / _s.Capacity, "%"), new("Bench_Water_Particles", _s.Particles, ""), new("Bench_Water_Time", _s.Time, "")];
+    public IEnumerable<BenchmarkMetric> Reached() => [new("Bench_Water_Fill", 100.0 * _s.Particles / _s.Capacity, "%"), new("Bench_Water_Particles", _s.Particles, "")];
     public string Describe() => CfdKind.Inv($"weakly compressible SPH water filling the hollow logo ({_s.Parts.Count} separate parts, an inlet at each one's top), {_s.Capacity:N0} particles when full, {(_s.ParticleSteps > 0 ? (double)_s.Pairs / _s.ParticleSteps : 0):F0} neighbours a particle, single precision, {CfdKind.Hardware(Crew, "256-bit vectors")}");
 
     public Canvas3D Draw()

@@ -29,7 +29,7 @@ public sealed class BenchmarkRecords
     {
         ["bench.cpu.single"] = new("Bench_Cpu_Gflops", true, PeerPart.Cpu), ["bench.cpu.multi"] = new("Bench_Cpu_Gflops", true, PeerPart.Cpu),
         ["bench.cpu.7zip"] = new("Bench_7z_Total", true, PeerPart.Cpu),
-        ["bench.cpu.blast"] = new("Bench_Blast_Mcups", true, PeerPart.Cpu, 3), ["bench.cpu.water"] = new("Bench_Water_Pairs", true, PeerPart.Cpu, 2),   // raise one's version when its scene (BlastScene, WaterScene) or kernel changes; v2: three-minute runs (the explosion also on a finer grid with more charges); explosion v3: a taller grid, the logo a solid body over the charge
+        ["bench.cpu.blast"] = new("Bench_Blast_Mcups", true, PeerPart.Cpu, 4), ["bench.cpu.water"] = new("Bench_Water_Pairs", true, PeerPart.Cpu, 3),   // raise one's version when its scene (BlastScene, WaterScene) or kernel changes; v2: three-minute runs (the explosion also on a finer grid with more charges); explosion v3: a taller grid, the logo a solid body over the charge; explosion v4, water v3: a fixed work timed whole in place of three minutes
         ["bench.cpu.render.single"] = new("Bench_Render_Rays", true, PeerPart.Cpu, 3), ["bench.cpu.render.multi"] = new("Bench_Render_Rays", true, PeerPart.Cpu, 3),   // the garden path-traced on the processor (CpuRenderBenchmark): raise both when the scene file, the renderer's work or the picture's size changes
         ["bench.memory"] = new("Bench_Mem_Read", true, PeerPart.Memory, Version: 3), ["bench.storage"] = new("Bench_Storage_SeqRead", true, PeerPart.Drive, Version: 2),
         ["bench.gpu.rt"] = new("Bench_Gpu_Rt_Fps", true, PeerPart.Gpu), ["bench.gpu.ai"] = new("Bench_Gpu_Ai_Fp32", true, PeerPart.Gpu), ["bench.gpu.video"] = new("Bench_Gpu_Video_EncH264", true, PeerPart.Gpu, Version: 2),
@@ -88,11 +88,12 @@ public sealed class BenchmarkRecords
     public const string DurationOption = "duration";
 
     /// <summary>The lengths a benchmark can be run for, in whole cycles of its work: its own, then about three and ten minutes. The garden is
-    /// counted in walks (1, 3, 5) and the encoder in 2 and 5 times its length, so no run ends in the middle of a cycle.</summary>
+    /// counted in walks (1, 3, 5), the processor's simulations in rounds (1, 3, 5), and the encoder in 2 and 5 times its length, so no run ends in the middle of a cycle.</summary>
     public static IReadOnlyList<int> DurationChoices(string benchmarkId, int own) => benchmarkId switch
     {
         "bench.gpu.scene.d3d" => [own, own * 3, own * 5],
         "bench.gpu.video" => [own, own * 2, own * 5],
+        "bench.cpu.blast" or "bench.cpu.water" => [own, own * 3, own * 5],
         _ => [.. new[] { own, 180, 600 }.Distinct()],
     };
 

@@ -43,7 +43,7 @@ internal sealed class BlastScene : ICfdScene
     public string? Wrong() => CfdCases.Wrong(_s.Measure());
     public ulong Hash() => _s.Hash();
     public string Title => CfdKind.Inv($"explosion ({_s.Cells / 1e6:0.0} M cells) — blast {_s.StepsDone / Period + 1}, step {_s.Age} of {Period}");
-    public IEnumerable<BenchmarkMetric> Reached() => [new("Bench_Blast_Charges", (double)_s.StepsDone / Period, "")];
+    public IEnumerable<BenchmarkMetric> Reached() => [];
     public string Describe() => CfdKind.Inv($"explosion as combustion in an incompressible gas (after Houdini's pyro solver and Feldman et al. 2003: fuel burning to heat, soot and gas; buoyancy, radiative cooling, vorticity confinement, two scales of noise, burning debris trails), the logo a solid body above the charge that the gas strikes and flows round (it does not move), {Nx}x{Ny}x{Nz} staggered grid, MacCormack advection of fuel, heat, soot and dust, {_s.Iterations} Jacobi pressure iterations a step, a charge and two smaller ones after it every {Period} steps; no blast wave; single precision, {CfdKind.Hardware(Crew, "256-bit vectors in the pressure solve, advection unvectorised")}");
 
     public Canvas3D Draw()
