@@ -49,10 +49,11 @@ internal sealed class WaterScene : ICfdScene
 {
     // The logo's grid, in particle spacings: the logo is about 485 wide, the vessel 34 deep - about 1.2 million particles when full.
     private const int High = 225, Wide = 810, Depth = 34;
-    /// <summary>One round of the benchmark, and one swing there and back.</summary>
-    public const int Round = 5000;
+    /// <summary>One round of the benchmark: long enough, with inlets this wide, for the water to be seen rising a good way.</summary>
+    public const int Round = 7500;
+    private const int SwayPeriod = 5000, Inlet = 30;   // the steps of one swing there and back
     private const float Sway = 6;
-    private const double Prefill = 0.6, Full = 0.8;
+    private const double Prefill = 0.45, Full = 0.85;
     private readonly WaterSolver _s; private readonly Canvas3D _canvas = new(1280, 720); private readonly int _width, _height;
     private readonly List<(Vector3 A, Vector3 B)> _outline = []; private readonly WaterSurface _surface = new(1280, 720); private int _frame;
 
@@ -62,7 +63,7 @@ internal sealed class WaterScene : ICfdScene
         var logo = new CfdLogo(High, Wide);
         var (low, high) = logo.Bounds; int x0 = (int)low.Z - 1, y0 = (int)low.Y - 1;
         _width = (int)MathF.Ceiling(high.Z) - x0 + 2; _height = (int)MathF.Ceiling(high.Y) - y0 + 2;
-        _s = new WaterSolver(new(_width, _height, Depth, (x, y) => x > 0 && y > 0 && x + x0 < Wide && y + y0 < High && logo.Front(y + y0, x + x0), Full, 0.048f, Sway, Round), Prefill, processors);
+        _s = new WaterSolver(new(_width, _height, Depth, (x, y) => x > 0 && y > 0 && x + x0 < Wide && y + y0 < High && logo.Front(y + y0, x + x0), Full, 0.048f, Sway, SwayPeriod, Inlet), Prefill, processors);
         // The vessel's edges: each side of a hollow column that borders a wall, at the front and the back.
         for (int y = 0; y < _height; y++)
             for (int x = 0; x < _width; x++)
@@ -84,7 +85,7 @@ internal sealed class WaterScene : ICfdScene
     public ulong Hash() => _s.Hash();
     public string Title => CfdKind.Inv($"water in the moving logo — {_s.Particles:N0} particles, {(double)_s.Particles / _s.Capacity:P0} full — step {_s.StepsDone}");
     public IEnumerable<BenchmarkMetric> Reached() => [new("Bench_Water_Fill", 100.0 * _s.Particles / _s.Capacity, "%"), new("Bench_Water_Particles", _s.Particles, "")];
-    public string Describe() => CfdKind.Inv($"weakly compressible SPH water in the hollow logo ({_s.Parts.Count} separate parts, {Prefill:P0} full at the start, an inlet at each one's top pouring up to {Full:P0}), the logo moving {Sway} spacings left and right once every {Round} steps (the water pushed the opposite way in its frame), {_s.Capacity:N0} particles when full, {(_s.ParticleSteps > 0 ? (double)_s.Pairs / _s.ParticleSteps : 0):F0} neighbours a particle, single precision, {CfdKind.Hardware(Crew, "256-bit vectors")}");
+    public string Describe() => CfdKind.Inv($"weakly compressible SPH water in the hollow logo ({_s.Parts.Count} separate parts, {Prefill:P0} full at the start, an inlet at each one's top pouring up to {Full:P0}), the logo moving {Sway} spacings left and right once every {SwayPeriod} steps (the water pushed the opposite way in its frame), {_s.Capacity:N0} particles when full, {(_s.ParticleSteps > 0 ? (double)_s.Pairs / _s.ParticleSteps : 0):F0} neighbours a particle, single precision, {CfdKind.Hardware(Crew, "256-bit vectors")}; {_s.Shares()}");
 
     public Canvas3D Draw()
     {

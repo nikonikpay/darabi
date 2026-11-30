@@ -7,7 +7,8 @@ namespace Mazesta.Diagnostics.Cpu.Cfd;
 /// <param name="Gravity">Downward acceleration, in spacings and the solver's time units.</param>
 /// <param name="Sway">The vessel moves left and right: <paramref name="Sway"/> spacings each way, once every
 /// <paramref name="SwayPeriod"/> steps (0: it stands still). The water feels it as the opposite acceleration.</param>
-public sealed record WaterVessel(int Width, int Height, int Depth, Func<int, int, bool> Open, double Full = 0.97, float Gravity = 0.012f, float Sway = 0, int SwayPeriod = 0);
+/// <param name="Inlet">The widest an inlet may be, in spacings; a part with a narrower top has a narrower one.</param>
+public sealed record WaterVessel(int Width, int Height, int Depth, Func<int, int, bool> Open, double Full = 0.97, float Gravity = 0.012f, float Sway = 0, int SwayPeriod = 0, int Inlet = 14);
 
 /// <summary>One separate hollow part of the vessel: where its inlet stands and how much it holds.</summary>
 public sealed record WaterPart(int Columns, int InletFrom, int InletTo, int InletRow);
@@ -29,7 +30,6 @@ public sealed unsafe class WaterSolver : IDisposable
 {
     private const float H = 1.3f, Support = 2 * H, InletSpeed = 1.6f, Sound = 16, Viscosity = 0.12f;
     private const float Dt = 0.25f * H / (Sound + InletSpeed);
-    private const int Inlet = 14;       // the widest inlet, in spacings
     private const int Lanes = 8;
     private static readonly float Alpha = 21f / (16 * MathF.PI * H * H * H);
 
@@ -40,8 +40,11 @@ public sealed unsafe class WaterSolver : IDisposable
     private float* _x, _y, _z, _u, _w, _s, _part, _x2, _y2, _z2, _u2, _w2, _s2, _part2, _rho, _p, _ax, _ay, _az;
     private float* _memory;
     private readonly int[] _cellOf, _cellStart; private readonly int[][] _histogram; private readonly long[] _rangeStart, _pairsBy;
+    private readonly (int Low, int High)[] _span;   // the cells each thread's particles last fell in, [Low, High)
+    private readonly int[][] _near;
     private int _count;
     private float _push;   // this step's sideways acceleration from the vessel's motion
+    private readonly long[] _spent = new long[3];   // time in the sort, the forces, and the moving and the rest
 
     public IReadOnlyList<WaterPart> Parts { get; }
     public int Particles => _count;
@@ -65,7 +68,7 @@ public sealed unsafe class WaterSolver : IDisposable
     {
         _v = vessel; int w = vessel.Width, h = vessel.Height, d = vessel.Depth;
         _open = new bool[w * h]; for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) _open[x + w * y] = vessel.Open(x, y);
-        (_partOf, Parts) = Split(_open, w, h);
+        (_partOf, Parts) = Split(_open, w, h, vessel.Inlet);
         _capacity = Parts.Sum(p => p.Columns) * d; _held = new int[Parts.Count];
         if (_capacity == 0) throw new ArgumentException("The vessel has no hollow part.", nameof(vessel));
         _injectEvery = Math.Max(1, (int)MathF.Round(1 / (InletSpeed * Dt)));   // a new layer each time the last one has moved a spacing
@@ -83,12 +86,15 @@ public sealed unsafe class WaterSolver : IDisposable
         catch { Dispose(); throw; }
         _cellOf = new int[room]; _cellStart = new int[_cx * _cy * _cz + 1];
         _histogram = [.. Enumerable.Range(0, _crew.Count).Select(_ => new int[_cx * _cy * _cz])];
-        _rangeStart = new long[_crew.Count + 1]; _pairsBy = new long[_crew.Count];
+        _rangeStart = new long[_crew.Count + 1]; _pairsBy = new long[_crew.Count]; _span = new (int, int)[_crew.Count];
+        _near = [.. Enumerable.Range(0, _crew.Count).Select(_ => new int[_crew.Count])];
+        // Each thread writes its share of the particles' memory first, so on several memory nodes it lies by the thread that works on it.
+        _crew.Run(worker => { var (a, b) = _crew.Share(worker, (int)stride); for (int k = 0; k < 19; k++) new Span<float>(_memory + k * stride + a, b - a).Clear(); });
         Fill(prefill);
     }
 
     /// <summary>The separate hollow parts (cells joined edge to edge) and each one's inlet: the middle of the widest run in its top row.</summary>
-    internal static (int[] PartOf, IReadOnlyList<WaterPart> Parts) Split(bool[] open, int w, int h)
+    internal static (int[] PartOf, IReadOnlyList<WaterPart> Parts) Split(bool[] open, int w, int h, int widest = 14)
     {
         var of = new int[w * h]; Array.Fill(of, -1); var parts = new List<WaterPart>(); var queue = new Stack<int>();
         for (int start = 0; start < open.Length; start++)
@@ -108,7 +114,7 @@ public sealed unsafe class WaterSolver : IDisposable
                 if (i > 0 && row[i] != row[i - 1] + 1) from = row[i];
                 if (row[i] - from > bestTo - bestFrom) { bestFrom = from; bestTo = row[i]; }
             }
-            int wide = Math.Min(Inlet, bestTo - bestFrom + 1), left = (bestFrom + bestTo + 1 - wide) / 2;
+            int wide = Math.Min(widest, bestTo - bestFrom + 1), left = (bestFrom + bestTo + 1 - wide) / 2;
             parts.Add(new(columns, left, left + wide, top));
         }
         return (of, parts);
@@ -176,8 +182,17 @@ public sealed unsafe class WaterSolver : IDisposable
         return Stopwatch.GetElapsedTime(started, ended);
     }
 
+    /// <summary>Where the solving time went so far, by part, as thread 0 saw it.</summary>
+    public string Shares()
+    {
+        double all = Math.Max(1, _spent.Sum());
+        return string.Create(System.Globalization.CultureInfo.InvariantCulture, $"time solving: sorting particles {100 * _spent[0] / all:F0} %, density and forces {100 * _spent[1] / all:F0} %, moving and the rest {100 * _spent[2] / all:F0} %");
+    }
+
     private void OneStep(int worker)
     {
+        long mark = Stopwatch.GetTimestamp();
+        void Lap(int part) { if (worker != 0) return; long now = Stopwatch.GetTimestamp(); _spent[part] += now - mark; mark = now; }
         if (worker == 0)
         {
             if (StepsDone % _injectEvery == 0) Inject();
@@ -187,28 +202,42 @@ public sealed unsafe class WaterSolver : IDisposable
         _crew.Meet();
         var (from, to) = _crew.Share(worker, _count);
         Sort(worker, from, to);
+        Lap(0);
         _pairsBy[worker] = 0;
         _crew.Each(worker, _count, (a, b) => _pairsBy[worker] += Density(a, b));
         _crew.Meet();
         _crew.Each(worker, _count, Force);
         _crew.Meet();
+        Lap(1);
         _crew.Each(worker, _count, Move);
         _crew.Meet();
         if (worker == 0) { Pairs += _pairsBy.Sum(); ParticleSteps += _count; StepsDone++; }
         _crew.Meet();
+        Lap(2);
     }
 
     private int CellOf(float x, float y, float z) => (int)(x / Support) + _cx * ((int)(y / Support) + _cy * (int)(z / Support));
 
     /// <summary>The counting sort by cell: counts per thread, offsets worked out cell by cell and thread by thread (so equal cells keep
-    /// their order), then every particle copied to its place.</summary>
+    /// their order), then every particle copied to its place. The particles are still nearly in last step's order, so a thread's fall in a
+    /// narrow run of cells, and only that run is cleared and summed: going through every cell for every thread cost more the more threads
+    /// there were.</summary>
     private void Sort(int worker, int from, int to)
     {
-        var mine = _histogram[worker]; System.Array.Clear(mine);
-        for (int i = from; i < to; i++) { int c = CellOf(_x[i], _y[i], _z[i]); _cellOf[i] = c; mine[c]++; }
+        var mine = _histogram[worker]; var (was, until) = _span[worker]; System.Array.Clear(mine, was, until - was);
+        int low = int.MaxValue, high = 0;
+        for (int i = from; i < to; i++) { int c = CellOf(_x[i], _y[i], _z[i]); _cellOf[i] = c; mine[c]++; low = Math.Min(low, c); high = Math.Max(high, c + 1); }
+        _span[worker] = (Math.Min(low, high), high);
         _crew.Meet();
         var (first, last) = _crew.Share(worker, _cx * _cy * _cz); long total = 0;
-        for (int c = first; c < last; c++) foreach (var h in _histogram) total += h[c];
+        // The threads whose particles reach into these cells, in the threads' own order.
+        var near = _near[worker]; int n = 0;
+        for (int t = 0; t < _crew.Count; t++) if (_span[t].Low < last && _span[t].High > first) near[n++] = t;
+        for (int k = 0; k < n; k++)
+        {
+            var h = _histogram[near[k]]; var (a, b) = _span[near[k]];
+            for (int c = Math.Max(first, a); c < Math.Min(last, b); c++) total += h[c];
+        }
         _rangeStart[worker + 1] = total;
         _crew.Meet();
         if (worker == 0) { _rangeStart[0] = 0; for (int k = 1; k <= _crew.Count; k++) _rangeStart[k] += _rangeStart[k - 1]; _cellStart[^1] = _count; }
@@ -217,7 +246,11 @@ public sealed unsafe class WaterSolver : IDisposable
         for (int c = first; c < last; c++)
         {
             _cellStart[c] = (int)at;
-            foreach (var h in _histogram) { int n = h[c]; h[c] = (int)at; at += n; }
+            for (int k = 0; k < n; k++)
+            {
+                int t = near[k]; if (c < _span[t].Low || c >= _span[t].High) continue;
+                var h = _histogram[t]; int held = h[c]; h[c] = (int)at; at += held;
+            }
         }
         _crew.Meet();
         for (int i = from; i < to; i++)
