@@ -29,12 +29,15 @@ public sealed class CpuBenchmark(bool allThreads) : IBenchmark
     }
 
     /// <summary>What the monitor measured of the processor over a run (clock, power, voltage, temperature), for any benchmark that loads it on one thread or on all.</summary>
-    public static void AddConditions(List<BenchmarkMetric> metrics, TestExecutionRequest request, bool allThreads, DateTimeOffset started, DateTimeOffset finished)
+    /// <param name="oneACore">The run loads one logical processor of each core and leaves the others idle: the effective clock, which averages
+    /// the idle ones in, would show half the cores' speed, so their core clock is read.</param>
+    public static void AddConditions(List<BenchmarkMetric> metrics, TestExecutionRequest request, bool allThreads, DateTimeOffset started, DateTimeOffset finished, bool oneACore = false)
     {
         // One busy thread lifts one core, so its peak clock is the single-thread number; all threads load every core evenly.
         if (allThreads)
         {
-            metrics.AddFirst(request, HardwareKind.Cpu, started, finished, "Bench_Cpu_Clock", Unit.MegaHertz, false, null, SensorRole.CpuEffectiveClockAverage, SensorRole.CpuCoreClockAverage);
+            metrics.AddFirst(request, HardwareKind.Cpu, started, finished, "Bench_Cpu_Clock", Unit.MegaHertz, false, null,
+                oneACore ? [SensorRole.CpuCoreClockAverage] : [SensorRole.CpuEffectiveClockAverage, SensorRole.CpuCoreClockAverage]);
             // A hybrid CPU's two kinds of core run at their own clocks, so each is averaged apart (the monitor names them "P-Core #n" and "E-Core #n").
             metrics.AddSensor(request, HardwareKind.Cpu, SensorRole.CpuCoreClock, started, finished, "Bench_Cpu_PClock", Unit.MegaHertz, sensor: s => s.Name.StartsWith("P-Core", StringComparison.Ordinal));
             metrics.AddSensor(request, HardwareKind.Cpu, SensorRole.CpuCoreClock, started, finished, "Bench_Cpu_EClock", Unit.MegaHertz, sensor: s => s.Name.StartsWith("E-Core", StringComparison.Ordinal));

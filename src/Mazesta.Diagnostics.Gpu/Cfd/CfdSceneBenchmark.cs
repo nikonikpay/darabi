@@ -61,7 +61,7 @@ public sealed class CfdSceneBenchmark : IBenchmark
 
         double speed = CfdCases.Middle(speeds);
         List<BenchmarkMetric> metrics = [new(_kind.SpeedKey, speed, _kind.SpeedUnit), new("Bench_Cfd_Steps", scene.StepsDone, ""), .. scene.Reached(), new("Bench_Threads", scene.Crew.Count, "")];
-        CpuBenchmark.AddConditions(metrics, request, true, from, to);
+        CpuBenchmark.AddConditions(metrics, request, true, from, to, scene.Crew.Count < Environment.ProcessorCount);
         string detail = scene.Describe() + CfdKind.Inv($"; {counted} measured steps in {seconds:F2} s of solving (median block {speed:F3} {_kind.SpeedUnit}, average {work / seconds:F3}); check case equal on all threads and on one before and after ({reference:X16}); the picture is drawn between blocks and is not timed.")
             + (_kind.Window < long.MaxValue ? $" The speed is measured over the blocks within the first {_kind.Window} steps, the same stretch on every machine." : "");
         return new(Definition.Id, BenchmarkStatus.Completed, started, request.Clock.UtcNow, metrics, detail);

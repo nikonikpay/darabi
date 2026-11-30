@@ -77,7 +77,7 @@ public sealed class CpuCfdBenchmark(IMemoryProbe memory) : IBenchmark
         if (speeds.Count == 0) return BenchmarkResult.Unsupported(Definition.Id, started, "No size fits in the free RAM. " + string.Join("; ", notes));
 
         List<BenchmarkMetric> metrics = [.. speeds, .. times, new("Bench_Threads", threads, "")];
-        CpuBenchmark.AddConditions(metrics, request, true, from, to);
+        CpuBenchmark.AddConditions(metrics, request, true, from, to, threads < Environment.ProcessorCount);
         string width = LbmSolver.BestWidth switch { LbmWidth.Avx512 => "AVX-512", LbmWidth.Avx2 => "AVX2 + FMA", _ => "scalar (no AVX2)" };
         string detail = $"lattice Boltzmann wind tunnel (D3Q19, one relaxation time, single precision, two copies of the field), {width}, {threads} threads, one pinned to each {(threads == Cpu.CpuTopology.Cores.Count ? "physical core" : "logical processor")} ({pinned} pinned), {coverage}. "
             + string.Join("; ", notes) + string.Create(CultureInfo.InvariantCulture, $". Check flow on all threads equal to the one-thread scalar reference before and after ({reference:X16}). ")
