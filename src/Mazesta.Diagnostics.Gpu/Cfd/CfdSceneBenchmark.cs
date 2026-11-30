@@ -15,7 +15,7 @@ public sealed class CfdSceneBenchmark : IBenchmark
 
     /// <summary>The length one round is listed as, about what it takes a 16-core desktop processor. It is not a time limit; three and
     /// five times it ask for that many rounds.</summary>
-    public const int BlastSeconds = 180, WaterSeconds = 300;
+    public const int BlastSeconds = 240, WaterSeconds = 360;
     /// <summary>A run still short of its work after this many times its listed length is given up, with no number.</summary>
     private const int GiveUp = 12;
     public static readonly TestDefinition BlastSpec = new(new TestId("bench.cpu.blast"), "Bench_Blast", BlastSeconds, [CfdKind.Threads]), WaterSpec = new(new TestId("bench.cpu.water"), "Bench_Water", WaterSeconds, [CfdKind.Threads]);
