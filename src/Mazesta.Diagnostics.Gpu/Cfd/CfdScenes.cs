@@ -29,10 +29,11 @@ internal interface ICfdScene : IDisposable
 internal sealed record CfdKind(string Id, long Bytes, Func<IReadOnlyList<(ushort, ulong)>, ICfdScene> Create, Func<ulong> Reference, Func<IReadOnlyList<(ushort, ulong)>, ulong> Check, string SpeedKey, string SpeedUnit, long Window = long.MaxValue)
 {
     public const string ThreadsOption = "threads";
-    /// <summary>The choice of how many threads a simulation runs on, for the benchmarks and the tests alike.</summary>
-    public static readonly TestOption Threads = new(ThreadsOption, "Test_Option_CfdThreads", TestOptionKind.Choice, "cores", () => [new("cores", "Test_Cfd_PerCore", true), new("all", "Test_Cfd_AllThreads", true)]);
+    /// <summary>The choice of how many threads a simulation runs on, for the benchmarks and the tests alike. All logical processors by
+    /// default: measured in the app, within a tenth of one a core, and the whole processor is seen at work.</summary>
+    public static readonly TestOption Threads = new(ThreadsOption, "Test_Option_CfdThreads", TestOptionKind.Choice, "all", () => [new("all", "Test_Cfd_AllThreads", true), new("cores", "Test_Cfd_PerCore", true)]);
     public static IReadOnlyList<(ushort Group, ulong Mask)> Processors(TestExecutionRequest request, TestDefinition definition)
-        => (request.Options ?? TestOptions.None(definition)).Get(ThreadsOption) == "all" ? PinnedCrew.AllProcessors() : PinnedCrew.OnePerCore();
+        => (request.Options ?? TestOptions.None(definition)).Get(ThreadsOption) == "cores" ? PinnedCrew.OnePerCore() : PinnedCrew.AllProcessors();
     private static ulong OnVectors(Func<IReadOnlyList<(ushort, ulong)>, LbmWidth, ulong> check, IReadOnlyList<(ushort, ulong)> on) => check(on, LbmSolver.BestWidth);
 
     public static readonly CfdKind Air = new("air", LbmSolver.Bytes(PcCase.Nx, PcCase.Ny, PcCase.Nz) + 16L * PcCase.Nx * PcCase.Ny * PcCase.Nz,

@@ -26,9 +26,8 @@ public sealed class PinnedCrew : IDisposable
     public static IReadOnlyList<(ushort Group, ulong Mask)> AllProcessors()
         => [.. CpuTopology.Cores.SelectMany(c => Enumerable.Range(0, 64).Where(b => (c.Mask & 1UL << b) != 0).Select(b => (c.Group, 1UL << b)))];
 
-    /// <summary>The first logical processor of every physical core, in every group: how simulation programs run. The cores' second
-    /// threads add nothing to this kind of work, and left free they take the other programs, which would otherwise stop a thread the whole
-    /// crew waits for (measured on a busy 16-core desktop: an explosion solved 3 times and water 10 times faster than with 32 threads).</summary>
+    /// <summary>The first logical processor of every physical core, in every group: how many simulation programs run, since the cores'
+    /// second threads add little to this kind of work and, left free, take the other programs.</summary>
     public static IReadOnlyList<(ushort Group, ulong Mask)> OnePerCore() => [.. CpuTopology.Cores.Select(c => (c.Group, c.FirstThreadMask))];
 
     public PinnedCrew(IReadOnlyList<(ushort Group, ulong Mask)>? processors = null)
