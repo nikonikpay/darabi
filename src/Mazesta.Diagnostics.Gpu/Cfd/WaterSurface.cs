@@ -10,19 +10,19 @@ namespace Mazesta.Diagnostics.Gpu.Cfd;
 internal sealed class WaterSurface
 {
     private const float Radius = 0.9f, Range = 2.5f, None = float.MaxValue;   // in particle spacings
-    private const int Band = 16, Smooth = 5;
+    private const int Band = 8, Smooth = 5;   // a band of rows is wider than a particle's radius on the screen
     private readonly int _w, _h;
-    private readonly float[] _depth, _across, _soft, _thick, _thickAcross, _foam;
+    private readonly float[] _depth, _across, _soft, _thick, _thickAcross, _foam, _speed, _speedAcross;
     private readonly Vector3[] _back;
-    private (float X, float Y, float Z, float Foam)[] _points = [], _sorted = [];
-    private readonly int[] _start;
+    private (float X, float Y, float Z, float Speed)[] _points = [], _sorted = [];
+    private readonly int[] _start; private int[][] _counts = [];
     private static readonly float[] Weights = [.. Enumerable.Range(0, Smooth + 1).Select(i => MathF.Exp(-i * i / (0.5f * Smooth * Smooth)))];
     private static readonly Vector3 Light = Vector3.Normalize(new(-0.45f, -0.65f, -0.6f)), Half = Vector3.Normalize(Light - Vector3.UnitZ);   // x right, y down, z away
 
     public WaterSurface(int width, int height)
     {
         _w = width; _h = height; int n = width * height; _start = new int[(height + Band - 1) / Band + 1];
-        _depth = new float[n]; _across = new float[n]; _soft = new float[n]; _thick = new float[n]; _thickAcross = new float[n]; _foam = new float[n];
+        _depth = new float[n]; _across = new float[n]; _soft = new float[n]; _thick = new float[n]; _thickAcross = new float[n]; _foam = new float[n]; _speed = new float[n]; _speedAcross = new float[n];
         // A studio's backdrop that stands still, so the vessel's own motion shows against it.
         _back = new Vector3[n];
         for (int y = 0; y < height; y++)
@@ -38,25 +38,35 @@ internal sealed class WaterSurface
     public void Draw(Canvas3D canvas, PinnedCrew crew, int count, Func<int, (Vector3 At, float Speed)> particle)
     {
         if (_points.Length < count) { _points = new (float, float, float, float)[count + count / 4]; _sorted = new (float, float, float, float)[_points.Length]; }
-        Parallel(crew, count, (from, to) =>
+        // The particles onto the screen and into the order of the bands of rows their centres fall in: counted by thread, then placed
+        // thread after thread within each band, so the order is the particles' own.
+        int bands = _start.Length - 1;
+        if (_counts.Length != crew.Count) _counts = [.. Enumerable.Range(0, crew.Count).Select(_ => new int[bands])];
+        int BandOf(float y) => Math.Clamp((int)y / Band, 0, bands - 1);
+        crew.Run(worker =>
         {
+            var (from, to) = crew.Share(worker, count); var mine = _counts[worker]; Array.Clear(mine);
             for (int i = from; i < to; i++)
             {
                 var (at, speed) = particle(i);
                 _points[i] = canvas.Project(at, out var s) && s.X > -Band && s.X < _w + Band && s.Y > -Band && s.Y < _h + Band
-                    ? (s.X, s.Y, 1 / s.Z, Math.Clamp((speed - 2.5f) / 2, 0, 1)) : (0, 0, 0, 0);
+                    ? (s.X, s.Y, 1 / s.Z, speed) : default;
+                if (_points[i].Z > 0) mine[BandOf(_points[i].Y)]++;
             }
+            crew.Meet();
+            if (worker == 0)
+            {
+                int next = 0;
+                for (int b = 0; b < bands; b++) { _start[b] = next; foreach (var c in _counts) { int n = c[b]; c[b] = next; next += n; } }
+                _start[bands] = next;
+            }
+            crew.Meet();
+            for (int i = from; i < to; i++) if (_points[i].Z > 0) _sorted[mine[BandOf(_points[i].Y)]++] = _points[i];
         });
-        // The particles in order of the band of rows their centres fall in.
-        int bands = _start.Length - 1; var counts = new int[bands];
-        for (int i = 0; i < count; i++) if (_points[i].Z > 0) counts[Math.Clamp((int)_points[i].Y / Band, 0, bands - 1)]++;
-        for (int b = 0; b < bands; b++) _start[b + 1] = _start[b] + counts[b];
-        Array.Clear(counts);
-        for (int i = 0; i < count; i++) if (_points[i].Z > 0) { int b = Math.Clamp((int)_points[i].Y / Band, 0, bands - 1); _sorted[_start[b] + counts[b]++] = _points[i]; }
         float focal = canvas.Focal;
         Parallel(crew, bands, (from, to) => { for (int b = from; b < to; b++) Splat(b, focal); });
-        Parallel(crew, _h, (from, to) => { for (int y = from; y < to; y++) Blur(y, 1, _depth, _across, _thick, _thickAcross); });
-        Parallel(crew, _h, (from, to) => { for (int y = from; y < to; y++) Blur(y, _w, _across, _soft, _thickAcross, _thick); });
+        Parallel(crew, _h, (from, to) => { for (int y = from; y < to; y++) Blur(y, 1, _depth, _across, _thick, _thickAcross, _speed, _speedAcross); });
+        Parallel(crew, _h, (from, to) => { for (int y = from; y < to; y++) Blur(y, _w, _across, _soft, _thickAcross, _thick, _speedAcross, _speed); });
         Parallel(crew, _h, (from, to) => { for (int y = from; y < to; y++) for (int x = 0; x < _w; x++) canvas.Pixels[y * _w + x] = Pixel(x, y, focal); });
     }
 
@@ -65,10 +75,11 @@ internal sealed class WaterSurface
     private void Splat(int band, float focal)
     {
         int top = band * Band, bottom = Math.Min(_h, top + Band), from = top * _w, length = (bottom - top) * _w;
-        Array.Fill(_depth, None, from, length); Array.Clear(_thick, from, length); Array.Clear(_foam, from, length);
+        Array.Fill(_depth, None, from, length); Array.Clear(_thick, from, length); Array.Clear(_foam, from, length); Array.Clear(_speed, from, length);
         for (int i = _start[Math.Max(0, band - 1)]; i < _start[Math.Min(_start.Length - 1, band + 2)]; i++)
         {
-            var (px, py, z, foam) = _sorted[i];
+            var (px, py, z, speed) = _sorted[i];
+            float foam = Math.Clamp((speed - 2.5f) / 2, 0, 1);
             float r = Math.Clamp(focal * Radius / z, 1, Band - 1);
             int y0 = Math.Max(top, (int)(py - r)), y1 = Math.Min(bottom - 1, (int)(py + r)), x0 = Math.Max(0, (int)(px - r)), x1 = Math.Min(_w - 1, (int)(px + r));
             for (int y = y0; y <= y1; y++)
@@ -78,26 +89,26 @@ internal sealed class WaterSurface
                     if (d > 1) continue;
                     float nz = MathF.Sqrt(1 - d); int at = y * _w + x;
                     _depth[at] = MathF.Min(_depth[at], z - nz * Radius);
-                    _thick[at] += nz * Radius * 0.5f; _foam[at] += foam * nz;
+                    _thick[at] += nz * Radius * 0.5f; _foam[at] += foam * nz; _speed[at] += speed * nz;
                 }
         }
     }
 
     /// <summary>One direction of the smoothing: a surface's depth is averaged only with depths near it, so separate sheets of water do not
-    /// melt into one; the thickness with all around it.</summary>
-    private void Blur(int y, int step, float[] depth, float[] into, float[] thick, float[] thickInto)
+    /// melt into one; the thickness and the speed with all around them.</summary>
+    private void Blur(int y, int step, float[] depth, float[] into, float[] thick, float[] thickInto, float[] speed, float[] speedInto)
     {
         for (int x = 0; x < _w; x++)
         {
-            int at = y * _w + x; float z = depth[at], sum = 0, weight = 0, t = 0, tw = 0;
+            int at = y * _w + x; float z = depth[at], sum = 0, weight = 0, t = 0, v = 0, tw = 0;
             for (int k = -Smooth; k <= Smooth; k++)
             {
                 if (step == 1 ? (uint)(x + k) >= _w : (uint)(y + k) >= _h) continue;
                 int j = at + k * step; float w = Weights[Math.Abs(k)];
-                t += w * thick[j]; tw += w;
+                t += w * thick[j]; v += w * speed[j]; tw += w;
                 if (z != None && depth[j] != None && MathF.Abs(depth[j] - z) < Range) { sum += w * depth[j]; weight += w; }
             }
-            into[at] = weight > 0 ? sum / weight : None; thickInto[at] = t / tw;
+            into[at] = weight > 0 ? sum / weight : None; thickInto[at] = t / tw; speedInto[at] = v / tw;
         }
     }
 
@@ -116,7 +127,11 @@ internal sealed class WaterSurface
         float facing = Math.Clamp(-n.Z, 0, 1), away = 1 - facing, mirror = 0.03f + 0.97f * away * away * away * away * away, t = _thick[at];
         var behind = _back[Math.Clamp(y + (int)(n.Y * 22), 0, _h - 1) * _w + Math.Clamp(x + (int)(n.X * 22), 0, _w - 1)];
         var clear = new Vector3(MathF.Exp(-0.12f * t), MathF.Exp(-0.032f * t), MathF.Exp(-0.014f * t));
-        var deep = new Vector3(0.07f, 0.45f, 0.78f) * (0.72f + 0.5f * MathF.Max(0, Vector3.Dot(n, Light)));
+        // A faint wash of the colour of the water's speed here (cyan, green, yellow, orange as it quickens); still water stays blue.
+        float fast = Math.Clamp((_speed[at] / MathF.Max(1e-3f, t * (2 / Radius)) - 0.2f) / 2.2f, 0, 1);
+        uint hue = Canvas3D.Ramp([0x1273C7, 0x2BD0B0, 0x95E35A, 0xF7E14A, 0xF59B27], fast);
+        var deep = Vector3.Lerp(new(0.07f, 0.45f, 0.78f), new Vector3(hue >> 16 & 255, hue >> 8 & 255, hue & 255) / 255, 0.6f * Math.Min(1, 3 * fast))
+            * (0.72f + 0.5f * MathF.Max(0, Vector3.Dot(n, Light)));
         var colour = Vector3.Lerp(behind * clear * 1.6f, deep, 1 - MathF.Exp(-0.09f * t));
         var sky = Vector3.Lerp(new(0.78f, 0.86f, 0.93f), new(0.36f, 0.58f, 0.88f), Math.Clamp(-n.Y * 1.5f, 0, 1));
         colour = Vector3.Lerp(colour, sky, mirror);
