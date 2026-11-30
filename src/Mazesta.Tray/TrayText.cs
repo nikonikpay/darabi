@@ -277,6 +277,7 @@ internal static class TrayText
     public static string LightsOn => T("نورها با تنظیمات ذخیره‌شده روشن شدند.", "The lights were turned on with the saved settings.");
     public static string LightsNoProgram => T("OpenRGB کنار مازستا پیدا نشد.", "OpenRGB was not found next to Mazesta.");
     public static string LightsNoServer => T("سرور نورپردازی بالا نیامد.", "The lighting server did not start.");
+    public static string LightsDied => T("سرویس نور ناگهان بسته شد.", "The lights service closed unexpectedly.");
     public static string Protection => T("محافظت ویندوز", "Windows protection");
     public static string AvOff => T("خاموش کردن آنتی‌ویروس (تنظیمات امنیت ویندوز)", "Turn the antivirus off (Windows Security settings)");
     public const string ScreenOnIgpuLink = "https://www.instagram.com/reel/DJor4kyt6Hi/";

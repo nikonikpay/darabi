@@ -3415,10 +3415,13 @@ Cancel: stop.</value></data>
   <data name="Rgb_ApplyAll" xml:space="preserve"><value>Apply to all</value></data>
   <data name="Rgb_OffAll" xml:space="preserve"><value>Turn all off</value></data>
   <data name="Rgb_Leds" xml:space="preserve"><value>{0} LEDs</value></data>
+  <data name="Rgb_Leds_One" xml:space="preserve"><value>One colour for the whole light</value></data>
   <data name="Rgb_NotFound" xml:space="preserve"><value>The lighting control is missing from this copy of the app. Install the app again, or call support.</value></data>
   <data name="Rgb_NoServer" xml:space="preserve"><value>The lights service did not start. Close any other lighting program that may be open, wait a moment and try again.</value></data>
   <data name="Rgb_NotConnected" xml:space="preserve"><value>The lights are not found yet. Press "Turn on the lights".</value></data>
   <data name="Rgb_Failed" xml:space="preserve"><value>The connection to the lights service failed: {0}</value></data>
+  <data name="Rgb_Died" xml:space="preserve"><value>The lights service closed unexpectedly. Press the button to turn the lights on again; if it keeps happening, make a diagnostics file on the Settings page and send it to us.</value></data>
+  <data name="Rgb_Skipped" xml:space="preserve"><value>The lights service kept closing while searching for “{0}”, so that search was switched off and the light of that part (if it has one) is not controlled. “Search again from the start” tries it once more.</value></data>
   <data name="Rgb_Empty" xml:space="preserve"><value>The lights service is ready but lists no device yet. Wait a few seconds and press the button again; if there is still none, the maker's own program may be holding the lights.</value></data>
   <data name="Rgb_Kind_Motherboard" xml:space="preserve"><value>Motherboard</value></data>
   <data name="Rgb_Kind_Memory" xml:space="preserve"><value>Memory</value></data>
@@ -3598,7 +3601,7 @@ Cancel: stop.</value></data>
   <data name="Checkup_NoTests" xml:space="preserve"><value>No test has run yet in this session. Run the troubleshooting, or any test from the Tests page, and its result is judged here.</value></data>
   <data name="Assist_Checkup_Failed" xml:space="preserve"><value>These tests failed: {0}</value></data>
   <data name="Rgb_Led" xml:space="preserve"><value>LED {0}</value></data>
-  <data name="Rgb_Gpu_OneZone" xml:space="preserve"><value>This card takes one colour for the whole card, so a chosen set of colours shows one after another, not along a bar; the direction does not apply.</value></data>
+  <data name="Rgb_OneLight" xml:space="preserve"><value>This part takes one colour here for its whole light, even if it has several lamps: two or more chosen colours take turns on all of it, and the direction does not apply.</value></data>
   <data name="Rgb_Harm_mono" xml:space="preserve"><value>Shades of this colour</value></data>
   <data name="Rgb_Harm_triad" xml:space="preserve"><value>Three evenly spaced</value></data>
   <data name="Rgb_Harm_complement" xml:space="preserve"><value>Opposite colour</value></data>
@@ -4076,7 +4079,7 @@ Cancel: stop.</value></data>
   <data name="Help_Tuning_Rules_Title" xml:space="preserve"><value>A profile applied by itself when a full-screen game or a program you list (Lumion, D5 Render, 3ds Max…) starts, and taken off when it ends. The background monitor does this.</value></data>
   <data name="Help_Tuning_SceneTest_Title" xml:space="preserve"><value>The main garden scene with its moving camera, to compare settings: apply a profile, run it, change the settings, run it again. Automatic undervolt and overclock find the card's own limits step by step under load.</value></data>
   <data name="Help_Tuning_Memory" xml:space="preserve"><value>Memory timings and XMP, DOCP or EXPO profiles are set in the BIOS; the button restarts the computer straight into BIOS setup.</value></data>
-  <data name="Help_Nav_Lights" xml:space="preserve"><value>Colours and effects of the RGB lights of memory, graphics card, board, fans and strips (Corsair, ASUS, Gigabyte, MSI and more), for all devices at once or one by one. When a part is not found, "Search again from the start" looks for every part afresh and names the programs that stand in the way.</value></data>
+  <data name="Help_Nav_Lights" xml:space="preserve"><value>Colours and effects of the RGB lights of memory, graphics card, board, fans and strips (Corsair, ASUS, Gigabyte, MSI and more), for all devices at once or one by one. When a part is not found, "Search again from the start" looks for every part afresh and names the programs that stand in the way. A part that takes only one colour for its whole light (some graphics cards) shows two or more chosen colours one after another.</value></data>
   <data name="Help_Nav_Fans" xml:space="preserve"><value>The board's fan outputs: left to the board, a fixed speed, or a curve of temperature against speed that you draw. Ready profiles put one setting on every fan.</value></data>
   <data name="Help_Dns_Title" xml:space="preserve"><value>The DNS each adapter uses now. The test times every known DNS on this connection and can set the fastest; or pick one from the list.</value></data>
   <data name="Help_NetFix_Title" xml:space="preserve"><value>Finds where the internet stops (adapter, router, internet, DNS, a web page, proxy) without changing anything, then offers the usual repairs: clear the proxy, set the DNS, empty the DNS cache, reset the network.</value></data>

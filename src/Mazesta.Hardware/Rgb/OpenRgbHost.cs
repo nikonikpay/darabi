@@ -53,11 +53,13 @@ public static class OpenRgbHost
         var info = new ProcessStartInfo(exe) { UseShellExecute = false, CreateNoWindow = true, WindowStyle = ProcessWindowStyle.Hidden, WorkingDirectory = Path.GetDirectoryName(exe)! };
         info.ArgumentList.Add("--server"); info.ArgumentList.Add("--server-host"); info.ArgumentList.Add("127.0.0.1"); info.ArgumentList.Add("--server-port"); info.ArgumentList.Add(port.ToString(System.Globalization.CultureInfo.InvariantCulture));
         info.ArgumentList.Add("--config"); info.ArgumentList.Add(configDir);
+        info.ArgumentList.Add("--loglevel"); info.ArgumentList.Add("6");   // the log names each device search as it starts: what RgbScanLog reads when one crashes the server
         var process = Process.Start(info);
         for (int i = 0; i < 40 && !ct.IsCancellationRequested; i++)
         {
             if (await ListeningAsync(port, ct).ConfigureAwait(false)) return process;
-            if (process is { HasExited: true }) break;
+            // One that crashed before it listened is still handed back: the connect then fails and the caller reads in its log which device search did it.
+            if (process is { HasExited: true }) { if (process.ExitCode != -1 && (uint)process.ExitCode >= 0xC0000000) return process; break; }
             await Task.Delay(500, ct).ConfigureAwait(false);
         }
         try { if (process is { HasExited: false }) process.Kill(true); } catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { }

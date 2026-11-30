@@ -32,6 +32,7 @@ public sealed partial class WebBridge
 
         object State(string? error = null) => new
         {
+            note = client.Connected && session.Skipped is { Count: > 0 } off ? Loc.Format("Rgb_Skipped", string.Join(" · ", off)) : null,
             found = session.Exe is not null, connected = client.Connected, enabled = scene.Enabled, dark = scene.Dark, powerEnd = RgbScene.NormalPowerEnd(scene.PowerEnd), error,
             connecting = Volatile.Read(ref starting) != 0,   // also while the devices are still being scanned after the socket is up
             makers = conflicts.StoppedNow,   // the makers' programs stopped for now, to be put back by "let go"
@@ -72,6 +73,7 @@ public sealed partial class WebBridge
             if (start && result != RgbConnect.Connected) _log.LogWarning("The lights were not connected: {Result}", result);
             if (result == RgbConnect.NotFound) return State(Loc.Get("Rgb_NotFound"));
             if (result == RgbConnect.NoServer) return State(Loc.Get("Rgb_NoServer"));
+            if (result == RgbConnect.Died) return State(Loc.Get("Rgb_Died"));
             return State();
         }
 
@@ -81,7 +83,9 @@ public sealed partial class WebBridge
             try { return await run().ConfigureAwait(true); }
             catch (Exception e) when (e is System.Net.Sockets.SocketException or IOException or InvalidDataException or FormatException or OperationCanceledException)
             {
-                _log.LogWarning(e, "OpenRGB call failed"); client.Disconnect(); return State(Loc.Format("Rgb_Failed", e.Message));
+                _log.LogWarning(e, "OpenRGB call failed"); client.Disconnect();
+                // A broken connection is the server gone: Windows' wording of that tells the user nothing.
+                return State(e is System.Net.Sockets.SocketException or IOException ? Loc.Get("Rgb_Died") : Loc.Format("Rgb_Failed", e.Message));
             }
             finally { Volatile.Write(ref busy, 0); }
         }
@@ -141,6 +145,7 @@ public sealed partial class WebBridge
             RgbConnect result; Volatile.Write(ref starting, 1);
             try
             {
+                session.ForgetSkipped();   // "from the beginning": a search switched off before gets another try
                 result = await session.RecoverAsync(scene, CancellationToken.None).ConfigureAwait(true);
                 if (result == RgbConnect.Connected) { if (session.ZonesDefaulted) Save(); await session.ApplyAsync(scene, CancellationToken.None).ConfigureAwait(true); }
             }
@@ -148,6 +153,7 @@ public sealed partial class WebBridge
             _log.LogInformation("RGB search from the beginning: {Result}; makers before {Makers}, monitors before {Monitors}, closed {Closed}", result, string.Join(", ", makersBefore), string.Join(", ", monitorsBefore), string.Join(", ", closed));
             if (result == RgbConnect.NotFound) return State(Loc.Get("Rgb_NotFound"));
             if (result == RgbConnect.NoServer) return State(Loc.Get("Rgb_NoServer"));
+            if (result == RgbConnect.Died) return State(Loc.Get("Rgb_Died"));
             var cards = RgbSession.VideoCardNames();
             scan = new
             {

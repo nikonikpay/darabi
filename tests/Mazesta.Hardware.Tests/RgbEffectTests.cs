@@ -58,6 +58,12 @@ public class RgbEffectTests
         Assert.NotEqual(fl, RgbFrames.Frame(RgbEffects.Flow, 1, 6, pal[0], pal, 50, 100));
     }
 
+    [Fact] public void Flow_on_a_single_light_takes_the_colours_in_turn()
+    {
+        var pal = new[] { new RgbColor(255, 0, 0), new RgbColor(0, 0, 255) };
+        Assert.NotEqual(RgbFrames.Frame(RgbEffects.Flow, 0, 1, pal[0], pal, 30, 100)[0], RgbFrames.Frame(RgbEffects.Flow, 1, 1, pal[0], pal, 30, 100)[0]);
+    }
+
     [Fact] public void A_gradient_runs_from_the_first_colour_to_the_last_and_a_palette_replaces_the_colour_wheel()
     {
         var palette = RgbPalettes.Find("sunset")!.Colors.Select(RgbColor.Parse).OfType<RgbColor>().ToList();

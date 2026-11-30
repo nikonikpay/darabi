@@ -40,6 +40,8 @@ const lit = (d) => (d.colors || []).find((c) => /^#[0-9a-f]{6}$/i.test(c) && c.t
 // Laid as the LED strips on the cards are: the first LED at the start of the line (the right in Persian).
 const grad = (cs) => cs.length > 1 ? `linear-gradient(${document.dir === "rtl" ? 270 : 90}deg, ${cs.join(", ")})` : cs[0];
 const ONBOARD = { "Onboard lights": "Rgb_Zone_Onboard", "Onboard lights (if the board has them)": "Rgb_Zone_OnboardIf" };
+// A device that is one light here may well have several on it, but takes one colour for all of them: "1 LED" would say otherwise.
+const ledsText = (n) => n === 1 ? t("Rgb_Leds_One") : t("Rgb_Leds", n);
 const MAX_STOPS = 4;   // a gradient takes two to four colours
 const look = (color) => ({ dir: "ltr", kind: "solid", a: color, g: [color, fromHsl(toHsl(color).h + 180, 1, 0.5)], edit: 0, preset: null, fx: "Static", own: "" });
 
@@ -80,7 +82,7 @@ export function mount(el) {
     const names = (a) => a.join(t("Rgb_Sep"));
     const kind = (k) => t(`Rgb_Kind_${k}`);
     const rows = r.found.length
-      ? r.found.map((d) => h("li", {}, icon(ICON[d.kind] || "bolt"), h("b", {}, d.name), h("small", {}, [kind(d.kind), d.vendor, d.leds ? t("Rgb_Leds", d.leds) : ""].filter(Boolean).join(" · "))))
+      ? r.found.map((d) => h("li", {}, icon(ICON[d.kind] || "bolt"), h("b", {}, d.name), h("small", {}, [kind(d.kind), d.vendor, d.leds ? ledsText(d.leds) : ""].filter(Boolean).join(" · "))))
       : [h("li", { class: "none" }, t("Rgb_Scan_None"))];
     const blockers = [];
     if (r.makersStopped.length) blockers.push(h("p", { class: "note ok" }, t("Rgb_Scan_MakersStopped", names(r.makersStopped))));
@@ -157,7 +159,7 @@ export function mount(el) {
   }
 
   // The effects every device is offered, as tiles, and a list of the devices' own (for a card, its own modes by number; for the set, by name).
-  function effects(st, own, onPick) {
+  function effects(st, own, onPick, oneLight) {
     const tiles = (state?.effects || []).map((e) => h("button", { type: "button", role: "radio", class: "rgb-fx", "data-fx": e, onclick: () => { st.fx = e; st.own = ""; sel.value = ""; mark(); onPick(); } }, icon(FX_ICON[e] || "sparkle"), h("span", {}, t("Rgb_Fx_" + e))));
     const sel = h("select", { class: "field", "aria-label": t("Rgb_OwnMode"), onchange: () => { st.own = sel.value; mark(); onPick(); } }, h("option", { value: "" }, t("Rgb_OwnMode_None")), own);
     sel.value = st.own;
@@ -166,7 +168,7 @@ export function mount(el) {
     dirSel.value = st.dir || "ltr";
     const dirRow = h("label", { class: "rgb-field" }, h("span", {}, t("Rgb_Dir")), dirSel);
     let several = false;
-    const mark = () => { tiles.forEach((b) => b.setAttribute("aria-checked", String(!st.own && b.dataset.fx === st.fx))); dirRow.hidden = !directed(st, several); };
+    const mark = () => { tiles.forEach((b) => b.setAttribute("aria-checked", String(!st.own && b.dataset.fx === st.fx))); dirRow.hidden = oneLight || !directed(st, several); };
     mark();
     return { el: h("div", { class: "rgb-fxbox" }, h("div", { class: "rgb-fxs", role: "radiogroup", "aria-label": t("Rgb_Effect") }, tiles), h("div", { class: "rgb-opts" }, dirRow, own.length ? h("label", { class: "rgb-field" }, h("span", {}, t("Rgb_OwnMode")), sel) : null)),
       colours(many) { several = many; mark(); } };
@@ -212,6 +214,7 @@ export function mount(el) {
     if (first || !had) drawAll(s);   // drawn once the devices are there, then kept (so a slider in use is not taken away)
     list.replaceChildren(...s.devices.map(card)); drawHdrs(s);
     if (!s.error && s.report) msg.textContent = reportText(s.report);
+    if (!s.error && s.note) msg.textContent = [msg.textContent, s.note].filter(Boolean).join(" ");
   }
 
   function reportText(r) {
@@ -226,36 +229,40 @@ export function mount(el) {
     let mine = ui.get(key);
     if (!mine) { mine = { ...look(lit(d) || "#ff0000"), speed: null, bright: null, touched: false }; ui.set(key, mine); seed(mine, pick(pick(state.scene, "devices"), d.key) || pick(state.scene, "all"), d.modes); }
     if (!mine.touched) mine.a = lit(d) || mine.a;   // follows the lights until the user picks a colour of their own
-    const speed = range("Rgb_Speed", mine.speed ?? 60), bright = range("Rgb_Brightness", mine.bright ?? 100);
+    const single = d.leds === 1; let many = false;
+    const speed = range("Rgb_Speed", mine.speed ?? (single ? 30 : 60)), bright = range("Rgb_Brightness", mine.bright ?? 100);
+    // On a one-light device several still colours take turns, so they have a speed and a brightness like an effect.
+    const turns = () => single && d.perLed && many && mine.fx === "Static";
     speed.el.querySelector("input").addEventListener("change", () => { mine.speed = speed.value(); }); bright.el.querySelector("input").addEventListener("change", () => { mine.bright = bright.value(); });
     let fxs = null;
-    const studioC = studio(mine, (many) => fxs?.colours(many)); paced(studioC, speed);
+    const studioC = studio(mine, (several) => { many = several; fxs?.colours(several); if (single && !mine.own && mine.fx === "Static") speed.el.hidden = bright.el.hidden = !turns(); }); paced(studioC, speed);
     const ownMode = () => mine.own === "" ? null : d.modes.find((m) => String(m.index) === mine.own);
     // What the chosen look can be given: an effect of ours takes all three; a device's own mode what it says it takes.
-    const takes = () => ownMode() ?? { color: true, speed: mine.fx !== "Static", brightness: mine.fx !== "Static" };
+    const takes = () => ownMode() ?? { color: true, speed: mine.fx !== "Static" || turns(), brightness: mine.fx !== "Static" || turns() };
     function sync() { const m = takes(); studioC.disabled = !m.color; speed.el.hidden = !m.speed; bright.el.hidden = !m.brightness; studioC.update(); }
-    fxs = effects(mine, d.modes.map((m) => h("option", { value: String(m.index) }, m.name)), sync);
+    fxs = effects(mine, d.modes.map((m) => h("option", { value: String(m.index) }, m.name)), sync, single);
     sync();
-    const go = () => { const m = takes(); run("rgb.set", { device: d.index, ...(m.color ? studioC.payload() : {}), ...(mine.own !== "" ? { mode: Number(mine.own) } : { modeName: mine.fx, ...studioC.direction() }), ...(m.speed ? { speed: speed.value() } : {}), ...(m.brightness ? { brightness: bright.value() } : {}) }); };
+    const go = () => { const m = takes(); run("rgb.set", { device: d.index, ...(m.color ? studioC.payload() : {}), ...(mine.own !== "" ? { mode: Number(mine.own) } : { modeName: mine.fx, ...(single ? {} : studioC.direction()) }), ...(m.speed ? { speed: speed.value() } : {}), ...(m.brightness ? { brightness: bright.value() } : {}) }); };
     // The LEDs as they are lit. Where the device takes a colour for each LED, an LED is a button: it opens the colour picker for that one alone.
     const one = h("input", { type: "color", class: "rgb-one", tabindex: "-1", "aria-hidden": "true" }); let oneLed = -1;
     one.addEventListener("change", () => { if (oneLed >= 0) run("rgb.led", { device: d.index, led: oneLed, color: one.value }); });
-    const strip = d.perLed
+    const pickable = d.perLed && !single;
+    const strip = pickable
       ? h("div", { class: "rgb-strip pick", role: "group", "aria-label": t("Rgb_Led_Hint") }, d.colors.map((c, i) => h("button", { type: "button", class: "rgb-led", style: { background: c, color: c }, title: t("Rgb_Led", i + 1), "aria-label": t("Rgb_Led", i + 1),
           onclick: () => { oneLed = i; one.value = /^#[0-9a-f]{6}$/i.test(c) ? c : "#ffffff"; if (one.showPicker) one.showPicker(); else one.click(); } })), one)
       : h("div", { class: "rgb-strip", "aria-hidden": "true" }, d.colors.slice(0, 40).map((c) => h("i", { style: { background: c } })));
     const zones = d.zones.filter((z) => !z.resizable && z.leds > 0);   // the headers that take a length are in the top box
     const zoneRows = zones.length ? h("div", { class: "rgb-zones" }, h("h3", { class: "h3" }, t("Rgb_Zones")), zones.map((z) => zoneRow(d, z)),
 ) : null;
-    return box({ cls: HUE[d.kind] || "p-tool", ico: ICON[d.kind] || "bolt", title: d.name, sub: [t(`Rgb_Kind_${d.kind}`), d.vendor, d.leds ? t("Rgb_Leds", d.leds) : ""].filter(Boolean).join(" · "), extra: "rgb-card", a: "rgb",
-      body: [strip, d.perLed ? h("p", { class: "note rgb-led-hint" }, t("Rgb_Led_Hint")) : null, h("p", { class: "rgb-sub" }, t("Rgb_Effect")), fxs.el, studioC.el, h("div", { class: "rgb-row" }, speed.el, bright.el),
-        d.kind === "Graphics" && d.leds <= 1 ? h("p", { class: "note" }, t("Rgb_Gpu_OneZone")) : null,
+    return box({ cls: HUE[d.kind] || "p-tool", ico: ICON[d.kind] || "bolt", title: d.name, sub: [t(`Rgb_Kind_${d.kind}`), d.vendor, d.leds ? ledsText(d.leds) : ""].filter(Boolean).join(" · "), extra: "rgb-card", a: "rgb",
+      body: [strip, pickable ? h("p", { class: "note rgb-led-hint" }, t("Rgb_Led_Hint")) : null, h("p", { class: "rgb-sub" }, t("Rgb_Effect")), fxs.el, studioC.el, h("div", { class: "rgb-row" }, speed.el, bright.el),
+        single && d.perLed ? h("p", { class: "note" }, t("Rgb_OneLight")) : null,
         h("div", { class: "btn-row" }, h("button", { class: "btn primary", type: "button", onclick: go }, icon("check"), t("Rgb_Apply")), h("button", { class: "btn", type: "button", onclick: () => run("rgb.set", { device: d.index, color: "" }) }, t("Rgb_Off"))), zoneRows] });
   }
 
   function zoneRow(d, z) {
     const own = ONBOARD[z.name];   // the app's own zone (the board's uncounted lights) is named in the page's language; the others by their device
-    return h("div", { class: "rgb-zone" }, h("span", { class: own ? "" : "lat" }, own ? t(own) : z.name), h("span", { class: "rgb-zone-n" }, t("Rgb_Leds", z.leds)));
+    return h("div", { class: "rgb-zone" }, h("span", { class: own ? "" : "lat" }, own ? t(own) : z.name), h("span", { class: "rgb-zone-n" }, ledsText(z.leds)));
   }
 
   // The headers of the board that take a length. A strip cannot say how long it is, so "Detect" asks: the header is given n LEDs with the last one red, and the answer halves the range.
