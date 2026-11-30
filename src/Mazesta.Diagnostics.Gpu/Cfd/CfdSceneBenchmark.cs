@@ -13,7 +13,7 @@ public sealed class CfdSceneBenchmark : IBenchmark
     private readonly CfdKind _kind; private readonly IMemoryProbe _memory;
     private CfdSceneBenchmark(CfdKind kind, TestDefinition definition, IMemoryProbe memory) { _kind = kind; Definition = definition; _memory = memory; }
 
-    public static readonly TestDefinition AirSpec = new(new TestId("bench.cpu.air"), "Bench_Air", 90, [CfdKind.Threads]), BlastSpec = new(new TestId("bench.cpu.blast"), "Bench_Blast", 90, [CfdKind.Threads]), WaterSpec = new(new TestId("bench.cpu.water"), "Bench_Water", 90, [CfdKind.Threads]);
+    public static readonly TestDefinition AirSpec = new(new TestId("bench.cpu.air"), "Bench_Air", 180, [CfdKind.Threads]), BlastSpec = new(new TestId("bench.cpu.blast"), "Bench_Blast", 180, [CfdKind.Threads]), WaterSpec = new(new TestId("bench.cpu.water"), "Bench_Water", 180, [CfdKind.Threads]);
     public static CfdSceneBenchmark Air(IMemoryProbe memory) => new(CfdKind.Air, AirSpec, memory);
     public static CfdSceneBenchmark Blast(IMemoryProbe memory) => new(CfdKind.Blast, BlastSpec, memory);
     public static CfdSceneBenchmark Water(IMemoryProbe memory) => new(CfdKind.Water, WaterSpec, memory);

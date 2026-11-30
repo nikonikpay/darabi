@@ -46,7 +46,10 @@ public sealed class CpuCfdExecutor : ITestExecutor
 
     private TestRunResult Run(TestExecutionRequest request, CfdKind kind, DateTimeOffset started, CancellationToken ct)
     {
-        double length = request.DurationSeconds, cycle = Math.Clamp(length / 4, 4, 60);
+        // How long one solution runs: a quarter of the test up to a minute; the explosion and the water half of it, up to three minutes,
+        // so that the explosion goes through all its charges and the water fills far up the logo.
+        bool slow = kind.Id is "blast" or "water";
+        double length = request.DurationSeconds, cycle = Math.Clamp(length / (slow ? 2 : 4), 4, slow ? 180 : 60);
         var processors = CfdKind.Processors(request, Definition);
         request.Note("Log_Cfd_Start", "check: FNV-1a(every bit of the state after N steps) equal in every repeat;  small case on all threads == on one thread", processors.Count);
         ulong reference = kind.Reference(), first = 0; long target = 0, wrong = 0, compared = 0; string solved = "", firstError = ""; bool cancelled = false;

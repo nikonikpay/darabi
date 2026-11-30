@@ -12,7 +12,7 @@ namespace Mazesta.Diagnostics.Gpu.Cfd;
 /// </summary>
 public sealed class CpuCfdBenchmark(IMemoryProbe memory) : IBenchmark
 {
-    public static readonly TestDefinition Spec = new(new TestId("bench.cpu.cfd"), "Bench_Cfd", 90, [CfdKind.Threads]);
+    public static readonly TestDefinition Spec = new(new TestId("bench.cpu.cfd"), "Bench_Cfd", 180, [CfdKind.Threads]);
     public TestDefinition Definition => Spec;
     public HardwareKind Component => HardwareKind.Cpu;
     /// <summary>The share of the run that only shows the flow develop (on the 90 MB model), before the measured sizes.</summary>
