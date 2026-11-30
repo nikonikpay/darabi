@@ -44,6 +44,7 @@ public class BenchmarkPeersTests : IDisposable
         // the shop's later word on a run counts: marked as stock, it is the stock one's rival and the newer of the two goes
         var marked = BenchmarkPeers.Shareable([Run("A", "me", 101, minutes: 2), oc], new Dictionary<string, BenchmarkMark> { [oc.Id] = new(false, false, null, T0) }, 60);
         Assert.Equal(101.0, Assert.Single(marked).Value);
+        Assert.Empty(BenchmarkPeers.Shareable([Run("A", "me", 100, bench: "bench.cpu.cfd")], null, 60));   // a removed benchmark's old runs
     }
 
     [Fact] public void A_system_is_not_a_row_to_compare_itself_with()

@@ -164,7 +164,7 @@ public static partial class BenchmarkPeers
     /// <summary>What a system shares of its runs: for each list the newest stock run and the newest overclocked one, so neither hides the other.
     /// Runs of an earlier workload are left out, and the shop's later marks on a run are applied first.</summary>
     public static IReadOnlyList<BenchmarkRun> Shareable(IEnumerable<BenchmarkRun> runs, IReadOnlyDictionary<string, BenchmarkMark>? marks, int max)
-        => [.. runs.Where(r => BenchmarkRecords.Headline(r.Benchmark)?.Version is not { } v || v == r.Version).Select(r => Marked(r, marks))
+        => [.. runs.Where(r => BenchmarkRecords.Headline(r.Benchmark) is { } h && h.Version == r.Version).Select(r => Marked(r, marks))   // a removed benchmark's saved runs stay here but are not shared
             .GroupBy(r => (r.Table, r.Overclocked)).Select(g => g.MaxBy(r => r.At)!)
             .OrderBy(r => r.Benchmark, StringComparer.Ordinal).ThenBy(r => r.Table, StringComparer.Ordinal).ThenBy(r => r.Overclocked).Take(max)];
 
