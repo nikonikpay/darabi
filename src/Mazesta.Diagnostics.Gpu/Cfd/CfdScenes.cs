@@ -36,7 +36,7 @@ internal sealed record CfdKind(string Id, long Bytes, Func<IReadOnlyList<(ushort
         => (request.Options ?? TestOptions.None(definition)).Get(ThreadsOption) == "cores" ? PinnedCrew.OnePerCore() : PinnedCrew.AllProcessors();
     public static readonly CfdKind Blast = new("blast", PyroSolver.Bytes(BlastScene.Nx, BlastScene.Ny, BlastScene.Nz),
         on => new BlastScene(on), CfdCases.PyroReference, CfdCases.PyroCheck, "Bench_Blast_Mcups", "MCUPS", BlastScene.Period);
-    public static readonly CfdKind Water = new("water", 256L << 20,
+    public static readonly CfdKind Water = new("water", 384L << 20,
         on => new WaterScene(on), CfdCases.WaterReference, CfdCases.WaterCheck, "Bench_Water_Pairs", "Gpairs/s", WaterScene.Round);
 
     internal static string Hardware(PinnedCrew crew, string width) => $"{width}, {crew.Count} threads, one pinned to each {(crew.Count == CpuTopology.Cores.Count ? "physical core" : "logical processor")} ({crew.Pinned} pinned), {crew.Coverage.Describe(CpuTopology.Cores)}";
@@ -47,8 +47,8 @@ internal sealed record CfdKind(string Id, long Bytes, Func<IReadOnlyList<(ushort
 /// drawn as one body of water (<see cref="WaterSurface"/>), the vessel's edges over it.</summary>
 internal sealed class WaterScene : ICfdScene
 {
-    // The logo's grid, in particle spacings: the logo is about 450 wide, the vessel 32 deep - about a million particles when full.
-    private const int High = 210, Wide = 750, Depth = 32;
+    // The logo's grid, in particle spacings: the logo is about 485 wide, the vessel 34 deep - about 1.2 million particles when full.
+    private const int High = 225, Wide = 810, Depth = 34;
     /// <summary>One round of the benchmark, and one swing there and back.</summary>
     public const int Round = 5000;
     private const float Sway = 6;
@@ -91,7 +91,7 @@ internal sealed class WaterScene : ICfdScene
         _frame++;
         var centre = new Vector3(_width / 2f, _height / 2f, Depth / 2f);
         // The camera hardly turns, so the logo's own motion is seen.
-        _canvas.Look(centre, _width * 1.38f, 90 + 7 * MathF.Sin(_frame * 0.02f), 14);
+        _canvas.Look(centre, _width * 1.32f, 90 + 7 * MathF.Sin(_frame * 0.02f), 14);
         var moved = new Vector3(_s.Offset, 0, 0);
         _surface.Draw(_canvas, _s.Crew, _s.Particles, i => { var p = _s.Particle(i); return (new Vector3(p.X, p.Y, p.Z) + moved, p.Speed); });
         // Gold edges at the front (the camera's side, the far end of the depth), faint ones at the back.

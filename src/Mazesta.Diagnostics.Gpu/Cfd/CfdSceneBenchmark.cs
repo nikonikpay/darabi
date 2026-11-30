@@ -15,10 +15,10 @@ public sealed class CfdSceneBenchmark : IBenchmark
 
     /// <summary>The length one round is listed as, about what it takes a 16-core desktop processor. It is not a time limit; three and
     /// five times it ask for that many rounds.</summary>
-    public const int RoundSeconds = 150;
+    public const int BlastSeconds = 180, WaterSeconds = 300;
     /// <summary>A run still short of its work after this many times its listed length is given up, with no number.</summary>
     private const int GiveUp = 12;
-    public static readonly TestDefinition BlastSpec = new(new TestId("bench.cpu.blast"), "Bench_Blast", RoundSeconds, [CfdKind.Threads]), WaterSpec = new(new TestId("bench.cpu.water"), "Bench_Water", RoundSeconds, [CfdKind.Threads]);
+    public static readonly TestDefinition BlastSpec = new(new TestId("bench.cpu.blast"), "Bench_Blast", BlastSeconds, [CfdKind.Threads]), WaterSpec = new(new TestId("bench.cpu.water"), "Bench_Water", WaterSeconds, [CfdKind.Threads]);
     public static CfdSceneBenchmark Blast(IMemoryProbe memory) => new(CfdKind.Blast, BlastSpec, memory);
     public static CfdSceneBenchmark Water(IMemoryProbe memory) => new(CfdKind.Water, WaterSpec, memory);
 
@@ -44,8 +44,8 @@ public sealed class CfdSceneBenchmark : IBenchmark
         if (_kind.Check(processors) != reference) return Wrong(Mismatch);
         using var window = new CfdWindow(ct);
         using var scene = window.Open(_kind, processors);
-        int rounds = Math.Max(1, request.DurationSeconds / RoundSeconds); long target = (long)rounds * _kind.Round;
-        var cap = TimeSpan.FromSeconds((double)GiveUp * rounds * RoundSeconds);
+        int rounds = Math.Max(1, request.DurationSeconds / Definition.DefaultDurationSeconds); long target = (long)rounds * _kind.Round;
+        var cap = TimeSpan.FromSeconds((double)GiveUp * rounds * Definition.DefaultDurationSeconds);
         var speeds = new List<double>(); double seconds = 0;
         double one = scene.Step(1).TotalSeconds;   // uncounted: the first step finds the caches cold
         double first = scene.Work;
