@@ -2,17 +2,22 @@ using System.Numerics; using Mazesta.Diagnostics.Benchmarks; using Mazesta.Diagn
 namespace Mazesta.Diagnostics.Gpu.Cfd;
 
 /// <summary>
-/// An explosion on the ground beside the logo (<see cref="PyroSolver"/>), drawn as film programs draw one: rays marched through the gas,
-/// soot and dust absorbing and scattering a sun's light (with their own shadows, from a light volume swept from above), the hot gas
-/// glowing in the blackbody colour of its temperature, a gridded floor and sky behind, and the logo's mesh standing in it. The picture is
-/// cast at the window's own size on the solver's threads, which wait between steps; its time is not counted.
+/// An explosion on the ground under the logo (<see cref="PyroSolver"/>), which hangs above it as a solid body: the rising fire and smoke
+/// strike its underside, flow round it and through its gaps. Drawn as film programs draw one: rays marched through the gas, soot and dust
+/// absorbing and scattering a sun's light (with their own and the logo's shadows, from a light volume swept from above), the hot gas
+/// glowing in the blackbody colour of its temperature, a gridded floor and sky behind, and the logo's mesh in it. The picture is cast at
+/// the window's own size on the solver's threads, which wait between steps; its time is not counted.
 /// </summary>
 internal sealed class BlastScene : ICfdScene
 {
-    public const int Nx = 192, Ny = 176, Nz = 152, Period = 240;
+    // Both multiples of Block. The box's top is above the picture's, so smoke leaves the view and is never seen to end there.
+    public const int Nx = 192, Ny = 240, Nz = 152, Period = 240;
     /// <summary>How much finer than the 144-cell grid the explosion's constants were set on.</summary>
     private const float Fine = Nx / 144f;
-    private const int LogoZ = Nz - 21, LogoDeep = 4, LogoWide = 120, LogoHigh = 36, Half = 2, Block = 8;
+    // The logo's underside, above the charge's first ball (which reaches about 77 cells up); it is about 140 cells wide and 38 high.
+    private const int LogoDeep = 32, LogoZ = Nz / 2 - LogoDeep / 2, LogoBase = 100, LogoWide = 232, LogoHigh = 100, Half = 2, Block = 8;
+    /// <summary>The cells before the box's open sides and top over which the drawn gas thins to nothing (the solved gas is not touched).</summary>
+    private const float Fade = 14;
     private const int Lx = Nx / Half, Ly = Ny / Half, Lz = Nz / Half;
     private readonly CfdLogo _logo = new(new CfdGrid("blast", 16, LogoHigh, LogoWide));
     private readonly int _logoX, _logoY;
@@ -25,8 +30,8 @@ internal sealed class BlastScene : ICfdScene
     public BlastScene(IReadOnlyList<(ushort, ulong)> processors)
     {
         var (low, high) = _logo.Bounds;
-        _logoX = Nx - LogoWide - 3; _logoY = -(int)low.Y;   // centred across, standing on the ground
-        _s = new PyroSolver(new(Nx, Ny, Nz, Nx * 0.45f, 20 * Fine, Nz / 2f - 8 * Fine, 22 * Fine, Period, Logo, 60, Fine, true), processors);
+        _logoX = Nx / 2 - (int)MathF.Round((low.Z + high.Z) / 2); _logoY = LogoBase - (int)low.Y;   // centred over the charge
+        _s = new PyroSolver(new(Nx, Ny, Nz, Nx / 2f, 20 * Fine, Nz / 2f, 22 * Fine, Period, Logo, 60, Fine, true), processors);
     }
 
     private bool Logo(int x, int y, int z) => z >= LogoZ && z < LogoZ + LogoDeep && x - _logoX is >= 0 and < LogoWide && y - _logoY is >= 0 and < LogoHigh && _logo.Front(y - _logoY, x - _logoX);
@@ -39,12 +44,12 @@ internal sealed class BlastScene : ICfdScene
     public ulong Hash() => _s.Hash();
     public string Title => CfdKind.Inv($"explosion ({_s.Cells / 1e6:0.0} M cells) — blast {_s.StepsDone / Period + 1}, step {_s.Age} of {Period}");
     public IEnumerable<BenchmarkMetric> Reached() => [new("Bench_Blast_Charges", (double)_s.StepsDone / Period, "")];
-    public string Describe() => CfdKind.Inv($"explosion as combustion in an incompressible gas (after Houdini's pyro solver and Feldman et al. 2003: fuel burning to heat, soot and gas; buoyancy, radiative cooling, vorticity confinement, two scales of noise, burning debris trails), {Nx}x{Ny}x{Nz} staggered grid, MacCormack advection of fuel, heat, soot and dust, {_s.Iterations} Jacobi pressure iterations a step, a charge and two smaller ones after it every {Period} steps; no blast wave; single precision, {CfdKind.Hardware(Crew, "256-bit vectors in the pressure solve, advection unvectorised")}");
+    public string Describe() => CfdKind.Inv($"explosion as combustion in an incompressible gas (after Houdini's pyro solver and Feldman et al. 2003: fuel burning to heat, soot and gas; buoyancy, radiative cooling, vorticity confinement, two scales of noise, burning debris trails), the logo a solid body above the charge that the gas strikes and flows round (it does not move), {Nx}x{Ny}x{Nz} staggered grid, MacCormack advection of fuel, heat, soot and dust, {_s.Iterations} Jacobi pressure iterations a step, a charge and two smaller ones after it every {Period} steps; no blast wave; single precision, {CfdKind.Hardware(Crew, "256-bit vectors in the pressure solve, advection unvectorised")}");
 
     public Canvas3D Draw()
     {
         _frame++;
-        var centre = new Vector3(Nx / 2f, Ny * 0.45f, Nz / 2f);
+        var centre = new Vector3(Nx / 2f, 84, Nz / 2f);
         _canvas.Look(centre, 262 * Fine, 90 + 13 * MathF.Sin(_frame * 0.02f), 5, 0.86f);
         // The fire's total glow and where it is: it lights the ground and the logo.
         float heat = 0; var at = Vector3.Zero;
@@ -90,8 +95,9 @@ internal sealed class BlastScene : ICfdScene
                     {
                         float above = 1;
                         if (y < Ly - 1) { int px = Math.Min(Lx - 1, x + (y & 1)), pz = Math.Min(Lz - 1, z + (y % 3 == 0 ? 1 : 0)); above = _light[px + Lx * (y + 1 + Ly * pz)]; }
-                        float smoke = _s.Smoke(x * Half + 1, y * Half + 1, z * Half + 1);
-                        _light[x + Lx * (y + Ly * z)] = above * MathF.Exp(-smoke * (0.34f / Fine));
+                        int cx = x * Half + 1, cy = y * Half + 1, cz = z * Half + 1;
+                        // Smoke dims the light; the logo's body shades what is under it.
+                        _light[x + Lx * (y + Ly * z)] = above * (_s.IsSolid(cx, cy, cz) ? 0.55f : MathF.Exp(-_s.Smoke(cx, cy, cz) * (0.34f / Fine)));
                     }
             });
             crew.Meet();
@@ -155,7 +161,9 @@ internal sealed class BlastScene : ICfdScene
             if ((uint)x >= Nx || (uint)y >= Ny || (uint)z >= Nz) continue;
             if (!_filled[x / Block + Nx / Block * (y / Block + Ny / Block * (z / Block))]) { t += 3 * Step; continue; }
             var (soot, dust, hot) = _s.Gases(p.X, p.Y, p.Z);
-            float dense = (0.62f * soot + 0.4f * dust) / Fine;
+            // The drawn gas thins out before the box's open sides and top, so no flat face of the box shows in it.
+            float edge = Math.Clamp(MathF.Min(MathF.Min(MathF.Min(p.X, Nx - p.X), MathF.Min(p.Z, Nz - p.Z)), Ny - p.Y) / Fade, 0, 1);
+            float dense = (0.62f * soot + 0.4f * dust) / Fine * edge;
             if (dense < 0.003f && hot < 0.25f) continue;
             float taken = 1 - MathF.Exp(-dense * Step);
             var albedo = soot + dust > 1e-4f ? (new Vector3(0.045f, 0.037f, 0.033f) * soot + new Vector3(0.36f, 0.31f, 0.26f) * dust) / (soot + dust) : Vector3.Zero;
@@ -168,7 +176,7 @@ internal sealed class BlastScene : ICfdScene
                 var c = _fire[Math.Clamp((int)((hot - 0.25f) * 30), 0, 63)];
                 // Glow grows steeply with heat (radiation goes as its fourth power), and the soot is what glows.
                 float over = hot - 0.25f, power = over * over * (0.4f + over * over);
-                colour += through * new Vector3(c.R, c.G * 0.92f, c.B * 0.8f) * (power * (0.12f + MathF.Min(1.3f, soot)) * (1.05f * Step / Fine));
+                colour += through * new Vector3(c.R, c.G * 0.92f, c.B * 0.8f) * (power * edge * (0.12f + MathF.Min(1.3f, soot)) * (1.05f * Step / Fine));
             }
             through *= 1 - taken;
             if (through < 0.01f) { through = 0; break; }

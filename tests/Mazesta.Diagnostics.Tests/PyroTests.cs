@@ -48,6 +48,23 @@ public class PyroTests(ITestOutputHelper output)
         Assert.Null(CfdCases.Wrong(three.Measure()));
     }
 
+    [Fact] public void A_body_hanging_over_the_charge_is_struck_by_the_gas_and_holds_none_of_it()
+    {
+        static bool Body(int x, int y, int z) => x is >= 12 and < 36 && y is >= 28 and < 36 && z is >= 14 and < 26;
+        using var s = new PyroSolver(Small with { Solid = Body, Scale = 4f / 3, Cascade = true });
+        s.Step(80);
+        double under = 0, inside = 0;
+        for (int z = 14; z < 26; z++) for (int x = 12; x < 36; x++)
+        {
+            under += s.Smoke(x, 27, z);
+            for (int y = 28; y < 36; y++) inside += s.Smoke(x, y, z) + s.Temperature(x, y, z);
+        }
+        output.WriteLine($"smoke on the underside {under:F1}, gas inside {inside:G3}");
+        Assert.True(under > 5, $"the gas does not reach the body ({under:F2})");
+        Assert.Equal(0, inside);
+        Assert.Null(CfdCases.Wrong(s.Measure()));
+    }
+
     [Fact] public void A_broken_explosion_is_named()
     {
         Assert.NotNull(CfdCases.Wrong(new PyroState(0.1, 3, 0, false)));
