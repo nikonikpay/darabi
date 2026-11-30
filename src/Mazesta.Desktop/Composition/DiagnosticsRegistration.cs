@@ -85,9 +85,7 @@ internal static class DiagnosticsRegistration
         s.AddSingleton<IBenchmark>(new CpuRenderBenchmark(allThreads: false));   // the processor as a renderer: the garden path-traced, progressively
         s.AddSingleton<IBenchmark>(new CpuRenderBenchmark(allThreads: true));
         s.AddSingleton<IBenchmark, SevenZipBenchmark>();
-        s.AddSingleton<IBenchmark, Mazesta.Diagnostics.Gpu.Cfd.CpuCfdBenchmark>();   // the wind past the logo, from a cache-sized model to several GB
-        s.AddSingleton<IBenchmark>(sp => Mazesta.Diagnostics.Gpu.Cfd.CfdSceneBenchmark.Air(sp.GetRequiredService<IMemoryProbe>()));   // heavy simulations, one row each
-        s.AddSingleton<IBenchmark>(sp => Mazesta.Diagnostics.Gpu.Cfd.CfdSceneBenchmark.Blast(sp.GetRequiredService<IMemoryProbe>()));
+        s.AddSingleton<IBenchmark>(sp => Mazesta.Diagnostics.Gpu.Cfd.CfdSceneBenchmark.Blast(sp.GetRequiredService<IMemoryProbe>()));   // heavy simulations, one row each
         s.AddSingleton<IBenchmark>(sp => Mazesta.Diagnostics.Gpu.Cfd.CfdSceneBenchmark.Water(sp.GetRequiredService<IMemoryProbe>()));
         s.AddSingleton<IBenchmark, MemoryBenchmark>();
         s.AddSingleton<IBenchmark, GpuSceneBenchmark>();

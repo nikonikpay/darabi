@@ -2,7 +2,7 @@ using System.Diagnostics; using Mazesta.Core.Hardware; using Mazesta.Diagnostics
 namespace Mazesta.Diagnostics.Gpu.Cfd;
 
 /// <summary>
-/// A heavy simulation as a benchmark, one row each: the air through a PC case, an explosion, or water filling the logo. Each is one fixed
+/// A heavy simulation as a benchmark, one row each: an explosion, or water filling the logo. Each is one fixed
 /// problem, the same on every machine, solved on every logical processor for the run's length with its picture beside it; the number is the
 /// median speed of the solver's blocks of steps (the picture is drawn between them and not timed). How far it got in that time (the
 /// explosion's time, the water's level) is kept beside it. It counts only if the solver proves itself: its small check case must come out
@@ -13,8 +13,7 @@ public sealed class CfdSceneBenchmark : IBenchmark
     private readonly CfdKind _kind; private readonly IMemoryProbe _memory;
     private CfdSceneBenchmark(CfdKind kind, TestDefinition definition, IMemoryProbe memory) { _kind = kind; Definition = definition; _memory = memory; }
 
-    public static readonly TestDefinition AirSpec = new(new TestId("bench.cpu.air"), "Bench_Air", 180, [CfdKind.Threads]), BlastSpec = new(new TestId("bench.cpu.blast"), "Bench_Blast", 180, [CfdKind.Threads]), WaterSpec = new(new TestId("bench.cpu.water"), "Bench_Water", 180, [CfdKind.Threads]);
-    public static CfdSceneBenchmark Air(IMemoryProbe memory) => new(CfdKind.Air, AirSpec, memory);
+    public static readonly TestDefinition BlastSpec = new(new TestId("bench.cpu.blast"), "Bench_Blast", 180, [CfdKind.Threads]), WaterSpec = new(new TestId("bench.cpu.water"), "Bench_Water", 180, [CfdKind.Threads]);
     public static CfdSceneBenchmark Blast(IMemoryProbe memory) => new(CfdKind.Blast, BlastSpec, memory);
     public static CfdSceneBenchmark Water(IMemoryProbe memory) => new(CfdKind.Water, WaterSpec, memory);
 

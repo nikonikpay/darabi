@@ -56,10 +56,10 @@ public class AppGuideLexiconTests
         Assert.False(AiAssistantPolicy.AsksToAct("سلام"));
         Assert.True(R("آی پی من چنده").Place?.Page == "network" && R("آی پی من چنده").Intent == AiIntent.Navigate);
     }
-    [Theory, InlineData("شبیه سازی سیالات"), InlineData("بنچمارک سیالات رو نشونم بده"), InlineData("تونل باد کجاست"), InlineData("cfd benchmark"), InlineData("fluid simulation")]
-    public void A_question_of_fluid_simulation_shows_the_processors_wind_tunnel(string text) { var r = R(text); Assert.True(r.Place?.Target == "bench.cpu.cfd", $"{text}: {r.Intent} {r.Place?.Page}/{r.Place?.Target}"); }
+    [Theory, InlineData("شبیه سازی سیالات"), InlineData("بنچمارک سیالات رو نشونم بده"), InlineData("cfd benchmark"), InlineData("fluid simulation")]
+    public void A_question_of_fluid_simulation_shows_the_processors_water(string text) { var r = R(text); Assert.True(r.Place?.Target == "bench.cpu.water", $"{text}: {r.Intent} {r.Place?.Page}/{r.Place?.Target}"); }
 
-    [Theory, InlineData("شبیه سازی انفجار", "bench.cpu.blast"), InlineData("بنچمارک انفجار کجاست", "bench.cpu.blast"), InlineData("شبیه سازی جریان هوا", "bench.cpu.air"), InlineData("case airflow", "bench.cpu.air"), InlineData("شبیه سازی آب", "bench.cpu.water"), InlineData("water simulation", "bench.cpu.water")]
+    [Theory, InlineData("شبیه سازی انفجار", "bench.cpu.blast"), InlineData("بنچمارک انفجار کجاست", "bench.cpu.blast"), InlineData("شبیه سازی آب", "bench.cpu.water"), InlineData("water simulation", "bench.cpu.water")]
     public void Each_heavy_simulation_is_found_by_its_name(string text, string target) { var r = R(text); Assert.True(r.Place?.Target == target, $"{text}: {r.Intent} {r.Place?.Page}/{r.Place?.Target}"); }
 
     [Fact] public void A_drive_test_asked_for_by_name_runs_alone()

@@ -1,4 +1,4 @@
-using System.Diagnostics; using Mazesta.Diagnostics.Memory;
+using Mazesta.Diagnostics.Memory;
 namespace Mazesta.Diagnostics.Cpu.Cfd;
 
 /// <summary>One model size of the wind tunnel.</summary>
@@ -9,8 +9,8 @@ public sealed record CfdGrid(string Id, int Nx, int Ny, int Nz)
     public long Bytes => LbmSolver.Bytes(Nx, Ny, Nz);
 }
 
-/// <summary>The flows the CFD benchmark and test solve, and how they are judged. Changing a grid or the flow changes the work: raise the
-/// benchmark's version in BenchmarkRecords.Headlines.</summary>
+/// <summary>The flows the CFD benchmark and test solve, and how they are judged. A changed scene or kernel changes a benchmark's work: raise
+/// its version in BenchmarkRecords.Headlines.</summary>
 public static class CfdCases
 {
     public const float Inflow = 0.08f, Omega = 1f / 0.6f;
@@ -107,28 +107,4 @@ public static class CfdCases
     }
 
     public static ulong PyroReference() => PyroCheck([LbmSolver.AllProcessors()[0]]);
-
-    /// <summary>
-    /// Steps a flow for <paramref name="length"/> of wall time in blocks of about a tenth of a second, calling <paramref name="between"/>
-    /// after each with that block's speed (million cells updated a second); the threads wait while it runs and its time is not counted. After
-    /// such a pause one uncounted step brings the field back into the caches. Returns the counted steps, their seconds, and the middle one
-    /// of the blocks' speeds: every thread is pinned and they all wait for the slowest, so a moment another program takes one processor stalls
-    /// that whole block, and the average would measure that program as much as the machine.
-    /// </summary>
-    public static (long Steps, double Seconds, double Mlups) Measure(LbmSolver solver, TimeSpan length, int minimumSteps, Action<double> between, CancellationToken ct)
-    {
-        long steps = 0; double seconds = 0; var wall = Stopwatch.StartNew(); var speeds = new List<double>();
-        double one = solver.Step(1).TotalSeconds;   // uncounted: the first step finds the cache cold
-        while (wall.Elapsed < length || steps < minimumSteps)
-        {
-            ct.ThrowIfCancellationRequested();
-            int block = (int)Math.Clamp(0.1 / Math.Max(one, 1e-7), 1, 100_000);
-            if (block > 1) solver.Step(1);
-            double took = solver.Step(block).TotalSeconds;
-            steps += block; seconds += took; one = took / block;
-            speeds.Add(solver.Cells * (double)block / took / 1e6);
-            between(speeds[^1]);
-        }
-        return (steps, seconds, Middle(speeds));
-    }
 }

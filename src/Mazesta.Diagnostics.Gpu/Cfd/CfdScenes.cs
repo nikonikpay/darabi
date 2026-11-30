@@ -22,7 +22,7 @@ internal interface ICfdScene : IDisposable
     string Describe();
 }
 
-/// <summary>A kind of simulation: how much memory it needs, how to start it, its self-check (the same small case on all threads and on one
+/// <summary>A kind of simulation (the wind tunnel and the PC case are tests only and have no speed of their own to name): how much memory it needs, how to start it, its self-check (the same small case on all threads and on one
 /// as the reference) and what its speed is called.</summary>
 /// <param name="Window">The speed is measured over the blocks that start within these first steps. The water's cost a step changes as it
 /// fills, so every machine is measured on the same stretch of it, whatever it reaches by the run's end.</param>
@@ -37,13 +37,13 @@ internal sealed record CfdKind(string Id, long Bytes, Func<IReadOnlyList<(ushort
     private static ulong OnVectors(Func<IReadOnlyList<(ushort, ulong)>, LbmWidth, ulong> check, IReadOnlyList<(ushort, ulong)> on) => check(on, LbmSolver.BestWidth);
 
     public static readonly CfdKind Air = new("air", LbmSolver.Bytes(PcCase.Nx, PcCase.Ny, PcCase.Nz) + 16L * PcCase.Nx * PcCase.Ny * PcCase.Nz,
-        on => new AirScene(on), CfdCases.AirReference, on => OnVectors(CfdCases.AirCheck, on), "Bench_Air_Mlups", "MLUPS");
+        on => new AirScene(on), CfdCases.AirReference, on => OnVectors(CfdCases.AirCheck, on), "", "MLUPS");
     public static readonly CfdKind Blast = new("blast", PyroSolver.Bytes(BlastScene.Nx, BlastScene.Ny, BlastScene.Nz),
         on => new BlastScene(on), CfdCases.PyroReference, CfdCases.PyroCheck, "Bench_Blast_Mcups", "MCUPS");
     public static readonly CfdKind Water = new("water", 80L << 20,
         on => new WaterScene(on), CfdCases.WaterReference, CfdCases.WaterCheck, "Bench_Water_Pairs", "Gpairs/s", 1500);
 
-    public static CfdKind Wind(CfdGrid grid) => new("wind", grid.Bytes, on => new WindScene(grid, on), CfdCases.Reference, on => OnVectors(CfdCases.Check, on), "Bench_Cfd_Mlups", "MLUPS");
+    public static CfdKind Wind(CfdGrid grid) => new("wind", grid.Bytes, on => new WindScene(grid, on), CfdCases.Reference, on => OnVectors(CfdCases.Check, on), "", "MLUPS");
 
     internal static string Hardware(PinnedCrew crew, string width) => $"{width}, {crew.Count} threads, one pinned to each {(crew.Count == CpuTopology.Cores.Count ? "physical core" : "logical processor")} ({crew.Pinned} pinned), {crew.Coverage.Describe(CpuTopology.Cores)}";
     internal static string Name(LbmWidth w) => w switch { LbmWidth.Avx512 => "AVX-512", LbmWidth.Avx2 => "AVX2", _ => "scalar (no AVX2)" };
@@ -52,7 +52,7 @@ internal sealed record CfdKind(string Id, long Bytes, Func<IReadOnlyList<(ushort
     internal static uint Speed(float s) => Canvas3D.Ramp([0x2B4CE0, 0x19B6E8, 0x9CF0C4, 0xFFD23F, 0xFF5A36], (s - 0.2f) / 1.4f);
 }
 
-/// <summary>The wind past the logo (the benchmark's sweep uses one per size).</summary>
+/// <summary>The wind past the logo.</summary>
 internal sealed class WindScene : ICfdScene
 {
     private readonly LbmSolver _s; private readonly CfdLogo _logo; private readonly Canvas3D _canvas = new(1280, 720); private readonly Tracers _tracers; private int _frame; private long _shown;
@@ -72,7 +72,6 @@ internal sealed class WindScene : ICfdScene
         _tracers = new Tracers(2600, grid.Nx, grid.Ny, grid.Nz, grid.Nx / 50f, r => At(r, 0.5f + (float)r.NextDouble() * 3), r => At(r, 1 + (float)r.NextDouble() * (grid.Nx - 4)));
     }
 
-    public LbmSolver Solver => _s;
     public PinnedCrew Crew => _s.Crew;
     public long StepsDone => _s.StepsDone;
     public double Work => _s.Cells * (double)_s.StepsDone / 1e6;
@@ -132,8 +131,7 @@ internal sealed class AirScene : ICfdScene
     public string? Wrong() => CfdCases.Wrong(_s.Measure(), _s.StepsDone);
     public ulong Hash() => _s.Hash();
     public string Title => CfdKind.Inv($"airflow in a PC case ({_s.Cells / 1e6:0.0} M cells) — step {_s.StepsDone}");
-    /// <summary>How many times the air at the fans' speed could have crossed the case's depth since the start.</summary>
-    public IEnumerable<BenchmarkMetric> Reached() => [new("Bench_Air_Crossings", StepsDone * PcCase.FanSpeed / (PcCase.High.X - PcCase.Low.X), "")];
+    public IEnumerable<BenchmarkMetric> Reached() => [];
     public string Describe() => CfdKind.Inv($"lattice Boltzmann airflow through a simplified PC case, {PcCase.Nx}x{PcCase.Ny}x{PcCase.Nz} (D3Q19, single precision, Smagorinsky eddy model, 3 front and 2 floor intakes, 2 roof and 1 rear exhausts, cooler and graphics card fans; no heat), {CfdKind.Hardware(Crew, CfdKind.Name(_s.Width))}");
 
     public Canvas3D Draw()

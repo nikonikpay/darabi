@@ -4581,31 +4581,11 @@ Cancel: stop.</value></data>
   <data name="Cooler_Reopen" xml:space="preserve"><value>Start the maker's program afterwards</value></data>
   <data name="Cooler_Reopen_Note" xml:space="preserve"><value>The maker's program is closed to send the file. Started again, it can cover your file with its own screen.</value></data>
   <data name="Cooler_Maker_Closed" xml:space="preserve"><value>The maker's program was left closed so your file stays on the screen. When it is opened again, also after Windows restarts, it can put its own screen back; its startup can be turned off on the "Startup" page.</value></data>
-  <data name="Bench_Cfd" xml:space="preserve"><value>CFD · logo wind tunnel (7 sizes)</value></data>
-  <data name="Bench_Cfd_Mlups" xml:space="preserve"><value>Solve speed, 2.2 GB model (the ranked number)</value></data>
-  <data name="Bench_Cfd_S12" xml:space="preserve"><value>Solve speed, 12 MB model</value></data>
-  <data name="Bench_Cfd_S40" xml:space="preserve"><value>Solve speed, 40 MB model</value></data>
-  <data name="Bench_Cfd_S90" xml:space="preserve"><value>Solve speed, 90 MB model</value></data>
-  <data name="Bench_Cfd_S230" xml:space="preserve"><value>Solve speed, 230 MB model</value></data>
-  <data name="Bench_Cfd_S560" xml:space="preserve"><value>Solve speed, 560 MB model</value></data>
-  <data name="Bench_Cfd_S8800" xml:space="preserve"><value>Solve speed, 8.8 GB model</value></data>
-  <data name="Bench_Cfd_T12" xml:space="preserve"><value>Wind crosses the tunnel once, 12 MB model</value></data>
-  <data name="Bench_Cfd_T40" xml:space="preserve"><value>Wind crosses the tunnel once, 40 MB model</value></data>
-  <data name="Bench_Cfd_T90" xml:space="preserve"><value>Wind crosses the tunnel once, 90 MB model</value></data>
-  <data name="Bench_Cfd_T230" xml:space="preserve"><value>Wind crosses the tunnel once, 230 MB model</value></data>
-  <data name="Bench_Cfd_T560" xml:space="preserve"><value>Wind crosses the tunnel once, 560 MB model</value></data>
-  <data name="Bench_Cfd_T2200" xml:space="preserve"><value>Wind crosses the tunnel once, 2.2 GB model</value></data>
-  <data name="Bench_Cfd_T8800" xml:space="preserve"><value>Wind crosses the tunnel once, 8.8 GB model</value></data>
-  <data name="Help_Bench_Cfd" xml:space="preserve"><value>The processor doing what fluid-simulation (CFD) programs do: it solves the wind past the 3D Mazesta logo (lattice Boltzmann) while a window shows the flow. The same tunnel is solved in seven sizes, from 12 MB (held in a desktop processor's cache) to 8.8 GB (RAM only). Each size's number is million cells updated a second (MLUPS), the median of many short timed blocks: the small sizes show what the cache gives, the large ones the RAM's bandwidth (how many channels are filled, and their speed). Systems are ranked by the 2.2 GB model. By default a thread runs on every logical processor, in every processor group (above 64 too); one a physical core, as many simulation programs run, can be chosen and is kept as a separate record. The run counts only if it proves itself: a small flow computed on all threads must match the one-thread result bit for bit, and every flow must keep its mass.</value></data>
-  <data name="HelpHow_Bench_Cfd" xml:space="preserve"><value>Close other programs: every thread is used, so a busy background program lowers the number.|Tick CPU fluid simulation (CFD) and run it.|A window opens and shows the wind flowing past the logo; closing it cancels the run. The picture is drawn between the measured steps.|Compare two systems size by size. A size that does not fit in the free RAM is reported as not run.|On a many-core workstation fill every memory channel: at large sizes the speed is the RAM's.</value></data>
   <data name="Test_Cpu_Cfd" xml:space="preserve"><value>CPU · logo wind tunnel (CFD)</value></data>
   <data name="Test_Option_CfdSize" xml:space="preserve"><value>Model size</value></data>
   <data name="Test_Cfd_Auto" xml:space="preserve"><value>Automatic (up to 2.2 GB)</value></data>
   <data name="Log_Cfd_Start" xml:space="preserve"><value>{0} threads solve the simulation again and again from the same start; every bit of the result is compared.</value></data>
   <data name="Log_Cfd_Progress" xml:space="preserve"><value>{0} repeats compared ({1} steps each); {2} errors.</value></data>
-  <data name="Bench_Air" xml:space="preserve"><value>CFD · airflow through a PC case</value></data>
-  <data name="Bench_Air_Mlups" xml:space="preserve"><value>Solve speed (cells updated a second)</value></data>
-  <data name="Bench_Air_Crossings" xml:space="preserve"><value>Air crossings of the case reached</value></data>
   <data name="Bench_Blast" xml:space="preserve"><value>CFD · explosion</value></data>
   <data name="Bench_Blast_Mcups" xml:space="preserve"><value>Solve speed (cells updated a second)</value></data>
   <data name="Bench_Blast_Charges" xml:space="preserve"><value>Charges burnt (explosions played)</value></data>
@@ -4618,8 +4598,6 @@ Cancel: stop.</value></data>
   <data name="Test_Cpu_Air" xml:space="preserve"><value>CPU · airflow through a PC case (CFD)</value></data>
   <data name="Test_Cpu_Blast" xml:space="preserve"><value>CPU · explosion (CFD)</value></data>
   <data name="Test_Cpu_Water" xml:space="preserve"><value>CPU · water filling the logo (CFD)</value></data>
-  <data name="Help_Bench_Air" xml:space="preserve"><value>The processor simulating how air moves through a PC case with the Mazesta logo in it: three intake fans in front and two below, two exhaust fans on top and one behind, a tower CPU cooler with its fins and fan, a graphics card with its fans, memory and the power supply's cover. A window shows the air from the fans. It is a simplified model (about 4.5 million cells, no heat), not a thermal design of a real case. The speed is cells updated a second; it depends much on the RAM.</value></data>
-  <data name="HelpHow_Bench_Air" xml:space="preserve"><value>Close other programs.|Tick CFD · airflow through a PC case and run it.|Watch the tracers: blue rings are intake fans, orange ones exhaust; closing the window cancels.|Compare the speed with other systems; the crossings show how far the flow got in the same time.</value></data>
   <data name="Help_Bench_Blast" xml:space="preserve"><value>The processor simulating an explosion beside the Mazesta logo, as film-effects programs do (the model of Houdini's pyro solver): fuel burns into heat, soot and expanding gas, the fireball rises and cools into smoke, dust spreads on the ground and burning pieces draw trails; a large charge goes off with two smaller ones beside it just after, and again every 240 steps, on a grid of 5.1 million cells (about 850 MB of RAM). It computes the combustion and the gas, not the blast's shock wave. The window shows it with its smoke's shadows and the fire's own colour. The speed is cells updated a second; the run counts only if the check case matches bit for bit and the gas stays sane.</value></data>
   <data name="HelpHow_Bench_Blast" xml:space="preserve"><value>Close other programs.|Tick CFD · explosion and run it.|Watch the fireball; a faster processor plays more of it, and more explosions, in the same time.|Compare the speed and the number of explosions played.</value></data>
   <data name="Help_Bench_Water" xml:space="preserve"><value>The processor simulating water pouring under pressure into the hollow Mazesta logo, as particles (SPH): about 170,000 particles at the start, up to about 470,000, each looking at some sixty neighbours twice a step. Each separate part of the logo has an inlet at its top. The speed is measured over the same first 1500 steps on every machine; how full the logo got shows how far the processor reached in the run. The run lasts three minutes.</value></data>

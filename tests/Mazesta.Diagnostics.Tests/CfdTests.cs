@@ -95,13 +95,4 @@ public class CfdTests(ITestOutputHelper output)
         // A grid's name is its size in MB, within a tenth.
         foreach (var g in CfdCases.Grids) { double named = double.Parse(g.Id, System.Globalization.CultureInfo.InvariantCulture); Assert.InRange(g.Bytes / 1048576.0, named * 0.9, named * 1.1); }
     }
-
-    [Fact] public void Measuring_counts_its_steps_and_stops_when_cancelled()
-    {
-        using var s = new LbmSolver(CfdCases.Tunnel(CfdCases.Grids[0], null));
-        int calls = 0; var (steps, seconds, speed) = CfdCases.Measure(s, TimeSpan.FromMilliseconds(500), 3, _ => calls++, CancellationToken.None);
-        Assert.True(steps >= 3 && seconds > 0 && speed > 0 && calls > 0);
-        using var cts = new CancellationTokenSource(); cts.Cancel();
-        Assert.Throws<OperationCanceledException>(() => CfdCases.Measure(s, TimeSpan.FromSeconds(5), 3, _ => { }, cts.Token));
-    }
 }
