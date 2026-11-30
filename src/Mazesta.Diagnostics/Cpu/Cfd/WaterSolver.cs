@@ -3,7 +3,11 @@ namespace Mazesta.Diagnostics.Cpu.Cfd;
 
 /// <summary>A hollow vessel for water: its shape seen from the front (x right, y up; <paramref name="Open"/> says which columns are hollow),
 /// <paramref name="Depth"/> particle spacings deep, closed all round.</summary>
-public sealed record WaterVessel(int Width, int Height, int Depth, Func<int, int, bool> Open);
+/// <param name="Full">The share of each part up to which its inlet pours.</param>
+/// <param name="Gravity">Downward acceleration, in spacings and the solver's time units.</param>
+/// <param name="Sway">The vessel moves left and right: <paramref name="Sway"/> spacings each way, once every
+/// <paramref name="SwayPeriod"/> steps (0: it stands still). The water feels it as the opposite acceleration.</param>
+public sealed record WaterVessel(int Width, int Height, int Depth, Func<int, int, bool> Open, double Full = 0.97, float Gravity = 0.012f, float Sway = 0, int SwayPeriod = 0);
 
 /// <summary>One separate hollow part of the vessel: where its inlet stands and how much it holds.</summary>
 public sealed record WaterPart(int Columns, int InletFrom, int InletTo, int InletRow);
@@ -23,7 +27,7 @@ public readonly record struct WaterState(int Particles, double Fill, double TopS
 /// </summary>
 public sealed unsafe class WaterSolver : IDisposable
 {
-    private const float H = 1.3f, Support = 2 * H, Gravity = 0.012f, InletSpeed = 1.6f, Sound = 16, Viscosity = 0.12f;
+    private const float H = 1.3f, Support = 2 * H, InletSpeed = 1.6f, Sound = 16, Viscosity = 0.12f;
     private const float Dt = 0.25f * H / (Sound + InletSpeed);
     private const int Inlet = 14;       // the widest inlet, in spacings
     private const int Lanes = 8;
@@ -37,6 +41,7 @@ public sealed unsafe class WaterSolver : IDisposable
     private float* _memory;
     private readonly int[] _cellOf, _cellStart; private readonly int[][] _histogram; private readonly long[] _rangeStart, _pairsBy;
     private int _count;
+    private float _push;   // this step's sideways acceleration from the vessel's motion
 
     public IReadOnlyList<WaterPart> Parts { get; }
     public int Particles => _count;
@@ -50,6 +55,9 @@ public sealed unsafe class WaterSolver : IDisposable
     public double Time => StepsDone * (double)Dt;
     public PinnedCrew Crew => _crew;
     public WaterVessel Vessel => _v;
+    /// <summary>How far the vessel stands from its middle now, to the right; for the picture.</summary>
+    public float Offset => _v.SwayPeriod > 0 ? _v.Sway * MathF.Sin(Phase) : 0;
+    private float Phase => MathF.Tau * (StepsDone % _v.SwayPeriod) / _v.SwayPeriod;
     public bool IsOpen(int x, int y) => (uint)x < _v.Width && (uint)y < _v.Height && _open[x + _v.Width * y];
 
     /// <param name="prefill">The share of each part already under water at the start.</param>
@@ -127,9 +135,15 @@ public sealed unsafe class WaterSolver : IDisposable
     {
         for (int part = 0; part < Parts.Count; part++)
         {
-            var p = Parts[part]; int full = (int)(p.Columns * _v.Depth * 0.97);
+            var p = Parts[part]; int full = (int)(p.Columns * _v.Depth * _v.Full);
+            // A round jet, as wide as the inlet and no wider than the vessel is deep, in the middle of the depth.
+            float half = (p.InletTo - p.InletFrom) / 2f, across = MathF.Min(half, _v.Depth / 2f), middle = p.InletFrom + half;
             for (int x = p.InletFrom; x < p.InletTo; x++)
-                for (int z = 0; z < _v.Depth && _held[part] < full; z++) Add(x + 0.5f, p.InletRow + 0.5f, z + 0.5f, -InletSpeed, part);
+                for (int z = 0; z < _v.Depth && _held[part] < full; z++)
+                {
+                    float dx = (x + 0.5f - middle) / half, dz = (z + 0.5f - _v.Depth / 2f) / across;
+                    if (dx * dx + dz * dz <= 1.05f) Add(x + 0.5f, p.InletRow + 0.5f, z + 0.5f, -InletSpeed, part);
+                }
         }
     }
 
@@ -164,7 +178,12 @@ public sealed unsafe class WaterSolver : IDisposable
 
     private void OneStep(int worker)
     {
-        if (worker == 0 && StepsDone % _injectEvery == 0) Inject();
+        if (worker == 0)
+        {
+            if (StepsDone % _injectEvery == 0) Inject();
+            // The vessel at A·sin(wt) accelerates by −Aw²·sin(wt); in its frame the water is pushed the other way.
+            if (_v.SwayPeriod > 0) { float w = MathF.Tau / (_v.SwayPeriod * Dt); _push = _v.Sway * w * w * MathF.Sin(Phase); }
+        }
         _crew.Meet();
         var (from, to) = _crew.Share(worker, _count);
         Sort(worker, from, to);
@@ -291,7 +310,7 @@ public sealed unsafe class WaterSolver : IDisposable
                     ax += push * dx; ay += push * dy; az += push * dz;
                 }
             }
-            _ax[i] = Vector256.Sum(ax); _ay[i] = Vector256.Sum(ay) - Gravity; _az[i] = Vector256.Sum(az);
+            _ax[i] = Vector256.Sum(ax) + _push; _ay[i] = Vector256.Sum(ay) - _v.Gravity; _az[i] = Vector256.Sum(az);
         }
     }
 

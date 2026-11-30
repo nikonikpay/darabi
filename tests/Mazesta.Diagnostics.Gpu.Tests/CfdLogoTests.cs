@@ -3,7 +3,7 @@ namespace Mazesta.Diagnostics.Gpu.Tests;
 
 public class CfdLogoTests
 {
-    [Theory, InlineData(100, 232), InlineData(170, 600)]   // the explosion's grid and the water's
+    [Theory, InlineData(100, 232), InlineData(210, 750)]   // the explosion's grid and the water's
     public void The_logo_stands_inside_its_grid_and_covers_a_part_of_it(int ny, int nz)
     {
         var logo = new CfdLogo(ny, nz); var (low, high) = logo.Bounds;

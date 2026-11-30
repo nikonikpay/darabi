@@ -36,31 +36,33 @@ internal sealed record CfdKind(string Id, long Bytes, Func<IReadOnlyList<(ushort
         => (request.Options ?? TestOptions.None(definition)).Get(ThreadsOption) == "cores" ? PinnedCrew.OnePerCore() : PinnedCrew.AllProcessors();
     public static readonly CfdKind Blast = new("blast", PyroSolver.Bytes(BlastScene.Nx, BlastScene.Ny, BlastScene.Nz),
         on => new BlastScene(on), CfdCases.PyroReference, CfdCases.PyroCheck, "Bench_Blast_Mcups", "MCUPS", BlastScene.Period);
-    public static readonly CfdKind Water = new("water", 80L << 20,
+    public static readonly CfdKind Water = new("water", 256L << 20,
         on => new WaterScene(on), CfdCases.WaterReference, CfdCases.WaterCheck, "Bench_Water_Pairs", "Gpairs/s", WaterScene.Round);
 
     internal static string Hardware(PinnedCrew crew, string width) => $"{width}, {crew.Count} threads, one pinned to each {(crew.Count == CpuTopology.Cores.Count ? "physical core" : "logical processor")} ({crew.Pinned} pinned), {crew.Coverage.Describe(CpuTopology.Cores)}";
     internal static string Inv(FormattableString s) => s.ToString(CultureInfo.InvariantCulture);
 }
 
-/// <summary>Water pouring into the hollow logo (<see cref="WaterSolver"/>), seen from the front: every particle a small lit ball,
-/// coloured by its speed (slow blue through green and yellow to fast red, as particle fluid programs show it).</summary>
+/// <summary>Water pouring into the hollow logo (<see cref="WaterSolver"/>) while the logo moves left and right, seen from the front and
+/// drawn as one body of water (<see cref="WaterSurface"/>), the vessel's edges over it.</summary>
 internal sealed class WaterScene : ICfdScene
 {
-    private const int Depth = 24;
-    public const int Round = 4000;
+    // The logo's grid, in particle spacings: the logo is about 450 wide, the vessel 32 deep - about a million particles when full.
+    private const int High = 210, Wide = 750, Depth = 32;
+    /// <summary>One round of the benchmark, and one swing there and back.</summary>
+    public const int Round = 5000;
+    private const float Sway = 6;
+    private const double Prefill = 0.6, Full = 0.8;
     private readonly WaterSolver _s; private readonly Canvas3D _canvas = new(1280, 720); private readonly int _width, _height;
-    private readonly List<(Vector3 A, Vector3 B)> _outline = []; private int _frame;
-    private readonly (Vector3 At, float Radius, uint Colour)[] _balls;
+    private readonly List<(Vector3 A, Vector3 B)> _outline = []; private readonly WaterSurface _surface = new(1280, 720); private int _frame;
 
     public WaterScene(IReadOnlyList<(ushort, ulong)> processors)
     {
-        // The logo about 360 particle spacings wide, its columns the vessel's hollow, with a spacing of wall round it.
-        var logo = new CfdLogo(170, 600);
+        // The logo's columns are the vessel's hollow, with a spacing of wall round it.
+        var logo = new CfdLogo(High, Wide);
         var (low, high) = logo.Bounds; int x0 = (int)low.Z - 1, y0 = (int)low.Y - 1;
         _width = (int)MathF.Ceiling(high.Z) - x0 + 2; _height = (int)MathF.Ceiling(high.Y) - y0 + 2;
-        _s = new WaterSolver(new(_width, _height, Depth, (x, y) => x > 0 && y > 0 && x + x0 < 600 && y + y0 < 170 && logo.Front(y + y0, x + x0)), processors: processors);
-        _balls = new (Vector3, float, uint)[_s.Capacity];
+        _s = new WaterSolver(new(_width, _height, Depth, (x, y) => x > 0 && y > 0 && x + x0 < Wide && y + y0 < High && logo.Front(y + y0, x + x0), Full, 0.048f, Sway, Round), Prefill, processors);
         // The vessel's edges: each side of a hollow column that borders a wall, at the front and the back.
         for (int y = 0; y < _height; y++)
             for (int x = 0; x < _width; x++)
@@ -80,36 +82,20 @@ internal sealed class WaterScene : ICfdScene
     public TimeSpan Step(int steps) => _s.Step(steps);
     public string? Wrong() => CfdCases.Wrong(_s.Measure());
     public ulong Hash() => _s.Hash();
-    public string Title => CfdKind.Inv($"water filling the logo — {_s.Particles:N0} particles, {(double)_s.Particles / _s.Capacity:P0} full — colour = speed — step {_s.StepsDone}");
+    public string Title => CfdKind.Inv($"water in the moving logo — {_s.Particles:N0} particles, {(double)_s.Particles / _s.Capacity:P0} full — step {_s.StepsDone}");
     public IEnumerable<BenchmarkMetric> Reached() => [new("Bench_Water_Fill", 100.0 * _s.Particles / _s.Capacity, "%"), new("Bench_Water_Particles", _s.Particles, "")];
-    public string Describe() => CfdKind.Inv($"weakly compressible SPH water filling the hollow logo ({_s.Parts.Count} separate parts, an inlet at each one's top), {_s.Capacity:N0} particles when full, {(_s.ParticleSteps > 0 ? (double)_s.Pairs / _s.ParticleSteps : 0):F0} neighbours a particle, single precision, {CfdKind.Hardware(Crew, "256-bit vectors")}");
+    public string Describe() => CfdKind.Inv($"weakly compressible SPH water in the hollow logo ({_s.Parts.Count} separate parts, {Prefill:P0} full at the start, an inlet at each one's top pouring up to {Full:P0}), the logo moving {Sway} spacings left and right once every {Round} steps (the water pushed the opposite way in its frame), {_s.Capacity:N0} particles when full, {(_s.ParticleSteps > 0 ? (double)_s.Pairs / _s.ParticleSteps : 0):F0} neighbours a particle, single precision, {CfdKind.Hardware(Crew, "256-bit vectors")}");
 
     public Canvas3D Draw()
     {
         _frame++;
         var centre = new Vector3(_width / 2f, _height / 2f, Depth / 2f);
-        _canvas.Look(centre, _width * 1.38f, 90 + 20 * MathF.Sin(_frame * 0.025f), 12);
-        // Each particle onto the screen once, then each band of rows draws the balls that fall in it; the solver's threads wait between steps.
-        int count = _s.Particles;
-        _s.Crew.Run(worker => _s.Crew.Each(worker, count, (from, to) =>
-        {
-            for (int i = from; i < to; i++)
-            {
-                var p = _s.Particle(i);
-                if (!_canvas.Project(new(p.X, p.Y, p.Z), out var at)) { _balls[i] = default; continue; }
-                _balls[i] = (at, _canvas.Focal * 0.68f * at.Z, Canvas3D.Ramp([0x1741B8, 0x1E8FE0, 0x2BD0B0, 0x95E35A, 0xF7E14A, 0xF59B27, 0xE23B1B], p.Speed / 2.0f));
-            }
-        }));
-        _canvas.Bands(_s.Crew, (top, bottom) =>
-        {
-            _canvas.Clear();
-            foreach (var (a, b) in _outline) _canvas.Segment(a, b, 0x8A6D1F);
-            for (int i = 0; i < count; i++)
-            {
-                var (at, radius, colour) = _balls[i];
-                if (radius > 0 && at.Y + radius >= top - 1 && at.Y - radius < bottom + 1) _canvas.Ball(at, radius, colour, top, bottom);
-            }
-        });
+        // The camera hardly turns, so the logo's own motion is seen.
+        _canvas.Look(centre, _width * 1.38f, 90 + 7 * MathF.Sin(_frame * 0.02f), 14);
+        var moved = new Vector3(_s.Offset, 0, 0);
+        _surface.Draw(_canvas, _s.Crew, _s.Particles, i => { var p = _s.Particle(i); return (new Vector3(p.X, p.Y, p.Z) + moved, p.Speed); });
+        // Gold edges at the front (the camera's side, the far end of the depth), faint ones at the back.
+        _canvas.Bands(_s.Crew, (_, _) => { foreach (var (a, b) in _outline) _canvas.Segment(a + moved, b + moved, a.Z > 0 ? 0x9C8440u : 0x343A46u); });
         return _canvas;
     }
 
