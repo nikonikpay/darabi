@@ -24,7 +24,7 @@ public class PyroTests(ITestOutputHelper output)
         }
         var start = Look();
         s.Step(12); var burning = Look(); var early = s.Measure();
-        s.Step(60); var later = Look(); var state = s.Measure();
+        s.Step(100); var later = Look(); var state = s.Measure();   // the fire burns long before it climbs
         output.WriteLine($"heat centre {start.Height:F1} -> {burning.Height:F1} -> {later.Height:F1}; smoke {start.Smoke:F0} -> {burning.Smoke:F0} -> {later.Smoke:F0}; residual {early.Residual:F3} / {state.Residual:F3}; top speed {early.TopSpeed:F2} / {state.TopSpeed:F2}; least {state.LeastDensity:G3}");
         Assert.Null(CfdCases.Wrong(early)); Assert.Null(CfdCases.Wrong(state));
         Assert.True(burning.Smoke > start.Smoke * 1.5, "burning makes no soot");
@@ -85,6 +85,25 @@ public class PyroTests(ITestOutputHelper output)
         }
         output.WriteLine($"contacts: ground {s.Contacts.Ground}, body {s.Contacts.Body}, rocks {s.Contacts.Rocks}");
         Assert.True(s.Contacts.Ground > 0 && s.Contacts.Body > 0 && s.Contacts.Rocks > 0, $"{s.Contacts}");
+        Assert.Null(CfdCases.Wrong(s.Measure()));
+    }
+
+    [Fact] public void Rocks_wait_for_the_fireball_then_come_out_of_it_and_drag_the_gas_with_them()
+    {
+        using var s = new PyroSolver(Small with { Scale = 4f / 3, Rocks = 12, RockDelay = 6, RockSpread = 4 });
+        s.Step(6);
+        for (int i = 0; i < s.RockCount; i++) Assert.True(s.RockAt(i).Gone, $"rock {i} is there before its time");
+        s.Step(7);
+        int moving = 0, dragged = 0;
+        for (int i = 0; i < s.RockCount; i++)
+        {
+            var r = s.RockAt(i); Assert.False(r.Gone, $"rock {i} has not come");
+            // The gas where a rock flies goes its way.
+            if (r.At.X is < 4 or > 44 || r.At.Z is < 4 or > 36 || r.At.Y is < 4 or > 40 || r.Speed.Length() < 0.5f) continue;
+            moving++; if (System.Numerics.Vector3.Dot(s.Flow(r.At), r.Speed) > 0.4f * r.Speed.LengthSquared()) dragged++;
+        }
+        output.WriteLine($"{dragged} of {moving} rocks have the gas with them");
+        Assert.True(moving >= 4 && dragged * 4 >= moving * 3, $"{dragged} of {moving}");
         Assert.Null(CfdCases.Wrong(s.Measure()));
     }
 

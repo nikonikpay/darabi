@@ -9,7 +9,8 @@ namespace Mazesta.Diagnostics.Cpu.Cfd;
 /// <param name="Cascade">Two smaller charges go off beside the first soon after it, more debris flies and its young pieces burn, and
 /// finer eddies are added to the hot gas.</param>
 /// <param name="Rocks">The burning rocks each charge throws (PyroRocks.cs); none by default.</param>
-public sealed record PyroSetup(int Nx, int Ny, int Nz, float X, float Y, float Z, float Radius, int Period = 320, Func<int, int, int, bool>? Solid = null, int Pressure = 60, float Scale = 1, bool Cascade = false, int Rocks = 0);
+/// <param name="RockDelay">The steps from a charge to its first rock; the others follow over the next <paramref name="RockSpread"/>.</param>
+public sealed record PyroSetup(int Nx, int Ny, int Nz, float X, float Y, float Z, float Radius, int Period = 320, Func<int, int, int, bool>? Solid = null, int Pressure = 60, float Scale = 1, bool Cascade = false, int Rocks = 0, int RockDelay = 0, int RockSpread = 1);
 
 /// <param name="Residual">How much of the divergence the combustion does not ask for is left after the pressure solve, over what there was
 /// before it (a root of the mean square), in the last step.</param>
@@ -21,7 +22,8 @@ public readonly record struct PyroState(double Residual, double TopSpeed, double
 /// hotter than its ignition point burns at a set rate; the gas it makes is a source in the pressure equation, which pushes everything
 /// outward; hot gas rises, cools by radiating, and leaves soot behind; vorticity confinement and a little noise keep the billows that the
 /// grid would smear; dust lies on the ground and burning debris draws trails. It does not simulate the blast wave itself. Each step:
-/// advection (semi-Lagrangian, with the MacCormack correction, clamped, for the cells' quantities), combustion and cooling, forces, then a fixed number of Jacobi
+/// advection (semi-Lagrangian, paths traced back by third-order Runge-Kutta, with the MacCormack correction, clamped, for the cells'
+/// quantities), combustion and cooling, forces, then a fixed number of Jacobi
 /// iterations of the pressure equation - the same work on every machine.
 ///
 /// Every pass reads the previous one's values only and the threads meet between passes, so the result is the same bits on any number of
@@ -29,8 +31,10 @@ public readonly record struct PyroState(double Residual, double TopSpeed, double
 /// </summary>
 public sealed unsafe partial class PyroSolver : IDisposable
 {
-    private const float Ignition = 0.18f, BurnRate = 0.06f, Heat = 5.6f, SootYield = 1.7f, Gas = 1.5f, Cooling = 0.0042f, Fade = 0.0025f;
-    private const float Buoyancy = 0.034f, SootWeight = 0.006f, Confinement = 0.42f, Noise = 0.13f;
+    private const float Ignition = 0.18f, BurnRate = 0.045f, Heat = 5.6f, SootYield = 2.1f, Gas = 1.3f, Cooling = 0.0042f, Fade = 0.0025f;
+    private const float Buoyancy = 0.024f, SootWeight = 0.007f, Confinement = 0.42f, Noise = 0.13f;
+    private const float Charged = 1.6f;   // a charge's fuel at its heart
+    private const int Eddies = 4;   // octaves of noise in the gas that holds heat or smoke
     private const int MostDebris = 140, Second = 9, Third = 22;   // the cascade's later charges, in steps after the first
     private int Debris => _s.Cascade ? MostDebris : 56;
 
@@ -42,6 +46,8 @@ public sealed unsafe partial class PyroSolver : IDisposable
     private float* _phi, _div, _p0, _p1, _wx, _wy, _wz, _wm, _solid, _inv, _fx, _fy, _fz;
     private readonly float*[] _w6 = new float*[6];
     private readonly double[] _before, _after; private readonly bool[] _plain;   // rows with no solid beside them
+    private readonly double[] _heart;   // each row's hot gas: its weight (heat squared) and that times x, y and z
+    private readonly long[] _spent = new long[3];   // time in the advection, the pressure, and the rest
     private readonly float[] _dp = new float[MostDebris * 3], _dv = new float[MostDebris * 3]; private readonly int[] _dl = new int[MostDebris];
 
     public int Nx => _s.Nx;
@@ -61,7 +67,7 @@ public sealed unsafe partial class PyroSolver : IDisposable
     {
         if (setup.Nx < 8 || setup.Ny < 8 || setup.Nz < 8 || setup.Pressure % 2 != 0) throw new ArgumentException("The box is at least 8 cells each way, the pressure iterations an even number.", nameof(setup));
         _s = setup; _px = setup.Nx + 2; _py = setup.Ny + 2; _rows = setup.Ny * setup.Nz; _span = SpanOf(setup.Nx, setup.Ny, setup.Nz);
-        _before = new double[_rows]; _after = new double[_rows]; _plain = new bool[_rows];
+        _before = new double[_rows]; _after = new double[_rows]; _plain = new bool[_rows]; _heart = new double[4 * _rows];
         _memory = (float*)FreshMemory.Allocate(Arrays * _span * sizeof(float));
         int n = 0; float* Next() => _memory + n++ * _span;
         for (int k = 0; k < State; k++) { _a[k] = Next(); _b[k] = Next(); _c[k] = Next(); }
@@ -138,8 +144,8 @@ public sealed unsafe partial class PyroSolver : IDisposable
             if (_solid[i] != 0) continue;
             float dx = x + 0.5f - _s.X, dy = y + 0.5f - _s.Y, dz = z + 0.5f - _s.Z;
             float near = MathF.Sqrt(dx * dx + dy * dy + dz * dz) / (_s.Radius * Ragged(x, y, z, blast));
-            if (near < 1) { _a[Fuel][i] = 1.2f - 0.4f * near; _a[T][i] = near < 0.65f ? 1.1f : 0; }
-            float flat = MathF.Sqrt(dx * dx + dz * dz) / (_s.Radius * 2.6f);
+            if (near < 1) { _a[Fuel][i] = Charged - 0.5f * near; _a[T][i] = near < 0.65f ? 1.1f : 0; }
+            float ragged = 0.9f + 0.8f * ValueNoise(x * 0.09f / _s.Scale, 0, z * 0.09f / _s.Scale, 29 + blast), flat = MathF.Sqrt(dx * dx + dz * dz) / (_s.Radius * 2.6f * ragged);
             if (y < 4 * _s.Scale && flat < 1 && near >= 0.8f)
             {
                 float f = 1 / _s.Scale, grain = 0.5f + ValueNoise(x * 0.27f * f, y * 0.4f * f, z * 0.27f * f, 23 + blast);
@@ -149,7 +155,7 @@ public sealed unsafe partial class PyroSolver : IDisposable
         // The dust's outward kick, on the faces.
         for (int x = 0; x <= Nx && y < 5 * _s.Scale; x++)
         {
-            float dx = x - _s.X, dz = z + 0.5f - _s.Z, d = MathF.Sqrt(dx * dx + dz * dz), reach = _s.Radius * 2.6f, kick = 1.8f * _s.Scale;
+            float dx = x - _s.X, dz = z + 0.5f - _s.Z, d = MathF.Sqrt(dx * dx + dz * dz), reach = _s.Radius * 2.6f, kick = 2.4f * _s.Scale;
             if (d > 1 && d < reach) _a[U][At(x, y, z)] = kick * dx / d * (1 - d / reach);
             dx = x + 0.5f - _s.X; dz = z - _s.Z; d = MathF.Sqrt(dx * dx + dz * dz);
             if (x < Nx && d > 1 && d < reach) _a[W][At(x, y, z)] = kick * dz / d * (1 - d / reach);
@@ -177,7 +183,7 @@ public sealed unsafe partial class PyroSolver : IDisposable
             if (_solid[i] != 0 || far > 6 * size * size) continue;   // 6: beyond the most the noise can stretch it
             float near = MathF.Sqrt(far) / (size * Ragged(x, y, z, blast + (second ? 101 : 211)));
             if (near >= 1) continue;
-            _a[Fuel][i] = MathF.Max(_a[Fuel][i], 1.2f - 0.4f * near);
+            _a[Fuel][i] = MathF.Max(_a[Fuel][i], Charged - 0.5f * near);
             if (near < 0.65f) _a[T][i] = MathF.Max(_a[T][i], 1.1f);
         }
     }
@@ -193,7 +199,7 @@ public sealed unsafe partial class PyroSolver : IDisposable
             _dv[3 * i] = speed * MathF.Cos(rise) * MathF.Cos(around); _dv[3 * i + 1] = speed * MathF.Sin(rise); _dv[3 * i + 2] = speed * MathF.Cos(rise) * MathF.Sin(around);
             _dl[i] = 30 + (int)(60 * Rand(i, 4, blast, 3));
         }
-        Throw(blast);
+        Load();
     }
 
     private void FlyDebris()
@@ -213,9 +219,9 @@ public sealed unsafe partial class PyroSolver : IDisposable
                 if (x < 1 || y < 1 || z < 1 || x >= Nx - 1 || y >= Ny - 1 || z >= Nz - 1 || _solid[At(x, y, z)] != 0) { _dl[i] = 0; break; }
                 nint at = At(x, y, z);
                 float puff = MathF.Min(0.22f, _dl[i] * 0.004f);
-                // The cascade's debris is burning: it trails soot, which glows while the piece is young; else it trails dust.
+                // The cascade's debris is burning: a bright streak while the piece is young, thinning to smoke; else it trails dust.
                 if (!_s.Cascade) _a[Dust][at] += puff;
-                else { _a[Soot][at] += 0.8f * puff; if (_dl[i] > 40) _a[T][at] = MathF.Max(_a[T][at], 0.95f); }
+                else { _a[Soot][at] += 0.3f * puff; if (_dl[i] > 12) _a[T][at] = MathF.Max(_a[T][at], 1.15f); }
             }
         }
     }
@@ -234,31 +240,45 @@ public sealed unsafe partial class PyroSolver : IDisposable
         return Stopwatch.GetElapsedTime(started, ended);
     }
 
+    /// <summary>Where the solving time went so far, by part, as thread 0 saw it.</summary>
+    public string Shares()
+    {
+        double all = Math.Max(1, _spent.Sum());
+        return string.Create(System.Globalization.CultureInfo.InvariantCulture, $"time solving: advection {100 * _spent[0] / all:F0} %, pressure {100 * _spent[1] / all:F0} %, forces, burning and the rest {100 * _spent[2] / all:F0} %");
+    }
+
     private void OneStep(int worker)
     {
+        long mark = Stopwatch.GetTimestamp();
+        void Lap(int part) { if (worker != 0) return; long now = Stopwatch.GetTimestamp(); _spent[part] += now - mark; mark = now; }
         void Pass(Action<int> row) { _crew.Each(worker, _rows, (from, to) => { for (int r = from; r < to; r++) row(r); }); _crew.Meet(); }
         if (StepsDone > 0 && Age == 0) { Pass(Charge); if (worker == 0) Launch(); _crew.Meet(); }
         if (_s.Cascade && Age is Second or Third) Pass(Burst);
+        Lap(2);
         // Advection, forward then back for the correction.
         Pass(AdvectForward);
         Pass(AdvectCorrect);
         if (worker == 0) for (int k = 0; k < State; k++) { var t = _a[k]; _a[k] = _c[k]; _c[k] = t; }
         _crew.Meet();
+        Lap(0);
         Pass(Burn);
         Pass(Curl);
         Pass(CellForces);
         Pass(Forces);
         Pass(r => Divergence(r, _before));
+        Lap(2);
         for (int it = 0; it < _s.Pressure; it++)
         {
             float* src = (it & 1) == 0 ? _p0 : _p1, dst = (it & 1) == 0 ? _p1 : _p0;
             nint from = (nint)src, to = (nint)dst;
             Pass(r => Jacobi(r, (float*)from, (float*)to));
         }
+        Lap(1);
         Pass(Subtract);
         Pass(r => Divergence(r, _after));
         if (worker == 0) { FlyDebris(); FlyRocks(); StepsDone++; }
         _crew.Meet();
+        Lap(2);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -279,20 +299,31 @@ public sealed unsafe partial class PyroSolver : IDisposable
     private (float U, float V, float W) Velocity(float x, float y, float z)
         => (Sample(_a[U], x, y - 0.5f, z - 0.5f), Sample(_a[V], x - 0.5f, y, z - 0.5f), Sample(_a[W], x - 0.5f, y - 0.5f, z));
 
+    /// <summary>The way the flow moves a point over one step: how it came here (<paramref name="back"/> 1: it started that far behind)
+    /// or where it goes next (-1: that far ahead), followed by third-order Runge-Kutta (Ralston's) so that swirls are not cut across.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    private (float X, float Y, float Z) Path(float x, float y, float z, float back)
+    {
+        var a = Velocity(x, y, z); float h = 0.5f * back;
+        var b = Velocity(x - h * a.U, y - h * a.V, z - h * a.W); h = 0.75f * back;
+        var c = Velocity(x - h * b.U, y - h * b.V, z - h * b.W); const float k = 1f / 9;
+        return (k * (2 * a.U + 3 * b.U + 4 * c.U), k * (2 * a.V + 3 * b.V + 4 * c.V), k * (2 * a.W + 3 * b.W + 4 * c.W));
+    }
+
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private void AdvectForward(int r)
     {
         int y = r % Ny, z = r / Ny;
         // The faces: each carries its own component back from where the flow at that face came from.
-        for (int x = 0; x <= Nx; x++) { var u = Velocity(x, y + 0.5f, z + 0.5f); _b[U][At(x, y, z)] = Sample(_a[U], x - u.U, y - u.V, z - u.W); }
+        for (int x = 0; x <= Nx; x++) { var u = Path(x, y + 0.5f, z + 0.5f, 1); _b[U][At(x, y, z)] = Sample(_a[U], x - u.X, y - u.Y, z - u.Z); }
         for (int x = 0; x < Nx; x++)
         {
             nint i = At(x, y, z);
-            var v = Velocity(x + 0.5f, y, z + 0.5f); _b[V][i] = Sample(_a[V], x - v.U, y - v.V, z - v.W);
-            var w = Velocity(x + 0.5f, y + 0.5f, z); _b[W][i] = Sample(_a[W], x - w.U, y - w.V, z - w.W);
+            var v = Path(x + 0.5f, y, z + 0.5f, 1); _b[V][i] = Sample(_a[V], x - v.X, y - v.Y, z - v.Z);
+            var w = Path(x + 0.5f, y + 0.5f, z, 1); _b[W][i] = Sample(_a[W], x - w.X, y - w.Y, z - w.Z);
             // The cell's own quantities share one point of departure.
-            var c = Velocity(x + 0.5f, y + 0.5f, z + 0.5f);
-            for (int k = T; k < State; k++) _b[k][i] = Sample(_a[k], x - c.U, y - c.V, z - c.W);
+            var c = Path(x + 0.5f, y + 0.5f, z + 0.5f, 1);
+            for (int k = T; k < State; k++) _b[k][i] = Sample(_a[k], x - c.X, y - c.Y, z - c.Z);
         }
     }
 
@@ -312,10 +343,11 @@ public sealed unsafe partial class PyroSolver : IDisposable
             if (y == Ny - 1) _c[V][i + dy] = _b[V][i];
             if (z == Nz - 1) _c[W][i + dz] = _b[W][i];
             // The cell's own quantities share one point of departure.
-            var c = Velocity(x + 0.5f, y + 0.5f, z + 0.5f);
-            float sx = Math.Clamp(x - c.U, -1, Nx - 1.001f), sy = Math.Clamp(y - c.V, -1, Ny - 1.001f), sz = Math.Clamp(z - c.W, -1, Nz - 1.001f);
+            var c = Path(x + 0.5f, y + 0.5f, z + 0.5f, 1); var on = Path(x + 0.5f, y + 0.5f, z + 0.5f, -1);
+            float sx = Math.Clamp(x - c.X, -1, Nx - 1.001f), sy = Math.Clamp(y - c.Y, -1, Ny - 1.001f), sz = Math.Clamp(z - c.Z, -1, Nz - 1.001f);
             nint from = At((int)(sx + 1) - 1, (int)(sy + 1) - 1, (int)(sz + 1) - 1);
-            for (int k = T; k < State; k++) Correct(k, i, from, x + c.U, y + c.V, z + c.W);
+            // The forward result is sampled where the flow takes this cell next.
+            for (int k = T; k < State; k++) Correct(k, i, from, x + on.X, y + on.Y, z + on.Z);
         }
     }
 
@@ -333,7 +365,7 @@ public sealed unsafe partial class PyroSolver : IDisposable
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private void Burn(int r)
     {
-        int y = r % Ny, z = r / Ny;
+        int y = r % Ny, z = r / Ny; double weight = 0, wx = 0;
         for (int x = 0; x < Nx; x++)
         {
             nint i = At(x, y, z);
@@ -345,7 +377,9 @@ public sealed unsafe partial class PyroSolver : IDisposable
             float t2 = t * t; t = MathF.Max(0, t - Cooling * t2 * t2 - 0.003f * t);
             _a[T][i] = t; _a[Fuel][i] = fuel; _a[Soot][i] = soot * (1 - Fade); _a[Dust][i] *= 1 - 1.6f * Fade;
             _phi[i] = Gas * burn;
+            if (t > 0.25f) { weight += t * t; wx += t * t * (x + 0.5); }
         }
+        _heart[4 * r] = weight; _heart[4 * r + 1] = wx; _heart[4 * r + 2] = weight * (y + 0.5); _heart[4 * r + 3] = weight * (z + 0.5);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
@@ -380,15 +414,16 @@ public sealed unsafe partial class PyroSolver : IDisposable
                 float gx = 0.5f * (_wm[i + 1] - _wm[i - 1]), gy = 0.5f * (_wm[i + dy] - _wm[i - dy]), gz = 0.5f * (_wm[i + dz] - _wm[i - dz]);
                 float len = MathF.Sqrt(gx * gx + gy * gy + gz * gz) + 1e-6f; gx /= len; gy /= len; gz /= len;
                 fx = Confinement * (gy * _wz[i] - gz * _wy[i]); fy = Confinement * (gz * _wx[i] - gx * _wz[i]); fz = Confinement * (gx * _wy[i] - gy * _wx[i]);
-                float hot = _a[T][i];
+                // Eddies finer than the swirl the grid keeps, in the hot gas and, more gently, in the smoke it leaves: each octave
+                // twice as fine, weaker and quicker to change than the one before.
+                float hot = MathF.Max(_a[T][i], 0.15f * (_a[Soot][i] + _a[Dust][i]));
                 if (hot > 0.05f)
                 {
-                    float k = Noise * _s.Scale * MathF.Min(1, hot);
-                    fx += k * ValueNoise(x * q, y * q - t, z * q, 31); fy += k * ValueNoise(x * q, y * q - t, z * q, 47); fz += k * ValueNoise(x * q, y * q - t, z * q, 59);
-                    if (_s.Cascade)
+                    float k = Noise * _s.Scale * MathF.Min(1, hot), fine = q, drift = t;
+                    for (int octave = 0; octave < (_s.Cascade ? Eddies : 1); octave++, k *= 0.5f, fine *= 2.1f, drift *= 1.6f)
                     {
-                        float fine = 2.6f * q; k *= 0.7f;
-                        fx += k * ValueNoise(x * fine, y * fine - 2 * t, z * fine, 61); fy += k * ValueNoise(x * fine, y * fine - 2 * t, z * fine, 67); fz += k * ValueNoise(x * fine, y * fine - 2 * t, z * fine, 71);
+                        int salt = 31 + 36 * octave; float ex = x * fine, ey = y * fine - drift, ez = z * fine;
+                        fx += k * ValueNoise(ex, ey, ez, salt); fy += k * ValueNoise(ex, ey, ez, salt + 16); fz += k * ValueNoise(ex, ey, ez, salt + 28);
                     }
                 }
             }
@@ -414,6 +449,7 @@ public sealed unsafe partial class PyroSolver : IDisposable
             if (y == Ny - 1) v[i + dy] += 0.5f * _fy[i];
             if (z == Nz - 1) w[i + dz] += 0.5f * _fz[i];
         }
+        Stir(y, z);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
@@ -496,6 +532,8 @@ public sealed unsafe partial class PyroSolver : IDisposable
         => (Sample(_a[Soot], x - 0.5f, y - 0.5f, z - 0.5f), Sample(_a[Dust], x - 0.5f, y - 0.5f, z - 0.5f), Sample(_a[T], x - 0.5f, y - 0.5f, z - 0.5f));
     public float Smoke(int x, int y, int z) { nint i = At(x, y, z); return _a[Soot][i] + 0.7f * _a[Dust][i]; }
     public float Temperature(int x, int y, int z) => _a[T][At(x, y, z)];
+    /// <summary>The gas's velocity at a point in cell space, in cells a step. Only between steps.</summary>
+    public Vector3 Flow(Vector3 at) { var v = Velocity(at.X, at.Y, at.Z); return new(v.U, v.V, v.W); }
 
     /// <summary>What shows the run is physically sane. Only between steps.</summary>
     public PyroState Measure()
