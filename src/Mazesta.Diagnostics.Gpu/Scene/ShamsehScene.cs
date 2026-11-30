@@ -159,7 +159,7 @@ internal sealed unsafe class ShamsehScene : IDisposable
         return (v, ix);
     }
 
-    /// <summary>The logo's mesh as the file holds it: x y z and the normal a vertex, width 1, facing +z. The CPU's wind tunnel stands it in the wind (CfdView).</summary>
+    /// <summary>The logo's mesh as the file holds it: x y z and the normal a vertex, width 1, facing +z. The CPU's simulations place it too (CfdLogo).</summary>
     internal static (float[] Vertices, uint[] Indices) ReadLogo()
     {
         using var raw = typeof(ShamsehScene).Assembly.GetManifestResourceStream("Mazesta.Diagnostics.Gpu.Scene.logo.mzlogo") ?? throw new InvalidDataException("The logo is not in this build.");

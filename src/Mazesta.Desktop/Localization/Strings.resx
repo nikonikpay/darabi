@@ -4581,9 +4581,6 @@ Cancel: stop.</value></data>
   <data name="Cooler_Reopen" xml:space="preserve"><value>Start the maker's program afterwards</value></data>
   <data name="Cooler_Reopen_Note" xml:space="preserve"><value>The maker's program is closed to send the file. Started again, it can cover your file with its own screen.</value></data>
   <data name="Cooler_Maker_Closed" xml:space="preserve"><value>The maker's program was left closed so your file stays on the screen. When it is opened again, also after Windows restarts, it can put its own screen back; its startup can be turned off on the "Startup" page.</value></data>
-  <data name="Test_Cpu_Cfd" xml:space="preserve"><value>CPU · logo wind tunnel (CFD)</value></data>
-  <data name="Test_Option_CfdSize" xml:space="preserve"><value>Model size</value></data>
-  <data name="Test_Cfd_Auto" xml:space="preserve"><value>Automatic (up to 2.2 GB)</value></data>
   <data name="Log_Cfd_Start" xml:space="preserve"><value>{0} threads solve the simulation again and again from the same start; every bit of the result is compared.</value></data>
   <data name="Log_Cfd_Progress" xml:space="preserve"><value>{0} repeats compared ({1} steps each); {2} errors.</value></data>
   <data name="Bench_Blast" xml:space="preserve"><value>CFD · explosion</value></data>
@@ -4595,7 +4592,6 @@ Cancel: stop.</value></data>
   <data name="Bench_Water_Particles" xml:space="preserve"><value>Water particles at the end</value></data>
   <data name="Bench_Water_Time" xml:space="preserve"><value>Water time reached</value></data>
   <data name="Bench_Cfd_Steps" xml:space="preserve"><value>Time steps solved</value></data>
-  <data name="Test_Cpu_Air" xml:space="preserve"><value>CPU · airflow through a PC case (CFD)</value></data>
   <data name="Test_Cpu_Blast" xml:space="preserve"><value>CPU · explosion (CFD)</value></data>
   <data name="Test_Cpu_Water" xml:space="preserve"><value>CPU · water filling the logo (CFD)</value></data>
   <data name="Help_Bench_Blast" xml:space="preserve"><value>The processor simulating an explosion under the Mazesta logo, as film-effects programs do (the model of Houdini's pyro solver): fuel burns into heat, soot and expanding gas, the fireball rises, strikes the logo hanging over it, flows round it and through its gaps and cools into smoke, dust spreads on the ground and burning pieces draw trails; a large charge goes off with two smaller ones beside it just after, and again every 240 steps, on a grid of 7.0 million cells (about 1.1 GB of RAM). It computes the combustion and the gas, and how the gas strikes the logo's solid body (the logo does not move); not the blast's shock wave. The window shows it with its smoke's shadows and the fire's own colour. The speed is cells updated a second; the run counts only if the check case matches bit for bit and the gas stays sane.</value></data>

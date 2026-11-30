@@ -19,7 +19,7 @@ internal sealed class BlastScene : ICfdScene
     /// <summary>The cells before the box's open sides and top over which the drawn gas thins to nothing (the solved gas is not touched).</summary>
     private const float Fade = 14;
     private const int Lx = Nx / Half, Ly = Ny / Half, Lz = Nz / Half;
-    private readonly CfdLogo _logo = new(new CfdGrid("blast", 16, LogoHigh, LogoWide));
+    private readonly CfdLogo _logo = new(LogoHigh, LogoWide);
     private readonly int _logoX, _logoY;
     private readonly PyroSolver _s; private readonly Canvas3D _canvas = new(1280, 720); private int _frame;
     private readonly float[] _light = new float[Lx * Ly * Lz];

@@ -41,9 +41,7 @@ internal static class DiagnosticsRegistration
         s.AddSingleton<ITestExecutor, CpuFftExecutor>();
         s.AddSingleton<ITestExecutor>(new CpuRenderExecutor(allThreads: true));   // the render benchmark's work as a test: every tile drawn twice and compared
         s.AddSingleton<ITestExecutor>(new CpuRenderExecutor(allThreads: false));
-        s.AddSingleton<ITestExecutor>(sp => new Mazesta.Diagnostics.Gpu.Cfd.CpuCfdExecutor(sp.GetRequiredService<IMemoryProbe>()));   // the wind tunnel, solved repeatedly and compared bit for bit
-        s.AddSingleton<ITestExecutor>(sp => Mazesta.Diagnostics.Gpu.Cfd.CpuCfdExecutor.Air(sp.GetRequiredService<IMemoryProbe>()));   // and the other simulations the same way
-        s.AddSingleton<ITestExecutor>(sp => Mazesta.Diagnostics.Gpu.Cfd.CpuCfdExecutor.Blast(sp.GetRequiredService<IMemoryProbe>()));
+        s.AddSingleton<ITestExecutor>(sp => Mazesta.Diagnostics.Gpu.Cfd.CpuCfdExecutor.Blast(sp.GetRequiredService<IMemoryProbe>()));   // the simulations, solved repeatedly and compared bit for bit
         s.AddSingleton<ITestExecutor>(sp => Mazesta.Diagnostics.Gpu.Cfd.CpuCfdExecutor.Water(sp.GetRequiredService<IMemoryProbe>()));
         s.AddSingleton<ITestExecutor>(sp => CpuCycle.Standard(sp.GetRequiredService<IMemoryProbe>()));
         s.AddSingleton<ITestExecutor, MemoryPatternExecutor>();

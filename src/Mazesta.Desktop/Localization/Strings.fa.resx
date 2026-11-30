@@ -4581,9 +4581,6 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Cooler_Reopen" xml:space="preserve"><value>برنامه‌ی سازنده بعد از ارسال باز شود</value></data>
   <data name="Cooler_Reopen_Note" xml:space="preserve"><value>برنامه‌ی سازنده‌ی کولر برای ارسال بسته می‌شود. اگر دوباره باز شود، ممکن است تصویر خودش را روی فایل شما بیندازد.</value></data>
   <data name="Cooler_Maker_Closed" xml:space="preserve"><value>برنامه‌ی سازنده بسته ماند تا فایل شما روی صفحه بماند. اگر دوباره باز شود (از جمله بعد از ری‌استارت ویندوز) ممکن است تصویر خودش را برگرداند؛ اجرای خودکارش را می‌شود در صفحه‌ی «راه‌اندازی خودکار» خاموش کرد.</value></data>
-  <data name="Test_Cpu_Cfd" xml:space="preserve"><value>CPU · تونل باد لوگو (CFD)</value></data>
-  <data name="Test_Option_CfdSize" xml:space="preserve"><value>اندازه‌ی مدل</value></data>
-  <data name="Test_Cfd_Auto" xml:space="preserve"><value>خودکار (تا ۲٫۲ گیگابایت)</value></data>
   <data name="Log_Cfd_Start" xml:space="preserve"><value>{0} رشته شبیه‌سازی را بارها از یک نقطه‌ی شروع حل می‌کنند؛ همه‌ی بیت‌های نتیجه مقایسه می‌شود.</value></data>
   <data name="Log_Cfd_Progress" xml:space="preserve"><value>{0} تکرار مقایسه شد (هر کدام {1} گام)؛ {2} خطا.</value></data>
   <data name="Bench_Blast" xml:space="preserve"><value>CFD · شبیه‌سازی انفجار</value></data>
@@ -4595,7 +4592,6 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Bench_Water_Particles" xml:space="preserve"><value>تعداد ذره‌های آب در پایان</value></data>
   <data name="Bench_Water_Time" xml:space="preserve"><value>زمانِ شبیه‌سازی‌شده‌ی آب</value></data>
   <data name="Bench_Cfd_Steps" xml:space="preserve"><value>گام‌های زمانی حل‌شده</value></data>
-  <data name="Test_Cpu_Air" xml:space="preserve"><value>CPU · جریان هوای کیس (CFD)</value></data>
   <data name="Test_Cpu_Blast" xml:space="preserve"><value>CPU · انفجار (CFD)</value></data>
   <data name="Test_Cpu_Water" xml:space="preserve"><value>CPU · پر شدن لوگو با آب (CFD)</value></data>
   <data name="Help_Bench_Blast" xml:space="preserve"><value>پردازنده انفجاری را زیر لوگوی مازستا شبیه‌سازی می‌کند، به همان روشی که برنامه‌های جلوه‌های ویژه کار می‌کنند (مدل Pyro در Houdini): سوخت می‌سوزد و گرما، دوده و گازِ در حال انبساط می‌سازد؛ گوی آتش بالا می‌رود، به لوگویی که بالای آن آویزان است برخورد می‌کند، از دور و از شکاف‌هایش می‌گذرد و سرد و دود می‌شود، گردوغبار روی زمین پخش می‌شود و تکه‌های سوزان ردّ دود می‌کشند. یک انفجار بزرگ رخ می‌دهد، کمی بعد دو انفجار کوچک‌تر کنارش، و هر ۲۴۰ گام دوباره؛ روی شبکه‌ای با ۷ میلیون خانه (حدود ۱٫۱ گیگابایت رم). احتراق، حرکت گاز و برخورد آن با بدنه‌ی لوگو محاسبه می‌شود (خود لوگو حرکت نمی‌کند)، نه موج ضربه‌ی انفجار. پنجره آن را با سایه‌ی دود و رنگ واقعی آتش نشان می‌دهد. سرعت یعنی خانه‌های به‌روزشده در ثانیه؛ نتیجه فقط وقتی پذیرفته می‌شود که مورد آزمایشی بیت‌به‌بیت درست باشد و گاز رفتار سالمی داشته باشد.</value></data>

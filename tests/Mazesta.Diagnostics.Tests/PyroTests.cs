@@ -1,6 +1,9 @@
 using Xunit; using Xunit.Abstractions; using Mazesta.Diagnostics.Cpu.Cfd;
 namespace Mazesta.Diagnostics.Tests;
 
+/// <summary>The simulations pin a thread to every processor: beside them the other tests' short, timed runs would starve.</summary>
+[CollectionDefinition("Simulations", DisableParallelization = true)] public class Simulations;
+
 [Collection("Simulations")]
 public class PyroTests(ITestOutputHelper output)
 {
