@@ -8,7 +8,8 @@ namespace Mazesta.Diagnostics.Cpu.Cfd;
 /// accelerations grow with it, so a finer grid solves the same explosion in more detail.</param>
 /// <param name="Cascade">Two smaller charges go off beside the first soon after it, more debris flies and its young pieces burn, and
 /// finer eddies are added to the hot gas.</param>
-public sealed record PyroSetup(int Nx, int Ny, int Nz, float X, float Y, float Z, float Radius, int Period = 320, Func<int, int, int, bool>? Solid = null, int Pressure = 60, float Scale = 1, bool Cascade = false);
+/// <param name="Rocks">The burning rocks each charge throws (PyroRocks.cs); none by default.</param>
+public sealed record PyroSetup(int Nx, int Ny, int Nz, float X, float Y, float Z, float Radius, int Period = 320, Func<int, int, int, bool>? Solid = null, int Pressure = 60, float Scale = 1, bool Cascade = false, int Rocks = 0);
 
 /// <param name="Residual">How much of the divergence the combustion does not ask for is left after the pressure solve, over what there was
 /// before it (a root of the mean square), in the last step.</param>
@@ -26,7 +27,7 @@ public readonly record struct PyroState(double Residual, double TopSpeed, double
 /// Every pass reads the previous one's values only and the threads meet between passes, so the result is the same bits on any number of
 /// threads. The pressure, divergence and gradient loops are vectorised; the advection is not.
 /// </summary>
-public sealed unsafe class PyroSolver : IDisposable
+public sealed unsafe partial class PyroSolver : IDisposable
 {
     private const float Ignition = 0.18f, BurnRate = 0.06f, Heat = 5.6f, SootYield = 1.7f, Gas = 1.5f, Cooling = 0.0042f, Fade = 0.0025f;
     private const float Buoyancy = 0.034f, SootWeight = 0.006f, Confinement = 0.42f, Noise = 0.13f;
@@ -68,6 +69,7 @@ public sealed unsafe class PyroSolver : IDisposable
         for (int k = 0; k < 6; k++) _w6[k] = Next();
         try { _crew = new PinnedCrew(processors); _crew.Run(Initialise); }
         catch { Dispose(); throw; }
+        _stones = new Stone[setup.Rocks]; FindBody();
         Launch();
     }
 
@@ -191,6 +193,7 @@ public sealed unsafe class PyroSolver : IDisposable
             _dv[3 * i] = speed * MathF.Cos(rise) * MathF.Cos(around); _dv[3 * i + 1] = speed * MathF.Sin(rise); _dv[3 * i + 2] = speed * MathF.Cos(rise) * MathF.Sin(around);
             _dl[i] = 30 + (int)(60 * Rand(i, 4, blast, 3));
         }
+        Throw(blast);
     }
 
     private void FlyDebris()
@@ -254,7 +257,7 @@ public sealed unsafe class PyroSolver : IDisposable
         }
         Pass(Subtract);
         Pass(r => Divergence(r, _after));
-        if (worker == 0) { FlyDebris(); StepsDone++; }
+        if (worker == 0) { FlyDebris(); FlyRocks(); StepsDone++; }
         _crew.Meet();
     }
 
@@ -514,10 +517,11 @@ public sealed unsafe class PyroSolver : IDisposable
             }
         });
         double before = Math.Sqrt(_before.Sum() / Cells), after = Math.Sqrt(_after.Sum() / Cells);
-        return new(before > 1e-9 ? after / before : 0, speed.Max(), low.Min(), !bad.Contains(true));
+        bool rocks = _stones.All(s => float.IsFinite(s.P.X + s.P.Y + s.P.Z + s.V.X + s.V.Y + s.V.Z));
+        return new(before > 1e-9 ? after / before : 0, speed.Max(), low.Min(), rocks && !bad.Contains(true));
     }
 
-    /// <summary>A hash of every bit of the gas, the same whatever the thread count.</summary>
+    /// <summary>A hash of every bit of the gas and the rocks, the same whatever the thread count.</summary>
     public ulong Hash()
     {
         var rows = new ulong[_rows];
@@ -532,6 +536,8 @@ public sealed unsafe class PyroSolver : IDisposable
             }
         });
         ulong all = 14695981039346656037; foreach (var h in rows) all = (all ^ h) * 1099511628211;
+        void Take(float v) => all = (all ^ BitConverter.SingleToUInt32Bits(v)) * 1099511628211;
+        foreach (var s in _stones) { Take(s.P.X); Take(s.P.Y); Take(s.P.Z); Take(s.V.X); Take(s.V.Y); Take(s.V.Z); }
         return all;
     }
 

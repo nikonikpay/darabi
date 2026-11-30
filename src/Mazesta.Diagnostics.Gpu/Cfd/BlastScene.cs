@@ -3,7 +3,7 @@ namespace Mazesta.Diagnostics.Gpu.Cfd;
 
 /// <summary>
 /// An explosion on the ground under the logo (<see cref="PyroSolver"/>), which hangs above it as a solid body: the rising fire and smoke
-/// strike its underside, flow round it and through its gaps. Drawn as film programs draw one: rays marched through the gas, soot and dust
+/// strike its underside, flow round it and through its gaps, and each charge throws burning rocks. Drawn as film programs draw one: rays marched through the gas, soot and dust
 /// absorbing and scattering a sun's light (with their own and the logo's shadows, from a light volume swept from above), the hot gas
 /// glowing in the blackbody colour of its temperature, a gridded floor and sky behind, and the logo's mesh in it. The picture is cast at
 /// the window's own size on the solver's threads, which wait between steps; its time is not counted.
@@ -26,12 +26,29 @@ internal sealed class BlastScene : ICfdScene
     private readonly bool[] _filled = new bool[(Nx / Block) * (Ny / Block) * (Nz / Block)];
     private readonly (float R, float G, float B)[] _fire = [.. Enumerable.Range(0, 64).Select(i => Blackbody.Linear(850 + i * 40))];
     private float _glow; private Vector3 _glowAt;
+    private const int Rocks = 40;
+    // A rough stone: an icosahedron, each face cut in four, whose corners each stand at their own distance.
+    private static readonly Vector3[] Corners = [.. new Vector3[] { new(-1, 1.618f, 0), new(1, 1.618f, 0), new(-1, -1.618f, 0), new(1, -1.618f, 0), new(0, -1, 1.618f), new(0, 1, 1.618f), new(0, -1, -1.618f), new(0, 1, -1.618f), new(1.618f, 0, -1), new(1.618f, 0, 1), new(-1.618f, 0, -1), new(-1.618f, 0, 1) }.Select(Vector3.Normalize)];
+    private static readonly uint[] Faces = [0, 11, 5, 0, 5, 1, 0, 1, 7, 0, 7, 10, 0, 10, 11, 1, 5, 9, 5, 11, 4, 11, 10, 2, 10, 7, 6, 7, 1, 8, 3, 9, 4, 3, 4, 2, 3, 2, 6, 3, 6, 8, 3, 8, 9, 4, 9, 5, 2, 4, 11, 6, 2, 10, 8, 6, 7, 9, 8, 1];
+    private static readonly (Vector3[] Corners, uint[] Faces) Stone = Cut();
+    private static (Vector3[], uint[]) Cut()
+    {
+        var corners = Corners.ToList(); var faces = new List<uint>();
+        for (int i = 0; i < Faces.Length; i += 3)
+        {
+            uint a = Faces[i], b = Faces[i + 1], c = Faces[i + 2];
+            uint Half(uint p, uint q) { corners.Add(Vector3.Normalize(Corners[p] + Corners[q])); return (uint)corners.Count - 1; }
+            uint ab = Half(a, b), bc = Half(b, c), ca = Half(c, a);
+            faces.AddRange([a, ab, ca, b, bc, ab, c, ca, bc, ab, bc, ca]);
+        }
+        return ([.. corners], [.. faces]);
+    }
 
     public BlastScene(IReadOnlyList<(ushort, ulong)> processors)
     {
         var (low, high) = _logo.Bounds;
         _logoX = Nx / 2 - (int)MathF.Round((low.Z + high.Z) / 2); _logoY = LogoBase - (int)low.Y;   // centred over the charge
-        _s = new PyroSolver(new(Nx, Ny, Nz, Nx / 2f, 20 * Fine, Nz / 2f, 22 * Fine, Period, Logo, 60, Fine, true), processors);
+        _s = new PyroSolver(new(Nx, Ny, Nz, Nx / 2f, 20 * Fine, Nz / 2f, 22 * Fine, Period, Logo, 60, Fine, true, Rocks), processors);
     }
 
     private bool Logo(int x, int y, int z) => z >= LogoZ && z < LogoZ + LogoDeep && x - _logoX is >= 0 and < LogoWide && y - _logoY is >= 0 and < LogoHigh && _logo.Front(y - _logoY, x - _logoX);
@@ -44,7 +61,7 @@ internal sealed class BlastScene : ICfdScene
     public ulong Hash() => _s.Hash();
     public string Title => CfdKind.Inv($"explosion ({_s.Cells / 1e6:0.0} M cells) — blast {_s.StepsDone / Period + 1}, step {_s.Age} of {Period}");
     public IEnumerable<BenchmarkMetric> Reached() => [];
-    public string Describe() => CfdKind.Inv($"explosion as combustion in an incompressible gas (after Houdini's pyro solver and Feldman et al. 2003: fuel burning to heat, soot and gas; buoyancy, radiative cooling, vorticity confinement, two scales of noise, burning debris trails), the logo a solid body above the charge that the gas strikes and flows round (it does not move), {Nx}x{Ny}x{Nz} staggered grid, MacCormack advection of fuel, heat, soot and dust, {_s.Iterations} Jacobi pressure iterations a step, a charge and two smaller ones after it every {Period} steps; no blast wave; single precision, {CfdKind.Hardware(Crew, "256-bit vectors in the pressure solve, advection unvectorised")}");
+    public string Describe() => CfdKind.Inv($"explosion as combustion in an incompressible gas (after Houdini's pyro solver and Feldman et al. 2003: fuel burning to heat, soot and gas; buoyancy, radiative cooling, vorticity confinement, two scales of noise, burning debris trails), the logo a solid body above the charge that the gas strikes and flows round (it does not move), {Rocks} burning rocks thrown by each charge (rigid spheres drawn as rough stones, carried by the gas, bouncing off the ground, the logo and one another; the gas does not flow round them; {_s.Contacts.Ground} ground, {_s.Contacts.Body} logo and {_s.Contacts.Rocks} rock-to-rock collisions in the steps solved), {Nx}x{Ny}x{Nz} staggered grid, MacCormack advection of fuel, heat, soot and dust, {_s.Iterations} Jacobi pressure iterations a step, a charge and two smaller ones after it every {Period} steps; no blast wave; single precision, {CfdKind.Hardware(Crew, "256-bit vectors in the pressure solve, advection unvectorised")}");
 
     public Canvas3D Draw()
     {
@@ -63,9 +80,27 @@ internal sealed class BlastScene : ICfdScene
         {
             _canvas.Clear();
             _canvas.Mesh(_logo.Vertices, _logo.Indices, gold, v => new(_logoX + v.Z, _logoY + v.Y, LogoZ + LogoDeep * (high.X - v.X) / MathF.Max(1e-3f, high.X - low.X)));
+            Stones();
         });
         _s.Crew.Run(Cast);
         return _canvas;
+    }
+
+    /// <summary>The rocks, glowing while they burn, turning as far as they have rolled.</summary>
+    private void Stones()
+    {
+        for (int i = 0; i < _s.RockCount; i++)
+        {
+            var rock = _s.RockAt(i); if (rock.Gone) continue;
+            var turn = Quaternion.CreateFromAxisAngle(Vector3.Normalize(new(1 + i % 3, 2 + i % 5, 3 + i % 7)), rock.Turned);
+            int seed = i;
+            _canvas.Mesh(Stone.Corners, Stone.Faces, Canvas3D.Mix(0x66564C, 0xFF7A18, rock.Fire * 0.7f), v =>
+            {
+                // Rounded first, so that the two copies of a corner between faces get the same bump.
+                float bump = MathF.Sin(MathF.Round(v.X * 50) * 0.26f + MathF.Round(v.Y * 50) * 1.565f + MathF.Round(v.Z * 50) * 0.754f + seed) * 43.758f;
+                return rock.At + Vector3.Transform(v, turn) * (rock.Radius * (0.72f + 0.55f * (bump - MathF.Floor(bump))));
+            });
+        }
     }
 
     private void Cast(int worker)

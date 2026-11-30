@@ -68,6 +68,26 @@ public class PyroTests(ITestOutputHelper output)
         Assert.Null(CfdCases.Wrong(s.Measure()));
     }
 
+    [Fact] public void Thrown_rocks_bounce_off_the_ground_a_body_and_one_another_and_never_get_inside_either()
+    {
+        static bool Body(int x, int y, int z) => x is >= 8 and < 40 && y is >= 26 and < 34 && z is >= 8 and < 32;
+        using var s = new PyroSolver(Small with { Solid = Body, Scale = 4f / 3, Rocks = 24 });
+        for (int step = 0; step < 150; step++)
+        {
+            s.Step(1);
+            for (int i = 0; i < s.RockCount; i++)
+            {
+                var r = s.RockAt(i); if (r.Gone) continue;
+                Assert.True(r.At.Y >= r.Radius - 0.01f, $"step {step}: rock {i} under the ground at {r.At}");
+                int x = (int)MathF.Floor(r.At.X), y = (int)MathF.Floor(r.At.Y), z = (int)MathF.Floor(r.At.Z);
+                if (x >= 0 && x < s.Nx && y < s.Ny && z >= 0 && z < s.Nz) Assert.False(s.IsSolid(x, y, z), $"step {step}: rock {i} inside the body at {r.At}");
+            }
+        }
+        output.WriteLine($"contacts: ground {s.Contacts.Ground}, body {s.Contacts.Body}, rocks {s.Contacts.Rocks}");
+        Assert.True(s.Contacts.Ground > 0 && s.Contacts.Body > 0 && s.Contacts.Rocks > 0, $"{s.Contacts}");
+        Assert.Null(CfdCases.Wrong(s.Measure()));
+    }
+
     [Fact] public void A_broken_explosion_is_named()
     {
         Assert.NotNull(CfdCases.Wrong(new PyroState(0.1, 3, 0, false)));
