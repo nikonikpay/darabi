@@ -79,6 +79,7 @@ public sealed class RgbSession : IDisposable
                     }
                     if (_server is null) { _log.LogWarning("Lights: the server could not be started on any free port ({Ports}); OpenRGB's own log: {Tail}", string.Join(", ", OpenRgbHost.Ports), ServerLogTail()); Conflicts.RestoreAll(); return RgbConnect.NoServer; }
                 }
+                if (fresh) await ScanDoneAsync(ct).ConfigureAwait(false);
                 await Client.ConnectAsync(Port, ct).ConfigureAwait(false);
             }
             await WaitForDevicesAsync(fresh, ct).ConfigureAwait(false);
@@ -106,6 +107,18 @@ public sealed class RgbSession : IDisposable
             if (culprit is not null && culprit == suspect && _quarantine.Skipped.Count < MostSkipped && _quarantine.Skip(culprit)) _log.LogWarning("Lights: the search for {Device} crashed the server twice; it is switched off", culprit);
             if (deaths >= MostRestarts) { Conflicts.RestoreAll(); return RgbConnect.Died; }
             return await BringUpAsync(true, stopMakers, scene, ct, retried, deaths + 1, culprit).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>Waits until the server just started has finished its search, sending it nothing meanwhile: a crash before then is the search's own, not an answer to a request of
+    /// ours, so the search it is read to be in can be named. A server that ends on the way throws, as a broken connection does; one whose log stops growing is gone on with.</summary>
+    private async Task ScanDoneAsync(CancellationToken ct)
+    {
+        for (int i = 0; i < 120; i++)
+        {
+            if (_server is { HasExited: true }) throw new IOException("The lights' server ended while it was searching.");
+            if (RgbScanLog.Completed(_quarantine.NewestLogLines()) || (i > 20 && !_quarantine.Scanning())) return;
+            await Task.Delay(500, ct).ConfigureAwait(false);
         }
     }
 

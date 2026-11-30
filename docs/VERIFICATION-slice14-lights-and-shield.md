@@ -64,6 +64,8 @@ Run on this PC (3950X, ASUS Prime B550M-A, 2x ENE DRAM, PNY RTX 3090), published
 - Ended while connected, then "apply to all": the new message instead of the socket error.
 - The diagnostics file holds OpenRGB.json and the 5 newest logs.
 
-Seen and not explained: after those tests, several starts of the program stopped right after it opened the SMBus, for as long as the app was running (with the app closed it finished); the app then said it found no device after about 2 minutes. A later run with the app open did not repeat it and the shared SMBus mutex was free. Not checked against the previous build.
+Seen and not explained: starts of the program that stopped right after it opened the SMBus. With the app open, all 3 full-length starts of one run stalled and 2 starts of the next run finished (the shared SMBus mutex read free); with the app closed, 2 of 2 finished. One live "search again" ended after about 2 minutes with no device found. Cause unknown; not checked against the previous build.
 
 Not run: the customer's PC and its parts; any real crash of the program.
+
+Second commit: nothing is sent to a freshly started program until its log says the search is done. Re-run on this PC with that build: two forced crashes during "Corsair DRAM" were healed in 15 s (message shown); "search again" with no crash found all 4 devices in 13 s and cleared the switched-off search.
