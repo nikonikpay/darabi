@@ -85,11 +85,14 @@ where a loop of arithmetic only gains 3.2 times):
   Gpairs/s (2.9 times), its particle sort slower with more threads (0.86, 0.82 and 1.20 s on 4, 8 and 16 cores); an empty pass over the
   threads cost 6, 10 and 29 µs on 8, 16 and 32 threads.
 - Threads meeting in groups of sixteen, each clearing its own cursor (`ecaa559`): an empty pass 6, 9 and 23 µs (16 in a later run). The
-  sort clears and sums only the cells its particles reach (`ebacb52`): water 0.472 → 1.395 Gpairs/s (3.0 times), the sort 1.20 → 0.68 s on
-  16 cores. Neither was measured on more than 64 threads.
-- The heavier explosion (`0e02b5f`): 3.89 MCUPS on 4 cores, 6.22 on 8, 7.19 and 7.56 on 16 in two runs with other programs active; on a
-  quiet machine, with a slightly lower box and before a fix of the correction step, 3.70 → 8.08 (2.2 times). Its advection (arithmetic)
-  gains about 3.6 times from 4 to 16 cores; its pressure solve (memory) next to nothing.
+  sort clears and sums only the cells its particles reach (`ebacb52`): measured on version 4's water setup, 0.472 → 1.395 Gpairs/s (3.0
+  times), the sort 1.20 → 0.68 s on 16 cores. Neither was measured on more than 64 threads.
+- Version 5 as committed, two runs each: explosion 3.89 and 3.93 MCUPS on 4 cores, 7.31 and 7.59 on 16 (about 1.9 times); water 0.473 and
+  0.468 Gpairs/s on 4, 1.00 and 1.11 on 16 (2.1 to 2.4 times; its sort 0.62-0.66 s against 1.14-1.60 s). **The 16-core runs were
+  disturbed:** the app, its tray and OpenRGB were open and the arithmetic loop beside them read 91 to 126 G mul-add/s (about 40 on 4
+  cores, steady; about 130 on 16 when quiet). The sort, where the threads meet most often, suffers most from that; in the app's full water
+  round on 32 threads it took 7 % of the solving time. A quiet 16-core figure for version 5's water has not been taken.
+- The explosion's advection (arithmetic) gains about 3.6 times from 4 to 16 cores; its pressure solve (memory) nothing.
 - The pressure solve is deliberately plain Jacobi over the whole box, bound by memory bandwidth (the owner wants the memory to count). A
   version solving blocks several sweeps at a time gave the same bits and was about 50 % faster on the 3950X but leaned much less on the
   memory; it was taken out again and is not in git.
