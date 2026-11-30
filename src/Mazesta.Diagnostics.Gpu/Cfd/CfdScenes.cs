@@ -85,13 +85,17 @@ internal sealed class WindScene : ICfdScene
 
     public Canvas3D Draw()
     {
-        _tracers.Move(_s.Velocity, _s.IsSolid, _s.Inflow, (_s.StepsDone - _shown) * _s.Inflow * Tracers.Speedup); _shown = _s.StepsDone; _frame++;
-        _canvas.Clear();
+        _tracers.Move(_s.Velocity, _s.IsSolid, _s.Inflow, (_s.StepsDone - _shown) * _s.Inflow * Tracers.Speedup, _s.Crew); _shown = _s.StepsDone; _frame++;
         // It swings slowly from nearly in front of the logo to the tunnel's side and back.
         _canvas.Look(new(_s.Nx * 0.46f, _s.Ny * 0.5f, _s.Nz * 0.5f), _s.Nx * 1.18f, 40 + 28 * MathF.Sin(_frame * 0.03f), 20);
-        _canvas.Edges(Vector3.Zero, new(_s.Nx, _s.Ny, _s.Nz), 0x39424F);
-        _canvas.Mesh(_logo.Vertices, _logo.Indices, 0xFFD25A);
-        _tracers.Draw(_canvas, CfdKind.Speed);
+        _tracers.Project(_canvas, _s.Crew);
+        _canvas.Bands(_s.Crew, (_, _) =>
+        {
+            _canvas.Clear();
+            _canvas.Edges(Vector3.Zero, new(_s.Nx, _s.Ny, _s.Nz), 0x39424F);
+            _canvas.Mesh(_logo.Vertices, _logo.Indices, 0xFFD25A);
+            _tracers.Draw(_canvas, CfdKind.Speed);
+        });
         return _canvas;
     }
 
@@ -134,10 +138,17 @@ internal sealed class AirScene : ICfdScene
 
     public Canvas3D Draw()
     {
-        _tracers.Move(_s.Velocity, _s.IsSolid, PcCase.FanSpeed, (_s.StepsDone - _shown) * PcCase.FanSpeed * Tracers.Speedup); _shown = _s.StepsDone; _frame++;
-        _canvas.Clear();
+        _tracers.Move(_s.Velocity, _s.IsSolid, PcCase.FanSpeed, (_s.StepsDone - _shown) * PcCase.FanSpeed * Tracers.Speedup, _s.Crew); _shown = _s.StepsDone; _frame++;
         var middle = (PcCase.Low + PcCase.High) / 2;
         _canvas.Look(middle, 345, 90 + 28 * MathF.Sin(_frame * 0.025f), 14, 1.05f);
+        _tracers.Project(_canvas, _s.Crew);
+        _canvas.Bands(_s.Crew, (_, _) => Scene());
+        return _canvas;
+    }
+
+    private void Scene()
+    {
+        _canvas.Clear();
         _canvas.Edges(PcCase.Low, PcCase.High, 0x7C8798);
         foreach (var p in PcCase.Parts) _canvas.Box(p.Min, p.Max, p.Colour);
         // The logo's mesh turned from the tunnel's pose (thin along x) to lie on the cover facing the glass.
@@ -145,7 +156,6 @@ internal sealed class AirScene : ICfdScene
         _canvas.Mesh(_logo.Vertices, _logo.Indices, 0xFFD25A, v => new(LogoX + v.Z, LogoY + v.Y, LogoZ + LogoDeep * (high.X - v.X) / Math.Max(1e-3f, high.X - low.X)));
         foreach (var f in PcCase.Fans) Fan(f);
         _tracers.Draw(_canvas, CfdKind.Speed);
-        return _canvas;
     }
 
     /// <summary>A fan's ring and blades, turned by the steps solved so far (a faster processor spins them faster).</summary>
@@ -167,6 +177,7 @@ internal sealed class WaterScene : ICfdScene
     private const int Depth = 24;
     private readonly WaterSolver _s; private readonly Canvas3D _canvas = new(1280, 720); private readonly int _width, _height;
     private readonly List<(Vector3 A, Vector3 B)> _outline = []; private int _frame;
+    private readonly (Vector3 At, float Radius, uint Colour)[] _balls;
 
     public WaterScene(IReadOnlyList<(ushort, ulong)> processors)
     {
@@ -175,6 +186,7 @@ internal sealed class WaterScene : ICfdScene
         var (low, high) = logo.Bounds; int x0 = (int)low.Z - 1, y0 = (int)low.Y - 1;
         _width = (int)MathF.Ceiling(high.Z) - x0 + 2; _height = (int)MathF.Ceiling(high.Y) - y0 + 2;
         _s = new WaterSolver(new(_width, _height, Depth, (x, y) => x > 0 && y > 0 && x + x0 < 600 && y + y0 < 170 && logo.Front(y + y0, x + x0)), processors: processors);
+        _balls = new (Vector3, float, uint)[_s.Capacity];
         // The vessel's edges: each side of a hollow column that borders a wall, at the front and the back.
         for (int y = 0; y < _height; y++)
             for (int x = 0; x < _width; x++)
@@ -201,21 +213,27 @@ internal sealed class WaterScene : ICfdScene
     public Canvas3D Draw()
     {
         _frame++;
-        _canvas.Clear();
         var centre = new Vector3(_width / 2f, _height / 2f, Depth / 2f);
         _canvas.Look(centre, _width * 1.38f, 90 + 20 * MathF.Sin(_frame * 0.025f), 12);
-        foreach (var (a, b) in _outline) _canvas.Segment(a, b, 0x8A6D1F);
-        // Each thread draws the balls that fall in its own band of the picture; the solver's threads wait between steps.
-        _s.Crew.Run(worker =>
+        // Each particle onto the screen once, then each band of rows draws the balls that fall in it; the solver's threads wait between steps.
+        int count = _s.Particles;
+        _s.Crew.Run(worker => _s.Crew.Each(worker, count, (from, to) =>
         {
-            var (top, bottom) = _s.Crew.Share(worker, _canvas.Height);
-            for (int i = 0; i < _s.Particles; i++)
+            for (int i = from; i < to; i++)
             {
                 var p = _s.Particle(i);
-                if (!_canvas.Project(new(p.X, p.Y, p.Z), out var at)) continue;
-                float radius = _canvas.Focal * 0.68f * at.Z;
-                if (at.Y + radius < top || at.Y - radius >= bottom) continue;
-                _canvas.Ball(at, radius, Canvas3D.Ramp([0x1741B8, 0x1E8FE0, 0x2BD0B0, 0x95E35A, 0xF7E14A, 0xF59B27, 0xE23B1B], p.Speed / 2.0f), top, bottom);
+                if (!_canvas.Project(new(p.X, p.Y, p.Z), out var at)) { _balls[i] = default; continue; }
+                _balls[i] = (at, _canvas.Focal * 0.68f * at.Z, Canvas3D.Ramp([0x1741B8, 0x1E8FE0, 0x2BD0B0, 0x95E35A, 0xF7E14A, 0xF59B27, 0xE23B1B], p.Speed / 2.0f));
+            }
+        }));
+        _canvas.Bands(_s.Crew, (top, bottom) =>
+        {
+            _canvas.Clear();
+            foreach (var (a, b) in _outline) _canvas.Segment(a, b, 0x8A6D1F);
+            for (int i = 0; i < count; i++)
+            {
+                var (at, radius, colour) = _balls[i];
+                if (radius > 0 && at.Y + radius >= top - 1 && at.Y - radius < bottom + 1) _canvas.Ball(at, radius, colour, top, bottom);
             }
         });
         return _canvas;

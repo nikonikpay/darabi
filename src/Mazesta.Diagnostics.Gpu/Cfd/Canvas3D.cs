@@ -1,4 +1,4 @@
-using System.Numerics;
+using System.Numerics; using Mazesta.Diagnostics.Cpu.Cfd;
 namespace Mazesta.Diagnostics.Gpu.Cfd;
 
 /// <summary>
@@ -13,6 +13,10 @@ internal sealed class Canvas3D(int width, int height)
     public uint[] Pixels { get; } = new uint[width * height];
     private readonly float[] _depth = new float[width * height];   // 1/distance: larger is nearer
     private Vector3 _eye, _right, _up, _forward; private float _focal;
+    // The band of rows the calling thread draws in while Bands runs (end 0: none, the whole picture).
+    [ThreadStatic] private static int _top, _end;
+    private int Top => _end == 0 ? 0 : _top;
+    private int End => _end == 0 ? Height : _end;
 
     /// <summary>A camera at <paramref name="distance"/> from <paramref name="centre"/>, <paramref name="turn"/> degrees round from the −x
     /// end towards +z and <paramref name="tilt"/> degrees up.</summary>
@@ -30,7 +34,7 @@ internal sealed class Canvas3D(int width, int height)
     /// <summary>The direction of the ray through a pixel.</summary>
     public Vector3 Ray(float x, float y) => Vector3.Normalize(_forward + _right * ((x - Width / 2f) / _focal) - _up * ((y - Height / 2f) / _focal));
 
-    public void Clear() { Array.Fill(Pixels, Back); Array.Fill(_depth, 0); }
+    public void Clear() { int from = Top * Width, count = (End - Top) * Width; Array.Fill(Pixels, Back, from, count); Array.Fill(_depth, 0, from, count); }
 
     /// <summary>Screen x and y, and 1/depth.</summary>
     public bool Project(Vector3 p, out Vector3 screen)
@@ -40,6 +44,9 @@ internal sealed class Canvas3D(int width, int height)
         screen = new(Width / 2f + _focal * Vector3.Dot(d, _right) / z, Height / 2f - _focal * Vector3.Dot(d, _up) / z, 1 / z);
         return true;
     }
+
+    /// <summary>How far along a pixel's ray the surface drawn there stands; very far where nothing is drawn.</summary>
+    public float Distance(int pixel, Vector3 ray) => _depth[pixel] > 0 ? 1 / (_depth[pixel] * Vector3.Dot(ray, _forward)) : float.MaxValue;
 
     public static uint Mix(uint a, uint b, float t) => (uint)(((int)((a >> 16 & 255) * (1 - t) + (b >> 16 & 255) * t) << 16) | ((int)((a >> 8 & 255) * (1 - t) + (b >> 8 & 255) * t) << 8) | (int)((a & 255) * (1 - t) + (b & 255) * t));
 
@@ -59,7 +66,7 @@ internal sealed class Canvas3D(int width, int height)
         float lit = normal.LengthSquared() > 0 ? MathF.Abs(Vector3.Dot(Vector3.Normalize(normal), Vector3.Normalize(new Vector3(-0.55f, 0.65f, 0.52f)))) : 0;
         uint shade = Mix(Back, colour, 0.3f + 0.7f * lit);
         int x0 = Math.Max(0, (int)MathF.Min(a.X, MathF.Min(b.X, c.X))), x1 = Math.Min(Width - 1, (int)MathF.Max(a.X, MathF.Max(b.X, c.X)));
-        int y0 = Math.Max(0, (int)MathF.Min(a.Y, MathF.Min(b.Y, c.Y))), y1 = Math.Min(Height - 1, (int)MathF.Max(a.Y, MathF.Max(b.Y, c.Y)));
+        int y0 = Math.Max(Top, (int)MathF.Min(a.Y, MathF.Min(b.Y, c.Y))), y1 = Math.Min(End - 1, (int)MathF.Max(a.Y, MathF.Max(b.Y, c.Y)));
         for (int y = y0; y <= y1; y++)
             for (int x = x0; x <= x1; x++)
             {
@@ -104,9 +111,26 @@ internal sealed class Canvas3D(int width, int height)
         if (Project(from, out var a) && Project(to, out var b)) Line(a, b, colour, thick);
     }
 
-    /// <summary>A line between two projected points, hidden where a surface is nearer; where lines cross, the brighter of each channel stays.</summary>
+    /// <summary>Draws the picture on all the simulation's threads, in bands of rows: <paramref name="draw"/> draws the whole picture
+    /// once for each band [top, bottom), and only what falls in that band is written, in the order it is drawn.</summary>
+    public void Bands(PinnedCrew crew, Action<int, int> draw)
+    {
+        const int rows = 10;   // several bands a thread: those through the thick of the picture cost the most
+        crew.Run(worker => crew.Each(worker, (Height + rows - 1) / rows, (from, to) =>
+        {
+            for (int band = from; band < to; band++)
+            {
+                _top = band * rows; _end = Math.Min(Height, _top + rows);
+                try { draw(_top, _end); } finally { _end = 0; }
+            }
+        }));
+    }
+
+    /// <summary>A line between two projected points, hidden where a surface is nearer; where lines cross, the brighter of each channel
+    /// stays.</summary>
     public void Line(Vector3 a, Vector3 b, uint colour, bool thick)
     {
+        if (MathF.Max(a.Y, b.Y) + 2 < Top || MathF.Min(a.Y, b.Y) - 1 >= End) return;
         int steps = (int)MathF.Max(MathF.Abs(b.X - a.X), MathF.Abs(b.Y - a.Y)) + 1;
         if (steps > 2 * Width) return;
         for (int s = 0; s <= steps; s++)
@@ -119,7 +143,7 @@ internal sealed class Canvas3D(int width, int height)
 
     public void Dot(int x, int y, float near, uint colour)
     {
-        if ((uint)x >= Width || (uint)y >= Height) return;
+        if ((uint)x >= Width || y < Top || y >= End) return;
         int at = y * Width + x;
         if (near < _depth[at]) return;
         uint old = Pixels[at];
@@ -163,6 +187,7 @@ internal sealed class Tracers
     private const int Trail = 14;
     private readonly int _nx, _ny, _nz; private readonly float _spacing; private readonly Func<Random, Vector3> _born; private readonly Random _random = new(1);
     private readonly Vector3[] _head; private readonly Vector3[] _trail; private readonly float[] _speed; private readonly int[] _length; private readonly float[] _left;
+    private readonly Vector3[] _screen; private Random[] _randoms = [];   // each thread's own, for the tracers it starts again
 
     /// <param name="spacing">The cells between two points of a tail, at the unit speed.</param>
     /// <param name="born">Where a tracer starts again.</param>
@@ -170,7 +195,7 @@ internal sealed class Tracers
     public Tracers(int count, int nx, int ny, int nz, float spacing, Func<Random, Vector3> born, Func<Random, Vector3>? anywhere = null)
     {
         _nx = nx; _ny = ny; _nz = nz; _spacing = spacing; _born = born;
-        _head = new Vector3[count]; _trail = new Vector3[count * Trail]; _speed = new float[count]; _length = new int[count]; _left = new float[count];
+        _head = new Vector3[count]; _trail = new Vector3[count * Trail]; _screen = new Vector3[count * Trail]; _speed = new float[count]; _length = new int[count]; _left = new float[count];
         for (int i = 0; i < count; i++) { _head[i] = (anywhere ?? born)(_random); _left[i] = (float)_random.NextDouble() * Life; }
     }
 
@@ -179,35 +204,52 @@ internal sealed class Tracers
     private bool Out(Vector3 p, Func<int, int, int, bool> solid)
         => !(p.X >= 0 && p.X < _nx - 1 && p.Y >= 0 && p.Y < _ny - 1 && p.Z >= 0 && p.Z < _nz - 1) || solid((int)p.X, (int)p.Y, (int)p.Z);
 
-    /// <summary>Moves every tracer on by <paramref name="travel"/> cells at the unit speed <paramref name="unit"/> and traces its tail.</summary>
-    public void Move(Func<int, int, int, (float X, float Y, float Z)> velocity, Func<int, int, int, bool> solid, float unit, float travel)
+    /// <summary>Moves every tracer on by <paramref name="travel"/> cells at the unit speed <paramref name="unit"/> and traces its tail,
+    /// on all the simulation's threads. Called between its steps only.</summary>
+    public void Move(Func<int, int, int, (float X, float Y, float Z)> velocity, Func<int, int, int, bool> solid, float unit, float travel, PinnedCrew crew)
     {
         int moves = Math.Max(1, (int)MathF.Ceiling(MathF.Min(travel, 24) / 2)); float each = MathF.Min(travel, 24) / moves;
-        for (int i = 0; i < _head.Length; i++)
+        if (_randoms.Length != crew.Count) _randoms = [.. Enumerable.Range(0, crew.Count).Select(_ => new Random(_random.Next()))];
+        crew.Run(worker => crew.Each(worker, _head.Length, (from, to) =>
         {
-            var p = _head[i]; bool gone = false;
-            for (int k = 0; k < moves && !gone; k++) { p += Sample(velocity, p) / unit * each; gone = Out(p, solid); }
-            _left[i] -= travel;
-            if (gone || _left[i] < 0) { p = _born(_random); _left[i] = Life * (0.5f + (float)_random.NextDouble()); }
-            _head[i] = p;
-            var q = p; int n = 0; _trail[i * Trail] = p;
-            _speed[i] = Sample(velocity, p).Length() / unit;
-            for (n = 1; n < Trail; n++)
+            var random = _randoms[worker];
+            for (int i = from; i < to; i++)
             {
-                q -= Sample(velocity, q) / unit * _spacing;
-                if (Out(q, solid)) break;
-                _trail[i * Trail + n] = q;
+                var p = _head[i]; bool gone = false;
+                for (int k = 0; k < moves && !gone; k++) { p += Sample(velocity, p) / unit * each; gone = Out(p, solid); }
+                _left[i] -= travel;
+                if (gone || _left[i] < 0) { p = _born(random); _left[i] = Life * (0.5f + (float)random.NextDouble()); }
+                _head[i] = p;
+                var q = p; int n = 0; _trail[i * Trail] = p;
+                _speed[i] = Sample(velocity, p).Length() / unit;
+                for (n = 1; n < Trail; n++)
+                {
+                    q -= Sample(velocity, q) / unit * _spacing;
+                    if (Out(q, solid)) break;
+                    _trail[i * Trail + n] = q;
+                }
+                _length[i] = n;
             }
-            _length[i] = n;
-        }
+        }));
     }
 
+    /// <summary>Each point onto the screen once, on all the threads (behind the eye: not a number, which no line is drawn to).</summary>
+    public void Project(Canvas3D canvas, PinnedCrew crew)
+        => crew.Run(worker => crew.Each(worker, _head.Length, (from, to) =>
+        {
+            for (int i = from; i < to; i++)
+                for (int k = 0; k < _length[i]; k++) _screen[i * Trail + k] = canvas.Project(_trail[i * Trail + k], out var at) ? at : new(float.NaN);
+        }));
+
+    /// <summary>The lines between the projected points.</summary>
     public void Draw(Canvas3D canvas, Func<float, uint> colour)
     {
         for (int i = 0; i < _head.Length; i++)
             for (int k = 0; k + 1 < _length[i]; k++)
-                if (canvas.Project(_trail[i * Trail + k], out var a) && canvas.Project(_trail[i * Trail + k + 1], out var b))
-                    canvas.Line(a, b, Canvas3D.Mix(Canvas3D.Back, colour(_speed[i]), 1f - (float)k / Trail), k == 0);
+            {
+                Vector3 a = _screen[i * Trail + k], b = _screen[i * Trail + k + 1];
+                if (!float.IsNaN(a.X) && !float.IsNaN(b.X)) canvas.Line(a, b, Canvas3D.Mix(Canvas3D.Back, colour(_speed[i]), 1f - (float)k / Trail), k == 0);
+            }
     }
 
     private Vector3 Sample(Func<int, int, int, (float X, float Y, float Z)> velocity, Vector3 p)

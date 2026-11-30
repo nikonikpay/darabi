@@ -14,7 +14,8 @@ public sealed class PinnedCrew : IDisposable
     private readonly (ushort Group, ulong Mask)[] _processors; private readonly Thread[] _threads;
     private readonly Barrier _go, _done; private readonly SpinBarrier _step;
     private Action<int>? _job; private Exception? _fault; private bool _closing, _closed; private int _pinned;
-    private const int Apart = 16, Pieces = 8;   // cursors 128 bytes apart; a share taken in eighths
+    // Cursors 128 bytes apart. A share is taken in 32 pieces: at the end of a pass the others wait no longer than the last one lasts.
+    private const int Apart = 16, Pieces = 32;
     private readonly int[] _taken;
 
     public int Count => _threads.Length;
@@ -97,14 +98,15 @@ public sealed class PinnedCrew : IDisposable
         _go.Dispose(); _done.Dispose(); _step.Dispose();
     }
 
-    /// <summary>The threads' meeting after a step. A thread spins briefly (a pass of a small grid lasts microseconds) and then sleeps until
-    /// the last one arrives. It never hands its processor over by yielding: Windows then gives any other ready thread a whole time slice,
-    /// and every thread waits for it - measured, one busy background program slowed a 32-thread run to a sixteenth. A sleeping thread
-    /// that is woken is let back on its processor at once.</summary>
+    /// <summary>The threads' meeting after a step. A thread spins a short while (a pass of a small grid lasts microseconds, and waking a
+    /// sleeping thread costs more: measured on 32 threads, a tenth of the spins left the processor 2-5 points less busy and the small
+    /// cases up to 3 % slower) and then sleeps until the last one arrives. It never hands its processor over by yielding: Windows then
+    /// gives any other ready thread a whole time slice, and every thread waits for it - measured, one busy background program slowed a
+    /// 32-thread run to a sixteenth. A sleeping thread that is woken is let back on its processor at once.</summary>
     private sealed class SpinBarrier(int parties, Action complete) : IDisposable
     {
         private const int Left = 32, Phase = 64;   // the two counters 128 bytes apart, so those waiting do not slow those arriving
-        private const int Spins = 400;
+        private const int Spins = 4000;
         private readonly int[] _s = Start(parties);
         private readonly ManualResetEventSlim[] _gate = [new(false, 1), new(false, 1)];
         private static int[] Start(int parties) { var s = new int[96]; s[Left] = parties; return s; }

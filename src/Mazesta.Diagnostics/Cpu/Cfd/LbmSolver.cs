@@ -131,11 +131,9 @@ public sealed unsafe class LbmSolver : IDisposable
         long started = 0, ended = 0; int first = _now;
         _crew.Run(worker =>
         {
-            var (from, to) = Rows(worker);
-            _crew.Meet(); if (worker == 0) started = Stopwatch.GetTimestamp();
-            for (int s = 0; s < steps; s++)
+            int src = 0;
+            Action<int, int> part = (from, to) =>
             {
-                int src = (first + s) & 1;
                 for (int r = from; r < to; r++)
                     switch (Width)
                     {
@@ -143,6 +141,13 @@ public sealed unsafe class LbmSolver : IDisposable
                         case LbmWidth.Avx2: Advance<Lane8>(src, r); break;
                         default: Advance<Lane1>(src, r); break;
                     }
+            };
+            _crew.Meet(); if (worker == 0) started = Stopwatch.GetTimestamp();
+            for (int s = 0; s < steps; s++)
+            {
+                // Each thread's own rows first (they are in its memory node), then those a slower thread has not reached.
+                src = (first + s) & 1;
+                _crew.Each(worker, _rows, part);
                 _crew.Meet();
             }
             if (worker == 0) ended = Stopwatch.GetTimestamp();
