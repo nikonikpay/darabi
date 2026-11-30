@@ -3415,6 +3415,7 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Rgb_ApplyAll" xml:space="preserve"><value>اعمال روی همه</value></data>
   <data name="Rgb_OffAll" xml:space="preserve"><value>خاموش کردن همه</value></data>
   <data name="Rgb_Leds" xml:space="preserve"><value>{0} LED</value></data>
+  <data name="Rgb_Leds_One" xml:space="preserve"><value>یک رنگ برای کل نور</value></data>
   <data name="Rgb_NotFound" xml:space="preserve"><value>بخش کنترل نور در این نسخهٔ برنامه پیدا نشد. برنامه را دوباره نصب کنید یا با پشتیبانی تماس بگیرید.</value></data>
   <data name="Rgb_NoServer" xml:space="preserve"><value>سرویس نور بالا نیامد. اگر برنامهٔ نورپردازی دیگری باز است ببندید، کمی صبر کنید و دوباره امتحان کنید.</value></data>
   <data name="Rgb_NotConnected" xml:space="preserve"><value>هنوز نورها پیدا نشده‌اند. دکمهٔ «روشن کردن نورها» را بزنید.</value></data>
@@ -3601,7 +3602,7 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Assist_Checkup_Failed" xml:space="preserve"><value>این تست‌ها ناموفق بودند: {0}</value></data>
   <data name="Rgb_Led" xml:space="preserve"><value>LED {0}</value></data>
   <data name="Rgb_Led_Hint" xml:space="preserve"><value>روی هر LED کلیک کنید تا فقط رنگ همان یکی عوض شود.</value></data>
-  <data name="Rgb_Gpu_OneZone" xml:space="preserve"><value>این کارت فقط یک رنگ برای کل خود می‌گیرد؛ پس طیف انتخابی پشت‌سرهم نشان داده می‌شود نه روی نوار، و جهت حرکت روی آن اثری ندارد.</value></data>
+  <data name="Rgb_OneLight" xml:space="preserve"><value>این قطعه از این راه برای کل نور خود فقط یک رنگ می‌گیرد، حتی اگر چند چراغ داشته باشد: دو رنگ یا بیشتر به‌نوبت روی همهٔ آن نشان داده می‌شود و جهت حرکت اثری ندارد.</value></data>
   <data name="Rgb_Harm_mono" xml:space="preserve"><value>سایه‌های همین رنگ</value></data>
   <data name="Rgb_Harm_triad" xml:space="preserve"><value>سه‌رنگ متعادل</value></data>
   <data name="Rgb_Harm_complement" xml:space="preserve"><value>رنگ مقابل</value></data>
@@ -4078,7 +4079,7 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Help_Tuning_Rules_Title" xml:space="preserve"><value>پروفایلی که وقتی یک بازی تمام‌صفحه یا برنامه‌ای که مشخص کرده‌اید (Lumion، D5 Render، 3ds Max و…) باز شود خودکار اعمال می‌شود و با بسته شدنش برمی‌گردد. این کار را پایشگر پس‌زمینه انجام می‌دهد.</value></data>
   <data name="Help_Tuning_SceneTest_Title" xml:space="preserve"><value>صحنه‌ی اصلی باغ با دوربین متحرک برای مقایسه‌ی تنظیمات: پروفایل را اعمال کنید، اجرا کنید، تنظیمات را عوض کنید و دوباره اجرا کنید. آندرولت و اورکلاک خودکار مرحله‌به‌مرحله زیر بار حد خود کارت را پیدا می‌کنند.</value></data>
   <data name="Help_Tuning_Memory" xml:space="preserve"><value>تایمینگ رم و پروفایل‌های XMP، DOCP یا EXPO در بایوس تنظیم می‌شوند؛ دکمه سیستم را مستقیم به تنظیمات بایوس ری‌استارت می‌کند.</value></data>
-  <data name="Help_Nav_Lights" xml:space="preserve"><value>رنگ و افکت نورهای RGB رم، کارت گرافیک، مادربرد، فن‌ها و نوارها (Corsair، ASUS، Gigabyte، MSI و…)، برای همه با هم یا هر کدام جدا. اگر قطعه‌ای پیدا نشد، «جستجوی دوباره از اول» همهٔ قطعه‌ها را از نو پیدا می‌کند و برنامه‌هایی را که سد راه‌اند نام می‌برد.</value></data>
+  <data name="Help_Nav_Lights" xml:space="preserve"><value>رنگ و افکت نورهای RGB رم، کارت گرافیک، مادربرد، فن‌ها و نوارها (Corsair، ASUS، Gigabyte، MSI و…)، برای همه با هم یا هر کدام جدا. اگر قطعه‌ای پیدا نشد، «جستجوی دوباره از اول» همهٔ قطعه‌ها را از نو پیدا می‌کند و برنامه‌هایی را که سد راه‌اند نام می‌برد. قطعه‌ای که برای کل نورش فقط یک رنگ می‌گیرد (برخی کارت‌های گرافیک) دو رنگ یا بیشتر را یکی پس از دیگری نشان می‌دهد.</value></data>
   <data name="Help_Nav_Fans" xml:space="preserve"><value>خروجی‌های فن مادربرد: کنترل خود مادربرد، سرعت ثابت، یا منحنی دما به سرعت که خودتان می‌کشید. پروفایل‌های آماده یک تنظیم را روی همه‌ی فن‌ها می‌گذارند.</value></data>
   <data name="Help_Dns_Title" xml:space="preserve"><value>DNSی که هر کارت شبکه الان استفاده می‌کند. تست، همه‌ی DNSهای شناخته‌شده را روی همین اینترنت زمان‌سنجی می‌کند و می‌تواند سریع‌ترین را بگذارد؛ یا از فهرست یکی را انتخاب کنید.</value></data>
   <data name="Help_NetFix_Title" xml:space="preserve"><value>پیدا می‌کند اینترنت کجا قطع است (کارت شبکه، مودم، اینترنت، DNS، صفحه‌ی وب، پراکسی) بدون اینکه چیزی را تغییر دهد، بعد تعمیرهای رایج را پیشنهاد می‌کند: پاک کردن پراکسی، تنظیم DNS، خالی کردن کش DNS و ریست شبکه.</value></data>
