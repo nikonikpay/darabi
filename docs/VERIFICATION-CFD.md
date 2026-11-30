@@ -71,21 +71,26 @@ The two tests (60 s each, `--selftest=tests60:cpu.blast,cpu.water`) passed with 
 explosion after 45 steps (before the gas reaches the logo), 101 W and 70.7 °C on average (72.1 °C max), the app using 85 % of the
 processor; the water after 616 steps, 128 W, 76.6 °C (77.9 °C max), 87 %. The tests' default length (300 s) was not run in the app.
 
-The benchmarks page (checked on `3dee942`; its code has not changed since) lists the two CFD rows, each with 1, 3 and 5 rounds (3 and 5
-were not run). Run opened the window, Cancel closed it in 1.3 s and the row showed "cancelled". While the explosion runs the page is
-**slow to answer**: a UI Automation search of the page took 9-13 s against 0.23 s idle (0.7 s and a 0.23 s Cancel on `af3c480`, which left
+The benchmarks page (`05374d1`) lists the two CFD rows, each with 1, 3 and 5 rounds (3 and 5 were not run). Run opened the window, Cancel
+closed it in 1.5 s and the row showed "cancelled". While the explosion runs the page is
+**slow to answer**: a UI Automation search of the page took 10-12 s against 0.24 s idle (0.7 s and a 0.23 s Cancel on `af3c480`, which left
 the processor less busy). That search is thousands of calls between processes; a single click acted in about a second. Closing the
 simulation window also cancels.
 
 ## Why not 100 % of the processor
 
-Measured on the 3950X in a harness (the solvers alone, no picture; temporary counters at the threads' meeting point; runs vary about
+**Task Manager does show 100 %.** Windows' counters, sampled every 5 s on `05374d1` while the benchmarks page's explosion and the two 60 s
+tests ran: `% Processor Time` of the whole machine 97-99 % during the explosion and 91-95 % during the water; `% Processor Utility` (the
+figure Task Manager shows, cut off at 100) 114-115 and 100-104; 5-20 % between runs. The lower figure in a result (84-90 %) is the app's
+own processor time over the run's wall time, without other programs. Earlier builds were not sampled this way.
+
+The app's own figure is below 100 %. Measured on the 3950X in a harness (the solvers alone, no picture; temporary counters at the threads' meeting point; runs vary about
 10 %):
 
 - With 32 threads the processor was 78-89 % busy and threads spent 20-30 % of their time waiting for one another at the ends of passes.
 - Rocks: no difference (80.3 % busy without, 80.4 % with; about 3 % more time).
 - One thread a core (16): almost no waiting (1-2 %), about 49 % of logical processors busy, and the **same or higher speed** (explosion
-  12.5 and 11.5 against 10.9 and 10.8 MCUPS; water 1.45 and 1.25 against 1.22 and 1.12 Gpairs/s). A higher percentage is not more speed.
+  12.5 and 11.5 against 10.9 and 11.0 MCUPS; water 1.45 and 1.25 against 1.22 and 1.12 Gpairs/s). A higher percentage is not more speed.
   The default stays all logical processors; "one a physical core" can be chosen.
 - Waiting threads that never sleep (a spin of 400,000 turns in place of 4,000): 94-97 % busy, speed within the spread (explosion 11.57
   against 11.55 MCUPS, water 1.15 against 1.22 Gpairs/s, two runs each). The added load is waiting, not computing, so it was **not**
