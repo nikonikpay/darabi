@@ -1,8 +1,8 @@
 # Verification: the CPU fluid simulations (CFD)
 
 Done on 2026-11-30 on one machine: AMD Ryzen 9 3950X (16 cores, 32 threads), 64 GB DDR4-2133 in two channels, Windows 11,
-published builds of `9f1ea59` to `05374d1` (each figure below says which). **Not run on a Threadripper PRO 9985WX, on any AVX-512 processor, or on a machine with more than 64 logical
-processors.** Every run checks itself: a small case on the chosen threads must give the same bits as on one thread, else it is Failed.
+published builds of `9f1ea59` to `2a362f6` (each figure below says which). **Version 5 of the benchmarks has not been run on a Threadripper PRO 9985WX, on any AVX-512 processor, or on a machine
+with more than 64 logical processors** (the owner ran version 4 on a 9985WX). Every run checks itself: a small case on the chosen threads must give the same bits as on one thread, else it is Failed.
 
 The wind-tunnel and PC-case simulations (lattice Boltzmann), their benchmarks (`7ba7ec5`) and tests (`3ff192a`), were removed on
 2026-11-30 at the owner's wish; the code and its results are in git history up to `2260149`.
@@ -11,8 +11,8 @@ The wind-tunnel and PC-case simulations (lattice Boltzmann), their benchmarks (`
 
 | Row | Method | Sources / standard practice |
 |---|---|---|
-| `bench.cpu.blast`, `cpu.blast` explosion | Incompressible gas on a staggered grid of 192×240×152 (7.0 M cells, about 1.1 GB); the logo hangs over the charge as a solid body (no flow through its faces, its underside about 100 cells up, about 140 wide, 38 high, 32 deep; it does not move); combustion fuel → heat, soot, gas (divergence source); buoyancy, radiative cooling, vorticity confinement, two scales of noise; MacCormack advection of fuel, heat, soot and dust (velocity forward only: corrected too, the flow blew up, speeds past 40 cells a step within 220 steps); 60 Jacobi iterations; a charge, two smaller ones 9 and 22 steps after it, burning debris trails and ground dust; 40 rocks a charge (`1cf5583`): rigid spheres, 2-6 cells in radius, drawn as rough stones, under gravity and carried by the gas, bouncing off the floor, the logo's cells and one another (6 substeps, momentum shared by mass), leaving heat and soot behind while they burn; a new round every 240 steps; drawn at 1280×720 with the logo's mesh | [Houdini pyro](https://www.sidefx.com/docs/houdini/pyro/background.html) (same fields and step order); Feldman, O'Brien, Arikan, [Animating Suspended Particle Explosions, 2003](https://escholarship.org/uc/item/4jk7m50m); Fedkiw, Stam, Jensen 2001 (confinement) |
-| `bench.cpu.water`, `cpu.water` water in the moving logo (`05374d1`) | Weakly compressible SPH, Wendland kernel, Tait equation of state, artificial viscosity; stable counting sort; logo about 485 particle spacings wide and 34 deep (1,241,578 particles when full), 60 % full at the start, a round jet at the top of each of its 5 parts pouring up to 80 %; the logo moves 6 spacings left and right once every 5000 steps, the water pushed the opposite way in the vessel's frame; drawn as one surface (sphere depths smoothed and shaded, with a faint wash of colour by speed; picture only) | standard WCSPH; screen-space fluid rendering |
+| `bench.cpu.blast`, `cpu.blast` explosion (v5, `0e02b5f`) | Incompressible gas on a staggered grid of 192×264×152 (7.7 M cells, about 1.3 GB); the logo hangs over the charge as a solid body (no flow through its faces, its underside about 100 cells up, about 140 wide, 38 high, 32 deep; it does not move); combustion fuel → heat, soot, gas (divergence source); buoyancy, radiative cooling, vorticity confinement, four octaves of noise in hot and smoky cells; semi-Lagrangian advection along paths traced by third-order Runge-Kutta, with the MacCormack correction for fuel, heat, soot and dust (velocity forward only: corrected too, the flow blew up); 60 Jacobi iterations; a charge, two smaller ones 9 and 22 steps after it, burning debris and ground dust; 40 rocks a charge, thrown from the middle of the hot gas 28 to 48 steps after it: rigid spheres, 2-6 cells in radius, drawn as rough stones, under gravity, bouncing off the floor, the logo's cells and one another (6 substeps, momentum shared by mass); the gas in and out to 1.8 radii of each is drawn towards its speed before the pressure solve (direct forcing), the gas also carries the rocks a little, and a burning one leaves heat and soot; a new round every 240 steps; drawn at 1280×720 | [Houdini pyro](https://www.sidefx.com/docs/houdini/pyro/background.html) (same fields and step order); Feldman, O'Brien, Arikan, [Animating Suspended Particle Explosions, 2003](https://escholarship.org/uc/item/4jk7m50m); Fedkiw, Stam, Jensen 2001 (confinement) |
+| `bench.cpu.water`, `cpu.water` water in the moving logo (v5, `ebacb52`) | Weakly compressible SPH, Wendland kernel, Tait equation of state, artificial viscosity; stable counting sort; logo about 485 particle spacings wide and 34 deep (1,241,578 particles when full), 45 % full at the start, a round jet at the top of each of its 5 parts (up to 30 spacings wide, 14 where the top is narrow) pouring up to 85 %; the logo moves 6 spacings left and right once every 5000 steps, the water pushed the opposite way in the vessel's frame; drawn as one surface (picture only) | standard WCSPH; screen-space fluid rendering |
 
 The fire's colour is Planck's law through the CIE 1931 matching functions; at 2856 K it gives illuminant A's chromaticity
 (x 0.4476, y 0.4075; [Wikipedia](https://en.wikipedia.org/wiki/Standard_illuminant)) within 0.003 (unit test).
@@ -22,10 +22,12 @@ The fire's colour is Planck's law through the CIE 1931 matching functions; at 28
 - Explosion: **no blast wave** (no compressible shock), art-directed constants (burn, cooling, confinement, noise), semi-Lagrangian
   advection smears detail; far below Houdini's resolution and renderer. An earlier compressible Euler solver (replaced) kept mass and energy
   to 1e-14 and grew a strong blast front as t^0.37 against Sedov–Taylor's 0.4, but showed spheres; it is in git history (`95bab3a`).
-- Explosion's box: smoke leaves through the open sides and top. The picture's frame ends below the box's top, and the drawn gas (not
-  the solved one) thins out over the last 14 cells before the sides and top, so no flat face of the box is seen. The logo is rigid and
-  fixed: the gas's push on it is not turned into motion, and it is not heated.
-- Rocks: spheres to the collisions, whatever their drawn shape; no spin or friction between rocks; the gas does not flow round them.
+- Explosion's box: smoke leaves through the open sides and top. The whole box is in view; the drawn gas (not the solved one) thins out
+  over the last 14 cells under the top and along a rounded, uneven rim inside the sides, so no flat face is seen. The solved plume fills
+  the box's width late in a round. The logo is rigid and fixed: the gas's push on it is not turned into motion, and it is not heated.
+- Rocks: spheres to the collisions, whatever their drawn shape; no spin or friction between rocks; they are not solid cells in the
+  pressure solve - the gas round them is drawn to their speed (a forcing, not a boundary), and their drag on the gas is not taken back
+  from their own momentum.
 - Water: wall forces and undoing a move through a wall instead of boundary particles; a speed clamp; gravity chosen for how it flows on
   screen, no surface tension; the white spray is drawn from the particles' speed, not simulated. The logo's motion costs almost no
   computing; the particle count does.
@@ -33,70 +35,73 @@ The fire's colour is Planck's law through the CIE 1931 matching functions; at 28
 ## Checks (unit tests, `tests/Mazesta.Diagnostics.Tests/{Pyro,Water}Tests.cs`)
 
 - Same bits on 1 thread and all threads.
-- Explosion: soot forms, the heat's centre rises, the pressure solve leaves 1–3 % of the divergence on the test grid; values stay finite and non-negative.
-  A body hung over the charge is reached by the smoke on its underside and holds no gas inside. The app's own scene was stepped to 620
-  steps (two and a half rounds, in a harness, before the rocks) and stayed sane.
-- Rocks (`1cf5583`): in 150 steps they collide with the floor, a body and one another and are never under the floor or centred in the body.
+- Explosion: soot forms, the heat's centre rises, the pressure solve leaves under 4 % of the divergence on the test grid; values stay finite and non-negative.
+  A body hung over the charge is reached by the smoke on its underside and holds no gas inside.
+- Rocks: in 150 steps they collide with the floor, a body and one another and are never under the floor or centred in the body; none is
+  there before its delay, and afterwards the gas where a flying rock is goes its way (7 of 8 in the test).
 - Water: no particle leaves the vessel, density stays within 5 % in the test vessel, the level rises; a swaying vessel moves its water
-  from side to side. The app's own scene was stepped to 15,000 steps (three rounds, in a harness) on the smaller logo of `3dee942`, and
-  through one round (5000 steps) on the present one, and stayed sane.
-- On `05374d1` the Diagnostics (404), Desktop (144), Core (664) and GPU (108) non-hardware tests pass; the other test projects were not
-  run again. In some full-solution runs of earlier builds the time-limited `CpuStressTests.Linpack_fills_memory_and_says_how_much`, and
-  once `MemoryTests.A_real_short_run_over_128_mib...`, failed; both pass when `Mazesta.Diagnostics.Tests` runs alone. Not investigated.
+  from side to side. The app's own scene was stepped through one round (7500 steps, 78 % full at the end) in a harness and stayed sane;
+  the explosion through one round (240 steps).
+- On `2a362f6` all non-hardware tests of the solution pass; `MemoryTests.A_real_short_run_over_128_mib...` failed once in the whole-solution
+  run (it is timed; the machine was loaded) and passed when `Mazesta.Diagnostics.Tests` ran alone (405).
 
 ## The benchmarks' length (`c57d4a1`)
 
-A run is a fixed work, not a time: one round from the same start (240 steps of the explosion, 5000 of the water; three or five rounds can
+A run is a fixed work, not a time: one round from the same start (240 steps of the explosion, 7500 of the water; three or five rounds can
 be chosen), timed whole from step 2; the picture, drawn between blocks of steps, is not timed. A run still short of its work after
-twelve times its listed length (3 minutes a round for the explosion, 5 for the water) is given up with no number. Before, a run lasted three minutes and its speed was the median block's, so a faster processor
-sampled other stages of the explosion than a slower one. Workload versions: explosion 4, water 4 (earlier records and lists start over).
+twelve times its listed length (4 minutes a round for the explosion, 6 for the water) is given up with no number. Workload versions:
+explosion 5, water 5 (earlier records and lists start over).
 
-## Measured in the published app (`05374d1`, 3950X, all 32 threads - the default -, one round)
+## Measured in the published app (`2a362f6`, 3950X, all 32 threads - the default -, one round)
 
-| Benchmark | Result | Time solving | Package power, avg | Temperature, avg / max | App's share of the whole CPU, avg |
-|---|---|---|---|---|---|
-| Explosion (v4, 7.0 M cells, 240 steps) | 12.83 MCUPS | 130 s | 110 W | 73 / 75 °C | 89.6 % |
-| Water (v4, 5000 steps, 68 % full at the end: 845,592 particles) | 1.26 Gpairs/s | 221 s | 128 W | 77 / 78 °C | 87.7 % |
+| Benchmark | Result | Time solving | Package power, avg | Temperature, avg / max | App's share of the whole CPU, avg | Solving time by part |
+|---|---|---|---|---|---|---|
+| Explosion (v5, 7.7 M cells, 240 steps) | 9.12 MCUPS | 202 s | 116 W | 73 / 76 °C | 90.5 % | advection 48 %, pressure 39 %, the rest 13 % |
+| Water (v5, 7500 steps, 78 % full at the end: 971,036 particles) | 1.31 Gpairs/s | 307 s | 133 W | 78 / 80 °C | 86.2 % | sorting 7 %, density and forces 90 %, the rest 3 % |
 
-With the picture, a run took about 2.7 and 4.3 minutes. **Run-to-run spread is large:** the explosion's code did not change since
-`3dee942`, whose run gave 10.83 MCUPS in 155 s with an 83.5 % share. Compare machines on several runs with other programs closed. The
-water's smaller logo of `3dee942` gave 1.07 Gpairs/s in 209 s with a 78.2 % share (version 3, not comparable); how much of the share's rise
-is the parallel drawing and how much is spread was not separated (in a harness with the app's drawing pace the new water used about 82 %).
-
-On a slower machine a run is longer by the ratio of speeds (on a 6-core desktop perhaps 7-12 minutes a round). That, and how long the
-9985WX takes (expected well under the 3950X), are estimates, not measured. On it, run three rounds on both machines: one may be too short
-for the clocks to settle.
+With the picture, the two runs took about 4 and 5.5 minutes. The pictures were looked at during the runs (explosion at steps 55, 113 and
+187; water at steps 179 to 5895). Run-to-run spread on this machine has been large (one unchanged explosion build gave 10.8 and 12.8
+MCUPS), so compare machines on several runs with other programs closed. On a slower machine a run is longer by the ratio of speeds; that
+is an estimate, not measured.
 
 The two tests (60 s each, `--selftest=tests60:cpu.blast,cpu.water`) passed with 0 errors, each with one repeat compared bit for bit: the
-explosion after 45 steps (before the gas reaches the logo), 101 W and 70.7 °C on average (72.1 °C max), the app using 85 % of the
-processor; the water after 616 steps, 128 W, 76.6 °C (77.9 °C max), 87 %. The tests' default length (300 s) was not run in the app.
+explosion after 32 steps (only the first rocks are out by then; rocks are also in the check case), 110.9 W and 73.6 °C on average
+(74.3 °C max), 85 % of the processor; the water after 829 steps, 130.9 W, 77.3 °C (78.1 °C max), 85 %. The tests' default length (300 s)
+was not run in the app. The benchmarks page was last checked on `05374d1` (its code has not changed; the listed lengths have: 4 and 6
+minutes a round).
 
-The benchmarks page (`05374d1`) lists the two CFD rows, each with 1, 3 and 5 rounds (3 and 5 were not run). Run opened the window, Cancel
-closed it in 1.5 s and the row showed "cancelled". While the explosion runs the page is
-**slow to answer**: a UI Automation search of the page took 10-12 s against 0.24 s idle (0.7 s and a 0.23 s Cancel on `af3c480`, which left
-the processor less busy). That search is thousands of calls between processes; a single click acted in about a second. Closing the
-simulation window also cancels.
+## Speed against more cores
+
+**The owner's report on version 4 (`402bdb0`):** a Threadripper PRO 9985WX against a Ryzen 9 9955HX3D (laptop) was 3.5 times faster in
+the render benchmark, 1.94 times in the explosion and 2.3 times in the water. The site's list shows the 9985WX system with 128 GB
+**(4×32 GB) at 4800 MT/s** (its memory benchmark of 2026-11-29): if that is the machine as measured, only 4 of its 8 memory channels are
+filled (about 154 GB/s in theory, against about 90 for two channels of DDR5-5600; the laptop's memory speed is not known here). **Version 5
+has not been run on either machine**, so what it does to those ratios is not known.
+
+Measured on the 3950X in a harness (the solvers alone, no picture; the explosion's first 40 steps, the water's 200; 4 against 16 cores,
+where a loop of arithmetic only gains 3.2 times):
+
+- Before (`402bdb0`): explosion 7.50 → 11.84 MCUPS (1.6 times), its pressure solve no faster at all (12.1 → 13.6 s); water 0.466 → 1.352
+  Gpairs/s (2.9 times), its particle sort slower with more threads (0.86, 0.82 and 1.20 s on 4, 8 and 16 cores); an empty pass over the
+  threads cost 6, 10 and 29 µs on 8, 16 and 32 threads.
+- Threads meeting in groups of sixteen, each clearing its own cursor (`ecaa559`): an empty pass 6, 9 and 23 µs (16 in a later run). The
+  sort clears and sums only the cells its particles reach (`ebacb52`): water 0.472 → 1.395 Gpairs/s (3.0 times), the sort 1.20 → 0.68 s on
+  16 cores. Neither was measured on more than 64 threads.
+- The heavier explosion (`0e02b5f`): 3.89 MCUPS on 4 cores, 6.22 on 8, 7.19 and 7.56 on 16 in two runs with other programs active; on a
+  quiet machine, with a slightly lower box and before a fix of the correction step, 3.70 → 8.08 (2.2 times). Its advection (arithmetic)
+  gains about 3.6 times from 4 to 16 cores; its pressure solve (memory) next to nothing.
+- The pressure solve is deliberately plain Jacobi over the whole box, bound by memory bandwidth (the owner wants the memory to count). A
+  version solving blocks several sweeps at a time gave the same bits and was about 50 % faster on the 3950X but leaned much less on the
+  memory; it was taken out again and is not in git.
 
 ## Why not 100 % of the processor
 
-**Task Manager does show 100 %.** Windows' counters, sampled every 5 s on `05374d1` while the benchmarks page's explosion and the two 60 s
-tests ran: `% Processor Time` of the whole machine 97-99 % during the explosion and 91-95 % during the water; `% Processor Utility` (the
-figure Task Manager shows, cut off at 100) 114-115 and 100-104; 5-20 % between runs. The lower figure in a result (84-90 %) is the app's
-own processor time over the run's wall time, without other programs. Earlier builds were not sampled this way.
-
-The app's own figure is below 100 %. Measured on the 3950X in a harness (the solvers alone, no picture; temporary counters at the threads' meeting point; runs vary about
-10 %):
-
-- With 32 threads the processor was 78-89 % busy and threads spent 20-30 % of their time waiting for one another at the ends of passes.
-- Rocks: no difference (80.3 % busy without, 80.4 % with; about 3 % more time).
-- One thread a core (16): almost no waiting (1-2 %), about 49 % of logical processors busy, and the **same or higher speed** (explosion
-  12.5 and 11.5 against 10.9 and 11.0 MCUPS; water 1.45 and 1.25 against 1.22 and 1.12 Gpairs/s). A higher percentage is not more speed.
-  The default stays all logical processors; "one a physical core" can be chosen.
-- Waiting threads that never sleep (a spin of 400,000 turns in place of 4,000): 94-97 % busy, speed within the spread (explosion 11.57
-  against 11.55 MCUPS, water 1.15 against 1.22 Gpairs/s, two runs each). The added load is waiting, not computing, so it was **not**
-  adopted; it is the owner's choice.
-- Smaller pieces of work (256 a share in place of 32): a few points busier, speed difference inside the spread; not adopted.
-- Done: the water picture's one-thread part now runs on every thread (`2061778`); a frame takes 28-30 ms in the harness.
+**Task Manager does show 100 %** (sampled on `05374d1`: `% Processor Time` of the whole machine 97-99 % during the explosion and 91-95 %
+during the water; `% Processor Utility`, the figure Task Manager shows, 114-115 and 100-104). The figure in a result (85-91 % on
+`2a362f6`) is the app's own processor time over the run's wall time, without other programs. Measured on `05374d1` in a harness: waiting
+threads that never sleep made the processor 94-97 % busy with no gain in speed (**not** adopted; the owner's choice), and one thread a core
+was as fast or faster than two. A higher percentage is not more speed. The default stays all logical processors; "one a physical core" can
+be chosen.
 
 ## Threads
 
@@ -117,12 +122,13 @@ Published `Mazesta-Admin` without `Data`: 249,266,115 bytes (the first wind tunn
 249,209,590 (`9f1ea59`) → 249,343,716 (`cec26d6`, +0.13 MB: the two benchmarks removed, the explosion under the logo and the sharing
 fix together; not measured a commit at a time) → 249,302,098 (`3ff192a`, −0.04 MB: the two tests and their solver removed) → 249,318,512 (`3dee942`, +0.02 MB: the fixed work, the rocks and the
 water together; not measured a commit at a time) → 249,319,572 (`05374d1`, +0.001 MB: the parallel drawing, the colour and the bigger
-logo). No new packages or assets.
+logo) → 249,322,273 (`2a362f6`, +0.003 MB: the four changes of version 5 and the 0.15.26 version commit; not measured a commit at a
+time). No new packages or assets.
 
 ## To compare with the 9985WX
 
-1. Fill **all 8 memory channels** (the site's list shows that system with 4×32 GB): the explosion's large grid leans on memory bandwidth.
-2. Run both CFD benchmarks on both machines with the same settings, close other programs. Unattended:
+1. Fill **all 8 memory channels** first (the site's list shows that system with 4×32 GB): the explosion's pressure solve is bound by
+   memory bandwidth.
+2. Run both CFD benchmarks on both machines with the same settings, other programs closed, three rounds. Unattended (one round):
    `Mazesta-Admin.exe --selftest=bench:bench.cpu.blast,bench.cpu.water`; send back the `selftest-bench-*.txt` file from `Data/logs`.
-   The tests: `--selftest=tests60:cpu.blast,cpu.water`.
-3. Expectation, not measured: the water follows cores × clock; the explosion (about 1.1 GB) leans on memory bandwidth as well.
+   Each result's details now say what share of the solving time each part took, which shows where a machine is held back.
