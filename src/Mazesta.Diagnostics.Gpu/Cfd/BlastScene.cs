@@ -119,10 +119,11 @@ internal sealed class BlastScene : ICfdScene
             if (!_filled[x / Block + Nx / Block * (y / Block + Ny / Block * (z / Block))]) { t += 3 * Step; continue; }
             if (_s.IsSolid(x, y, z))
             {
-                // The logo, gilt: the sun on top, the fire's light on the faces turned to it.
-                // (Which face the ray came through: from where it was one step before.)
-                var was = p - ray * Step;
-                float top = was.Y >= y + 1 ? 1 : 0, front = was.Z >= z + 1 ? 1 : was.Y >= y + 1 ? 0 : 0.35f;
+                // The logo, gilt: the sun on top, the fire's light on the faces turned to it. The face is the one the ray came in
+                // through: found by walking back out in small steps, so every pixel of a face shades alike.
+                var at = p; for (int k = 0; k < 8 && _s.IsSolid((int)(at.X - ray.X * 0.2f), (int)(at.Y - ray.Y * 0.2f), (int)(at.Z - ray.Z * 0.2f)); k++) at -= ray * 0.2f;
+                var was = at - ray * 0.2f;
+                float front = (int)was.Z > (int)at.Z ? 1 : (int)was.Y > (int)at.Y ? 0 : 0.35f, top = (int)was.Y > (int)at.Y && front < 1 ? 1 : 0;
                 var gold = new Vector3(1f, 0.68f, 0.2f) * (0.16f + 0.55f * top + 0.3f * front) + new Vector3(1f, 0.45f, 0.1f) * (0.35f * _glow * (1 - front));
                 colour += through * gold; through = 0; break;
             }
