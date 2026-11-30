@@ -1,449 +1,494 @@
-# Graph Report - darabi-v15  (2026-11-29)
+# Graph Report - Mazesta  (2026-11-30)
 
 ## Corpus Check
-- Large corpus: 979 files · ~982,300 words. Semantic extraction will be expensive (many Claude tokens). Consider running on a subfolder.
+- Large corpus: 1002 files · ~1,047,813 words. Semantic extraction will be expensive (many Claude tokens). Consider running on a subfolder.
 
 ## Summary
-- 16340 nodes · 40529 edges · 2194 communities (367 shown, 1827 thin omitted)
-- Extraction: 92% EXTRACTED · 8% INFERRED · 0% AMBIGUOUS · INFERRED: 3397 edges (avg confidence: 0.84)
+- 16054 nodes · 38038 edges · 578 communities (409 shown, 169 thin omitted)
+- Extraction: 91% EXTRACTED · 9% INFERRED · 0% AMBIGUOUS · INFERRED: 3450 edges (avg confidence: 0.84)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
-- Win11 Shell Menu (C++)
-- Tray Text and Dialogs
-- Connect Accounting Core
-- Community 10
-- AmdTuning
-- Community 101
-- Community 102
-- Community 103
-- Community 104
+- TrayText
+- MZC_Stock
+- Mazesta.Hardware.Wmi
+- AmdTuningProvider
+- CpuSpecTests
+- .Run
+- AiFiles
+- BenchmarkResult
+- .Build
 - SetupText
-- FileLocks
-- NetRepair
-- AiChats
-- Community 109
-- Community 11
-- MemoryProbe
-- HardwareDiagnostics
+- .Find
+- .Capture
+- ShamsehScene
+- MemoryBenchmark
+- .List
+- .Run
+- .RegisterBenchmarks
+- .Run
+- NativeBlock
+- .RunAsync
+- BlastScene
+- CpuVectorStressExecutor
+- HardwareNode
 - BatteryInfo
-- Community 114
-- ReportStore
+- GardenMesh
+- StoredReport
+- CpuRenderBenchmark
 - VolumeForm
-- ReportComparisonTests
-- Community 119
+- .Compare
+- .None
+- GardenScene
 - Sensor Roles and Board Sensors
-- AutoTuneTests
-- Community 121
+- UndervoltSearch
+- .Run
+- .Run
+- AppPaths
 - StorageFile
-- Community 123
+- BenchmarkRunner
 - FanProfiles
-- Community 125
-- Community 126
+- CfdCases
+- GardenMaterialKind
+- GardenDay
+- OpenRgbTests
 - AppUpdater
 - GardenLightVolume
-- Community 13
+- .MethodAsync
 - VfCurveScanner
-- Community 131
+- TestWindow
 - Canvas
+- MemorySequenceTests
 - SummaryForm
-- Community 136
-- Community 137
+- InternetSpeedBenchmark
+- .Run
 - RenameForm
 - FanController
-- GPU Profile View Models
-- Community 140
-- Community 141
-- Community 143
-- Community 145
-- Community 147
+- StorageEventSource
+- TuningViewModel
+- BugCheckCatalog
+- HardwareSnapshot
+- FakeSensorProvider
+- AirScene
+- OpenRgbClient
+- .Plan
+- .Visit
 - AppGuide
-- Community 15
-- Community 151
-- Community 152
-- Community 153
-- Community 154
-- Community 155
-- Community 156
+- WorkloadGate
 - TestOptions
-- Community 158
-- Community 159
-- Community 16
+- PcCase
+- .Read
+- NvmlTuningDevice
+- CheckupService
+- LockForm
+- SensorRoleMap
+- .Get
+- .Run
+- TestQueueRowViewModel
+- LinpackExecutor
+- TestOptionViewModel
+- RgbColor
+- MZC_Crm
 - ReportOutcome
 - .Make
-- Community 162
-- AiGenerative
+- SettingsViewModel
+- IMemoryProbe
+- ReportFormat
+- .Judge
 - MediaFoundation
 - WheaTests
-- Community 168
-- Community 169
-- Community 170
-- SiteClientTests
-- Community 173
-- Community 175
-- Community 178
-- AppVolumes
-- Overlay Frame-Time Stats
+- .RegisterTweaks
+- .CoolerFrames
+- DriveSet
+- MZC_Stats
+- AppGuideTests
+- .Client
+- Form
+- Loc
+- .RunAsync
+- TestRunResult
+- .Invalidate
+- RenamePlan.cs
+- HeaderSkin
+- PreserveSig
+- OverlayTests
 - DnsBench
 - AppGuide (2)
-- ThermalGuard
-- Community 184
-- TweaksTests
+- .IsVirtualBinding
+- ThermalSensor
+- NetworkLatencyExecutor
+- system_text_json
+- FakeRunner
 - TuningViewModelTests
-- WebBridge.AssistantTools
-- Community 188
+- .AssistantTools
+- TestProfilesTests
+- SetupForm
+- GpuTuningSettings
 - .Judge
+- .Enter
 - FakeSensor
-- FileIndex (2)
-- Community 194
+- FileQuery
+- CrashCause
 - AutoTune
-- Community 197
-- Community 198
-- PartFacts
-- Community 2
-- DX12 Benchmark Plumbing
-- Community 202
-- Community 203
-- Community 204
+- .RunAsync
+- .Wrong
+- .A_network_package_installs_its_own_driver_files_and_leaves_out_other_processors
+- .RegisterSystem
+- GpuFacts
+- MZC_Admin
+- .Measure
+- BenchmarkPeers
+- BenchmarkPeersTests
+- .Choose
+- SfcExecutor
 - PawnIoDriver
-- Community 206
-- GardenAccel
-- LhmComputerAdapter
-- Community 21
-- Community 211
-- LibreHardwareMonitorProviderTests
+- GpuAutoSwitch
+- .Bake
+- CpuBenchmark
+- .RegisterDrivers
+- GpuDevices
+- .Integrated
+- FakeCard
+- FakeHardware
 - CpuTopology
-- Community 215
-- Community 2150
-- Community 2151
-- Community 2152
-- Community 2153
-- Community 2154
-- Community 2155
-- Community 2156
-- Community 2157
-- Community 2158
-- Community 2159
-- Community 216
-- Community 2160
-- Community 2162
-- Community 2163
-- Community 2164
-- Community 2165
-- Community 2166
-- Community 2167
-- Community 2168
-- Community 217
-- Community 2170
-- Community 2171
-- Community 2174
-- Community 2175
-- Community 2176
-- Community 2177
-- Community 2178
+- SiteSession
+- .Missing
+- .Decide
+- .SyncAsync
+- TestProfiles
+- .RequestFocus
+- Fact
+- DriveHealth
+- ClientData
+- TestDetailText
+- IAudioSessionManager2
+- AiServer
 - SceneModel
-- GPU Scene and Benchmark Tests
-- RollingFileLogger
+- Autorun
+- xunit
+- BoardDrivers.cs
+- RollingFileLoggerProvider
 - CpuSpecs
-- Community 223
+- .Apps
 - RgbConflicts
-- AiFit
+- .RegisterAi
 - PingMonitor
-- INvmeHealthSource
-- Community 23
-- Community 230
-- GpuSensorNodeTests
-- Community 233
-- Community 235
-- VolumeForm (2)
-- SceneScore
-- Community 242
-- Community 243
-- SensorKind
-- Community 245
-- Community 246
-- Community 248
-- WakeSources
-- Garden Ray-Tracing Acceleration
-- LogShipper
-- Community 252
-- Community 253
-- Community 257
+- NvmeHealthReader
+- ITrayController
+- NvidiaRunProbe
+- MystiqueUploadTests
 - StorageTests
-- Setup, Render and Storage Namespaces
-- Community 260
-- ReportSummary (2)
-- Community 262
-- Community 264
-- Community 265
-- DevBoxHardwareTests
-- View Model Base Types
-- Community 271
+- .SensorNode
+- TrayController
+- Notifier
+- IServiceControl
+- Slider
+- SceneScore
+- NvmlTuningProvider
+- ICommandRunner
+- BoardDrivers
+- SensorKind
+- SpdModule
+- .Run
+- Fake
+- WakeKind
+- GardenRaster
+- LogShipper
+- .ReleasesAsync
+- Series
+- FileSearchHost
+- Hotkey
+- .Xyz
+- Mazesta.Core.Hardware
+- SummaryText
+- Random
+- .ReadStock
+- .GpuAvailability
+- DevBoxFixture
+- LocalStore
+- GameBoost.cs
+- OverlayViewModel
+- ChartWindow
+- WindowsServiceControl
 - GpuFanController
-- Community 273
+- RgbEffectRunner
 - ColorForm
-- Community 275
-- Community 278
+- .Standard
+- Reader
+- ScopeState
+- .Normalize
 - class-mzc-import
-- Community 28
+- Nvml
 - ShopFeed
-- DiskStallTests
-- Community 282
+- .IsStalled
+- GamingViewModel
 - GardenWind
-- Community 284
-- EventLog
-- Community 287
-- Community 288
-- AppConfig
-- Software Catalog
-- FanMenu
-- Community 292
+- MemorySequence
+- BoundedEventLog
+- Installer
+- .Run
+- IMigration
+- SoftApp
+- Life
+- FolderState
+- BenchmarkTests
 - MediaFoundation (2)
 - GardenVoxels
-- Community 295
-- Community 296
+- .Once
+- TestSessionCheckpoint
 - StorageSurfaceExecutor
 - Unit
-- Connect Accounting REST API
+- MZC_Api
 - Desk Web App
 - UsageLog
-- Community 303
-- Community 305
-- Community 306
-- TrayCheckLog
+- NvmlDetails.cs
+- .RegisterNetRepair
+- DiskTree
+- TrayCheck
 - .Rank
-- Community 311
-- Community 313
-- Community 315
-- FanCurveTests
-- Community 317
-- SmartHealth
-- Community 32
+- LbmSolver
+- AppVolumes
+- GoogleDns
+- AccessService
+- FanPoint
+- MystiqueDevice
+- .Read
+- SiteClient
 - MediaFoundation (3)
-- GpuVramExecutor
+- .Unsupported
 - GardenWeatherTests
-- GpuStartup
-- Community 326
+- Runner
+- GpuProfilesMenu
+- ShieldTools
 - GpuFanProfiles
-- Localization (Loc)
+- ReportsViewModel
 - WindowsActions
 - .Score
-- BitLocker
-- VfCurve
+- BitLockerState
+- VfPoint
+- .OnMessageAsync
 - SevenZipBenchmark
 - SoftCategory
-- Tray Context Hosts
-- Community 341
-- UiDispatcher
-- Community 344
-- Community 346
-- GpuShaders
-- Hardware Details View Models
-- Community 350
+- .Create
+- TrayContext
+- ColorPicker
+- .Run
+- SensorReading
+- SystemInfoViewModelTests
+- .SetServer
+- .Run
+- PartSpecs
+- GpuProfileDocument
+- .InstallAsync
 - GardenSound
 - MZC_Sync
-- MZC_Rev
-- Community 359
-- Polling Engine and History
-- Community 360
-- DriveAttentionTests
-- FailureAdvice
-- GpuRenderExecutor
-- Community 367
-- TextureCodec (2)
-- App Config Document
-- Community 371
-- Community 372
-- Community 373
+- MZC_Crm_Db
+- MainWindow
+- PollingEngine
+- SensorStatistics
+- .Needs
+- FailureWatch
+- Fact
+- .Decode
+- AppConfig
+- Fake
+- .Resize
+- MakerApp
+- Finding
 - GardenWindTests
-- Community 376
-- Community 378
-- Community 379
+- UpdateManifest
 - Checkup Finding Codes
-- HealthAlertsTests (2)
-- Community 381
-- Community 387
-- PowerSettings
-- Community 389
-- Community 39
+- MemoryPressure
+- CpuDetails
+- .Apply
+- .Build
+- .Read
+- AppGuideLexiconTests
 - RunFootprint
-- Community 395
+- Phase
 - AutoTune (3)
-- Community 399
-- Connect Plugin Bootstrap
+- Mazesta_Connect
 - WmiQuery
-- ShamsehScene (2)
+- GateModel
 - GpuMaker
-- Community 404
-- HealthShare
-- class-mzc-ledger
-- Community 41
-- Community 412
-- Community 413
+- ShellInbox
+- MZC_Ledger
+- UpdateTests
+- TweakState
 - TrayIntervalsTests
-- compile-gpu-shaders
-- Community 42
-- Community 420
-- Community 422
-- CheckupTests (2)
-- Community 425
-- UsbPort
-- Community 429
-- Render BVH and Meshes
+- ColorHost
+- JsonStoreTests
+- compile-gpu-shaders.py
+- SessionReport
+- ReportService
+- .Read
+- .Evaluate
+- .Build
+- .RegisterUsb
+- RenderScene
 - AiText
-- Community 431
-- Community 433
-- Community 434
-- Community 438
-- GpuShaders (2)
-- Garden Weather Fronts Sim
-- Community 440
-- Vector3
-- Community 443
-- Community 445
+- DriversTests
+- .Extend
+- OverlayKeys
+- .Two_desks_changing_one_record_offline_both_stay_in_its_history_and_the_later_one_is_the_record
+- GardenWeather
+- MZC_Log
+- .Step
+- FindingHint
 - MediaFoundation (4)
 - GardenCrew
 - ReportHtml
-- Community 451
-- Community 452
-- Community 453
-- Community 454
-- Community 455
-- Community 457
+- .Sum
+- .Resolve
+- .NavigateTwiceAndDrop
+- AiResults
+- .TryParseInt
 - IWmiQuery
-- Community 459
-- Community 46
-- Community 461
-- Community 464
+- Theme
+- JsonObject
+- GpuVideoBenchmark
 - KeepAwake
-- Community 466
-- Community 468
-- Community 470
-- Community 471
+- DevNodes
+- Win11 Shell Menu (C++)
+- MystiqueProtocol
 - OpenRgbHost
-- Community 474
 - NetRepairTests
-- Community 478
-- Community 479
-- Community 48
-- Community 480
-- Community 481
-- Community 482
-- Community 484
-- Community 485
+- IMFSourceReader
+- .Build
+- HardwareFingerprint
+- SensorNameCatalog
+- Fake
+- FileInfo
 - FileShellMenu
-- Community 488
-- Community 490
+- Mazesta.Core.Tuning
 - class-mzc-site
-- Community 493
-- Community 494
-- WindowsEvidence
-- Community 496
+- BoardPart
+- IMFDXGIDeviceManager
+- InventoryCache
+- PageFilePlan
 - SingleInstance
-- Community 499
-- Community 501
-- Community 504
-- Community 506
-- Community 509
-- Community 51
-- Community 510
-- Community 511
-- Community 512
-- Community 515
-- MemoryLoad
-- App Windows and Controllers
+- Fact
+- Mazesta.Diagnostics.Tests
+- HealthAlerts
+- MessageInbox
+- .IsOff
+- RgbModeFlags
+- MZC_Desk_Api
+- .Parse
+- SetupChoiceTests
+- ResourceParityTests
+- AiAssistantTests
+- .UsedPercent
+- Program
 - GardenWeather (2)
-- Community 529
-- Tray Disk Space Tree
-- Frame-Rate ETW Monitor
-- Hotkeys and Presets
-- Community 56
-- HTML Report Writer
-- Community 58
-- App Composition and Services
-- Community 60
-- Hardware Id
-- Community 62
-- GPU Tuning Providers
-- CPU Test Phases
-- Community 67
-- Community 68
-- Community 69
-- Community 70
-- TrayController
-- Community 72
-- GardenRenderHardwareTests
+- RgbHow
+- SpaceForm
+- Mazesta.Setup
+- FrameRateMonitor
+- OverlayService
+- RgbSession
+- ReportHtml
+- .RunAsync
+- AiJson
+- WebBridge
+- FakeClock
+- .From
+- MZC_Portal
+- .RunAsync
+- .T
+- Confirmation
+- Run
+- ICfdScene
+- GpuAutoTuner
+- .RegisterFiles
+- .AddDiagnostics
+- ReportFont
+- AiCatalog
+- AiLexicon
+- StartupTask
+- BenchmarkRun
+- .Advise
+- IDisposable
 - Replica
-- Community 75
-- Community 76
-- RgbSnapshotDevice
+- HardwareDetailsReader
+- MZC_Mcp
+- .Short
+- MethodImpl
+- FileIndex
+- PowerSchedule
 - LibreHardwareMonitorProvider
 - OverlayRenderer
-- Garden Scene Drawing
+- GardenGpu
 - PlatformAndPeerCheckTests
 - GardenSceneTests
-- BenchmarkRecordsTests
+- OfflineQueue
+- TestProgress
+- BenchmarkRecords
 - SearchForm
-- Community 87
-- ReportSummaryTests
-- Community 89
-- Community 9
-- WebBridge.AssistantReplies
-- SessionBreak
+- SceneView
+- .Write
+- BenchmarksViewModel
+- WaterSolver
+- .Format
+- .Classify
 - .Of
 - OverlayWindow
-- ShamsehThermalExecutor
-- Community 96
+- TestCenterViewModel
+- Canvas3D
+- FileIndexTests
+- WindowsToolsViewModel
 - HistoryStore
-- WmiInventoryParser
-- AiAgentTests
+- HardwareInventory
+- .RunAsync
+- jobs.php
 - Connect MCP Tools
-- demo
-- Community 148
+- demo.js
+- material_for
+- PyroSolver.cs
+- t
 - tasks.js
-- prepare_courtyard_v12
-- Web Charts
-- Community 2149
-- Web UI Shell and Access
-- portal
+- prepare_courtyard_v12.py
+- Mazesta.App/wwwroot/js/ui.js
+- toast
+- Mazesta.App/wwwroot/js/app.js
+- portal.js
+- class-mzc-admin.php
 - acc
 - class-mzc-tasks.php
+- class-mzc-rev.php
 - export_garden
-- export_old_crm
-- make_v24_textures
+- families.js
+- export_old_crm.py
+- make_v24_textures.py
+- reading
 - ui
-- Community 330
-- Community 361
+- updatenotice.js
 - class-mzc-acc-api.php
-- testrun.js
+- tests.js
 - extra
+- DriveIndex.cs
 - manage.js
 - class-mzc-crm
-- demo (2)
+- call
 - sync.js
-- Web AI Page
+- mount
 - followup.js
 - demo-overlay
 - print-setup.js
-- Community 419
-- Community 428
-- Community 432
-- Blender Garden Export
-- Community 472
-- Community 508
-- Community 513
-- Community 516
-- Community 519
-- Community 523
-- Community 524
+- tuning.js
+- cooler-screen.js
+- export_garden.py
+- class-mzc-stats.php
+- BENCH
 - demo (4)
 - offline
-- Web Advanced Sensor Panels
-- Web UI Pages (assistant, bitlocker)
+- fa
+- call
 - print.js
-- checks
+- h
 - Updates and Editions Docs
 - Test Research (Persian)
+- LibreHardwareMonitorLib
 - AGENTS
 - SERVICE-FLOW-FA
 - index
@@ -456,9 +501,11 @@
 - THIRD-PARTY-NOTICES (6)
 - THIRD-PARTY-NOTICES (7)
 - THIRD-PARTY-NOTICES (8)
-- Third-Party Notices and Decisions
+- THIRD-PARTY-NOTICES.md
 - ۲. تصمیم‌ها
-- Community 220
+- Verification: the CPU fluid simulations (CFD)
+- system_net
+- Mazesta.Core.Inventory
 - Mazesta.Monitoring.Tests
 - Mazesta.Diagnostics.Tests
 - Mazesta.Diagnostics.csproj
@@ -467,31 +514,30 @@
 - Mazesta.Diagnostics.Tests.csproj
 - Mazesta.Diagnostics.Gpu.Tests
 - build
-- Community 469
-- Community 476
+- Research: pictures and video on cooler screens
 - Mazesta.Desktop.Tests
-- Community 5
 - Mazesta.Hardware.Tests
 - log-kinds
 - Mazesta.Desk.Tests
-- Community 522
+- hw-session.ps1
 - Mazesta.Core.Tests
 - Mazesta.Persistence.Tests
 - make-video-clips
+- Mazesta.Core.Tests
 - Architecture and Design Laws
-- Community 2169
-- CHECKUP
-- Community 328
-- RT-POWER-AUDIT-2026-10-30
-- Community 352
+- ReportService
+- CHECKUP.md (smart diagnosis)
+- Slice 1 Design: Solution Skeleton + Sensors and Monitoring
+- Scene RT power investigation 2026-10-30
+- Slice 2 Design Spec (Test Engine)
 - VERIFICATION-slice10-yellow-redesign
 - TUNING-RESEARCH
 - BENCHMARK-SCORE
-- Community 489
-- Community 491
+- AppPaths (portable vs LocalAppData)
+- PollingEngine
 - UI Review Screenshots
-- Community 502
-- Community 514
+- Slice 1 Implementation Plan (Skeleton + Sensors and Monitoring)
+- Before/After Report Comparison
 - HARDWARE-MATRIX
 - HANDOFF-2026-10-12
 - index (2)
@@ -513,31 +559,31 @@
 - mazesta-logo
 
 ## God Nodes (most connected - your core abstractions)
-1. `t()` - 314 edges
-2. `h()` - 275 edges
-3. `TrayText` - 237 edges
-4. `call()` - 175 edges
-5. `WebBridge` - 169 edges
-6. `icon()` - 164 edges
-7. `Mazesta.Core.Hardware` - 139 edges
-8. `TuningViewModel` - 129 edges
-9. `SensorRole` - 118 edges
-10. `PollingEngine` - 110 edges
+1. `t()` - 315 edges
+2. `h()` - 277 edges
+3. `TrayText` - 244 edges
+4. `MZC_Crm` - 201 edges
+5. `Mazesta_Connect` - 193 edges
+6. `WebBridge` - 183 edges
+7. `call()` - 177 edges
+8. `MZC_Crm_Db` - 176 edges
+9. `icon()` - 164 edges
+10. `Mazesta.Core.Hardware` - 141 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `Working rules (the main PC's memory does not travel)` --references--> `main()`  [INFERRED]
+  docs/HANDOFF-CPU-TEMP-RGB.md → site/tools/export_old_crm.py
+- `۴. فهرست پیشنهادی (به ترتیب ساخت)` --references--> `OverlaySignals`  [INFERRED]
+  docs/POWERTOYS-RESEARCH-FA.md → src/Mazesta.Core/Tray/OverlaySignals.cs
 - `۴. فهرست پیشنهادی (به ترتیب ساخت)` --references--> `IAudioEndpointVolume`  [INFERRED]
   docs/POWERTOYS-RESEARCH-FA.md → src/Mazesta.Hardware/Audio/AppVolumes.cs
 - `۴. فهرست پیشنهادی (به ترتیب ساخت)` --references--> `OverlayCatalog`  [INFERRED]
   docs/POWERTOYS-RESEARCH-FA.md → src/Mazesta.Core/Overlay/OverlayCatalog.cs
-- `۴. فهرست پیشنهادی (به ترتیب ساخت)` --references--> `OverlaySignals`  [INFERRED]
-  docs/POWERTOYS-RESEARCH-FA.md → src/Mazesta.Core/Tray/OverlaySignals.cs
 - `۴. فهرست پیشنهادی (به ترتیب ساخت)` --references--> `OverlayService`  [INFERRED]
   docs/POWERTOYS-RESEARCH-FA.md → src/Mazesta.Desktop/Services/OverlayService.cs
-- `تغییر نام به «محاسبات ریاضی پردازنده»` --references--> `صفحه‌ی بنچمارک‌ها`  [INFERRED]
-  notes-fa.txt → docs/GUIDE-FA.md
 
 ## Import Cycles
-- 2-file cycle: `src/Mazesta.App/wwwroot/js/app.js -> src/Mazesta.App/wwwroot/js/search.js -> src/Mazesta.App/wwwroot/js/app.js`
+- None detected.
 
 ## Hyperedges (group relationships)
 - **Visual laws of the web edition design** — design_md_part_hues, design_md_state_laws, design_md_typography, design_md_hatch_not_available [EXTRACTED 1.00]
@@ -560,1194 +606,1354 @@
 - **Mazesta web UI review screenshots sharing one shell (sidebar, status bar, sample-data preview)** — impeccable_review_desktop_dashboard_screenshot, impeccable_review_gpu_gpu_page_screenshot, impeccable_review_monitoring_monitoring_page_screenshot, impeccable_review_reports_reports_page_screenshot, impeccable_review_tests_tests_page_screenshot, impeccable_review_tuning_tuning_page_screenshot, impeccable_review_user_1024_dashboard_screenshot [INFERRED 0.95]
 - **Sensor table (now/min/avg/max) paired with a history chart of the selected row** — impeccable_review_monitoring_sensor_table, impeccable_review_monitoring_core_tctl_tdie_history_chart, impeccable_review_gpu_sensor_table, impeccable_review_gpu_gpu_core_history_chart [INFERRED 0.95]
 
-## Communities (2194 total, 1827 thin omitted)
+## Communities (578 total, 169 thin omitted)
 
-### Community 47 - "Win11 Shell Menu (C++)"
-Cohesion: 0.07
-Nodes (13): Cmd, Factory, DllCanUnloadNow(), DllGetClassObject(), IsImage(), Paths(), Setting(), _fallback (+5 more)
-
-### Community 0 - "Tray Text and Dialogs"
+### Community 0 - "TrayText"
 Cohesion: 0.01
-Nodes (177): TrayText, AllGood, AvOff, CheckFailed, Checking, CheckNow, Color, ColorAgain (+169 more)
+Nodes (182): TrayText, AllGood, AvOff, CheckFailed, Checking, CheckNow, Color, ColorAgain (+174 more)
 
-### Community 1 - "Connect Accounting Core"
-Cohesion: 0.06
-Nodes (3): MZC_Acc, MZC_Stock, MZC_Woo
-
-### Community 10 - "Community 10"
+### Community 10 - "Mazesta.Hardware.Wmi"
 Cohesion: 0.05
-Nodes (11): CpuBaseClock, Mazesta.Hardware.Amd, Mazesta.Hardware.Tests.Fakes, Mazesta.Hardware.Lhm, Mazesta.Core.Time, Mazesta.Hardware.Tests, Mazesta.Monitoring.Tests, Mazesta.Hardware.Nvidia (+3 more)
+Nodes (11): PowerSource, SystemPowerStatus, CpuBaseClock, Mazesta.Hardware.Amd, Mazesta.Hardware.Tests.Fakes, Mazesta.Hardware.Lhm, Mazesta.Core.Time, Mazesta.Hardware.Tests (+3 more)
 
-### Community 100 - "AmdTuning"
-Cohesion: 0.08
-Nodes (24): IGpuTuningDevice, IGpuTuningProvider, AmdTuningProvider, Card, CombinedTuningProvider, AmdTuningProviderTests, Fake, Nvidia (+16 more)
+### Community 100 - "AmdTuningProvider"
+Cohesion: 0.09
+Nodes (20): IGpuTuningProvider, AmdTuningProvider, Card, CombinedTuningProvider, AmdTuningProviderTests, Fake, Nvidia, Devices (+12 more)
 
-### Community 101 - "Community 101"
+### Community 101 - "CpuSpecTests"
+Cohesion: 0.12
+Nodes (8): DriveCheck, FindingLevel, SelfCheck, CpuSpecTests, Attention, Good, Note, Problem
+
+### Community 102 - ".Run"
 Cohesion: 0.10
-Nodes (8): FindingLevel, GpuRunTrace, SelfCheck, CpuSpecTests, Attention, Good, Note, Problem
+Nodes (8): CpuFftExecutor, Plan, CpuWorkloadTests, Probe, Definition, Cos, N, Sin
 
-### Community 102 - "Community 102"
-Cohesion: 0.05
-Nodes (14): CpuCoverage, ProcessorNumber, CpuFftExecutor, Plan, CpuHashExecutor, CpuIntegerExecutor, CpuWorkloadTests, Probe (+6 more)
+### Community 103 - "AiFiles"
+Cohesion: 0.09
+Nodes (13): AiTransfer, AiModel, AiFiles, DownloadProgress, AiTests, FileServer, BenchExe, HasRuntime (+5 more)
 
-### Community 103 - "Community 103"
-Cohesion: 0.05
-Nodes (26): AiTransfer, AiCatalog, AiModel, AiRuntime, AiFiles, DownloadProgress, AiMeasurement, AiResults (+18 more)
-
-### Community 104 - "Community 104"
-Cohesion: 0.07
-Nodes (15): ISensorProvider, PollResult, FakeClock, FakeSensorProvider, PollingEngineTests, Hardware, Name, Status (+7 more)
+### Community 1034 - "BenchmarkResult"
+Cohesion: 0.09
+Nodes (3): BenchmarkResult, GpuBenchmark, Fault
 
 ### Community 105 - "SetupText"
-Cohesion: 0.09
-Nodes (40): SetupText, Accept, Admin, Back, BadFolder, Browse, Cancel, Close (+32 more)
+Cohesion: 0.05
+Nodes (39): SetupText, Accept, Admin, Back, BadFolder, Browse, Cancel, Copying (+31 more)
 
-### Community 106 - "FileLocks"
-Cohesion: 0.10
-Nodes (13): FileLockHolder, FileLockKind, FileLockReport, FileLocks, RmProcessInfo, RmUniqueProcess, CanClose, Console (+5 more)
+### Community 106 - ".Find"
+Cohesion: 0.07
+Nodes (19): OverlaySignals, FileLockHolder, FileLockKind, FileLockReport, FileLocks, RmProcessInfo, RmUniqueProcess, CanClose (+11 more)
 
-### Community 107 - "NetRepair"
-Cohesion: 0.13
-Nodes (15): NetCheck, NetCheckResult, NetVerdict, NetRepairTests, Failed, Ok, Skipped, Connected (+7 more)
+### Community 1067 - ".Capture"
+Cohesion: 0.18
+Nodes (7): BenchmarkTrace, How, TraceSeries, Want, First, Max, Sum
 
-### Community 108 - "AiChats"
-Cohesion: 0.14
+### Community 107 - "ShamsehScene"
+Cohesion: 0.08
+Nodes (7): Box, Constants, ShamsehScene, Height, Overlay, Triangles, Width
+
+### Community 1070 - "MemoryBenchmark"
+Cohesion: 0.15
+Nodes (6): MemoryBenchmark, StreamResult, Component, Definition, Time, B
+
+### Community 108 - ".List"
+Cohesion: 0.12
 Nodes (14): AiChat, AiChatInfo, AiChatMessage, AiChats, AiChatsTests, Created, Id, Messages (+6 more)
 
-### Community 109 - "Community 109"
+### Community 1088 - ".Run"
+Cohesion: 0.15
+Nodes (3): CpuCoreCycleExecutor, Slot, Definition
+
+### Community 109 - ".RegisterBenchmarks"
+Cohesion: 0.09
+Nodes (10): LocalRun, SystemId, BenchmarkDetails, BenchmarkMetric, PeerPart, Cpu, Drive, Gpu (+2 more)
+
+### Community 1098 - ".Run"
+Cohesion: 0.10
+Nodes (4): CpuCoverage, ProcessorNumber, CpuHashExecutor, Definition
+
+### Community 110 - "NativeBlock"
+Cohesion: 0.06
+Nodes (11): MemoryBitFadeExecutor, Manager, MemoryStatus, MemoryStatusEx, NativeBlock, RamLock, Win32MemoryProbe, Definition (+3 more)
+
+### Community 1100 - ".RunAsync"
+Cohesion: 0.14
+Nodes (3): CpuMatrixStressExecutor, CpuMatrixStressExecutorTests, Definition
+
+### Community 111 - "BlastScene"
 Cohesion: 0.08
-Nodes (10): BenchmarkDetails, SpecItem, PeerPart, TempFiles, SceneScoreTests, Cpu, Drive, Gpu (+2 more)
+Nodes (11): BlastScene, CfdLogo, CfdLogoTests, Crew, StepsDone, Title, Work, Bounds (+3 more)
 
-### Community 11 - "Community 11"
-Cohesion: 0.02
-Nodes (27): MZC_Report, {closure#1}(), {closure#10}(), {closure#13}(), {closure#15}(), {closure#16}(), {closure#4}(), {closure#9}() (+19 more)
+### Community 1113 - "CpuVectorStressExecutor"
+Cohesion: 0.12
+Nodes (6): CpuVectorStressExecutor, Width, Definition, Avx2, Avx512, Sse
 
-### Community 110 - "MemoryProbe"
-Cohesion: 0.19
-Nodes (5): MemoryStatus, MemoryStatusEx, RamLock, Win32MemoryProbe, Locked
-
-### Community 112 - "HardwareDiagnostics"
-Cohesion: 0.16
-Nodes (6): HardwareDiagnosticsRecorder, HardwareDiagnosticsReport, SensorTally, HardwareDiagnosticsNotesTests, HardwareDiagnosticsTests, ReportFile
+### Community 112 - "HardwareNode"
+Cohesion: 0.09
+Nodes (12): HardwareId, HardwareNode, SensorDefinition, SensorId, HardwareDiagnosticsRecorder, HardwareDiagnosticsReport, SensorTally, OverlayOrderTests (+4 more)
 
 ### Community 113 - "BatteryInfo"
 Cohesion: 0.12
 Nodes (8): BatteryDrain, BatteryInfo, BatteryReader, BatteryReaderTests, Fake, ChargePercent, HealthPercent, LostMwh
 
-### Community 115 - "ReportStore"
+### Community 114 - "GardenMesh"
+Cohesion: 0.12
+Nodes (8): GardenLod, Result, GardenPanes, GardenMesh, GardenSubmesh, GardenPanesTests, List, VertexCount
+
+### Community 115 - "StoredReport"
+Cohesion: 0.10
+Nodes (10): ReportJson, ReportStore, StoredReport, ServiceStages, ReportTests, HtmlPath, JsonPath, PdfPath (+2 more)
+
+### Community 1156 - "CpuRenderBenchmark"
+Cohesion: 0.29
+Nodes (4): BitmapInfoHeader, CpuRenderBenchmark, Component, Definition
+
+### Community 116 - "VolumeForm"
 Cohesion: 0.09
-Nodes (17): ReportService, ReportPlainText, ReportStore, StoredReport, ReportLanguageTests, AppVersion, Brand, BrowserDataDir (+9 more)
+Nodes (4): AudioApp, AudioDevice, Row, VolumeForm
 
-### Community 117 - "ReportComparisonTests"
+### Community 117 - ".Compare"
+Cohesion: 0.13
+Nodes (11): BenchmarkDelta, MachineMismatch, Measured, ReportComparison, SensorDelta, TestOutcomeChange, ReportComparisonTests, Cpu (+3 more)
+
+### Community 1181 - ".None"
 Cohesion: 0.11
-Nodes (12): BenchmarkDelta, MachineMismatch, Measured, ReportComparison, SensorDelta, TestOutcomeChange, Inv, ReportComparisonTests (+4 more)
+Nodes (11): IClock, SystemClock, GpuSceneBenchmark, TestExecutionRequest, TestLog, GpuBenchmarkHardwareTests, UtcNow, UtcNow (+3 more)
 
-### Community 119 - "Community 119"
-Cohesion: 0.05
-Nodes (37): GardenBackdrop, GardenLight, GardenLightKind, GardenMaterialKind, GardenScene, Mode, Reader, GardenLodTests (+29 more)
+### Community 119 - "GardenScene"
+Cohesion: 0.06
+Nodes (30): GardenBackdrop, GardenInstance, GardenLight, GardenLightKind, GardenMaterial, GardenScene, Mode, Reader (+22 more)
 
 ### Community 12 - "Sensor Roles and Board Sensors"
 Cohesion: 0.02
 Nodes (90): SensorRole, BoardFan, BoardFanControl, BoardTemp, BoardVoltage, ChipsetTemp, CpuBusClock, CpuCcdAverageTemp (+82 more)
 
-### Community 120 - "AutoTuneTests"
-Cohesion: 0.10
-Nodes (18): UndervoltSearch, GpuTuningLimits, GpuTuningSettings, AutoTuneTests, Baseline, Margin, OffsetCeiling, Outcome (+10 more)
-
-### Community 121 - "Community 121"
+### Community 120 - "UndervoltSearch"
 Cohesion: 0.08
-Nodes (16): AppPaths, AppPathsTests, RgbSceneStoreTests, BenchDbDir, BenchSiteDir, CacheDir, ConfigDir, ConfigFile (+8 more)
+Nodes (19): LoadMeasurement, OverclockSearch, TuneStep, UndervoltSearch, AutoTuneStepLog, AutoTuneTests, Clean, AfterBaseline (+11 more)
+
+### Community 1205 - ".Run"
+Cohesion: 0.14
+Nodes (3): CpuIntegerExecutor, LogPacer, Definition
+
+### Community 121 - "AppPaths"
+Cohesion: 0.07
+Nodes (24): RgbSnapshot, RgbSnapshotDevice, AppPaths, RgbSceneStore, Devices, Brightness, Direction, Leds (+16 more)
 
 ### Community 122 - "StorageFile"
-Cohesion: 0.15
-Nodes (3): StorageFile, Folder, Length
+Cohesion: 0.06
+Nodes (12): Buffers, StorageBenchmark, StorageFile, StorageUnavailableException, StorageFitTests, Mixed, Seq, Small (+4 more)
 
-### Community 123 - "Community 123"
-Cohesion: 0.04
-Nodes (44): FailureWatch, BenchmarkStatus, IBenchmark, BenchmarkJob, BenchmarkRunner, RecordedBenchmark, TestDefinition, TestId (+36 more)
+### Community 123 - "BenchmarkRunner"
+Cohesion: 0.10
+Nodes (11): IBenchmark, BenchmarkJob, BenchmarkRunner, RecordedBenchmark, Component, Definition, Benchmarks, BlockedBy (+3 more)
 
 ### Community 124 - "FanProfiles"
-Cohesion: 0.10
+Cohesion: 0.11
 Nodes (13): FanLabel, FanProfiles, FanSetting, FanProfilesTests, Kind, Name, Active, Custom (+5 more)
 
-### Community 126 - "Community 126"
-Cohesion: 0.11
-Nodes (3): OpenRgbProtocol, Reader, OpenRgbTests
+### Community 125 - "CfdCases"
+Cohesion: 0.13
+Nodes (6): CfdCases, LbmWidth, Icosphere, Avx2, Avx512, Scalar
+
+### Community 1253 - "GardenMaterialKind"
+Cohesion: 0.12
+Nodes (11): Chunk, GardenChunks, Part, GardenMaterialKind, GardenLodTests, Brick, Cutout, Emissive (+3 more)
 
 ### Community 127 - "AppUpdater"
-Cohesion: 0.09
-Nodes (12): AppUpdater, CheckedAt, Current, DataBusy, DataDownloaded, DataSyncedAt, Error, Manifest (+4 more)
+Cohesion: 0.06
+Nodes (22): AppUpdater, UpdateState, CheckedAt, Current, DataBusy, DataDownloaded, DataLists, DataSyncedAt (+14 more)
 
 ### Community 129 - "GardenLightVolume"
-Cohesion: 0.11
+Cohesion: 0.09
 Nodes (11): GardenLightVolume, GardenLightVolumeTests, Origin, Parts, SceneStamp, Spacing, Suns, TexelFloats (+3 more)
 
-### Community 13 - "Community 13"
-Cohesion: 0.07
-Nodes (5): WebBridge, Activity, AutorunHeld, IWmiQuery, RenameLog
-
 ### Community 130 - "VfCurveScanner"
-Cohesion: 0.10
-Nodes (18): VfCurveScanner, VfScanOptions, VfScanProgress, VfScanResult, GpuCurve, Card, Load, VfCurveScannerTests (+10 more)
+Cohesion: 0.09
+Nodes (11): VfCurveScanner, VfScanOptions, VfScanProgress, VfScanResult, Load, VfCurveScannerTests, Duration, SampleInterval (+3 more)
 
-### Community 131 - "Community 131"
-Cohesion: 0.07
-Nodes (13): BitmapInfoHeader, CpuRenderBenchmark, Msg, Rect, TestWindow, WndClassEx, WndProc, Component (+5 more)
+### Community 131 - "TestWindow"
+Cohesion: 0.12
+Nodes (8): Msg, Rect, TestWindow, WndClassEx, Handle, Height, Title, Width
 
 ### Community 132 - "Canvas"
 Cohesion: 0.07
-Nodes (15): BitmapInfo, Canvas, Cell, Extent, Heat, Readout, Rect, SceneOverlay (+7 more)
+Nodes (15): File, BitmapInfo, Canvas, Cell, Extent, Readout, Rect, SceneOverlay (+7 more)
 
-### Community 136 - "Community 136"
-Cohesion: 0.05
-Nodes (14): HardwareNode, WeatherLevel, GpuSceneExecutor, Figure, FramePace, Row, FurReadout, Bodies (+6 more)
+### Community 1329 - "MemorySequenceTests"
+Cohesion: 0.18
+Nodes (4): MemorySequenceExecutor, FixedProbe, MemorySequenceTests, Definition
 
-### Community 137 - "Community 137"
-Cohesion: 0.14
-Nodes (9): FakeHardware, LhmHardwareMapperTests, HardwareType, Identifier, Name, Parent, Properties, Sensors (+1 more)
-
-### Community 138 - "RenameForm"
+### Community 1337 - "InternetSpeedBenchmark"
 Cohesion: 0.08
-Nodes (4): BatchRename, Outcome, Step, RenameForm
+Nodes (8): AdapterInfo, CountingContent, InternetSpeedBenchmark, FakeServer, InternetSpeedTests, Component, Definition, Hosts
+
+### Community 136 - ".Run"
+Cohesion: 0.04
+Nodes (22): WeatherLevel, GpuSceneExecutor, Figure, FramePace, Heat, Row, SceneSensorPace, FurReadout (+14 more)
 
 ### Community 139 - "FanController"
-Cohesion: 0.18
-Nodes (5): FanController, Active, Builtin, Current, Profile
+Cohesion: 0.14
+Nodes (4): FanController, Active, Builtin, Current
 
-### Community 14 - "GPU Profile View Models"
+### Community 1392 - "StorageEventSource"
+Cohesion: 0.23
+Nodes (3): IStorageEventSource, StorageEvent, StorageEventSource
+
+### Community 14 - "TuningViewModel"
 Cohesion: 0.03
-Nodes (62): GpuAppRule, GpuAutoRules, GpuRules, AutoLogRow, GpuProfileRow, GpuRuleRow, SceneTestRow, TuningViewModel (+54 more)
+Nodes (50): AutoLogRow, GpuRuleRow, SceneTestRow, TuningViewModel, AutoLog, CapValue, ClockMax, CoreMax (+42 more)
 
-### Community 140 - "Community 140"
-Cohesion: 0.06
-Nodes (24): BugCheckCatalog, BugCheckInfo, CrashCause, CrashRecord, PowerLoss, CrashHistory, CrashReader, BugCheckTests (+16 more)
+### Community 140 - "BugCheckCatalog"
+Cohesion: 0.09
+Nodes (8): BugCheckCatalog, BugCheckInfo, CrashRecord, PowerLoss, CrashHistory, CrashReader, BugCheckTests, All
 
-### Community 141 - "Community 141"
+### Community 141 - "HardwareSnapshot"
+Cohesion: 0.13
+Nodes (8): HardwareDetails, PlatformSecurity, HardwareDetailsCache, HardwareSnapshot, Stored, IHardwareDetailsProvider, HardwareSnapshotTests, File
+
+### Community 143 - "FakeSensorProvider"
+Cohesion: 0.05
+Nodes (24): ProviderState, ProviderStatus, FanChannel, IFanControlSource, ISensorProvider, Attached, NvidiaPcieSensors, FakeSensorProvider (+16 more)
+
+### Community 144 - "AirScene"
 Cohesion: 0.11
-Nodes (10): HardwareInventory, NetworkAdapterInfo, HardwareDetailsCache, HardwareSnapshot, Stored, InventoryCache, DeviceLabel, HardwareSnapshotTests (+2 more)
+Nodes (6): FreshMemory, AirScene, Crew, StepsDone, Title, Work
 
-### Community 143 - "Community 143"
-Cohesion: 0.07
-Nodes (10): SensorDefinition, GpuPcieErrors, FanChannel, IFanControlSource, CheckupTraces, Attached, NvidiaPcieSensors, Hardware (+2 more)
+### Community 145 - "OpenRgbClient"
+Cohesion: 0.16
+Nodes (7): OpenRgbClient, RgbDevice, RgbMode, Connected, Devices, ModeColors, PerLed
 
-### Community 145 - "Community 145"
-Cohesion: 0.12
-Nodes (8): OpenRgbClient, RgbDevice, RgbMode, RgbOnboard, Connected, Devices, ModeColors, PerLed
-
-### Community 147 - "Community 147"
+### Community 146 - ".Plan"
 Cohesion: 0.18
-Nodes (4): LhmHardwareMapper, MappedNode, MappedSensor, SensorNameCatalogTests
+Nodes (5): ICoolerWire, MystiqueUpload, UploadResult, UploadStep, ScreenFrame
+
+### Community 147 - ".Visit"
+Cohesion: 0.07
+Nodes (8): LhmHardwareMapper, MappedNode, MappedSensor, IdentifierTests, FakeLhmComputer, SensorNameCatalogTests, Hardware, Roots
 
 ### Community 149 - "AppGuide"
-Cohesion: 0.13
+Cohesion: 0.15
 Nodes (9): AiRoute, AppGuide, AppPlace, All, Seconds, TestIds, Together, Total (+1 more)
 
-### Community 15 - "Community 15"
-Cohesion: 0.05
-Nodes (18): CpuCoreCycleExecutor, Slot, CpuMatrixStressExecutor, CpuStressExecutor, CpuVectorStressExecutor, Width, TestOptions, CpuMatrixStressExecutorTests (+10 more)
-
-### Community 151 - "Community 151"
-Cohesion: 0.07
-Nodes (15): GpuTelemetry, IGpuFanControl, IGpuStockCurve, TuningApplyResult, TuningStepResult, NvmlTuningDevice, NvmlTuningProvider, NvmlTuningHardwareTests (+7 more)
-
-### Community 152 - "Community 152"
-Cohesion: 0.07
-Nodes (15): Confirmation, GpuLink, GpuThrottleCounts, CheckupRun, CheckupService, SessionJudgment, TempFigure, TestCheck (+7 more)
-
-### Community 154 - "Community 154"
-Cohesion: 0.11
-Nodes (8): InfoRow, InfoSection, SystemInfoViewModel, InstalledPrograms, PageFileInfo, SystemInfoViewModelTests, Loaded, Sections
-
-### Community 155 - "Community 155"
-Cohesion: 0.17
-Nodes (7): ScreenSetting, ICoolerScreen, RotationStep, ScreenTest, ScreenTestResult, CoolerScreenTests, Fake
-
-### Community 156 - "Community 156"
-Cohesion: 0.05
-Nodes (23): TestAdvice, TestCenterViewModel, TestQueueRowViewModel, TestAdviceTests, CurrentRow, CurrentStartedAt, HasIncompleteSession, Rows (+15 more)
-
-### Community 158 - "Community 158"
-Cohesion: 0.11
-Nodes (14): TestOptionViewModel, OptionChoice, TestOption, TestOptionKind, Choices, IsChoice, IsFreeText, IsValid (+6 more)
-
-### Community 159 - "Community 159"
+### Community 1490 - "WorkloadGate"
 Cohesion: 0.16
-Nodes (4): RgbFrames, RgbColor, RgbEffectTests, Hex
+Nodes (10): Lease, Workload, WorkloadBusyException, WorkloadGate, Benchmark, Drivers, Tests, Tuning (+2 more)
+
+### Community 15 - "TestOptions"
+Cohesion: 0.12
+Nodes (5): CpuStressExecutor, TestOptions, CpuStressTests, FixedProbe, Definition
+
+### Community 150 - "PcCase"
+Cohesion: 0.20
+Nodes (3): CaseFan, CasePart, PcCase
+
+### Community 1500 - ".Read"
+Cohesion: 0.36
+Nodes (3): DisplayAdapter, DisplayAdapters, DisplayDevice
+
+### Community 151 - "NvmlTuningDevice"
+Cohesion: 0.14
+Nodes (5): ClockOffset, NvmlTuningDevice, Id, Limits, Name
+
+### Community 152 - "CheckupService"
+Cohesion: 0.10
+Nodes (10): CheckupRun, CheckupService, PartJudgment, SessionJudgment, TempFigure, TestCheck, TestWatch, All (+2 more)
+
+### Community 154 - ".Get"
+Cohesion: 0.14
+Nodes (7): ProviderText, InfoRow, InfoSection, SystemInfoViewModel, ProviderTextTests, Loaded, Sections
+
+### Community 155 - ".Run"
+Cohesion: 0.18
+Nodes (3): ScreenSetting, CoolerScreenTests, Fake
+
+### Community 156 - "TestQueueRowViewModel"
+Cohesion: 0.06
+Nodes (27): TestQueueRowViewModel, QueuedTest, RepeatMode, ITestAvailability, TestAvailability, Unavailability, TestDefinition, NoopExecutor (+19 more)
+
+### Community 158 - "TestOptionViewModel"
+Cohesion: 0.05
+Nodes (20): TestOptionViewModel, ITestExecutor, Stage, StageCycleExecutor, OptionChoice, TestOption, TestOptionKind, StageCycleTests (+12 more)
+
+### Community 159 - "RgbColor"
+Cohesion: 0.12
+Nodes (7): RgbEffects, RgbPalette, RgbPalettes, RgbFrames, RgbColor, RgbEffectTests, Hex
+
+### Community 16 - "MZC_Crm"
+Cohesion: 0.02
+Nodes (9): MZC_Crm, MZC_Report, MZC_Sms, {closure#10}(), {closure#3}(), {closure#8}(), {closure#9}(), {closure#1}() (+1 more)
 
 ### Community 160 - "ReportOutcome"
-Cohesion: 0.12
-Nodes (14): PartHistory, PartTestLine, PartTestSummary, ReportOutcome, TestEntry, PartHistoryTests, Cancelled, Error (+6 more)
+Cohesion: 0.09
+Nodes (15): PartHistory, PartTestLine, PartTestSummary, SummaryFigure, SummaryRow, ReportOutcome, PartHistoryTests, Id (+7 more)
 
 ### Community 161 - ".Make"
-Cohesion: 0.10
-Nodes (20): RenameCase, RenameDate, RenameItem, RenamePlan, RenameRule, RenameState, FileToolsTests, BatchRenameTests (+12 more)
+Cohesion: 0.15
+Nodes (3): RenamePlan, RenameRule, FileToolsTests
 
-### Community 162 - "Community 162"
-Cohesion: 0.10
-Nodes (13): OverlayCornerChoice, SettingsViewModel, CanDisableTray, CanEnableTray, DataFolder, HasOverlay, Languages, ModeText (+5 more)
+### Community 162 - "SettingsViewModel"
+Cohesion: 0.09
+Nodes (15): OverlayCornerChoice, SettingsViewModel, CanDisableTray, CanEnableTray, DataFolder, HasOverlay, Languages, ModeText (+7 more)
 
-### Community 165 - "AiGenerative"
+### Community 164 - "IMemoryProbe"
+Cohesion: 0.15
+Nodes (9): CfdSceneBenchmark, CpuCfdBenchmark, CpuCfdExecutor, IMemoryProbe, Component, Definition, Component, Definition (+1 more)
+
+### Community 165 - ".Judge"
 Cohesion: 0.12
 Nodes (18): AiGenBlock, AiGenCatalog, AiGenFit, AiGenModel, AiGenVerdict, AiMedia, AiGenerativeTests, LittleVram (+10 more)
 
 ### Community 167 - "WheaTests"
-Cohesion: 0.11
-Nodes (8): IStorageEventSource, StorageEvent, StorageEventSource, HardwareErrorEvent, IHardwareErrorSource, WheaErrorSource, FakeSource, WheaTests
-
-### Community 168 - "Community 168"
-Cohesion: 0.19
-Nodes (8): IRegistryAccess, UpdateProfile, UpdateProfiles, WindowsRegistry, Custom, Default, Disabled, Recommended
-
-### Community 169 - "Community 169"
 Cohesion: 0.15
-Nodes (8): AutoTuneOutcome, IAutoTuneSearch, GpuAutoTuner, IGpuLoad, FakeLoad, GpuAutoTunerTests, Outcome, SupportsRayTracing
+Nodes (5): HardwareErrorEvent, IHardwareErrorSource, WheaErrorSource, FakeSource, WheaTests
 
-### Community 170 - "Community 170"
-Cohesion: 0.06
-Nodes (10): AiAssistantTests, AiJsonTests, AppGuideTests, OverlayShareTests, WindowPlacementRestoreTests, GateModelTests, LogoBakeTests, SceneOptionsTests (+2 more)
+### Community 168 - ".RegisterTweaks"
+Cohesion: 0.08
+Nodes (18): DnsChoice, RegValue, TempFiles, Tweak, TweakCatalog, TweakCommand, TweakGroup, UpdateProfile (+10 more)
 
-### Community 172 - "SiteClientTests"
-Cohesion: 0.16
-Nodes (3): FakeSite, SiteClientTests, Seen
+### Community 169 - ".CoolerFrames"
+Cohesion: 0.18
+Nodes (4): CoolerScreenInfo, ScreenJpeg, CoolerPicture, CoolerPictureTests
 
-### Community 173 - "Community 173"
+### Community 1691 - "DriveSet"
+Cohesion: 0.15
+Nodes (5): Drive, DriveSet, Root, Roots, State
+
+### Community 17 - "MZC_Stats"
+Cohesion: 0.03
+Nodes (8): MZC_Messages, MZC_Stats, {closure#10}(), {closure#2}(), {closure#3}(), {closure#5}(), {closure#9}(), {closure#4}()
+
+### Community 172 - ".Client"
+Cohesion: 0.15
+Nodes (5): SiteException, FakeSite, SiteClientTests, Status, Seen
+
+### Community 173 - "Loc"
 Cohesion: 0.40
 Nodes (3): Loc, Culture, IsRtl
 
-### Community 175 - "Community 175"
-Cohesion: 0.04
-Nodes (26): BenchmarkMetric, BenchmarkRequestExtensions, BenchmarkResult, SensorEvidence, SensorStat, GpuBenchmark, GpuFault, GpuLostException (+18 more)
+### Community 174 - ".RunAsync"
+Cohesion: 0.10
+Nodes (9): DismScanExecutor, WindowsHealth, WindowsTool, Definition, Damaged, Healthy, Repaired, Unknown (+1 more)
 
-### Community 178 - "Community 178"
-Cohesion: 0.13
-Nodes (5): ComboInfo, ComboSkin, HeaderSkin, Ps, Rc
+### Community 175 - "TestRunResult"
+Cohesion: 0.05
+Nodes (20): TestAdvice, TestLogEntry, TestLogLevel, TestId, TestOutcome, TestRunResult, TestAdviceTests, Error (+12 more)
 
-### Community 179 - "AppVolumes"
-Cohesion: 0.09
-Nodes (5): IAudioEndpointVolume, IAudioSessionControl2, IAudioSessionEnumerator, IMMDevice, ISimpleAudioVolume
+### Community 177 - "RenamePlan.cs"
+Cohesion: 0.12
+Nodes (16): RenameCase, RenameDate, RenameItem, RenameState, Keep, Lower, Sentence, Title (+8 more)
 
-### Community 18 - "Overlay Frame-Time Stats"
-Cohesion: 0.06
+### Community 178 - "HeaderSkin"
+Cohesion: 0.11
+Nodes (6): KeyWindow, ComboInfo, ComboSkin, HeaderSkin, Ps, Rc
+
+### Community 179 - "PreserveSig"
+Cohesion: 0.10
+Nodes (4): IAudioEndpointVolume, IAudioSessionControl2, IAudioSessionEnumerator, IMMDevice
+
+### Community 18 - "OverlayTests"
+Cohesion: 0.05
 Nodes (29): FrameTimeStats, OverlayAggregate, OverlayCatalog, OverlayChoice, OverlayItem, OverlayPart, OverlayPinnedTests, OverlayTests (+21 more)
 
 ### Community 180 - "DnsBench"
-Cohesion: 0.15
+Cohesion: 0.11
 Nodes (8): DnsBench, DnsScore, Reply, DnsBenchTests, Reliable, NotOurs, Resolved, Wrong
 
 ### Community 181 - "AppGuide (2)"
 Cohesion: 0.07
 Nodes (30): AiIntent, Alert, Benchmarks, BitLocker, Checkup, Complaint, Crashes, Dns (+22 more)
 
-### Community 182 - "ThermalGuard"
-Cohesion: 0.14
+### Community 182 - "ThermalSensor"
+Cohesion: 0.13
 Nodes (12): ThermalGuard, ThermalLimits, ThermalSample, ThermalSensor, ThermalTrip, ThermalGuardTests, CpuHottestCore, CpuPackage (+4 more)
 
-### Community 184 - "Community 184"
-Cohesion: 0.03
-Nodes (25): Program, IVersionedDocument, LoadOutcome, LoadResult, SiteChecksReceipt, SitePairClaim, SitePairing, SiteReportReceipt (+17 more)
+### Community 183 - "NetworkLatencyExecutor"
+Cohesion: 0.13
+Nodes (3): NetworkLatencyExecutor, NetworkTests, Definition
 
-### Community 185 - "TweaksTests"
-Cohesion: 0.31
+### Community 184 - "system_text_json"
+Cohesion: 0.04
+Nodes (14): LoadOutcome, LoadResult, Mazesta.Core.Cooler, Mazesta.Diagnostics.Ai, Mazesta.Persistence.Tests, Mazesta.Core.Access, Mazesta.Desk, Mazesta.Core.Fans (+6 more)
+
+### Community 185 - "FakeRunner"
+Cohesion: 0.17
 Nodes (7): TweakEngine, FakeRegistry, TweaksTests, FakeRunner, Values, Calls, Throw
 
 ### Community 186 - "TuningViewModelTests"
-Cohesion: 0.10
-Nodes (20): GpuProfileDocument, JsonStore, Card, Inv, NoLoad, Provider, TuningViewModelTests, GpuProfileDocumentTests (+12 more)
+Cohesion: 0.12
+Nodes (12): Card, Inv, NoLoad, Provider, TuningViewModelTests, Applied, Id, Limits (+4 more)
 
-### Community 188 - "Community 188"
+### Community 1877 - "TestProfilesTests"
 Cohesion: 0.13
-Nodes (5): Program, SetupForm, Canvas, BannerPanel, Mazesta.Setup
+Nodes (7): Clock, Meeting, Stub, TestProfilesTests, UtcNow, Definition, Definition
+
+### Community 1885 - "GpuTuningSettings"
+Cohesion: 0.06
+Nodes (28): GpuTuningLimits, GpuTuningSettings, IGpuFanControl, IGpuStockCurve, IGpuTuningDevice, TuningApplyResult, TuningStepResult, CurveCard (+20 more)
+
+### Community 191 - ".Enter"
+Cohesion: 0.24
+Nodes (6): GameBoost, ServiceOutcome, ServiceSnapshot, GameBoostTests, Catalog, Defaults
 
 ### Community 192 - "FakeSensor"
 Cohesion: 0.07
 Nodes (14): FakeSensor, Control, Hardware, Identifier, Index, IsDefaultHidden, Max, Min (+6 more)
 
-### Community 193 - "FileIndex (2)"
-Cohesion: 0.12
+### Community 193 - "FileQuery"
+Cohesion: 0.10
 Nodes (10): FileQuery, Top, Word, Anchor, Dirs, Extensions, Ascii, Cased (+2 more)
 
-### Community 194 - "Community 194"
-Cohesion: 0.16
-Nodes (7): MemoryFacts, MemoryFactsSource, HostMetrics, BankGroups, Chips, Ranks, Timings
+### Community 194 - "CrashCause"
+Cohesion: 0.12
+Nodes (16): CrashCause, Bios, Cpu, Device, Driver, Gpu, GpuDriver, Heat (+8 more)
 
 ### Community 195 - "AutoTune"
 Cohesion: 0.07
 Nodes (29): AutoTuneOptions, BaselineDuration, ClockBinMHz, ClockStep, ConfirmDuration, CoreOffsetStep, LongSettle, MaxClockRaise (+21 more)
 
-### Community 197 - "Community 197"
-Cohesion: 0.25
-Nodes (8): Pattern, Checker, Ones, Random, Simple, Walk0, Walk1, Zeros
+### Community 196 - ".RunAsync"
+Cohesion: 0.21
+Nodes (4): ICoolerScreen, RotationStep, ScreenTest, ScreenTestResult
 
-### Community 198 - "Community 198"
-Cohesion: 0.12
+### Community 197 - ".Wrong"
+Cohesion: 0.19
+Nodes (5): LbmState, PyroSetup, PyroState, PyroTests, Smoke
+
+### Community 198 - ".RegisterSystem"
+Cohesion: 0.17
 Nodes (4): HibernateStatus, HostsFile, Line, HostsFileTests
 
-### Community 199 - "PartFacts"
-Cohesion: 0.13
+### Community 199 - "GpuFacts"
+Cohesion: 0.16
 Nodes (7): CpuFacts, CpuPlatform, GpuChip, GpuFacts, GpuUnits, GpuVideo, PartFactsTests
 
-### Community 2 - "Community 2"
-Cohesion: 0.03
-Nodes (23): MZC_Admin, MZC_Crm_Db, MZC_Ships, {closure#2}(), {closure#3}(), {closure#4}(), {closure#5}(), {closure#9}() (+15 more)
+### Community 2 - "MZC_Admin"
+Cohesion: 0.02
+Nodes (33): MZC_Admin, {closure#1}(), {closure#10}(), {closure#2}(), {closure#3}(), {closure#4}(), {closure#5}(), {closure#9}() (+25 more)
 
-### Community 20 - "DX12 Benchmark Plumbing"
-Cohesion: 0.03
-Nodes (29): D3D12Session, Icosphere, OwnedSince, Frame, GpuRayTracingBenchmark, InstanceDesc, Box, Constants (+21 more)
+### Community 20 - ".Measure"
+Cohesion: 0.06
+Nodes (12): GpuAiBenchmark, Level, Frame, GpuRayTracingBenchmark, InstanceDesc, Component, Definition, Integer (+4 more)
 
-### Community 202 - "Community 202"
-Cohesion: 0.07
-Nodes (17): BenchmarkPeers, FeaturedRun, PeerDatabase, PeerEntry, PeerGap, PeerMember, PeerRanking, PeerRow (+9 more)
+### Community 201 - "BenchmarkPeers"
+Cohesion: 0.14
+Nodes (14): SpecItem, BenchmarkPeers, FeaturedRun, PeerEntry, PeerGap, PeerMember, PeerRanking, PeerRow (+6 more)
 
-### Community 203 - "Community 203"
+### Community 203 - ".Choose"
+Cohesion: 0.19
+Nodes (6): FrameLink, FrameTarget, Busiest, ChildWindow, Descendant, Foreground
+
+### Community 204 - "SfcExecutor"
 Cohesion: 0.12
-Nodes (9): VideoFormat, VideoFormatTests, Clips, CodecName, Encodes, Id, Label, Subtype (+1 more)
+Nodes (6): PowerPlan, PowerPlans, SfcExecutor, WindowsToolsHardwareTests, WindowsToolsTests, Definition
 
 ### Community 205 - "PawnIoDriver"
-Cohesion: 0.13
-Nodes (11): PawnIoDriver, PawnIoInstallResult, AppVersion, SetupPath, AlreadyInstalled, Failed, Installed, NotElevated (+3 more)
-
-### Community 207 - "GardenAccel"
-Cohesion: 0.10
-Nodes (7): GardenAccel, InstanceDesc, FrameSetup, GardenLightTracer, Pass, GardenLightBaker, Address
-
-### Community 208 - "LhmComputerAdapter"
-Cohesion: 0.10
-Nodes (9): ILhmComputer, LhmComputerAdapter, FakeLhmComputer, Hardware, StorageSkipped, Hardware, StorageSkipped, Hardware (+1 more)
-
-### Community 21 - "Community 21"
-Cohesion: 0.10
-Nodes (15): GpuLoadKind, GpuDevices, ChildProcessGpuLoad, ComputeGpuLoad, SceneGpuLoad, LoadRunResult, Compute, Memory (+7 more)
-
-### Community 211 - "Community 211"
 Cohesion: 0.07
-Nodes (15): TuningRecovery, AutoTuneProgress, GpuTuningJournal, CurveCard, FakeCard, Id, Limits, Name (+7 more)
+Nodes (20): PawnIoDriver, PawnIoInstallResult, PawnIoDriverTests, AppVersion, SetupPath, AlreadyInstalled, Failed, Installed (+12 more)
 
-### Community 212 - "LibreHardwareMonitorProviderTests"
-Cohesion: 0.20
-Nodes (4): PollRequest, FixedClock, LibreHardwareMonitorProviderTests, UtcNow
+### Community 207 - ".Bake"
+Cohesion: 0.11
+Nodes (6): GardenAccel, InstanceDesc, GardenLightTracer, Pass, GardenLightBaker, Address
+
+### Community 208 - "CpuBenchmark"
+Cohesion: 0.23
+Nodes (3): CpuBenchmark, Component, Definition
+
+### Community 209 - ".RegisterDrivers"
+Cohesion: 0.19
+Nodes (4): DriverBoard, DriverGpu, BoardDriverService, Setup
+
+### Community 21 - "GpuDevices"
+Cohesion: 0.19
+Nodes (4): GpuDevices, Adapters, Discrete, Option
+
+### Community 211 - "FakeCard"
+Cohesion: 0.09
+Nodes (12): GpuTelemetry, AutoTuneProgress, FakeCard, FakeLoad, GpuAutoTunerTests, Applied, Current, Id (+4 more)
+
+### Community 212 - "FakeHardware"
+Cohesion: 0.08
+Nodes (13): PollRequest, FakeHardware, LhmHardwareMapperTests, FixedClock, LibreHardwareMonitorProviderTests, HardwareType, Identifier, Name (+5 more)
 
 ### Community 213 - "CpuTopology"
-Cohesion: 0.13
+Cohesion: 0.12
 Nodes (9): CpuCore, CpuTopology, GroupAffinity, ProcessorNumber, FirstThreadMask, Threads, CacheGroups, CcdGroups (+1 more)
 
-### Community 215 - "Community 215"
-Cohesion: 0.04
-Nodes (27): AiJson, List, DeskRules, LocalStore, MainForm, OfflineQueue, QueuedCall, PcBackup (+19 more)
+### Community 215 - "SiteSession"
+Cohesion: 0.07
+Nodes (11): Proof, SiteSession, SyncState, SiteSessionOfflineTests, Origin, Queue, Server, SignedIn (+3 more)
 
-### Community 2150 - "Community 2150"
-Cohesion: 0.33
-Nodes (3): ITestAvailability, TestAvailability, Unavailability
+### Community 2156 - ".Decide"
+Cohesion: 0.09
+Nodes (8): GpuAppRule, GpuAutoRules, GpuRules, InstalledProgram, InstalledPrograms, GpuRulesFile, GpuAutoRulesTests, IsEmpty
 
-### Community 2158 - "Community 2158"
-Cohesion: 0.32
+### Community 2158 - "TestProfiles"
+Cohesion: 0.39
 Nodes (4): ProfileTest, TestProfile, TestProfiles, All
 
-### Community 2159 - "Community 2159"
-Cohesion: 0.36
+### Community 2159 - ".RequestFocus"
+Cohesion: 0.38
 Nodes (3): FocusRequest, MonitoringFocus, MonitoringFocusTests
 
-### Community 216 - "Community 216"
-Cohesion: 0.20
-Nodes (4): CpuCheck, CpuRunTrace, Measures, CpuCheckTests
+### Community 2160 - "DriveHealth"
+Cohesion: 0.07
+Nodes (14): DriveHealth, IDriveHealthProvider, INvmeHealthSource, NvmeDriveHealth, NvmeHealthLog, SmartCheckExecutor, Drives, Nvme (+6 more)
 
-### Community 2160 - "Community 2160"
-Cohesion: 0.38
-Nodes (3): DriveHealth, IDriveHealthProvider, Label
-
-### Community 2166 - "Community 2166"
-Cohesion: 0.33
-Nodes (6): Kind, Cancelled, Internal, Lost, Unsupported, Wrong
-
-### Community 2167 - "Community 2167"
-Cohesion: 0.33
-Nodes (5): GpuStressProfile, Pulse, Steady, Thermal, Variable
-
-### Community 217 - "Community 217"
+### Community 217 - "TestDetailText"
 Cohesion: 0.09
-Nodes (6): OverlayNames, DetailFigure, DetailLine, DetailView, TestDetailText, SensorRoleMap
+Nodes (6): DetailFigure, DetailLine, DetailView, Rule, TestDetailText, TestDetailTextTests
+
+### Community 2174 - "AiServer"
+Cohesion: 0.09
+Nodes (7): AiServer, CallDelta, ChatReply, AiServerTests, IsRunning, LastUse, Model
 
 ### Community 218 - "SceneModel"
+Cohesion: 0.13
+Nodes (8): SceneModel, SceneVertex, SvgPath, SceneModelTests, CustomPath, Name, Triangles, Vertices
+
+### Community 219 - "Autorun"
+Cohesion: 0.18
+Nodes (3): Autorun, AutoStartup, AutorunTests
+
+### Community 22 - "xunit"
+Cohesion: 0.06
+Nodes (14): LogoBakeTests, Simulations, Mazesta.Tray.FileSearch, Mazesta.Diagnostics.Gpu.Tests, Mazesta.Diagnostics.Gpu.Render, Mazesta.Tray.Space, Mazesta.Core.Search, Mazesta.Hardware.Audio (+6 more)
+
+### Community 220 - "BoardDrivers.cs"
 Cohesion: 0.15
-Nodes (7): SceneModel, SceneVertex, SceneModelTests, CustomPath, Name, Triangles, Vertices
+Nodes (3): InstalledPrograms, Mazesta.Core.Drivers, Mazesta.Diagnostics.Drivers
 
-### Community 22 - "GPU Scene and Benchmark Tests"
-Cohesion: 0.05
-Nodes (10): StallGuard, SceneSensorPace, GpuFaultTests, Mazesta.Diagnostics.Gpu.Tests, Mazesta.Tray.Colors, Mazesta.Diagnostics.Gpu.Render, Mazesta.Hardware.Audio, Mazesta.Diagnostics.Gpu.Scene (+2 more)
-
-### Community 221 - "RollingFileLogger"
-Cohesion: 0.16
+### Community 221 - "RollingFileLoggerProvider"
+Cohesion: 0.14
 Nodes (3): FileLogger, RollingFileLoggerProvider, RollingFileLoggerTests
 
 ### Community 222 - "CpuSpecs"
-Cohesion: 0.12
-Nodes (11): HardwareVendor, CpuSpec, CpuSpecs, File, Row, Amd, Intel, Nvidia (+3 more)
+Cohesion: 0.19
+Nodes (5): CpuSpec, CpuSpecs, Row, Count, ReadOn
 
-### Community 223 - "Community 223"
-Cohesion: 0.13
-Nodes (10): AppVolumes, AudioApp, Group, PropVariant, AppVolumesHardwareTests, Name, Path, Pids (+2 more)
+### Community 223 - ".Apps"
+Cohesion: 0.10
+Nodes (8): Group, ISimpleAudioVolume, AppVolumesHardwareTests, Name, Path, Pids, System, Volumes
 
 ### Community 224 - "RgbConflicts"
 Cohesion: 0.14
 Nodes (5): SelfTestLights, Maker, RgbConflicts, Stopped, StoppedNow
 
-### Community 225 - "AiFit"
-Cohesion: 0.09
-Nodes (16): AiAssistantChoice, AiAssistantPolicy, AiAssistantStatus, AiFit, AiFitMode, AiFitter, AiMachine, AiFitTests (+8 more)
+### Community 225 - ".RegisterAi"
+Cohesion: 0.15
+Nodes (9): AiFit, AiFitMode, AiFitter, AiMachine, AiFitTests, Cpu, Gpu, Split (+1 more)
 
 ### Community 226 - "PingMonitor"
-Cohesion: 0.13
+Cohesion: 0.14
 Nodes (6): PingReading, PingWindow, PingMonitor, PingWindowTests, Ping, Target
 
-### Community 227 - "INvmeHealthSource"
-Cohesion: 0.16
-Nodes (7): INvmeHealthSource, NvmeDriveHealth, NvmeHealthLog, NvmeHealthReader, BytesRead, BytesWritten, Warnings
+### Community 227 - "NvmeHealthReader"
+Cohesion: 0.15
+Nodes (3): NvmeHealthReader, NvmeHealthLogTests, TryOpen()
 
-### Community 23 - "Community 23"
-Cohesion: 0.07
-Nodes (13): WebBridge, ICoolerWire, MystiqueUpload, UploadResult, UploadStep, CoolerScreenInfo, ScreenFrame, ScreenJpeg (+5 more)
+### Community 228 - "ITrayController"
+Cohesion: 0.22
+Nodes (3): ITrayController, TrayState, FakeTray
 
-### Community 230 - "Community 230"
+### Community 229 - "NvidiaRunProbe"
 Cohesion: 0.14
-Nodes (6): LatencyHistogram, StorageDailyExecutor, Count, MaxMs, MeanMs, Definition
+Nodes (3): Live, NvidiaRunProbe, Utilization
 
-### Community 232 - "GpuSensorNodeTests"
-Cohesion: 0.18
-Nodes (7): Clock, GpuSensorNodeTests, TwoGpus, UtcNow, Hardware, Name, Nodes
+### Community 23 - "MystiqueUploadTests"
+Cohesion: 0.21
+Nodes (3): MystiqueUploadTests, Wire, Times
 
-### Community 233 - "Community 233"
+### Community 230 - "StorageTests"
+Cohesion: 0.05
+Nodes (15): LatencyHistogram, StorageDailyExecutor, StorageExecutor, StorageRandom4kExecutor, StorageSequentialExecutor, StorageSustainedExecutor, StorageTests, Count (+7 more)
+
+### Community 232 - ".SensorNode"
 Cohesion: 0.14
-Nodes (7): RgbSnapshot, RgbSceneStore, RgbMenu, Devices, Menu, OwnerFile, TrayFlag
+Nodes (8): Clock, GpuSensorNodeTests, TwoGpus, UtcNow, Hardware, Name, Nodes, Status
 
-### Community 235 - "Community 235"
-Cohesion: 0.10
-Nodes (9): Notifier, ProviderState, ProviderStatus, Limits, Degraded, Failed, NotStarted, Ready (+1 more)
+### Community 235 - "Notifier"
+Cohesion: 0.14
+Nodes (3): Notifier, Limits, Focus
 
-### Community 237 - "VolumeForm (2)"
-Cohesion: 0.12
-Nodes (5): Slider, Focus, Dim, Dragging, Value
+### Community 237 - "Slider"
+Cohesion: 0.13
+Nodes (4): Slider, Dim, Dragging, Value
 
 ### Community 238 - "SceneScore"
+Cohesion: 0.13
+Nodes (6): Limit, SceneScore, SceneScoreTests, Balanced, Cpu, Graphics
+
+### Community 239 - "NvmlTuningProvider"
+Cohesion: 0.22
+Nodes (4): NvmlTuningProvider, Devices, UnavailableDetail, UnavailableReasonKey
+
+### Community 242 - "ICommandRunner"
+Cohesion: 0.15
+Nodes (7): CommandResult, ICommandRunner, WakeControl, WakeNic, WakeSnapshot, WakeTask, WakeUndo
+
+### Community 243 - "BoardDrivers"
 Cohesion: 0.12
-Nodes (5): Limit, SceneScore, Balanced, Cpu, Graphics
-
-### Community 242 - "Community 242"
-Cohesion: 0.09
-Nodes (12): SvgPath, CommandResult, ICommandRunner, WakeControl, WakeNic, WakeSnapshot, WakeTask, WakeUndo (+4 more)
-
-### Community 243 - "Community 243"
-Cohesion: 0.07
-Nodes (10): DriverBoard, DriverGpu, BoardDevice, BoardDrivers, BoardItem, BoardPackage, NvidiaRelease, BoardDriverService (+2 more)
+Nodes (4): BoardDevice, BoardDrivers, BoardItem, BoardPackage
 
 ### Community 244 - "SensorKind"
 Cohesion: 0.06
 Nodes (31): DataQuality, ReadingValidator, SensorKind, ReadingValidatorTests, Invalid, Missing, Ok, Stale (+23 more)
 
-### Community 246 - "Community 246"
-Cohesion: 0.04
-Nodes (20): MemoryPatternExecutor, Algorithm, MemoryPatterns, DriveProbe, DriveProbeResult, StorageExecutor, StorageRandom4kExecutor, StorageUnavailableException (+12 more)
+### Community 245 - "SpdModule"
+Cohesion: 0.08
+Nodes (7): Ddr4Spd, MemoryProfile, SpdModule, Ddr5Spd, SpdReader, Ddr4SpdTests, Ddr5SpdTests
 
-### Community 248 - "Community 248"
-Cohesion: 0.19
-Nodes (3): ReportFont, ReportJson, ReportTests
+### Community 246 - ".Run"
+Cohesion: 0.07
+Nodes (9): MemoryPatternExecutor, Algorithm, MemoryPatterns, FixedProbe, MemoryTests, Definition, BlockMove, MovingInversions (+1 more)
 
-### Community 249 - "WakeSources"
-Cohesion: 0.15
+### Community 247 - "Fake"
+Cohesion: 0.20
+Nodes (4): Fake, Calls, Locked, Services
+
+### Community 249 - "WakeKind"
+Cohesion: 0.12
 Nodes (8): WakeDevice, WakeKind, WakeSources, WakeSourcesTests, Input, Network, Other, Usb
 
-### Community 25 - "Garden Ray-Tracing Acceleration"
-Cohesion: 0.09
+### Community 25 - "GardenRaster"
+Cohesion: 0.08
 Nodes (10): GardenFrame, DrawConstants, GardenRaster, LodView, Settings, Level, Profile, RayTraced (+2 more)
 
 ### Community 250 - "LogShipper"
-Cohesion: 0.15
-Nodes (7): LogShipper, State, LogShipperTests, StateFile, Config, Logs, Today
-
-### Community 252 - "Community 252"
-Cohesion: 0.17
-Nodes (3): Series, GpuCheckTests, Count
-
-### Community 253 - "Community 253"
-Cohesion: 0.07
-Nodes (12): ColorHost, KeyWindow, Drive, DriveSet, FileSearchHost, KeyWindow, TryOpen(), Shortcut (+4 more)
-
-### Community 257 - "Community 257"
 Cohesion: 0.13
-Nodes (7): Hotkey, OverlayHotkeys, FileSearchFile, OverlayKeysFile, OverlayKeys, Window, Keys
+Nodes (8): LogShipper, Piece, State, LogShipperTests, StateFile, Config, Logs, Today
 
-### Community 258 - "StorageTests"
-Cohesion: 0.19
-Nodes (3): StorageSequentialExecutor, StorageTests, Definition
+### Community 251 - ".ReleasesAsync"
+Cohesion: 0.23
+Nodes (3): NvidiaProduct, NvidiaRelease, NvidiaDriverService
 
-### Community 26 - "Setup, Render and Storage Namespaces"
-Cohesion: 0.06
-Nodes (12): PeerCheck, PeerStanding, RunConditions, CpuCycle, Mazesta.Core.Health.Checkup, Mazesta.Diagnostics.Benchmarks, Mazesta.Diagnostics.Storage, Mazesta.Diagnostics.Cpu (+4 more)
-
-### Community 260 - "Community 260"
+### Community 252 - "Series"
 Cohesion: 0.08
-Nodes (8): LanMode, Mazesta.Hardware.Rgb, Mazesta.Core.Rgb, Mazesta.Core.Crashes, Mazesta.Diagnostics.Network, Echo, Receive, Send
+Nodes (12): HardwareVendor, Series, GpuLink, GpuPcieErrors, GpuRunTrace, GpuThrottleCounts, CheckupTraces, Amd (+4 more)
 
-### Community 261 - "ReportSummary (2)"
-Cohesion: 0.08
-Nodes (18): SummaryText, ServiceFigure, ServiceFigures, ServiceStages, AllPassed, Capacity, DriveMax, InstalledTitle (+10 more)
-
-### Community 262 - "Community 262"
-Cohesion: 0.14
-Nodes (6): Level, MatMulCheck, MatMulCheckTests, Integer, Output, Unit
-
-### Community 264 - "Community 264"
-Cohesion: 0.19
-Nodes (4): BlockCall, EnumCall, InitCall, NvApiCurve
-
-### Community 266 - "DevBoxHardwareTests"
+### Community 253 - "FileSearchHost"
 Cohesion: 0.10
-Nodes (7): IInventoryProvider, WmiInventoryProvider, DevBoxFixture, DevBoxHardwareTests, Last, Polls, Provider
+Nodes (5): FileSearchHost, KeyWindow, Memory, On, Shortcut
 
-### Community 27 - "View Model Base Types"
-Cohesion: 0.03
-Nodes (59): FrameRateSession, FrameRateReading, OverlayRow, OverlaySection, OverlayViewModel, LiveTile, IFrameRateSource, IPingSource (+51 more)
+### Community 257 - "Hotkey"
+Cohesion: 0.12
+Nodes (6): Hotkey, OverlayHotkeys, FileSearchFile, OverlayKeysFile, HotkeyTests, OverlayNamesTests
 
-### Community 271 - "Community 271"
+### Community 26 - "Mazesta.Core.Hardware"
 Cohesion: 0.05
-Nodes (23): GameBoost, GameService, GameServiceGroup, IServiceControl, ServiceInfo, ServiceOutcome, ServiceSnapshot, Autorun (+15 more)
+Nodes (10): StallGuard, Program, Mazesta.Core.Health.Checkup, Mazesta.Diagnostics.Benchmarks, Mazesta.Diagnostics.Storage, Mazesta.Diagnostics.Cpu, Mazesta.Diagnostics.Memory, Mazesta.Diagnostics.Evidence (+2 more)
+
+### Community 261 - "SummaryText"
+Cohesion: 0.09
+Nodes (17): SummaryText, ServiceFigure, ServiceFigures, AllPassed, Capacity, DriveMax, InstalledTitle, IsRtl (+9 more)
+
+### Community 262 - "Random"
+Cohesion: 0.12
+Nodes (10): MatMulCheck, Pattern, MatMulCheckTests, Checker, Ones, Random, Simple, Walk0 (+2 more)
+
+### Community 264 - ".ReadStock"
+Cohesion: 0.17
+Nodes (3): NvApiCurve, NvApiCurveTests, NvmlTuningHardwareTests
+
+### Community 266 - "DevBoxFixture"
+Cohesion: 0.08
+Nodes (9): IInventoryProvider, WmiInventoryProvider, DevBoxFixture, DevBoxHardwareTests, FakeWmiQuery, WmiInventoryProviderTests, Last, Polls (+1 more)
+
+### Community 269 - "GameBoost.cs"
+Cohesion: 0.33
+Nodes (5): GameService, GameServiceGroup, ServiceInfo, Background, Network
+
+### Community 27 - "OverlayViewModel"
+Cohesion: 0.03
+Nodes (53): FrameRateSession, OverlayRow, OverlaySection, OverlayViewModel, LiveTile, Average, Max, Min (+45 more)
+
+### Community 271 - "WindowsServiceControl"
+Cohesion: 0.22
+Nodes (3): ServiceConfig, ServiceStatus, WindowsServiceControl
 
 ### Community 272 - "GpuFanController"
-Cohesion: 0.23
+Cohesion: 0.24
 Nodes (3): GpuFanController, Active, Current
 
-### Community 273 - "Community 273"
-Cohesion: 0.11
+### Community 273 - "RgbEffectRunner"
+Cohesion: 0.07
 Nodes (16): RgbEffectRunner, RgbJob, RgbKind, Count, Running, Yield, Case, Cooler (+8 more)
 
-### Community 28 - "Community 28"
-Cohesion: 0.09
-Nodes (7): Bar1Memory, ClockOffset, Nvml, Utilization, NvmlCard, NvmlDetails, ADLXInitialize()
+### Community 277 - "ScopeState"
+Cohesion: 0.29
+Nodes (7): ScopeState, Missing, NotAPath, NotCovered, NotIndexed, Reading, Ready
 
-### Community 281 - "DiskStallTests"
-Cohesion: 0.22
-Nodes (5): DiskActivitySample, DiskStall, DiskActivity, DiskStallTests, DiskActivityRealTests
+### Community 281 - ".IsStalled"
+Cohesion: 0.35
+Nodes (3): DiskActivitySample, DiskStall, DiskStallTests
 
-### Community 282 - "Community 282"
-Cohesion: 0.07
-Nodes (18): GamingViewModel, PowerPlanRow, WindowsToolsViewModel, GamingStatus, NoWmi, Runner, WindowsPagesTests, WindowsToolsHardwareTests (+10 more)
+### Community 282 - "GamingViewModel"
+Cohesion: 0.16
+Nodes (9): GamingViewModel, PowerPlanRow, GameMode, GpuScheduling, HasUltimate, Loaded, Plans, IsActive (+1 more)
 
 ### Community 283 - "GardenWind"
 Cohesion: 0.11
 Nodes (13): GardenWind, Bytes, Cell, Cells, Crew, LastSeconds, Origin, SolidCells (+5 more)
 
-### Community 284 - "Community 284"
-Cohesion: 0.05
-Nodes (19): Expected, MemorySequence, Op, Step, FixedProbe, MemorySequenceTests, A, B (+11 more)
+### Community 284 - "MemorySequence"
+Cohesion: 0.07
+Nodes (16): Expected, MemorySequence, Op, Step, A, Fill, Seed, Arith (+8 more)
 
-### Community 285 - "EventLog"
-Cohesion: 0.12
-Nodes (13): IClock, SystemClock, BoundedEventLog, EventEntry, EventLevel, Clock, EventLogTests, UtcNow (+5 more)
+### Community 285 - "BoundedEventLog"
+Cohesion: 0.08
+Nodes (13): BoundedEventLog, EventEntry, EventLevel, IEventLog, OverlayCompactTests, Clock, EventLogTests, FakeClock (+5 more)
 
-### Community 287 - "Community 287"
-Cohesion: 0.12
-Nodes (10): FolderState, Installer, Bad, Foreign, Free, Ours, DefaultFolder, HasPayload (+2 more)
+### Community 287 - "Installer"
+Cohesion: 0.15
+Nodes (5): Installer, DefaultFolder, HasPayload, ProfileRoot, Version
 
-### Community 289 - "AppConfig"
-Cohesion: 0.11
-Nodes (12): CheckpointV1ToV2, ChartWindowConfig, Migration1To2, Migration2To3, Migration3To4, Migration4To5, WindowPlacement, From (+4 more)
+### Community 289 - "IMigration"
+Cohesion: 0.10
+Nodes (16): CheckpointV1ToV2, ChartWindowConfig, Migration0To1, Migration1To2, Migration2To3, Migration3To4, Migration4To5, WindowPlacement (+8 more)
 
-### Community 29 - "Software Catalog"
+### Community 29 - "SoftApp"
 Cohesion: 0.11
 Nodes (17): SoftApp, SoftGpu, SoftMachine, SoftShort, SoftTier, SoftTierKind, SoftVerdict, SoftwareCatalog (+9 more)
 
-### Community 292 - "Community 292"
-Cohesion: 0.06
-Nodes (17): CpuBenchmark, MemoryBenchmark, StreamResult, Buffers, StorageBenchmark, IMemoryProbe, BenchmarkTests, FixedProbe (+9 more)
+### Community 290 - "Life"
+Cohesion: 0.40
+Nodes (5): Life, Firefly, Steam, WingLeft, WingRight
+
+### Community 291 - "FolderState"
+Cohesion: 0.40
+Nodes (5): FolderState, Bad, Foreign, Free, Ours
+
+### Community 292 - "BenchmarkTests"
+Cohesion: 0.13
+Nodes (5): BenchmarkTests, FixedProbe, Scripted, Component, Definition
 
 ### Community 294 - "GardenVoxels"
-Cohesion: 0.16
+Cohesion: 0.17
 Nodes (8): GardenVoxels, Bytes, Cell, Filled, Origin, X, Y, Z
 
-### Community 295 - "Community 295"
-Cohesion: 0.33
-Nodes (6): ProbeStatus, IoError, Ok, ReadOnly, Skipped, Slow
+### Community 295 - ".Once"
+Cohesion: 0.13
+Nodes (10): DriveProbe, DriveProbeResult, ProbeStatus, DriveProbeRealTests, DriveProbeTests, IoError, Ok, ReadOnly (+2 more)
 
-### Community 296 - "Community 296"
-Cohesion: 0.12
+### Community 296 - "TestSessionCheckpoint"
+Cohesion: 0.11
 Nodes (16): CheckpointResult, TestSessionCheckpoint, ErrorCount, Outcome, TestId, Completed, CurrentIndex, CurrentIteration (+8 more)
 
 ### Community 298 - "StorageSurfaceExecutor"
-Cohesion: 0.18
+Cohesion: 0.16
 Nodes (3): ScanResult, StorageSurfaceExecutor, Definition
 
 ### Community 299 - "Unit"
-Cohesion: 0.09
-Nodes (22): Unit, Units, UnitsTests, Ampere, BytesPerSecond, Celsius, Decibel, Gigabyte (+14 more)
-
-### Community 3 - "Connect Accounting REST API"
 Cohesion: 0.07
-Nodes (5): MZC_Acc_Api, MZC_Api, {closure#1}(), {closure#2}(), {closure#5}()
+Nodes (23): Unit, Units, BenchmarkRequestExtensions, UnitsTests, Ampere, BytesPerSecond, Celsius, Decibel (+15 more)
+
+### Community 3 - "MZC_Api"
+Cohesion: 0.02
+Nodes (4): MZC_Acc_Api, MZC_Api, MZC_Staff, MZC_Tasks
 
 ### Community 30 - "Desk Web App"
 Cohesion: 0.11
 Nodes (68): ApiError, api(), applyFont(), buildsTable(), can(), checksEditor(), clickRow(), cssFont() (+60 more)
 
 ### Community 302 - "UsageLog"
-Cohesion: 0.10
-Nodes (10): UsageUploader, UsageRecorder, UsageLine, UsageLog, UsageState, UsageLogTests, Log, File (+2 more)
+Cohesion: 0.11
+Nodes (9): UsageUploader, UsageRecorder, UsageLine, UsageLog, UsageState, Log, File, InstallId (+1 more)
 
-### Community 305 - "Community 305"
-Cohesion: 0.20
-Nodes (3): NetRepair, ProxySettings, HasData
+### Community 305 - ".RegisterNetRepair"
+Cohesion: 0.09
+Nodes (19): NetCheck, NetCheckResult, NetRepair, NetVerdict, ProxySettings, IRegistryAccess, NetRepairTests, Failed (+11 more)
 
-### Community 306 - "Community 306"
-Cohesion: 0.19
-Nodes (4): DiskTree, Count, Root, RootEntry
+### Community 306 - "DiskTree"
+Cohesion: 0.11
+Nodes (5): DiskTree, ShFileInfo, Count, Root, RootEntry
 
-### Community 307 - "TrayCheckLog"
+### Community 307 - "TrayCheck"
 Cohesion: 0.15
 Nodes (5): TrayCheck, TrayCheckLog, TrayCheckLogTests, IsProblem, File_
 
-### Community 311 - "Community 311"
-Cohesion: 0.18
-Nodes (3): AudioDevice, IMMDeviceEnumerator, PropertyKey
+### Community 31 - "LbmSolver"
+Cohesion: 0.06
+Nodes (19): CfdGrid, LbmSetup, LbmSolver, CfdTests, Bytes, Cells, BestWidth, Cells (+11 more)
 
-### Community 313 - "Community 313"
-Cohesion: 0.26
-Nodes (4): BitLockerReader, PageFileSettingInfo, WmiPageFile, WmiPageFileWriter
+### Community 311 - "AppVolumes"
+Cohesion: 0.16
+Nodes (5): AppVolumes, IMMDeviceCollection, IMMDeviceEnumerator, PropertyKey, PropVariant
 
-### Community 316 - "FanCurveTests"
+### Community 315 - "AccessService"
+Cohesion: 0.11
+Nodes (5): AccessService, Entitlements, EntitlementsTests, Current, SignedIn
+
+### Community 316 - "FanPoint"
 Cohesion: 0.17
 Nodes (4): FanCurve, FanPoint, GpuFanPlan, FanCurveTests
 
-### Community 319 - "SmartHealth"
-Cohesion: 0.11
+### Community 319 - ".Read"
+Cohesion: 0.14
 Nodes (5): SmartAttribute, SmartHealth, WmiDriveHealthProvider, SmartHealthTests, Failing
 
-### Community 32 - "Community 32"
-Cohesion: 0.05
-Nodes (22): AccessService, GoogleDns, AdapterInfo, CountingContent, InternetSpeedBenchmark, NetworkLatencyExecutor, ReportList, ReportPage (+14 more)
+### Community 32 - "SiteClient"
+Cohesion: 0.09
+Nodes (17): ReportList, ReportPage, SiteCheck, SiteChecks, SiteChecksReceipt, SiteClient, SiteFigure, SiteMachine (+9 more)
 
 ### Community 320 - "MediaFoundation (3)"
 Cohesion: 0.21
 Nodes (16): TypeInfo, Check(), CoTaskMemFree(), D3D11CreateDevice(), DeviceManager(), HardwareEncoder(), MFCreateAttributes(), MFCreateDXGIDeviceManager() (+8 more)
 
-### Community 322 - "GpuVramExecutor"
+### Community 324 - "Runner"
 Cohesion: 0.15
-Nodes (3): GpuVramExecutor, VramCountTests, Definition
+Nodes (5): GamingStatus, NoWmi, Runner, WindowsPagesTests, Calls
 
-### Community 325 - "GpuStartup"
+### Community 325 - "GpuProfilesMenu"
 Cohesion: 0.10
 Nodes (6): GpuStartup, GpuStartupChoice, GpuProfilesMenu, GpuStartupTests, Menu, File1
 
-### Community 326 - "Community 326"
-Cohesion: 0.14
-Nodes (8): SelfTestShield, ShieldCli, ProcessCommandRunner, ShieldResult, ShieldTools, FakeWindows, Ok, Unregister
+### Community 326 - "ShieldTools"
+Cohesion: 0.05
+Nodes (27): SelfTestShield, ShieldCli, ProcessCommandRunner, AvProduct, AvState, BlockedProgram, FirewallState, ShieldPaths (+19 more)
 
 ### Community 329 - "GpuFanProfiles"
-Cohesion: 0.26
+Cohesion: 0.18
 Nodes (5): GpuFanProfiles, GpuFanProfilesTests, Active, Current, Custom
 
-### Community 33 - "Localization (Loc)"
+### Community 33 - "ReportsViewModel"
 Cohesion: 0.09
 Nodes (10): PdfExporter, ReportRowViewModel, ReportsViewModel, Badge, Report, Summary, Title, VerdictText (+2 more)
 
 ### Community 332 - "WindowsActions"
-Cohesion: 0.19
+Cohesion: 0.20
 Nodes (5): WinCommand, WindowsActions, WinPlace, Commands, Places
 
 ### Community 333 - ".Score"
-Cohesion: 0.40
+Cohesion: 0.38
 Nodes (3): InternetQuality, InternetScores, InternetQualityTests
 
-### Community 334 - "BitLocker"
-Cohesion: 0.17
-Nodes (12): BitLockerState, BitLockerVolume, BitLockerTests, Decrypting, Encrypting, Off, On, Suspended (+4 more)
+### Community 334 - "BitLockerState"
+Cohesion: 0.11
+Nodes (13): BitLockerState, BitLockerVolume, BitLockerReader, BitLockerTests, Decrypting, Encrypting, Off, On (+5 more)
 
-### Community 335 - "VfCurve"
-Cohesion: 0.28
+### Community 335 - "VfPoint"
+Cohesion: 0.29
 Nodes (3): VfCurve, VfPoint, VfCurveTests
 
+### Community 336 - ".OnMessageAsync"
+Cohesion: 0.08
+Nodes (5): MainForm, PcBackup, Program, PcBackupTests, Due
+
 ### Community 337 - "SevenZipBenchmark"
-Cohesion: 0.18
+Cohesion: 0.15
 Nodes (5): SevenZipBenchmark, SevenZipBenchmarkTests, BundledPath, Component, Definition
 
 ### Community 338 - "SoftCategory"
 Cohesion: 0.20
 Nodes (10): SoftCategory, Animation, Architecture, Civil, Game, Graphics, Mechanical, Rendering (+2 more)
 
-### Community 34 - "Tray Context Hosts"
+### Community 34 - "TrayContext"
 Cohesion: 0.07
 Nodes (5): Program, TrayContext, Checks, IsChecking, Restart
 
-### Community 343 - "UiDispatcher"
-Cohesion: 0.12
-Nodes (6): SelfTest, Operation, Operation, UiDispatcher, Current, Owner
+### Community 343 - ".Run"
+Cohesion: 0.13
+Nodes (5): SelfTest, Operation, UiDispatcher, Current, Owner
 
-### Community 344 - "Community 344"
-Cohesion: 0.25
-Nodes (3): NodeStatus, StaleDetector, StaleDetectorTests
+### Community 344 - "SensorReading"
+Cohesion: 0.14
+Nodes (5): NodeStatus, SensorReading, PollResult, StaleDetector, StaleDetectorTests
 
-### Community 346 - "Community 346"
+### Community 349 - ".Run"
 Cohesion: 0.09
-Nodes (6): Placeholder, GpuCycle, Mazesta.Hardware.Details, Mazesta.Reporting, Mazesta.Reporting.Tests, Mazesta.Core.Inventory
+Nodes (6): CompareShader, GpuHash, HashStressShader, RayTraceShader, ThermalShader, GpuHashChainTests
 
-### Community 35 - "Hardware Details View Models"
-Cohesion: 0.15
-Nodes (7): InfoTable, PartSpecs, SpecAlert, SpecCard, SpecRow, Na, L
+### Community 35 - "PartSpecs"
+Cohesion: 0.12
+Nodes (8): InfoTable, PartSpecs, SpecAlert, SpecCard, SpecRow, PartSpecsTests, Na, L
 
-### Community 350 - "Community 350"
-Cohesion: 0.40
-Nodes (5): GpuProfileKind, Manual, Overclock, OverclockPlus, Undervolt
+### Community 350 - "GpuProfileDocument"
+Cohesion: 0.09
+Nodes (22): GpuProfileRow, GpuCurve, GpuProfile, GpuProfileDocument, GpuProfileKind, GpuTuningJournal, IVersionedDocument, Created (+14 more)
+
+### Community 353 - ".InstallAsync"
+Cohesion: 0.18
+Nodes (4): DriverInstallResult, DriverUpdate, WindowsDriverUpdates, Succeeded
 
 ### Community 354 - "GardenSound"
-Cohesion: 0.13
-Nodes (6): GardenMusic, GardenSoundMix, Loop, SoundLevels, GardenSoundDeviceTests, GardenSoundTests
+Cohesion: 0.07
+Nodes (9): GardenMusic, GardenSound, WaveFormat, WaveHeader, GardenSoundMix, Loop, SoundLevels, GardenSoundDeviceTests (+1 more)
 
 ### Community 356 - "MZC_Sync"
-Cohesion: 0.10
-Nodes (4): MZC_Db, MZC_Sync, {closure#4}(), {closure#6}()
-
-### Community 357 - "MZC_Rev"
-Cohesion: 0.09
-Nodes (3): MZC_Rev, {closure#5}(), {closure#7}()
-
-### Community 359 - "Community 359"
-Cohesion: 0.10
-Nodes (6): LoadingPanel, MainWindow, WindowPlacementRestore, Dispatcher, InFront, WebEnvironment
-
-### Community 36 - "Polling Engine and History"
 Cohesion: 0.04
-Nodes (32): BenchmarkTrace, How, TraceSeries, Want, IEventLog, LatestReading, MonitoringOptions, EngineState (+24 more)
+Nodes (6): MZC_Db, MZC_Sync, {closure#18}(), {closure#5}(), {closure#4}(), {closure#6}()
 
-### Community 360 - "Community 360"
+### Community 357 - "MZC_Crm_Db"
+Cohesion: 0.03
+Nodes (3): MZC_Acc, MZC_Crm_Db, MZC_Rev
+
+### Community 359 - "MainWindow"
+Cohesion: 0.09
+Nodes (6): LoadingPanel, MainWindow, Canvas, Dispatcher, InFront, WebEnvironment
+
+### Community 36 - "PollingEngine"
+Cohesion: 0.04
+Nodes (36): HardwareKind, MemoryFacts, HostMetrics, SensorEvidence, SensorStat, LatestReading, MonitoringOptions, EngineState (+28 more)
+
+### Community 360 - "SensorStatistics"
 Cohesion: 0.23
 Nodes (4): Acc, SensorStatistics, SensorStats, SensorStatisticsTests
 
-### Community 362 - "DriveAttentionTests"
-Cohesion: 0.22
-Nodes (3): DriveCheck, DriveAttention, DriveAttentionTests
+### Community 363 - "FailureWatch"
+Cohesion: 0.07
+Nodes (16): FailureWatch, FailureAdvice, FailureKind, TestEngineState, FailureAdviceTests, Cpu, Gpu, GpuDriver (+8 more)
 
-### Community 363 - "FailureAdvice"
-Cohesion: 0.18
-Nodes (10): FailureAdvice, FailureKind, Cpu, Gpu, GpuDriver, Memory, Network, Storage (+2 more)
+### Community 368 - ".Decode"
+Cohesion: 0.12
+Nodes (6): Bc3, Bits, Component, Jpeg, Table, TextureCodecTests
 
-### Community 367 - "Community 367"
-Cohesion: 0.24
-Nodes (5): HealthAlerts, Rule, HealthAlertsTests, SsdAlertTests, IsWatching
-
-### Community 368 - "TextureCodec (2)"
-Cohesion: 0.23
-Nodes (4): Bits, Component, Jpeg, Table
-
-### Community 37 - "App Config Document"
+### Community 37 - "AppConfig"
 Cohesion: 0.03
 Nodes (56): AppConfig, ChartWindows, DisplayName, ExpandedGroups, FastIntervalSeconds, FileSearch, FileSearchKey, GameModeSaved (+48 more)
 
-### Community 371 - "Community 371"
-Cohesion: 0.18
+### Community 371 - ".Resize"
+Cohesion: 0.15
 Nodes (4): ImageFit, ImageResizer, Result, ImageResizerTests
 
-### Community 372 - "Community 372"
-Cohesion: 0.23
+### Community 372 - "MakerApp"
+Cohesion: 0.13
 Nodes (3): MakerApp, ProcessInformation, StartupInfo
 
-### Community 373 - "Community 373"
-Cohesion: 0.10
-Nodes (9): Finding, Measure, GpuCheck, DriveLink, PartJudgment, CheckupText, DisplayAdapters, DisplayDevice (+1 more)
+### Community 373 - "Finding"
+Cohesion: 0.15
+Nodes (7): CpuCheck, CpuRunTrace, Finding, Measure, Measures, GpuCheck, CheckupText
 
-### Community 376 - "Community 376"
-Cohesion: 0.13
-Nodes (12): CacheInfo, CpuDetails, DriveDetails, GpuDetails, HardwareDetails, HybridCores, NicDetails, PciLinkInfo (+4 more)
-
-### Community 379 - "Community 379"
-Cohesion: 0.18
-Nodes (6): DataSync, Result, UpdateClient, UpdateRejectedException, DataLists, Folder
+### Community 379 - "UpdateManifest"
+Cohesion: 0.12
+Nodes (8): DataSync, Result, UpdateClient, AppRelease, UpdateFile, UpdateManifest, Folder, Package
 
 ### Community 38 - "Checkup Finding Codes"
 Cohesion: 0.03
 Nodes (61): FindingCode, BenchAsBefore, BenchBelowPeers, BenchFewPeers, BenchSlowerThanBefore, BenchWithPeers, CpuAtTjMax, CpuBelowBaseClock (+53 more)
 
-### Community 380 - "HealthAlertsTests (2)"
-Cohesion: 0.38
+### Community 380 - "MemoryPressure"
+Cohesion: 0.23
 Nodes (4): MemoryPressure, MemoryPressureTests, IsWatching, LastFired
 
-### Community 388 - "PowerSettings"
-Cohesion: 0.18
-Nodes (5): PowerFacts, PowerSettings, SystemPowerStatus, PowerSource, SystemPowerStatus
+### Community 381 - "CpuDetails"
+Cohesion: 0.23
+Nodes (4): CacheInfo, CpuDetails, HybridCores, CpuDetailsReader
 
-### Community 389 - "Community 389"
-Cohesion: 0.07
-Nodes (9): NetworkAdapterFilter, AppGuideLexiconTests, HotkeyTests, OverlayNamesTests, NetworkAdapterFilterTests, PowerScheduleTests, DeskRulesTests, FailureAdviceTests (+1 more)
-
-### Community 39 - "Community 39"
-Cohesion: 0.10
-Nodes (11): RecordFound, Build(), ReadTable(), Sizes(), Space(), Table(), Mazesta.Tray.FileSearch, Mazesta.Hardware.Cooler (+3 more)
-
-### Community 395 - "Community 395"
-Cohesion: 0.11
-Nodes (10): DailyUseExecutor, Item, Phase, DailyUseTests, Definition, Bursts, Everyday, Idle (+2 more)
+### Community 395 - "Phase"
+Cohesion: 0.33
+Nodes (6): Phase, Bursts, Everyday, Idle, Light, Spikes
 
 ### Community 397 - "AutoTune (3)"
 Cohesion: 0.14
 Nodes (14): Phase, Baseline, Boost, Confirm, ConfirmMemory, ConfirmScene, ConfirmTop, ConfirmTransient (+6 more)
 
-### Community 399 - "Community 399"
+### Community 4 - "Mazesta_Connect"
+Cohesion: 0.02
+Nodes (8): Mazesta_Connect, MZC_Access, {closure#1}(), {closure#2}(), {closure#2}(), {closure#3}(), {closure#1}(), {closure#2}()
+
+### Community 400 - "WmiQuery"
 Cohesion: 0.13
-Nodes (5): Manager, NativeBlock, Length, Memory, Span
+Nodes (4): WmiQuery, CheckupHardwareTests, DiskActivityRealTests, WmiDriveHealthHardwareTests
 
-### Community 4 - "Connect Plugin Bootstrap"
-Cohesion: 0.04
-Nodes (8): Mazesta_Connect, MZC_Messages, {closure#1}(), {closure#2}(), {closure#2}(), {closure#3}(), {closure#1}(), {closure#2}()
-
-### Community 401 - "ShamsehScene (2)"
-Cohesion: 0.24
-Nodes (5): GateModel, Albedo, Indices, Size, Vertices
+### Community 401 - "GateModel"
+Cohesion: 0.18
+Nodes (6): GateModel, GateModelTests, Albedo, Indices, Size, Vertices
 
 ### Community 402 - "GpuMaker"
 Cohesion: 0.33
 Nodes (6): GpuMaker, Amd, Intel, None, Nvidia, Other
 
-### Community 406 - "HealthShare"
-Cohesion: 0.33
-Nodes (4): HealthSample, HealthShare, Shared, HealthShareTests
+### Community 41 - "UpdateTests"
+Cohesion: 0.13
+Nodes (3): UpdateInstaller, UpdateSigning, UpdateTests
 
-### Community 412 - "Community 412"
-Cohesion: 0.15
-Nodes (10): BenchmarkRowViewModel, MetricRow, Benchmark, Durations, HasDetail, HasOptions, IsAvailable, Metrics (+2 more)
-
-### Community 413 - "Community 413"
-Cohesion: 0.12
-Nodes (14): RegValue, Tweak, TweakCatalog, TweakCommand, TweakGroup, TweakState, CanUndo, Advanced (+6 more)
+### Community 413 - "TweakState"
+Cohesion: 0.40
+Nodes (5): TweakState, Applied, NotApplied, Partial, Unknown
 
 ### Community 414 - "TrayIntervalsTests"
-Cohesion: 0.29
+Cohesion: 0.33
 Nodes (3): TrayIntervals, TrayIntervalsTests, File_
 
-### Community 418 - "compile-gpu-shaders"
-Cohesion: 0.27
+### Community 418 - "compile-gpu-shaders.py"
+Cohesion: 0.24
 Nodes (5): Buf, blob(), compile(), inline(), method()
 
-### Community 42 - "Community 42"
-Cohesion: 0.08
-Nodes (17): BenchmarkEntry, BenchmarkMetricEntry, FindingEntry, FindingMeasure, ReportCounts, ReportKind, ReportVerdict, SessionReport (+9 more)
-
-### Community 420 - "Community 420"
-Cohesion: 0.24
-Nodes (4): RawSeries, SensorSummarizer, SensorSummary, TracePoint
-
-### Community 422 - "Community 422"
-Cohesion: 0.14
-Nodes (6): Live, NvidiaRunProbe, FieldValue, NvmlPcieCounters, PcieCard, PcieCounter
-
-### Community 425 - "Community 425"
-Cohesion: 0.11
-Nodes (7): Migration0To1, IMigration, SchemaMigrator, StallGuardTests, AppConfigMigrationTests, From, From
-
-### Community 43 - "Render BVH and Meshes"
+### Community 42 - "SessionReport"
 Cohesion: 0.09
-Nodes (17): Bvh, BvhNode, Lamp, Mesh, Placed, RayHit, RenderScene, Surface (+9 more)
+Nodes (21): ReportPlainText, BenchmarkEntry, BenchmarkMetricEntry, FindingEntry, FindingMeasure, ReportCounts, ReportKind, ReportVerdict (+13 more)
 
-### Community 431 - "Community 431"
+### Community 420 - "ReportService"
 Cohesion: 0.11
-Nodes (8): DriverAdvice, DriverAdviceResult, NvidiaLine, NvidiaDrivers, NvidiaProduct, DriversTests, GameReady, Studio
+Nodes (11): ReportService, SensorSummarizer, SensorSummary, TracePoint, AppVersion, Brand, BrowserDataDir, OwnReportsDirectory (+3 more)
 
-### Community 433 - "Community 433"
-Cohesion: 0.20
-Nodes (5): NoopExecutor, PickyExecutor, TestCenterViewModelTests, Definition, Definition
+### Community 422 - ".Read"
+Cohesion: 0.28
+Nodes (4): FieldValue, NvmlPcieCounters, PcieCard, PcieCounter
 
-### Community 434 - "Community 434"
-Cohesion: 0.23
-Nodes (4): AsusAuraOnboard, RgbZone, AsusAuraOnboardTests, Resizable
+### Community 425 - ".Build"
+Cohesion: 0.08
+Nodes (6): Bootstrapper, JsonStore, SchemaMigrator, AppConfigMigrationTests, GpuProfileDocumentTests, ForDisk
 
-### Community 438 - "Community 438"
-Cohesion: 0.20
+### Community 43 - "RenderScene"
+Cohesion: 0.06
+Nodes (22): Bvh, BvhNode, ProgressiveRender, Lamp, Mesh, Placed, RayHit, RenderScene (+14 more)
+
+### Community 434 - ".Extend"
+Cohesion: 0.18
+Nodes (5): AsusAuraOnboard, RgbOnboard, RgbZone, AsusAuraOnboardTests, Resizable
+
+### Community 438 - ".Two_desks_changing_one_record_offline_both_stay_in_its_history_and_the_later_one_is_the_record"
+Cohesion: 0.14
 Nodes (4): LiveSyncTests, Proxy, Port, Url
 
-### Community 439 - "GpuShaders (2)"
-Cohesion: 0.14
-Nodes (5): CompareShader, HashStressShader, RayTraceShader, ThermalShader, VramPatternShader
-
-### Community 44 - "Garden Weather Fronts Sim"
+### Community 44 - "GardenWeather"
 Cohesion: 0.10
 Nodes (15): GardenWeather, Bodies, CollideSeconds, Count, Field, FieldBytes, LastSeconds, Leaves (+7 more)
 
-### Community 445 - "Community 445"
+### Community 441 - ".Step"
 Cohesion: 0.17
+Nodes (3): Front, Fronts, Sim
+
+### Community 445 - "FindingHint"
+Cohesion: 0.13
 Nodes (11): FindingHint, CheckupTextTests, HotterThanPeers, LessPowerThanPeers, LowerClockThanPeers, None, OnBattery, PowerAboveSpec (+3 more)
 
 ### Community 449 - "ReportHtml"
 Cohesion: 0.18
 Nodes (11): Cat, Clock, Fan, Fps, Load, Mem, Other, Power (+3 more)
 
-### Community 451 - "Community 451"
-Cohesion: 0.14
-Nodes (5): ChartWindow, PowerPart, PowerTotal, PowerTotals, PowerTotalTests
+### Community 451 - ".Sum"
+Cohesion: 0.27
+Nodes (4): PowerPart, PowerTotal, PowerTotals, PowerTotalTests
 
-### Community 453 - "Community 453"
-Cohesion: 0.20
-Nodes (9): UpdateState, Available, Checking, Downloading, Failed, Idle, Installing, Ready (+1 more)
+### Community 458 - "IWmiQuery"
+Cohesion: 0.12
+Nodes (4): DiskActivity, DriveModels, IWmiQuery, DriveModelsTests
 
-### Community 46 - "Community 46"
-Cohesion: 0.08
-Nodes (7): CaptionBar, ChipBox, RoundButton, RoundPanel, Theme, Q, Rtl
+### Community 46 - "Theme"
+Cohesion: 0.09
+Nodes (6): BannerPanel, CaptionBar, RoundPanel, Theme, Q, Rtl
 
-### Community 464 - "Community 464"
-Cohesion: 0.04
-Nodes (30): GpuAiBenchmark, GpuSceneBenchmark, Decoded, GpuVideoBenchmark, VideoWork, GpuAiExecutor, GpuVideoExecutor, DismScanExecutor (+22 more)
+### Community 464 - "GpuVideoBenchmark"
+Cohesion: 0.05
+Nodes (29): GpuFault, GpuLostException, GpuUnsupportedException, GpuWrongResultException, Kind, Decoded, GpuVideoBenchmark, VideoWork (+21 more)
 
-### Community 465 - "KeepAwake"
-Cohesion: 0.23
-Nodes (3): FontSmoothing, KeepAwake, ReasonContext
+### Community 468 - "DevNodes"
+Cohesion: 0.18
+Nodes (3): DevNodes, PropertyKey, IPropertyStore
 
-### Community 466 - "Community 466"
-Cohesion: 0.22
-Nodes (5): SiteCheck, SiteChecks, SiteFigure, SiteMachine, SiteReport
+### Community 47 - "Win11 Shell Menu (C++)"
+Cohesion: 0.07
+Nodes (13): Cmd, Factory, DllCanUnloadNow(), DllGetClassObject(), IsImage(), Paths(), Setting(), _fallback (+5 more)
 
-### Community 471 - "Community 471"
-Cohesion: 0.13
-Nodes (4): MemoryProfile, SpdModule, SpdReader, PartSpecsTests
+### Community 48 - ".Build"
+Cohesion: 0.06
+Nodes (18): FrameRateReading, IFrameRateSource, IPingSource, Frames, FakeFrames, FakePing, OverlayShareTests, OverlayViewModelTests (+10 more)
 
-### Community 474 - "Community 474"
-Cohesion: 0.22
-Nodes (7): OverlaySignals, بررسی PowerToys برای مزستا تست (پیشنهاد، هنوز کدی نوشته نشده), منابع, ۱. همهٔ ابزارهای فعلی PowerToys, ۲. کاربران چه می‌خواهند, ۳. سنجش هر ابزار برای مزستا, ۴. فهرست پیشنهادی (به ترتیب ساخت)
+### Community 482 - "Fake"
+Cohesion: 0.19
+Nodes (10): BenchmarkStatus, BenchmarksViewModelTests, Fake, Cancelled, Completed, Error, Failed, Unsupported (+2 more)
 
-### Community 48 - "Community 48"
-Cohesion: 0.11
-Nodes (7): FakeFrames, FakePing, OverlayViewModelTests, SequenceFrames, Problem, Target, Problem
-
-### Community 482 - "Community 482"
-Cohesion: 0.33
-Nodes (4): BenchmarksViewModelTests, Fake, Component, Definition
-
-### Community 485 - "Community 485"
-Cohesion: 0.24
+### Community 485 - "FileInfo"
+Cohesion: 0.18
 Nodes (6): Authenticode, Data, FileInfo, Data, FileInfo, Trust
 
-### Community 488 - "Community 488"
-Cohesion: 0.23
-Nodes (4): AppRelease, UpdateFile, UpdateManifest, Package
+### Community 490 - "Mazesta.Core.Tuning"
+Cohesion: 0.08
+Nodes (6): AppArgs, ADLXInitialize(), Mazesta.Diagnostics.Gpu.Tuning, Mazesta.Tray, Mazesta.Diagnostics.Tuning, Mazesta.Core.Tuning
 
-### Community 490 - "Community 490"
+### Community 493 - "BoardPart"
+Cohesion: 0.25
+Nodes (7): BoardPart, Audio, Bios, Bluetooth, Chipset, Lan, Wireless
+
+### Community 495 - "InventoryCache"
+Cohesion: 0.24
+Nodes (3): WindowsEvidence, InventoryCache, IsLoaded
+
+### Community 496 - "PageFilePlan"
+Cohesion: 0.12
+Nodes (10): PageFileMode, PageFilePlan, PageFileInfo, PageFileSettingInfo, WmiPageFile, WmiPageFileWriter, PageFilePlanTests, Custom (+2 more)
+
+### Community 499 - "Fact"
 Cohesion: 0.07
-Nodes (10): FileSearchSignals, Request, ShellFiles, InstalledProgram, InstalledPrograms, Mazesta.Core.Tray, Mazesta.Tray.Shell, Mazesta.Core.Gaming (+2 more)
+Nodes (14): BatchSizer, VramPattern, VramPatternShader, GpuStressProfile, ComputeGpuLoad, GpuLogicTests, VideoFormatTests, VramCountTests (+6 more)
 
-### Community 493 - "Community 493"
-Cohesion: 0.17
-Nodes (8): BoardPart, BoardDriverServiceTests, Audio, Bios, Bluetooth, Chipset, Lan, Wireless
+### Community 5 - "Mazesta.Diagnostics.Tests"
+Cohesion: 0.04
+Nodes (13): FileSearchSignals, Request, ShellFiles, Mazesta.Core.Windows, Mazesta.Core.Tray, Mazesta.Diagnostics.Tests.Fakes, Mazesta.Tray.Colors, Mazesta.Diagnostics.Tests (+5 more)
 
-### Community 496 - "Community 496"
-Cohesion: 0.32
-Nodes (6): PageFileMode, PageFilePlan, PageFilePlanTests, Custom, None, SystemManaged
+### Community 501 - "HealthAlerts"
+Cohesion: 0.13
+Nodes (11): HealthAlert, HealthAlertKind, HealthAlerts, Rule, SsdAlertTests, CpuOverheat, CpuThrottle, GpuHotSpotOverheat (+3 more)
 
-### Community 499 - "Community 499"
-Cohesion: 0.17
-Nodes (4): BatchSizer, VramPattern, GpuLogicTests, Count
-
-### Community 501 - "Community 501"
+### Community 506 - "MessageInbox"
 Cohesion: 0.20
-Nodes (7): HealthAlert, HealthAlertKind, CpuOverheat, CpuThrottle, GpuHotSpotOverheat, GpuOverheat, SsdOverheat
-
-### Community 506 - "Community 506"
-Cohesion: 0.33
 Nodes (3): MessageInbox, ShopMessage, Unread
 
-### Community 509 - "Community 509"
+### Community 509 - "RgbModeFlags"
 Cohesion: 0.20
 Nodes (10): RgbModeFlags, Brightness, DirectionHv, DirectionLr, DirectionUd, ModeColors, None, PerLedColor (+2 more)
 
-### Community 52 - "App Windows and Controllers"
-Cohesion: 0.06
+### Community 51 - "MZC_Desk_Api"
+Cohesion: 0.03
+Nodes (8): MZC_Backup, MZC_Desk_Api, MZC_Ships, {closure#1}(), {closure#16}(), {closure#2}(), {closure#2}(), {closure#3}()
+
+### Community 510 - ".Parse"
+Cohesion: 0.17
+Nodes (4): WmiDriveHealthParser, Fake, WmiDriveHealthParserTests, WmiPageFileTests
+
+### Community 515 - "AiAssistantTests"
+Cohesion: 0.10
+Nodes (10): AiAssistantChoice, AiAssistantPolicy, AiAssistantStatus, MazestaCompany, ReadySystem, AiAssistantTests, Available, LittleVram (+2 more)
+
+### Community 52 - "Program"
+Cohesion: 0.08
 Nodes (8): Program, Access, FirstRun, Inbox, JustUpdated, LogProvider, Recorder, Uploader
 
 ### Community 528 - "GardenWeather (2)"
 Cohesion: 0.40
 Nodes (5): Mode, Floating, Flying, Gone, Resting
 
-### Community 529 - "Community 529"
+### Community 529 - "RgbHow"
 Cohesion: 0.40
 Nodes (5): RgbHow, Native, Simulated, Skipped, Static
 
-### Community 53 - "Tray Disk Space Tree"
-Cohesion: 0.11
-Nodes (4): ShFileInfo, SpaceForm, Selected, SelectedPath
-
-### Community 54 - "Frame-Rate ETW Monitor"
-Cohesion: 0.06
-Nodes (16): FrameLink, FrameTarget, EventTrace, EventTraceHeader, EventTraceLogfile, FrameRateMonitor, ProcessEntry32, SystemTime (+8 more)
-
-### Community 55 - "Hotkeys and Presets"
-Cohesion: 0.06
-Nodes (10): HotkeyWindow, OverlayService, Current, Editing, FrameSource, HotkeyText, IsVisible, Items (+2 more)
-
-### Community 56 - "Community 56"
+### Community 53 - "SpaceForm"
 Cohesion: 0.07
-Nodes (21): RgbLook, RgbScene, RgbConnect, RgbSession, All, Dark, Devices, Enabled (+13 more)
+Nodes (3): SpaceForm, Selected, SelectedPath
 
-### Community 57 - "HTML Report Writer"
-Cohesion: 0.12
-Nodes (6): ReportFormat, ReportHtml, Score, ReportText, IsRtl, Language
-
-### Community 58 - "Community 58"
-Cohesion: 0.08
-Nodes (11): LlamaBenchmark, LanExecutor, LanPattern, LanPeerServer, Component, Definition, Definition, Position (+3 more)
-
-### Community 6 - "App Composition and Services"
-Cohesion: 0.05
-Nodes (14): UpdateKey, Mazesta.Monitoring.Tests.Fakes, Mazesta.Diagnostics.Crashes, Mazesta.Desktop.Localization, Mazesta.Diagnostics, Mazesta.Core.Text, Mazesta.Monitoring, Mazesta.Desktop.Services (+6 more)
-
-### Community 60 - "Community 60"
-Cohesion: 0.05
-Nodes (25): TestEngine, TestEngineState, Lease, Workload, WorkloadBusyException, WorkloadGate, FakeClock, FakeTestExecutor (+17 more)
-
-### Community 61 - "Hardware Id"
-Cohesion: 0.08
-Nodes (14): HardwareId, HardwareKind, HealthSampler, HealthSamplerTests, IdentifierTests, Cooler, Cpu, Gpu (+6 more)
-
-### Community 62 - "Community 62"
+### Community 54 - "FrameRateMonitor"
 Cohesion: 0.09
-Nodes (4): MZC_Access, MZC_Portal, MZC_Sms, {closure#1}()
+Nodes (10): EventTrace, EventTraceHeader, EventTraceLogfile, FrameRateMonitor, ProcessEntry32, SystemTime, TimeZoneInformation, TraceLogfileHeader (+2 more)
 
-### Community 64 - "GPU Tuning Providers"
+### Community 55 - "OverlayService"
+Cohesion: 0.06
+Nodes (11): HotkeyWindow, OverlayService, Current, Editing, FrameSource, HotkeyText, IsVisible, Items (+3 more)
+
+### Community 56 - "RgbSession"
+Cohesion: 0.05
+Nodes (27): RgbLook, RgbScene, RgbConnect, RgbSession, RgbMenu, RgbSceneStoreTests, All, Dark (+19 more)
+
+### Community 57 - "ReportHtml"
 Cohesion: 0.11
-Nodes (6): PowerAction, PowerSchedule, PowerTimerMenu, Shutdown, Sleep, Menu
+Nodes (6): MazestaLogo, ReportHtml, Score, ReportText, IsRtl, Language
 
-### Community 65 - "CPU Test Phases"
-Cohesion: 0.27
-Nodes (3): Run, Percent, TimeUp
+### Community 58 - ".RunAsync"
+Cohesion: 0.06
+Nodes (13): LanExecutor, LanMode, LanPattern, LanPeerServer, LanTests, Definition, Echo, Receive (+5 more)
 
-### Community 67 - "Community 67"
-Cohesion: 0.08
-Nodes (21): AutoTuneVerdict, LoadMeasurement, OverclockSearch, TuneStep, TuneStepKind, AutoTuneStepLog, GpuProfile, Cancelled (+13 more)
+### Community 586 - "AiJson"
+Cohesion: 0.18
+Nodes (4): AiJson, List, Placeholder, AiJsonTests
 
-### Community 68 - "Community 68"
-Cohesion: 0.16
-Nodes (8): ProgressiveRender, CpuRenderTests, Checked, Elapsed, Passes, Rays, Samples, Wrong
+### Community 6 - "WebBridge"
+Cohesion: 0.04
+Nodes (19): UpdateKey, WebBridge, Activity, AutorunHeld, Mazesta.Monitoring.Tests.Fakes, Mazesta.Diagnostics.Crashes, Mazesta.Desktop.Localization, Mazesta.Diagnostics (+11 more)
 
-### Community 69 - "Community 69"
-Cohesion: 0.03
-Nodes (25): DiagnosticsRegistration, CpuRenderExecutor, GpuStressExecutor, PowerExecutor, ITestExecutor, MemoryBitFadeExecutor, MemorySequenceExecutor, InternetSpeedExecutor (+17 more)
-
-### Community 70 - "Community 70"
-Cohesion: 0.15
-Nodes (5): MazestaLogo, SpecRow, SpecSection, SpecSheet, SpecSheetTests
-
-### Community 71 - "TrayController"
-Cohesion: 0.12
-Nodes (6): StartupTask, ITrayController, TrayController, TrayState, StartupTaskTests, ExePath
-
-### Community 72 - "Community 72"
+### Community 60 - "FakeClock"
 Cohesion: 0.09
-Nodes (13): LocalRun, SystemId, AiLexicon, Shape, BenchmarkMark, BenchmarkMarks, BenchmarkRun, BenchmarkRunLog (+5 more)
+Nodes (10): TestEngine, FakeClock, FakeTestExecutor, FixedStorageEvents, TestEngineTests, LastTrip, State, UtcNow (+2 more)
 
-### Community 73 - "GardenRenderHardwareTests"
+### Community 61 - ".From"
+Cohesion: 0.12
+Nodes (6): HealthSample, HealthSampler, HealthShare, Shared, HealthSamplerTests, HealthShareTests
+
+### Community 63 - ".RunAsync"
+Cohesion: 0.14
+Nodes (4): LlamaBenchmark, LlamaBenchResult, Component, Definition
+
+### Community 64 - ".T"
 Cohesion: 0.08
-Nodes (17): GardenRenderer, GardenProfileHardwareTests, GardenSimLoadHardwareTests, GardenRenderHardwareTests, Png, Chunked, Height, LastRecordSeconds (+9 more)
+Nodes (7): PowerAction, FanMenu, PowerTimerMenu, Shutdown, Sleep, Menu, Menu
+
+### Community 65 - "Run"
+Cohesion: 0.10
+Nodes (7): DailyUseExecutor, Item, Run, DailyUseTests, Definition, Percent, TimeUp
+
+### Community 66 - "ICfdScene"
+Cohesion: 0.06
+Nodes (14): CfdKind, ICfdScene, WindScene, CfdWindow, Crew, StepsDone, Title, Work (+6 more)
+
+### Community 67 - "GpuAutoTuner"
+Cohesion: 0.09
+Nodes (21): AutoTuneOutcome, AutoTuneVerdict, GpuLoadKind, IAutoTuneSearch, TuneStepKind, GpuAutoTuner, IGpuLoad, Cancelled (+13 more)
+
+### Community 688 - ".RegisterFiles"
+Cohesion: 0.12
+Nodes (4): BatchRename, Outcome, Step, BatchRenameTests
+
+### Community 69 - ".AddDiagnostics"
+Cohesion: 0.05
+Nodes (23): DiagnosticsRegistration, GpuFurBenchmark, CpuRenderExecutor, GpuAiExecutor, GpuCycle, GpuRenderExecutor, GpuStressExecutor, GpuVideoExecutor (+15 more)
+
+### Community 70 - "ReportFont"
+Cohesion: 0.15
+Nodes (5): ReportFont, SpecRow, SpecSection, SpecSheet, SpecSheetTests
+
+### Community 703 - "AiCatalog"
+Cohesion: 0.40
+Nodes (4): AiCatalog, AiRuntime, Models, Runtime
+
+### Community 709 - "AiLexicon"
+Cohesion: 0.25
+Nodes (3): AiLexicon, Shape, PlaceKeys
+
+### Community 72 - "BenchmarkRun"
+Cohesion: 0.12
+Nodes (10): BenchmarkMark, BenchmarkMarks, BenchmarkRun, BenchmarkRunLog, PeerDatabase, File_, Table, Folder (+2 more)
+
+### Community 725 - ".Advise"
+Cohesion: 0.21
+Nodes (5): DriverAdvice, DriverAdviceResult, NvidiaLine, GameReady, Studio
+
+### Community 73 - "IDisposable"
+Cohesion: 0.04
+Nodes (32): D3D12Session, OwnedSince, GardenRenderer, GardenProfileHardwareTests, GardenSimLoadHardwareTests, GardenRenderHardwareTests, Png, SceneOverlayHardwareTests (+24 more)
 
 ### Community 74 - "Replica"
-Cohesion: 0.14
+Cohesion: 0.09
 Nodes (9): Replica, Row, Cursor, Epoch, Flag, Known, LastSync, Ready (+1 more)
 
-### Community 75 - "Community 75"
-Cohesion: 0.17
-Nodes (4): PciVendors, DevPropKey, PciDevice, PciVendorsTests
+### Community 75 - "HardwareDetailsReader"
+Cohesion: 0.09
+Nodes (10): DriveDetails, GpuDetails, NicDetails, PciLinkInfo, PciSlotLink, PciVendors, HardwareDetailsReader, DevPropKey (+2 more)
 
-### Community 77 - "RgbSnapshotDevice"
-Cohesion: 0.14
-Nodes (10): RgbEffects, RgbPalette, RgbPalettes, RgbSnapshotDevice, Brightness, Direction, Leds, Mode (+2 more)
+### Community 77 - "MethodImpl"
+Cohesion: 0.08
+Nodes (8): ILane, Lane1, Lane16, Lane8, Width, Width, Width, Width
+
+### Community 771 - "FileIndex"
+Cohesion: 0.15
+Nodes (5): FileIndex, Bytes, Count, Entries, Root
 
 ### Community 78 - "LibreHardwareMonitorProvider"
-Cohesion: 0.12
-Nodes (5): LibreHardwareMonitorProvider, NodeState, Hardware, Name, Status
+Cohesion: 0.06
+Nodes (11): ILhmComputer, LhmComputerAdapter, LibreHardwareMonitorProvider, NodeState, Hardware, StorageSkipped, Hardware, StorageSkipped (+3 more)
 
-### Community 8 - "Garden Scene Drawing"
-Cohesion: 0.03
-Nodes (57): Chunk, GardenChunks, Draw, DrawLod, GardenGpu, Instance, Life, Light (+49 more)
+### Community 8 - "GardenGpu"
+Cohesion: 0.04
+Nodes (45): Draw, DrawLod, GardenGpu, Instance, Light, MeshInfo, SubmeshInfo, GardenFountain (+37 more)
 
 ### Community 80 - "PlatformAndPeerCheckTests"
-Cohesion: 0.09
-Nodes (5): GpuKind, DisplayAdapter, PlatformCheck, PlatformAndPeerCheckTests, GpuKindTests
+Cohesion: 0.11
+Nodes (7): PeerCheck, PeerStanding, RunConditions, DriveLink, PlatformCheck, PowerFacts, PlatformAndPeerCheckTests
 
 ### Community 81 - "GardenSceneTests"
-Cohesion: 0.05
-Nodes (8): GardenCamera, GardenDay, GardenSceneTests, Vec3Near, Fixed, KeyFrames, SkyLight, G
+Cohesion: 0.10
+Nodes (5): GardenCamera, GardenSceneTests, Vec3Near, Fixed, KeyFrames
 
-### Community 84 - "BenchmarkRecordsTests"
+### Community 817 - "OfflineQueue"
+Cohesion: 0.15
+Nodes (5): OfflineQueue, QueuedCall, OfflineStoreTests, Pending, Refused
+
+### Community 82 - "TestProgress"
+Cohesion: 0.13
+Nodes (4): Run, TestProgress, Complete, Tested
+
+### Community 84 - "BenchmarkRecords"
 Cohesion: 0.11
 Nodes (6): BenchmarkComparison, BenchmarkRecord, BenchmarkRecords, HeadlineMetric, SystemRecords, BenchmarkRecordsTests
 
 ### Community 86 - "SearchForm"
-Cohesion: 0.08
+Cohesion: 0.07
 Nodes (3): SearchForm, ShFileInfo, Selected
 
-### Community 87 - "Community 87"
+### Community 87 - "SceneView"
+Cohesion: 0.10
+Nodes (10): SceneView, ChildProcessGpuLoad, CpuBursts, SceneGpuLoad, LoadRunResult, Garden, Overlay, Renderer (+2 more)
+
+### Community 88 - ".Write"
 Cohesion: 0.08
-Nodes (9): GardenSound, WaveFormat, WaveHeader, SceneView, CpuBursts, Garden, Overlay, Renderer (+1 more)
+Nodes (18): HeatPart, PartClock, PartPeak, PowerDraw, ReportSummary, SummaryHtml, CleanButShortTests, ReportSummaryTests (+10 more)
 
-### Community 88 - "ReportSummaryTests"
-Cohesion: 0.07
-Nodes (26): BiosInfo, CpuInfo, GpuInfo, MotherboardInfo, HeatPart, PartClock, PartPeak, PowerDraw (+18 more)
+### Community 89 - "BenchmarksViewModel"
+Cohesion: 0.06
+Nodes (17): BenchmarkRowViewModel, BenchmarksViewModel, MetricRow, BenchmarkQueueTests, Gate, Benchmark, Durations, HasDetail (+9 more)
 
-### Community 9 - "Community 9"
+### Community 9 - "WaterSolver"
+Cohesion: 0.04
+Nodes (23): PinnedCrew, SpinBarrier, WaterPart, WaterSolver, WaterState, WaterVessel, WaterScene, WaterTests (+15 more)
+
+### Community 91 - ".Classify"
 Cohesion: 0.08
-Nodes (18): AvProduct, AvState, BlockedProgram, FirewallState, ShieldPaths, ShieldProblem, ShieldTests, Other (+10 more)
-
-### Community 91 - "SessionBreak"
-Cohesion: 0.09
 Nodes (17): BenchmarkBreakWatch, Mark, BreakCause, BreakEvent, IBreakEventSource, SessionBreak, SessionBreakInfo, WindowsBreakEventSource (+9 more)
 
 ### Community 92 - ".Of"
-Cohesion: 0.20
-Nodes (7): DriveIssue, DriveLevel, DriveParam, DriveReport, Fail, Good, Watch
+Cohesion: 0.15
+Nodes (8): DriveIssue, DriveLevel, DriveParam, DriveReport, DriveReportTests, Fail, Good, Watch
 
 ### Community 94 - "OverlayWindow"
+Cohesion: 0.09
+Nodes (8): BLENDFUNCTION, OverlayWindow, POINT, SIZE, CreateParams, Editing, ShowWithoutActivation, ۱. همهٔ ابزارهای فعلی PowerToys
+
+### Community 942 - "TestCenterViewModel"
 Cohesion: 0.08
-Nodes (9): BLENDFUNCTION, OverlayWindow, POINT, SIZE, OverlayCorner, OverlayVisible, CreateParams, Editing (+1 more)
+Nodes (8): TestCenterViewModel, CurrentRow, CurrentStartedAt, HasIncompleteSession, Rows, RunningRows, RunQueue, ThermalLimits
 
-### Community 95 - "ShamsehThermalExecutor"
-Cohesion: 0.07
-Nodes (11): GpuFurBenchmark, FurStats, ShamsehThermalExecutor, Queue, Component, Definition, Average, Fastest (+3 more)
+### Community 95 - "Canvas3D"
+Cohesion: 0.14
+Nodes (8): Canvas3D, Tracers, Eye, Focal, Height, Pixels, Width, Life
 
-### Community 96 - "Community 96"
-Cohesion: 0.13
-Nodes (9): FileIndex, FileIndexTests, Apply(), CatchUp(), Changes(), Bytes, Count, Entries (+1 more)
+### Community 965 - "WindowsToolsViewModel"
+Cohesion: 0.16
+Nodes (3): WindowsToolsViewModel, Output, PageFile
 
 ### Community 97 - "HistoryStore"
+Cohesion: 0.10
+Nodes (12): SensorSnapshot, HistoryStore, MinuteSeries, RawSeries, Series, HistoryStoreTests, Epoch, EstimatedBytes (+4 more)
+
+### Community 98 - "HardwareInventory"
 Cohesion: 0.09
-Nodes (14): SensorId, SensorReading, SensorSnapshot, HistoryStore, MinuteSeries, Series, HistoryStoreTests, Hardware (+6 more)
+Nodes (15): BiosInfo, ComputerInfo, CpuInfo, GpuInfo, HardwareInventory, MemoryModuleInfo, MotherboardInfo, NetworkAdapterInfo (+7 more)
 
-### Community 98 - "WmiInventoryParser"
-Cohesion: 0.18
-Nodes (7): ComputerInfo, MemoryModuleInfo, OsInfo, StorageDeviceInfo, WmiInventoryParser, Ecc, TypeName
+### Community 99 - ".RunAsync"
+Cohesion: 0.12
+Nodes (11): AiAgent, AiTool, ChatTurn, IChatModel, ToolCall, ToolExchange, AiAgentTests, Script (+3 more)
 
-### Community 99 - "AiAgentTests"
-Cohesion: 0.13
-Nodes (13): AiAgent, AiTool, ChatReply, ChatTurn, IChatModel, ToolCall, ToolExchange, Piece (+5 more)
+### Community 11 - "jobs.php"
+Cohesion: 0.09
+Nodes (8): {closure#1}(), {closure#11}(), {closure#13}(), {closure#14}(), {closure#20}(), {closure#21}(), {closure#22}(), {closure#7}()
 
-### Community 128 - "demo"
-Cohesion: 0.05
-Nodes (33): BASE, BENCH, CORES, CURVE, DEMO_FINDINGS, DEMO_LOG, DEMO_SPECS, demoBattery (+25 more)
+### Community 128 - "demo.js"
+Cohesion: 0.06
+Nodes (32): TESTS, TWEAKS, BASE, CORES, CURVE, DEMO_FINDINGS, DEMO_LOG, DEMO_SPECS (+24 more)
 
-### Community 148 - "Community 148"
+### Community 137 - "material_for"
 Cohesion: 0.08
-Nodes (59): mountAssistant(), evidence(), picker(), progress(), render(), renderActivity(), renderChat(), renderConfirm() (+51 more)
+Nodes (15): box_scale(), flat_colour(), grade_ops(), images_feeding(), material_for(), mix_alpha(), normal_map(), packed_value() (+7 more)
+
+### Community 142 - "PyroSolver.cs"
+Cohesion: 0.20
+Nodes (23): AdvectCorrect(), AdvectForward(), At(), Burn(), Bytes(), CellForces(), Charge(), Correct() (+15 more)
+
+### Community 148 - "t"
+Cohesion: 0.10
+Nodes (49): t(), poll(), start(), sync(), back(), directed(), fromHsl(), grad() (+41 more)
 
 ### Community 176 - "tasks.js"
 Cohesion: 0.23
 Nodes (20): actDialog(), hasTasks(), myTasksPanel(), overdue(), pipeline(), stepsEditor(), taskAct(), taskBadge() (+12 more)
 
-### Community 189 - "prepare_courtyard_v12"
+### Community 189 - "prepare_courtyard_v12.py"
 Cohesion: 0.10
 Nodes (8): box(), boxes(), inst(), planter(), tube(), family(), move(), roots()
 
-### Community 19 - "Web Charts"
+### Community 19 - "Mazesta.App/wwwroot/js/ui.js"
+Cohesion: 0.07
+Nodes (68): bitlockerPanel(), on(), start(), chartCard(), fmt(), setUnits(), setStrings(), mount() (+60 more)
+
+### Community 2149 - "toast"
+Cohesion: 0.12
+Nodes (33): mount(), notesEditor(), send(), stagePick(), update(), mount(), changeWith(), drawBlocked() (+25 more)
+
+### Community 24 - "Mazesta.App/wwwroot/js/app.js"
 Cohesion: 0.06
-Nodes (78): go(), bitlockerPanel(), start(), chartCard(), families(), famKey(), gist(), keyOf() (+70 more)
+Nodes (60): isLocked(), lockedPage(), startAccess(), banner(), bootCard(), familyOf(), giveUp(), lateScan() (+52 more)
 
-### Community 2149 - "Community 2149"
-Cohesion: 0.47
-Nodes (9): mount(), go(), pick(), prefRow(), render(), setPref(), stampOf(), sync() (+1 more)
-
-### Community 24 - "Web UI Shell and Access"
-Cohesion: 0.06
-Nodes (54): isLocked(), lockedPage(), startAccess(), banner(), bootCard(), familyOf(), giveUp(), lateScan() (+46 more)
-
-### Community 240 - "portal"
-Cohesion: 0.30
+### Community 240 - "portal.js"
+Cohesion: 0.28
 Nodes (23): add(), api(), buildCard(), code(), go(), el(), empty(), history_() (+15 more)
 
 ### Community 255 - "acc"
@@ -1758,49 +1964,57 @@ Nodes (24): A(), accountSection(), chequeDialog(), chequeRow(), chequesTable(), 
 Cohesion: 0.13
 Nodes (13): collapsed(), fewer(), grown(), islands(), measure(), pack(), pack_pending(), piece_sizes() (+5 more)
 
-### Community 286 - "export_old_crm"
-Cohesion: 0.19
+### Community 268 - "families.js"
+Cohesion: 0.48
+Nodes (6): families(), famKey(), gist(), keyOf(), numbered(), GENERIC
+
+### Community 286 - "export_old_crm.py"
+Cohesion: 0.20
 Nodes (13): category(), digits(), dt(), extra(), get(), has(), iso_date(), load_forms() (+5 more)
 
-### Community 297 - "make_v24_textures"
-Cohesion: 0.24
+### Community 297 - "make_v24_textures.py"
+Cohesion: 0.18
 Nodes (10): plane(), planes(), cover(), gold(), leather(), noise(), pages(), spine() (+2 more)
+
+### Community 300 - "reading"
+Cohesion: 0.67
+Nodes (3): reading(), seed(), snapshot()
 
 ### Community 301 - "ui"
 Cohesion: 0.19
 Nodes (14): area(), ask(), check(), digits(), field(), groupDigits(), grouped(), h() (+6 more)
 
-### Community 330 - "Community 330"
-Cohesion: 0.11
-Nodes (36): fa(), has(), prose(), mount(), link(), render(), run(), showSite() (+28 more)
+### Community 330 - "updatenotice.js"
+Cohesion: 0.21
+Nodes (14): mount(), link(), render(), run(), showSite(), notesView(), parseNotes(), close() (+6 more)
 
-### Community 361 - "Community 361"
-Cohesion: 0.12
-Nodes (4): {closure#10}(), {closure#3}(), {closure#9}(), {closure#4}()
-
-### Community 377 - "testrun.js"
-Cohesion: 0.09
-Nodes (43): on(), durationField(), fill(), part(), send(), set(), step(), num() (+35 more)
+### Community 377 - "tests.js"
+Cohesion: 0.10
+Nodes (36): go(), mountAssistant(), evidence(), picker(), progress(), render(), renderActivity(), renderChat() (+28 more)
 
 ### Community 383 - "extra"
 Cohesion: 0.22
 Nodes (11): chipsOf(), dateIn(), shipDialog(), shortageAnswer(), shortageAsk(), shortBadge(), shortPanel(), viewShips() (+3 more)
 
+### Community 39 - "DriveIndex.cs"
+Cohesion: 0.24
+Nodes (8): Apply(), Build(), CatchUp(), Changes(), ReadTable(), Sizes(), Space(), Table()
+
 ### Community 391 - "manage.js"
 Cohesion: 0.52
 Nodes (6): conflictBadge(), conflictCard(), navBadge(), onSynced(), viewConflicts(), ENTITIES
 
-### Community 396 - "demo (2)"
-Cohesion: 0.14
-Nodes (15): call(), demoApps(), demoDrives(), demoGame(), demoVm(), fansState(), gpuFanState(), reading() (+7 more)
+### Community 396 - "call"
+Cohesion: 0.15
+Nodes (14): call(), demoAi(), demoApps(), demoDrives(), demoGame(), demoGap(), demoGen(), demoPeers() (+6 more)
 
 ### Community 398 - "sync.js"
 Cohesion: 0.43
 Nodes (6): syncChip(), syncGate(), syncState(), syncWatch(), LIST_PAGES, SYNC
 
-### Community 40 - "Web AI Page"
+### Community 40 - "mount"
 Cohesion: 0.21
-Nodes (22): blocksOf(), mount(), arrows(), current(), dropAt(), fill(), frameChart(), itemRow() (+14 more)
+Nodes (20): blocksOf(), mount(), arrows(), dropAt(), fill(), frameChart(), itemRow(), move() (+12 more)
 
 ### Community 411 - "demo-overlay"
 Cohesion: 0.19
@@ -1810,53 +2024,41 @@ Nodes (12): drives(), frames(), overlay(), parse(), resolve(), CATALOG, chosen, 
 Cohesion: 0.67
 Nodes (3): printSetup(), smallImage(), SHOP_FIELDS
 
-### Community 428 - "Community 428"
+### Community 428 - "tuning.js"
 Cohesion: 0.12
 Nodes (26): curveEditor(), draw(), move(), mount(), build(), choose(), identify(), send() (+18 more)
 
-### Community 432 - "Community 432"
-Cohesion: 0.26
+### Community 432 - "cooler-screen.js"
+Cohesion: 0.27
 Nodes (15): coolerScreen(), drop(), erase(), load(), preview(), run(), upload(), work() (+7 more)
 
-### Community 45 - "Blender Garden Export"
-Cohesion: 0.05
-Nodes (28): backdrop(), bleed(), box_scale(), depsgraph_of(), features(), flat_colour(), grade(), grade_ops() (+20 more)
+### Community 45 - "export_garden.py"
+Cohesion: 0.07
+Nodes (17): backdrop(), bc3(), bleed(), depsgraph_of(), features(), grade(), hsv_shift(), hsv_to_rgb() (+9 more)
 
-### Community 508 - "Community 508"
-Cohesion: 0.33
-Nodes (6): bench(), demoDetail(), demoGap(), demoLast(), demoPeers(), spec()
-
-### Community 513 - "Community 513"
+### Community 508 - "BENCH"
 Cohesion: 0.50
-Nodes (3): jpeg(), texture_parts(), plane()
-
-### Community 516 - "Community 516"
-Cohesion: 0.25
-Nodes (4): {closure#10}(), {closure#4}(), {closure#5}(), {closure#2}()
-
-### Community 519 - "Community 519"
-Cohesion: 0.33
-Nodes (9): advKey(), advRead(), groupPanel(), setAdv(), setShut(), sync(), keepShut(), shutKey() (+1 more)
+Nodes (4): BENCH, demoDetail(), demoLast(), spec()
 
 ### Community 548 - "demo (4)"
 Cohesion: 0.67
 Nodes (3): RGB_DEVICES(), rgbMode(), rgbState()
 
-### Community 59 - "Web Advanced Sensor Panels"
-Cohesion: 0.08
-Nodes (60): lat(), mount(), card(), measured(), progress(), render(), renderGen(), renderMachine() (+52 more)
+### Community 59 - "fa"
+Cohesion: 0.07
+Nodes (72): advKey(), advRead(), byPart(), groupPanel(), setAdv(), setShut(), sync(), keepShut() (+64 more)
 
-### Community 7 - "Web UI Pages (assistant, bitlocker)"
-Cohesion: 0.05
-Nodes (88): call(), emit(), box(), lanPanel(), render(), crashesBox(), dnsBox(), bench() (+80 more)
+### Community 7 - "call"
+Cohesion: 0.06
+Nodes (82): call(), emit(), box(), has(), prose(), lanPanel(), render(), crashesBox() (+74 more)
 
 ### Community 83 - "print.js"
 Cohesion: 0.16
 Nodes (32): assemblySheet(), box(), catCell(), deadPay(), defaultNotes(), fontSelect(), invoiceSheet(), itemsTable() (+24 more)
 
-### Community 93 - "checks"
-Cohesion: 0.11
-Nodes (38): contactLines(), show(), start(), battery(), card(), changed(), devicePicker(), display() (+30 more)
+### Community 93 - "h"
+Cohesion: 0.08
+Nodes (58): lat(), mount(), card(), measured(), progress(), render(), renderGen(), renderMachine() (+50 more)
 
 ### Community 134 - "Updates and Editions Docs"
 Cohesion: 0.11
@@ -1865,6 +2067,10 @@ Nodes (33): Subscription and accounts access (MZC_Access, off by default), Accou
 ### Community 135 - "Test Research (Persian)"
 Cohesion: 0.09
 Nodes (32): AIDA64, bench.cpu.7zip (بنچمارک 7-Zip), PassMark BurnInTest (duty cycle), CoreCycler, cpu.cycle (چرخه‌ی پیش‌تنظیم پردازنده), CrystalDiskMark / CrystalDiskInfo, DDR5 و ECC روی تراشه (on-die ECC), پروفایل «کار روزمره» (everyday) (+24 more)
+
+### Community 214 - "LibreHardwareMonitorLib"
+Cohesion: 0.22
+Nodes (10): BlackSharp.Core, DiskInfoToolkit, HidSharp, LibreHardwareMonitorLib, Mono.Posix.NETStandard, RAMSPDToolkit-NDD, System.IO.Ports, System-changing tools not applied (unit-tested only) (+2 more)
 
 ### Community 231 - "AGENTS"
 Cohesion: 0.11
@@ -1886,13 +2092,25 @@ Nodes (46): گزارش خلاصه برای مشتری (A5), اورکلاک خو�
 Cohesion: 0.67
 Nodes (3): Archivo font, IRANSansXFaNum font, Vazirmatn font
 
-### Community 85 - "Third-Party Notices and Decisions"
-Cohesion: 0.05
-Nodes (39): Desk Content-Security-Policy, Desk script load order (qrcode, bridge, ui, app, acc, extra, offline, selftest), AiCatalog, BlackSharp.Core, BlenderKit 3-D models (courtyard scene), ComputeSharp, DirectML (Windows System32), DiskInfoToolkit (+31 more)
+### Community 85 - "THIRD-PARTY-NOTICES.md"
+Cohesion: 0.07
+Nodes (31): Desk Content-Security-Policy, Desk script load order (qrcode, bridge, ui, app, acc, extra, offline, selftest), AiCatalog, BlenderKit 3-D models (courtyard scene), ComputeSharp, DirectML (Windows System32), garden.mzscene, Language models (Qwen, Gemma, gpt-oss GGUF) (+23 more)
 
 ### Community 200 - "۲. تصمیم‌ها"
 Cohesion: 0.11
 Nodes (17): محدودیت‌ها, منابع, میز کار مازستا: آفلاین‌محور، همگام‌سازی، کارها و گردش کار (بررسی و طرح، ۱۴۰۵/۰۹), کش سایت: نشت اطلاعات و نرسیدن تغییرها (۱۴۰۵/۰۹/۰۶، سایت واقعی، رفع در ۲٫۱۷٫۱), ۱. آنچه اندازه گرفته و دیده شد, ۲. تصمیم‌ها, ۲٫۱ آفلاین‌محور, ۲٫۲ چطور بفهمیم چیزی عوض شده (+9 more)
+
+### Community 248 - "Verification: the CPU fluid simulations (CFD)"
+Cohesion: 0.22
+Nodes (8): Checks (unit tests, `tests/Mazesta.Diagnostics.Tests/{Cfd,Pyro,Water}Tests.cs`), Measured in the published app (3950X, one thread a core, 90 s each), Size, Threads, To compare with the 9985WX, Verification: the CPU fluid simulations (CFD), What is *not* physical (say so when showing it), What is simulated, and from where
+
+### Community 260 - "system_net"
+Cohesion: 0.09
+Nodes (4): Mazesta.Hardware.Rgb, Mazesta.Core.Rgb, Mazesta.Core.Crashes, Mazesta.Diagnostics.Network
+
+### Community 346 - "Mazesta.Core.Inventory"
+Cohesion: 0.06
+Nodes (8): Mazesta.Hardware.Details, Mazesta.Reporting, Mazesta.Hardware.Cooler, Mazesta.Reporting.Tests, Mazesta.Core.Text, Mazesta.Core.Inventory, Mazesta.Hardware.Nvidia, Mazesta.Core.Providers
 
 ### Community 382 - "Mazesta.Monitoring.Tests"
 Cohesion: 0.18
@@ -1922,21 +2140,13 @@ Nodes (11): ComputeSharp, NLayer, Vortice.Direct3D12, Vortice.DirectML, Microsof
 Cohesion: 0.25
 Nodes (5): Health Checkup, CPU Specs Table Builder README, amd-raw.json (amd.com), cpu-specs.json, intel-raw.json (Intel ARK)
 
-### Community 469 - "Community 469"
-Cohesion: 0.22
-Nodes (8): CPU temperature, For the agent, Handoff: CPU temperature and lights on a second PC (2026-11-28), More, Steps, Where things stand, Working rules (the main PC's memory does not travel), برای صاحب پروژه (فارسی)
-
-### Community 476 - "Community 476"
+### Community 476 - "Research: pictures and video on cooler screens"
 Cohesion: 0.20
 Nodes (9): Measured on this machine (2026-11-29, revision `0247`), Other brands, Pictures sent from the app (same day), Research: pictures and video on cooler screens, Sources, The cooler on the test machine, The protocol, as published by others, The screen test in the app (same day, build `89cef6c`) (+1 more)
 
 ### Community 498 - "Mazesta.Desktop.Tests"
 Cohesion: 0.15
 Nodes (11): CommunityToolkit.Mvvm, Microsoft.Extensions.DependencyInjection, Microsoft.Extensions.Logging, Microsoft.Web.WebView2, Microsoft.NET.Test.Sdk, xunit, xunit.runner.visualstudio, net10.0-windows (+3 more)
-
-### Community 5 - "Community 5"
-Cohesion: 0.04
-Nodes (13): Mazesta.Core.Tests, Mazesta.Core.Windows, Mazesta.Diagnostics.Tests.Fakes, Mazesta.Core.Cooler, Mazesta.Diagnostics.Gpu.Tuning, Mazesta.Core.Overlay, Mazesta.Diagnostics.Tests, Mazesta.Diagnostics.Ai (+5 more)
 
 ### Community 503 - "Mazesta.Hardware.Tests"
 Cohesion: 0.15
@@ -1958,27 +2168,31 @@ Nodes (4): Microsoft.NET.Test.Sdk, xunit, xunit.runner.visualstudio, Microsoft.N
 Cohesion: 0.22
 Nodes (7): Microsoft.Extensions.Logging, Microsoft.Extensions.Logging.Abstractions, Microsoft.NET.Test.Sdk, xunit, xunit.runner.visualstudio, Microsoft.NET.Sdk, Microsoft.NET.Sdk
 
+### Community 68 - "Mazesta.Core.Tests"
+Cohesion: 0.07
+Nodes (4): Mazesta.Core.Tests, Mazesta.Core.Overlay, Mazesta.Core.Health, Mazesta.Core.Ai
+
 ### Community 171 - "Architecture and Design Laws"
 Cohesion: 0.07
 Nodes (31): Mazesta.App (WebView2 host), Mazesta.Desktop (app layer), Mazesta.Diagnostics (TestEngine, benchmarks), Mazesta.Diagnostics.Gpu (D3D12, DXR, DirectML), Mazesta.Hardware, Mazesta.Monitoring (PollingEngine, HistoryStore), Mazesta.Persistence, Mazesta.Reporting (+23 more)
 
-### Community 2169 - "Community 2169"
+### Community 2169 - "ReportService"
 Cohesion: 0.60
 Nodes (4): Mazesta.Core.Health.HealthAlerts, ReportService, Tray Monitor (Mazesta.Tray), Slice 3 Verification (Tray and Tests)
 
-### Community 327 - "CHECKUP"
-Cohesion: 0.15
-Nodes (19): Checkup rules (CpuCheck, GpuCheck, MemoryCheck, PlatformCheck, PeerCheck), CheckupService (judges each benchmark run from monitor history), CheckupText (wording), CpuSpecs + cpu-specs.json (maker figures from Intel ARK / amd.com), NvidiaRunProbe (NVML clock event reasons), BitLocker recovery-key rule, Checkup tab (says in words whether the machine works), Finding levels: Good / Note / Attention / Problem (+11 more)
+### Community 327 - "CHECKUP.md (smart diagnosis)"
+Cohesion: 0.13
+Nodes (21): Checkup rules (CpuCheck, GpuCheck, MemoryCheck, PlatformCheck, PeerCheck), CheckupService (judges each benchmark run from monitor history), CheckupText (wording), CpuSpecs + cpu-specs.json (maker figures from Intel ARK / amd.com), NvidiaRunProbe (NVML clock event reasons), BitLocker recovery-key rule, Checkup tab (says in words whether the machine works), Finding levels: Good / Note / Attention / Problem (+13 more)
 
-### Community 328 - "Community 328"
+### Community 328 - "Slice 1 Design: Solution Skeleton + Sensors and Monitoring"
 Cohesion: 0.24
 Nodes (16): Tasks 2-4: Core Model, Validator and Utilities, Tasks 5-8: Hardware Interfaces, Role Map, LHM Provider, WMI Inventory, Core Model (HardwareNode, SensorDefinition, SensorReading, SensorSnapshot), Dashboard Page, Provider Fallback Summary, ISensorProvider, Allowed Project References, LibreHardwareMonitorProvider (+8 more)
 
-### Community 351 - "RT-POWER-AUDIT-2026-10-30"
-Cohesion: 0.15
-Nodes (19): GardenRaster.cs / GardenRaster.hlsl (Lit, LampShadow, Mirrored, Reflected), GardenTrace.hlsli (Occluded, Trace, AlphaPass), GpuSceneExecutor / GpuSceneBenchmark (RT forced to level 3), GPU tuning rule: unfinished auto search, live offsets, Automatic undervolt / overclock search, Overclock and undervolt page (NVIDIA via NVML), Scene benchmark version 46, Averaged GPU pass profiling (GardenProfileHardwareTests.Passes) (+11 more)
+### Community 351 - "Scene RT power investigation 2026-10-30"
+Cohesion: 0.21
+Nodes (15): GardenRaster.cs / GardenRaster.hlsl (Lit, LampShadow, Mirrored, Reflected), GardenTrace.hlsli (Occluded, Trace, AlphaPass), GpuSceneExecutor / GpuSceneBenchmark (RT forced to level 3), Scene benchmark version 46, Averaged GPU pass profiling (GardenProfileHardwareTests.Passes), Main colour pass (25.2 ms under RT, 4.56 ms raster), Not verified: other cards, RGP capture, dispatched rays, motion quality, Recommended next work: split reflections, ray LODs, explicit RT budgets (+7 more)
 
-### Community 352 - "Community 352"
+### Community 352 - "Slice 2 Design Spec (Test Engine)"
 Cohesion: 0.23
 Nodes (14): CpuMatrixStressExecutor, DescribeMeasuredLoad, ITestExecutor, TestCenterViewModel, TestEngine, TestOutcome, TestRunResult.Combine (fold by severity), Phase 1 Slice Roadmap (+6 more)
 
@@ -1994,11 +2208,11 @@ Nodes (6): Automatic tuning search (Mazesta.Core.Tuning), CPU undervolt/PL via P
 Cohesion: 0.22
 Nodes (8): Graphics score = fps_gpu x 100, Overall score: weighted harmonic mean 0.75/0.15/0.10, RAM score probe (STREAM Triad + pointer chase), HLSL shaders compiled with compile-gpu-shaders.ps1, Frustum culling and game-style techniques, 3-D scene benchmark scoring (SceneScore), 3-D scene files and editing workflow (Blender to garden.mzscene), Why the 3-D scene is heavy (9.5M triangles)
 
-### Community 489 - "Community 489"
+### Community 489 - "AppPaths (portable vs LocalAppData)"
 Cohesion: 0.20
 Nodes (12): BenchmarkRunner (session singleton), Tasks 13-14: AppPaths, JsonStore, SchemaMigrator, RollingFileLogger, AppConfig, AppPaths (portable vs LocalAppData), JsonStore and SchemaMigrator (atomic, versioned), GPU Benchmarks (D3D12, DXR, DirectML), Storage Benchmark (CrystalDiskMark method), Internet Speed Benchmark (Cloudflare) (+4 more)
 
-### Community 491 - "Community 491"
+### Community 491 - "PollingEngine"
 Cohesion: 0.27
 Nodes (12): Tasks 15-21: Desktop Shell, HelpTip, Monitoring, Charts, Dashboard, Settings, Robustness, Tasks 9-12: Statistics, HistoryStore, EventLog, PollingEngine, EventLog (bounded ring), HelpTip Persian Help Mechanism, HistoryStore (raw and minute ring buffers), Localization and RTL (Strings.resx / Strings.fa.resx, Vazirmatn), Monitoring Page (grouped virtualised grid), MonitoringFocus (+4 more)
 
@@ -2006,11 +2220,11 @@ Nodes (12): Tasks 15-21: Desktop Shell, HelpTip, Monitoring, Charts, Dashboard, 
 Cohesion: 0.06
 Nodes (51): AMD Ryzen 9 3950X (CPU shown in sample data), NVIDIA GeForce RTX 3090 (GPU shown in sample data), Samsung SSD 980 PRO 1TB (drive shown in sample data), NVIDIA NVML management library badge (settings temporary, reset on restart or driver reset), Browser preview notice: sample data, not this system, Component summary cards row: CPU, GPU, RAM, Storage, Network with details links, Large CPU temperature readout (50 C, min/avg/max since monitoring start), Dashboard page screenshot (desktop width, dark theme, RTL) (+43 more)
 
-### Community 502 - "Community 502"
+### Community 502 - "Slice 1 Implementation Plan (Skeleton + Sensors and Monitoring)"
 Cohesion: 0.22
 Nodes (8): Planned File Structure, Additive Deviations from the Spec (PollResult, extra roles, asInvoker Debug manifest), Task 1: Solution Skeleton and Build Configuration, Task 22: Hardware Tests, Idle Measurements, Publish, Slice Documentation, Tech Stack (.NET 10, WPF, LibreHardwareMonitorLib 0.9.6, xUnit), Slice 1 Acceptance Criteria, Performance Targets (<80 MB, <1 % CPU, <3 s), Slice 1 Implementation Plan (Skeleton + Sensors and Monitoring)
 
-### Community 514 - "Community 514"
+### Community 514 - "Before/After Report Comparison"
 Cohesion: 0.22
 Nodes (9): Benchmark Records Comparison, Browser Preview Demo Host, Hardware Diagnostics Report (hardware-report.txt), Before/After Report Comparison, Service Number, Final SMART Re-check, Windows Tools and Gaming Pages, Slice 12 Verification (Web v2) (+1 more)
 
@@ -2039,28 +2253,24 @@ Nodes (3): Landing features: sensors, health test, benchmark, GPU tuning, fans/R
   .impeccable/review/tuning.png · relation: conceptually_related_to
 
 ## Knowledge Gaps
-- **2069 isolated node(s):** `Benchmark comparison lists (BenchmarkPeers)`, `MCP server with OAuth for ChatGPT and Claude`, `cpu.cycle (چرخه‌ی پیش‌تنظیم پردازنده)`, `تست‌های موجود دیسک (storage.sequential، storage.random4k، storage.smart)`, `gpu.cycle (چرخه‌ی پیش‌تنظیم کارت گرافیک)` (+2064 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 5603 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **1827 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **2446 isolated node(s):** `SystemPowerStatus`, `StreamResult`, `ProcessorNumber`, `Rect`, `BitmapInfo` (+2441 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 5285 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **169 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
-
-- **Why does `WebBridge` connect `Community 13` to `Community 260`, `App Composition and Services`, `Community 140`, `Community 271`, `DX12 Benchmark Plumbing`, `Community 21`, `Community 152`, `Community 154`, `Community 156`, `Software Catalog`, `Community 158`, `Community 32`, `.Make`, `Community 162`, `Hardware Details View Models`, `App Config Document`, `Community 175`, `Community 305`, `Community 184`, `Community 56`, `TuningViewModelTests`, `WebBridge.AssistantTools`, `Community 451`, `Community 326`, `Community 455`, `Community 72`, `Community 202`, `WindowsActions`, `PawnIoDriver`, `Community 466`, `BenchmarkRecordsTests`, `Community 215`, `WebBridge.AssistantReplies`, `Community 359`, `Community 103`, `Community 2153`, `FileLocks`, `Community 109`, `Community 242`, `Community 243`, `Community 373`, `Community 121`, `Community 123`?**
-  _High betweenness centrality (0.027) - this node is a cross-community bridge._
-- **What connects `Benchmark comparison lists (BenchmarkPeers)`, `MCP server with OAuth for ChatGPT and Claude`, `cpu.cycle (چرخه‌ی پیش‌تنظیم پردازنده)` to the rest of the system?**
-  _2069 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `Win11 Shell Menu (C++)` be split into smaller, more focused modules?**
-  _Cohesion score 0.06688311688311688 - nodes in this community are weakly interconnected._
-- **Why does `PollingEngine` connect `Polling Engine and History` to `Community 387`, `Community 136`, `FanController`, `Community 13`, `Community 141`, `Community 143`, `GpuFanController`, `Community 147`, `DX12 Benchmark Plumbing`, `Community 21`, `GPU Scene and Benchmark Tests`, `Community 152`, `Setup, Render and Storage Namespaces`, `View Model Base Types`, `Community 154`, `Community 288`, `Community 162`, `Community 420`, `Community 175`, `Community 48`, `Hotkeys and Presets`, `WebBridge.AssistantTools`, `Community 60`, `Community 194`, `Community 451`, `Community 69`, `Community 72`, `Community 202`, `UiDispatcher`, `Community 87`, `WebBridge.AssistantReplies`, `Community 103`, `GpuSensorNodeTests`, `Community 104`, `Community 235`, `HardwareDiagnostics`, `ReportStore`, `Community 123`?**
-  _High betweenness centrality (0.024) - this node is a cross-community bridge._
-- **Should `Tray Text and Dialogs` be split into smaller, more focused modules?**
-  _Cohesion score 0.01091617933723197 - nodes in this community are weakly interconnected._
-
-### Low-confidence Hints
-_AMBIGUOUS edges — the extractor was unsure. Verify before acting on these._
 
 - **What is the exact relationship between `AMD Ryzen 9 3950X (CPU shown in sample data)` and `Measured evidence line under passed CPU test (matrix 256x256 FP64 on 32 threads, load avg 99.6 %, package 142 W, Tctl 81.4 C)`?**
   _Edge tagged AMBIGUOUS (relation: conceptually_related_to) - confidence is low._
 - **What is the exact relationship between `Service number field in sidebar footer (S-1405-0042)` and `Narrow-width layout: hero and five summary cards compress, sidebar keeps full width, content clipped below fold`?**
   _Edge tagged AMBIGUOUS (relation: conceptually_related_to) - confidence is low._
+- **What is the exact relationship between `Numbered test queue: CPU matrix load, RAM data patterns, disk sequential write/read verify, disk random 4K, network latency/packet loss/jitter` and `Automatic tuning section (stepwise offset search under load with safety margin; text partly cut off)`?**
+  _Edge tagged AMBIGUOUS (relation: conceptually_related_to) - confidence is low._
+- **Why does `WebBridge` connect `WebBridge` to `system_net`, `Mazesta.Diagnostics.Tests`, `Confirmation`, `Mazesta.Hardware.Wmi`, `BugCheckCatalog`, `.MethodAsync`, `OverlayTests`, `GpuDevices`, `.Get`, `SoftApp`, `TestOptionViewModel`, `SiteClient`, `SettingsViewModel`, `PartSpecs`, `PollingEngine`, `AppConfig`, `.RegisterTweaks`, `.CoolerFrames`, `.Build`, `.RegisterUsb`, `TestCenterViewModel`, `.RegisterFiles`, `.RegisterNetRepair`, `system_text_json`, `RgbSession`, `.AssistantTools`, `.Enter`, `ShieldTools`, `.RegisterSystem`, `BenchmarkRun`, `IDisposable`, `BenchmarkPeers`, `WindowsActions`, `.RegisterDrivers`, `BenchmarkRecords`, `BenchmarksViewModel`, `.Format`, `.RegisterAi`, `MainWindow`, `AiFiles`, `.Find`, `Notifier`, `IServiceControl`, `.RegisterBenchmarks`, `InventoryCache`, `ICommandRunner`, `MakerApp`, `Finding`, `AppPaths`, `AiServer`?**
+  _High betweenness centrality (0.066) - this node is a cross-community bridge._
+- **Why does `PollingEngine` connect `PollingEngine` to `.Build`, `.Run`, `Mazesta.Hardware.Wmi`, `FanController`, `.MethodAsync`, `ChartWindow`, `HardwareSnapshot`, `GpuFanController`, `FakeSensorProvider`, `OverlayTests`, `CheckupService`, `.Get`, `OverlayViewModel`, `.None`, `BoundedEventLog`, `SettingsViewModel`, `ReportService`, `.Build`, `.Capture`, `.Build`, `Program`, `OverlayService`, `RgbSession`, `.AssistantTools`, `FakeClock`, `.AddDiagnostics`, `IDisposable`, `.Run`, `.Format`, `.RegisterAi`, `HistoryStore`, `.SensorNode`, `.Build`, `SensorStatistics`, `Notifier`, `.RegisterBenchmarks`, `InventoryCache`, `HardwareNode`, `BenchmarkRunner`, `Series`?**
+  _High betweenness centrality (0.063) - this node is a cross-community bridge._
+- **Why does `Mazesta.Core.Hardware` connect `Mazesta.Core.Hardware` to `system_net`, `WebBridge`, `Mazesta.Hardware.Wmi`, `Sensor Roles and Board Sensors`, `FakeSensorProvider`, `.IsVirtualBinding`, `OverlayTests`, `.Visit`, `xunit`, `PollingEngine`, `.Read`, `Unit`, `system_text_json`, `.Sum`, `Mazesta.Core.Tests`, `PlatformAndPeerCheckTests`, `SensorReading`, `Mazesta.Core.Inventory`, `HistoryStore`, `HardwareInventory`, `SensorStatistics`, `HardwareNode`, `SensorKind`, `Finding`, `Series`?**
+  _High betweenness centrality (0.026) - this node is a cross-community bridge._
+- **Are the 127 inferred relationships involving `MZC_Crm` (e.g. with `{closure#2}()` and `{closure#13}()`) actually correct?**
+  _`MZC_Crm` has 127 INFERRED edges - model-reasoned connections that need verification._
