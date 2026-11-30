@@ -38,6 +38,16 @@ public class PyroTests(ITestOutputHelper output)
         Assert.True(Smoke() < before * 0.7 && s.Age == 1, $"smoke {before:F0} -> {Smoke():F0}, age {s.Age}");
     }
 
+    [Fact] public void The_cascades_later_charges_add_to_the_first_and_a_finer_grid_stays_sane()
+    {
+        static double Smoke(PyroSolver s) { double all = 0; for (int z = 0; z < s.Nz; z++) for (int y = 0; y < s.Ny; y++) for (int x = 0; x < s.Nx; x++) all += s.Smoke(x, y, z); return all; }
+        using var one = new PyroSolver(Small with { Scale = 4f / 3 }); using var three = new PyroSolver(Small with { Scale = 4f / 3, Cascade = true });
+        one.Step(30); three.Step(30);
+        Assert.True(Smoke(three) > Smoke(one) * 1.2, $"smoke {Smoke(one):F0} with one charge, {Smoke(three):F0} with three");
+        three.Step(60);
+        Assert.Null(CfdCases.Wrong(three.Measure()));
+    }
+
     [Fact] public void A_broken_explosion_is_named()
     {
         Assert.NotNull(CfdCases.Wrong(new PyroState(0.1, 3, 0, false)));

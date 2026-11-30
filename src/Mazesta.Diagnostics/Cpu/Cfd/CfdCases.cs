@@ -95,13 +95,14 @@ public static class CfdCases
          : s.Residual > PressureTolerance ? string.Create(System.Globalization.CultureInfo.InvariantCulture, $"the pressure solve left {s.Residual:P0} of the divergence") : null;
     public const double PressureTolerance = 0.6;
 
-    private static readonly PyroSetup CheckPyro = new(40, 40, 32, 18, 9, 16, 5, 1000, (x, y, z) => x is >= 28 and < 32 && y < 14 && z is >= 8 and < 24, 20);
+    private static readonly PyroSetup CheckPyro = new(40, 40, 32, 18, 9, 16, 5, 1000, (x, y, z) => x is >= 28 and < 32 && y < 14 && z is >= 8 and < 24, 20, Cascade: true);
 
-    /// <summary><see cref="Check"/> for the explosion: a small one beside an obstacle, stepped from the same start. The reference is one thread's.</summary>
+    /// <summary><see cref="Check"/> for the explosion: a small one beside an obstacle, stepped from the same start past its later charges.
+    /// The reference is one thread's.</summary>
     public static ulong PyroCheck(IReadOnlyList<(ushort Group, ulong Mask)> processors)
     {
         using var s = new PyroSolver(CheckPyro, processors);
-        s.Step(20);
+        s.Step(25);
         return s.Hash();
     }
 

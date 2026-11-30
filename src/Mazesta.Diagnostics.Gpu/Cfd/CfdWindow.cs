@@ -7,9 +7,9 @@ internal sealed class CfdWindow(CancellationToken ct) : IDisposable
 {
     private readonly TestWindow _window = new("Mazesta — CFD", 1280, 720, false);
     private readonly CancellationTokenSource _cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-    private long _drawn;
-    /// <summary>The picture's pace: the solver waits while it is drawn, so more pictures would show as idle processor (at ten a second
-    /// about a fifth of the run was waiting).</summary>
+    private long _drawn; private double _cost;
+    /// <summary>The picture's pace: the solver waits while it is drawn, so a picture comes at most four times a second, and less often
+    /// when one takes long to draw, leaving the solver at least three quarters of the run.</summary>
     private const int FrameMilliseconds = 250;
 
     public CancellationToken Token => _cts.Token;
@@ -28,10 +28,11 @@ internal sealed class CfdWindow(CancellationToken ct) : IDisposable
     public void Show(ICfdScene scene, string status)
     {
         Pump();
-        if (_drawn != 0 && Stopwatch.GetElapsedTime(_drawn).TotalMilliseconds < FrameMilliseconds) return;
+        if (_drawn != 0 && Stopwatch.GetElapsedTime(_drawn).TotalMilliseconds < Math.Max(FrameMilliseconds, 4 * _cost)) return;
         _drawn = Stopwatch.GetTimestamp();
         var canvas = scene.Draw();
         CpuRenderBenchmark.Blit(_window, canvas.Pixels, canvas.Width, canvas.Height);
+        _cost = Stopwatch.GetElapsedTime(_drawn).TotalMilliseconds;
         _window.Title = $"Mazesta — {scene.Title} — {scene.Crew.Count} threads{(status.Length == 0 ? "" : " — " + status)}";
     }
 
