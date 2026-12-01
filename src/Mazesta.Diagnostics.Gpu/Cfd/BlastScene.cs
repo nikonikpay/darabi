@@ -16,8 +16,8 @@ internal sealed class BlastScene : ICfdScene
     public const int PictureWide = 1920, PictureHigh = 1080;
     /// <summary>How much finer than the grid the explosion's constants were set on.</summary>
     private const float Fine = 1.25f;
-    // The logo's underside, high enough that the fireball is a rising cloud before it strikes it; it is about 130 cells wide and 35 high.
-    private const int LogoDeep = 30, LogoZ = Nz / 2 - LogoDeep / 2, LogoBase = 164, LogoWide = 218, LogoHigh = 93, Half = 2, Block = 8;
+    // The logo's underside, low enough that the cloud strikes it while still burning (the owner's chosen height); it is about 130 cells wide and 35 high.
+    private const int LogoDeep = 30, LogoZ = Nz / 2 - LogoDeep / 2, LogoBase = 122, LogoWide = 218, LogoHigh = 93, Half = 2, Block = 8;
     /// <summary>The cells before the box's open sides and top over which the drawn gas thins to nothing (the solved gas is not touched).</summary>
     private const float Fade = 14;
     private const int Lx = Nx / Half, Ly = Ny / Half, Lz = Nz / Half;
