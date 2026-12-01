@@ -2,7 +2,7 @@
 
 Done on 2026-11-30 on one machine: AMD Ryzen 9 3950X (16 cores, 32 threads), 64 GB DDR4-2133 in two channels, Windows 11,
 published builds of `9f1ea59` to `2a362f6` (each figure below says which); the water's version 6 (`88a452c`) on 2026-12-01 on the same
-machine; the explosion's version 6 (`11e6c85`) the same day. **Explosion version 6 and water version 6 have not been run on a Threadripper PRO 9985WX, on any AVX-512 processor, or on a machine
+machine; the explosion's version 7 (`596b887`) the same day. **Explosion version 7 and water version 6 have not been run on a Threadripper PRO 9985WX, on any AVX-512 processor, or on a machine
 with more than 64 logical processors** (the owner ran version 4 on a 9985WX). Every run checks itself: a small case on the chosen threads must give the same bits as on one thread, else it is Failed.
 
 The wind-tunnel and PC-case simulations (lattice Boltzmann), their benchmarks (`7ba7ec5`) and tests (`3ff192a`), were removed on
@@ -12,7 +12,7 @@ The wind-tunnel and PC-case simulations (lattice Boltzmann), their benchmarks (`
 
 | Row | Method | Sources / standard practice |
 |---|---|---|
-| `bench.cpu.blast`, `cpu.blast` explosion (v6) | Incompressible gas on a staggered grid of 256×240×176 (10.8 M cells, about 1.8 GB); the logo hangs over the charge as a solid body (no flow through its faces, its underside about 164 cells up, about 130 wide, 35 high, 30 deep; it does not move); combustion fuel → heat, soot, gas (divergence source); buoyancy of heat against the weight of soot and dust, radiative cooling, vorticity confinement, four octaves of noise in hot cells; soot and dust are carried and never faded; semi-Lagrangian advection along paths traced by third-order Runge-Kutta, with the MacCormack correction for fuel, heat, soot and dust (velocity forward only: corrected too, the flow blew up); 60 Jacobi iterations; one charge a round (17 constant-grid cells in radius), burning debris; ground dust: nothing is laid beforehand, it is taken from a store on the floor by the wind over it above a threshold and by the blast front, whose radius follows Sedov–Taylor (time to the power 2/5), which also sets the gas on the ground behind it to 5/6 of the front's speed; 40 rocks a charge, thrown from the middle of the hot gas 28 to 48 steps after it: rigid spheres, 2-5 cells in radius, drawn as rough stones, under gravity, bouncing off the floor, the logo's cells and one another (6 substeps, momentum shared by mass); the gas in and out to 1.8 radii of each is drawn towards its speed before the pressure solve (direct forcing), the gas also carries the rocks a little, and a burning one leaves heat and soot; a new round every 240 steps; drawn at 1920×1080 | [Houdini pyro](https://www.sidefx.com/docs/houdini/pyro/background.html) (same fields and step order); Feldman, O'Brien, Arikan, [Animating Suspended Particle Explosions, 2003](https://escholarship.org/uc/item/4jk7m50m); Fedkiw, Stam, Jensen 2001 (confinement) |
+| `bench.cpu.blast`, `cpu.blast` explosion (v7) | Incompressible gas on a staggered grid of 256×240×176 (10.8 M cells, about 1.8 GB); the logo hangs over the charge as a solid body (no flow through its faces, its underside 122 cells up, about 130 wide, 35 high, 30 deep; it does not move); combustion fuel → heat, soot, gas (divergence source); buoyancy of heat against the weight of soot and dust, radiative cooling, vorticity confinement, four octaves of noise in hot cells; soot and dust are carried and never faded; semi-Lagrangian advection along paths traced by third-order Runge-Kutta, with the MacCormack correction for fuel, heat, soot and dust (velocity forward only: corrected too, the flow blew up); 60 Jacobi iterations; one charge a round (17 constant-grid cells in radius), burning debris; ground dust: nothing is laid beforehand, it is taken from a store on the floor by the wind over it above a threshold and by the blast front, whose radius follows Sedov–Taylor (time to the power 2/5), which also sets the gas on the ground behind it to 5/6 of the front's speed; 40 rocks a charge, thrown from the middle of the hot gas 28 to 48 steps after it: rigid spheres, 2-5 cells in radius, drawn as rough stones, under gravity, bouncing off the floor, the logo's cells and one another (6 substeps, momentum shared by mass); the gas in and out to 1.8 radii of each is drawn towards its speed before the pressure solve (direct forcing), the gas also carries the rocks a little, and a burning one leaves heat and soot; a new round every 240 steps; drawn at 1920×1080 | [Houdini pyro](https://www.sidefx.com/docs/houdini/pyro/background.html) (same fields and step order); Feldman, O'Brien, Arikan, [Animating Suspended Particle Explosions, 2003](https://escholarship.org/uc/item/4jk7m50m); Fedkiw, Stam, Jensen 2001 (confinement) |
 | `bench.cpu.water`, `cpu.water` water in the rocking logo (v6, `88a452c`) | Weakly compressible SPH, Wendland kernel, Tait equation of state, artificial viscosity; stable counting sort; logo about 485 particle spacings wide and 34 deep (1,241,578 particles if every part were full), 5 parts, 45 % full at the start; the 3 large parts are each fed by a sheet of water about 20 spacings thick leaving the part's upper left corner level (one layer each time the last has moved a spacing, never onto a standing particle) up to 85 %, the 2 dots have no inlet; the logo rocks 10 degrees each way once every 5000 steps, the right end rising first, and the water feels gravity (0.15) turned the other way; drawn as one surface (picture only) | standard WCSPH; screen-space fluid rendering |
 
 The fire's colour is Planck's law through the CIE 1931 matching functions; at 2856 K it gives illuminant A's chromaticity
@@ -26,6 +26,10 @@ The fire's colour is Planck's law through the CIE 1931 matching functions; at 28
   noise in the hot gas; the 140 burning debris points; the rocks' pull on the gas. Semi-Lagrangian
   advection smears detail; far below Houdini's resolution and renderer. An earlier compressible Euler solver (replaced) kept mass and energy
   to 1e-14 and grew a strong blast front as t^0.37 against Sedov–Taylor's 0.4, but showed spheres; it is in git history (`95bab3a`).
+- The picture only: dust in the smoke's shadow is drawn partly lit (a fixed colour set by hand, standing for the light the dust and
+  smoke round it scatter, which is not computed). Without it the shaded middle of the dust ring had the ground's colour and looked
+  bare, though dust is there: the solved gas holds a thin layer in the middle (about a tenth of the rim's density a cell near the
+  ground at step 90), where the wind after the front is too weak to lift more.
 - Explosion's box: smoke leaves through the open sides and top. The whole box is in view; the drawn gas (not the solved one) thins out
   over the last 14 cells under the top and along a rounded, uneven rim inside the sides, so no flat face is seen. The solved plume fills
   the box's width late in a round. The logo is rigid and fixed: the gas's push on it is not turned into motion, and it is not heated.
@@ -54,6 +58,7 @@ The fire's colour is Planck's law through the CIE 1931 matching functions; at 28
 - With explosion version 6, `MemorySequenceTests.A_short_run_of_a_preset...`, `MemoryTests.A_real_short_run_over_128_mib...` and
   `CpuStressTests.Linpack_fills_memory...` failed once in the whole-solution run and passed when `Mazesta.Diagnostics.Tests` ran alone
   (406); every other non-hardware test passed.
+- On `596b887` (explosion version 7, water version 6) all non-hardware tests of the solution pass, run a project at a time (1,802).
 - On `2a362f6` all non-hardware tests of the solution pass; `MemoryTests.A_real_short_run_over_128_mib...` failed once in the whole-solution
   run (it is timed; the machine was loaded) and passed when `Mazesta.Diagnostics.Tests` ran alone (405).
 - On `88a452c` `CpuStressTests.Linpack_fills_memory_and_says_how_much` failed once in the whole-solution run and passed when
@@ -64,24 +69,25 @@ The fire's colour is Planck's law through the CIE 1931 matching functions; at 28
 A run is a fixed work, not a time: one round from the same start (240 steps of the explosion, 7500 of the water; three or five rounds can
 be chosen), timed whole from step 2; the picture, drawn between blocks of steps, is not timed. A run still short of its work after
 twelve times its listed length (5.5 minutes a round for the explosion, 6 for the water) is given up with no number. Workload versions:
-explosion 6, water 6 (earlier records and lists start over).
+explosion 7, water 6 (earlier records and lists start over).
 
-## Explosion version 6 in the published app (`11e6c85`, 3950X, all 32 threads, one round, 2026-12-01)
+## Explosion version 7 in the published app (`596b887`, 3950X, all 32 threads, one round, 2026-12-01)
 
-`--selftest=bench:bench.cpu.blast`: **9.08 MCUPS**, 285 s solving (329 s from start to result, with the picture), 240 steps on
-256×240×176, the check case equal; package power 116 W on average, 74.8 °C on average (77.3 °C max), 91.8 % of the processor, about
-2.1 GB of the app's RAM; solving time: advection 48 %, pressure 41 %, the rest 11 %; rock contacts in the round: 113 with the ground,
-**0 with the logo** (version 6's logo is higher than the rocks fly), 9 between rocks. The record was saved under `v=6`. The window
-(1920×1080 inside a 1936×1119 frame on a 2560×1440 screen) was captured at steps 0, 40, 77, 113, 149, 183 and 216: one fireball, no
-second one beside it; a ring of dust on the ground from the first steps to the last capture; the cloud meets the logo from about step
-150. Late in the round the plume reaches the box's sides (about 5 % of the smoke is in the outer twentieth of x and z at step 239 in a
-harness, against 12 % in version 5). The app's tray and lighting server were open, as the app starts them. Versions 5 and 6 solve
-different work: their speeds do not compare.
+Version 7 hangs the logo lower (underside at cell 122, was 164) and draws shaded dust lit; the solver is version 6's.
 
-`--selftest=tests60:cpu.blast`: passed, 0 errors, one repeat compared bit for bit after only **22 steps** (before the first rocks are
-out, which come at step 28; rocks are in the check case); 110.5 W on average (120.6 W max), 73.4 °C (74.8 °C max), 85 % of the processor.
+`--selftest=bench:bench.cpu.blast`: **9.09 MCUPS**, 284 s solving, 240 steps on 256×240×176, the check case equal; package power
+116 W on average, 75.1 °C on average (77.4 °C max), 92.1 % of the processor, about 2.1 GB of the app's RAM; solving time: advection
+48 %, pressure 41 %, the rest 11 %; rock contacts in the round: 117 with the ground, 1 with the logo, 9 between rocks. The record's
+workload version is 7. The window was captured about every 23 steps; steps 25, 73, 97, 120, 143, 188 and 231 were looked at: one
+fireball; the cloud reaches the logo about step 73 and hides most of it from about step 143 (the smoke in front of it); dust is seen
+in the ring's middle from step 73 on. Smoke reaches nearer the box's sides than in version 6 (in a harness, 8.6 % of the smoke in the
+outer twentieth of x and z at step 239, against 4.9 %); no straight edge was seen in the frames looked at. The app's tray and lighting
+server were open, as the app starts them. Versions 6 and 7 solve different work: their speeds are kept apart.
 
-Not run on version 6: other processors, how its speed grows with more cores, three or five rounds, the 300 s test, the English page,
+`--selftest=tests60:cpu.blast`: passed, 0 errors, one repeat compared bit for bit after only **20 steps** (before the first rocks are
+out, which come at step 28; rocks are in the check case); 106.4 W on average (117.1 W max), 71.8 °C (73.6 °C max), 79 % of the processor.
+
+Not run on version 7: other processors, how its speed grows with more cores, three or five rounds, the 300 s test, the English page,
 the help page in the app, a screen smaller than 1920×1080.
 
 ## Water version 6 in the published app (`88a452c`, 3950X, all 32 threads, one round, 2026-12-01)
@@ -176,7 +182,8 @@ water together; not measured a commit at a time) → 249,319,572 (`05374d1`, +0.
 logo) → 249,322,273 (`2a362f6`, +0.003 MB: the four changes of version 5 and the 0.15.26 version commit; not measured a commit at a
 time) → 249,186,591 (the build published 2026-11-30 23:36, with other work since `2a362f6`) → 249,187,601 (`88a452c`, water version 6,
 +0.001 MB over that build) → 249,187,579 (the 0.15.27 build of 2026-12-01 10:08) → 249,188,894 (`bdb6c60`, explosion version 6,
-+0.001 MB over it; without the Windows 11 menu's `ShellMenu` folder). No new packages or assets.
++0.001 MB over it; without the Windows 11 menu's `ShellMenu` folder) → 249,188,990 (`596b887`, explosion version 7, +96 bytes for
+its two commits together; same measure). No new packages or assets.
 
 ## To compare with the 9985WX
 
