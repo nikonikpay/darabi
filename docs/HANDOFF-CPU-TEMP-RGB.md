@@ -28,7 +28,7 @@ powershell -ExecutionPolicy Bypass -File E:\hw-session.ps1
 
 ### Where things stand
 - Branch **`slice-17/cpu-temp-rgb`**, cut from `slice-16/crm-acc-offline` (app 0.15.22). Work and push here. `CLAUDE.md` names an older working branch; this note overrides it for this task.
-- Last change in this area: `06d6686` (an older PawnIO is updated to the carried 2.2.0; sensors are not reopened while a CPU temperature already reads; LibreHardwareMonitorLib 0.9.7-pre785; OpenRGB pipeline build f899bc88). Verified **only on a Ryzen 9 3950X** (5 CPU temperatures, 7 fans, 4 lights). It was not run on an i7-14700K or a 9800X3D, and the failing PC's parts are not recorded.
+- Last change in this area: `06d6686` (an older PawnIO is updated to the carried 2.2.0; sensors are not reopened while a CPU temperature already reads; LibreHardwareMonitorLib 0.9.7-pre785; OpenRGB pipeline build f899bc88; since moved to 5239a531, 2026-12-02). Verified **only on a Ryzen 9 3950X** (5 CPU temperatures, 7 fans, 4 lights). It was not run on an i7-14700K or a 9800X3D, and the failing PC's parts are not recorded.
 
 ### The failing PC (its diagnostics export of 2026-11-27, app 0.15.21)
 - i5-14600K, ASUS PRIME Z790-P D4, Corsair `CMW32GX4M2E3200C16` memory, RTX 3060. Memory integrity on.

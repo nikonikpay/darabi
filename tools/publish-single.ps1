@@ -25,14 +25,14 @@ Copy-Item "$sevenZip/x64/7za.exe" (Join-Path $target "Redist")
 Copy-Item "$sevenZip/License.txt" (Join-Path $target "Redist/7-Zip-License.txt")
 # OpenRGB (GPL-2.0, a separate program the app only talks to over a socket) rides along as its own folder. It is fetched once from the project's
 # release page into a cache outside the repository and checked against a pinned hash; its source is at the address in the NOTICE file.
-# The pipeline build (OpenRGB's own development build of master, commit f899bc88, 2026-11-25) rather than release 1.1: it lists the newest boards and lighting controllers.
-$cache = [IO.Path]::GetFullPath("../Mazesta-Redist/OpenRGB-f899bc88", $repo)
+# The pipeline build (OpenRGB's own development build of master, commit 5239a531, 2026-12-01) rather than release 1.1: it lists the newest boards and lighting controllers.
+$cache = [IO.Path]::GetFullPath("../Mazesta-Redist/OpenRGB-5239a531", $repo)
 if (-not (Test-Path (Join-Path $cache "OpenRGB.exe"))) {
-    $zip = Join-Path ([IO.Path]::GetTempPath()) "openrgb-f899bc88.zip"
-    # The pipeline's files expire on GitLab (403 since 2026-11-28), so a machine that never built before gets the cache copied from one that did.
-    try { Invoke-WebRequest "https://gitlab.com/CalcProgrammer1/OpenRGB/-/jobs/18331952696/artifacts/download" -OutFile $zip }
-    catch { throw "OpenRGB f899bc88 could not be downloaded ($($_.Exception.Message)). Copy the OpenRGB-f899bc88 folder from a machine that has built before to $cache (docs/HANDOFF-CPU-TEMP-RGB.md)." }
-    if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne "D9C66F9CF9DB4D4D2BEB23620B3301A713E9C31DC6CD61676F3EF62CC4AECE04") { Remove-Item $zip -Force; throw "The OpenRGB download does not match the pinned hash." }
+    $zip = Join-Path ([IO.Path]::GetTempPath()) "openrgb-5239a531.zip"
+    # The pipeline's files expire on GitLab (this one on 2026-12-31), so a machine that never built before gets the cache copied from one that did.
+    try { Invoke-WebRequest "https://gitlab.com/CalcProgrammer1/OpenRGB/-/jobs/18531989642/artifacts/download" -OutFile $zip }
+    catch { throw "OpenRGB 5239a531 could not be downloaded ($($_.Exception.Message)). Copy the OpenRGB-5239a531 folder from a machine that has built before to $cache (docs/HANDOFF-CPU-TEMP-RGB.md)." }
+    if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne "723C62AF0F54642E185B76D87088CCC6CF968E59C5B6DAB918DA5C6188FD95E5") { Remove-Item $zip -Force; throw "The OpenRGB download does not match the pinned hash." }
     $tmp = Join-Path ([IO.Path]::GetTempPath()) "openrgb-unpack"
     if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
     Expand-Archive $zip $tmp
@@ -42,7 +42,7 @@ if (-not (Test-Path (Join-Path $cache "OpenRGB.exe"))) {
 }
 $rgb = Join-Path $target "OpenRGB"
 Copy-Item $cache $rgb -Recurse -Force
-Set-Content (Join-Path $rgb "NOTICE.txt") "OpenRGB pipeline build f899bc88 (development version of 1.1), GPL-2.0-only, https://openrgb.org - source code: https://gitlab.com/CalcProgrammer1/OpenRGB (commit f899bc88). Run as a separate program by Mazesta Test; not modified."
+Set-Content (Join-Path $rgb "NOTICE.txt") "OpenRGB pipeline build 5239a531 (development version of 1.1), GPL-2.0-only, https://openrgb.org - source code: https://gitlab.com/CalcProgrammer1/OpenRGB (commit 5239a531). Run as a separate program by Mazesta Test; not modified."
 Get-ChildItem $target -File | Where-Object { $_.Extension -in ".xml", ".json", ".pdb" } | Remove-Item -Force
 Remove-Item $tray -Recurse -Force
 $exe = if ($Edition -eq "Client") { "Mazesta.exe" } else { "Mazesta-Admin.exe" }

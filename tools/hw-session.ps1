@@ -40,7 +40,7 @@ if (Test-Path (Join-Path $dir ".git")) {
 }
 
 $redist = Join-Path $parent "Mazesta-Redist"
-if (Test-Path (Join-Path $redist "OpenRGB-f899bc88\OpenRGB.exe")) { Write-Host "ok: OpenRGB cache" }
+if (Test-Path (Join-Path $redist "OpenRGB-5239a531\OpenRGB.exe")) { Write-Host "ok: OpenRGB cache" }
 else {
     $places = @($env:MAZESTA_KIT, (Get-Location).Path, (Join-Path $env:USERPROFILE "Downloads")) + @(Get-PSDrive -PSProvider FileSystem | ForEach-Object { $_.Root })
     $kit = $places | Where-Object { $_ } | ForEach-Object { Join-Path $_ $kitName } | Where-Object { Test-Path $_ } | Select-Object -First 1
