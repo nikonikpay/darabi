@@ -159,9 +159,12 @@ public sealed class TestEngine(IEnumerable<ITestExecutor> executors, JsonStore<T
         // The checkpoint follows the test's progress, saved at most every ten seconds: a crash later says how far the test had got.
         // A change of stage is saved at once, whatever the pace: the stage is what a reset in the middle of the test is traced to.
         var lastSave = clock.UtcNow; int iteration = 0; string? stage = null;
+        // The page hears of progress at most five times a second (a stage or status change and the end at once): the surface scan reports every MiB, and the posted updates starved the window's input and painting.
+        long shown = 0; (string?, string) shownKey = default;
         void Progress(TestProgress p)
         {
-            TestProgressChanged?.Invoke(id, p);
+            long now = System.Diagnostics.Stopwatch.GetTimestamp(); var key = (p.Stage, p.StatusKey);
+            if (p.PercentComplete >= 1 || key != shownKey || System.Diagnostics.Stopwatch.GetElapsedTime(shown, now) >= TimeSpan.FromMilliseconds(200)) { shown = now; shownKey = key; TestProgressChanged?.Invoke(id, p); }
             if (checkpoint is null || (p.Stage == stage && clock.UtcNow - lastSave < TimeSpan.FromSeconds(10))) return;
             lastSave = clock.UtcNow; stage = p.Stage;
             lock (saving ?? checkpoint)

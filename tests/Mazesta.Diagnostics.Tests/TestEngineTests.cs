@@ -33,6 +33,19 @@ public class TestEngineTests : IDisposable
         Assert.Null(engine.FindIncompleteSession());   // saved Completed = true, so nothing looks like a crash
     }
 
+    [Fact] public async Task A_flood_of_progress_reports_reaches_the_page_a_few_times_with_the_first_and_the_end_among_them()
+    {
+        var e1 = new FakeTestExecutor(Def1, (r, ct) => { for (int i = 0; i <= 100_000; i++) r.Progress?.Invoke(new TestProgress(i / 100_000.0, "Test_Status_Running")); return Task.FromResult(Passed(Def1.Id, r)); });
+        var engine = new TestEngine([e1], Store(), new FakeClock(T0));
+        var seen = new List<double>();
+        engine.TestProgressChanged += (_, p) => seen.Add(p.PercentComplete);
+
+        await engine.RunAsync([Once(Def1, 5)], CancellationToken.None);
+
+        Assert.True(seen.Count is >= 2 and < 100, $"{seen.Count} updates");
+        Assert.Equal(0, seen[0]); Assert.Equal(1, seen[^1]);
+    }
+
     [Fact] public async Task Cancelling_before_an_item_starts_reports_it_Cancelled_without_calling_its_executor()
     {
         var cts = new CancellationTokenSource();
