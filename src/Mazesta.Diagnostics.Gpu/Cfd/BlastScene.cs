@@ -215,7 +215,11 @@ internal sealed class BlastScene : ICfdScene
             if (dense < 0.003f && hot < 0.25f) continue;
             float taken = 1 - MathF.Exp(-dense * Step);
             var albedo = soot + dust > 1e-4f ? (new Vector3(0.082f, 0.074f, 0.068f) * soot + new Vector3(0.17f, 0.126f, 0.088f) * dust) / (soot + dust) : Vector3.Zero;
-            var lit = albedo * (new Vector3(2.6f, 2.375f, 2.06f) * Sun(p) + new Vector3(0.16f, 0.2f, 0.3f));
+            float sun = Sun(p);
+            var lit = albedo * (new Vector3(2.6f, 2.375f, 2.06f) * sun + new Vector3(0.16f, 0.2f, 0.3f));
+            // Dust in the cloud's shadow is still lit by what the dust and smoke round it scatter, which one ray to the sun does not
+            // carry: without it the shaded middle of the ring had the ground's own colour and looked bare.
+            if (dust > 1e-4f) lit += albedo * new Vector3(0.47f, 0.39f, 0.32f) * ((1 - sun) * dust / (soot + dust));
             // Smoke near the fire takes its light on.
             lit += albedo * new Vector3(1.9f, 0.62f, 0.12f) * MathF.Min(1, hot * 1.5f);
             colour += through * taken * lit;
