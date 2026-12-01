@@ -1,7 +1,8 @@
 # Verification: the CPU fluid simulations (CFD)
 
 Done on 2026-11-30 on one machine: AMD Ryzen 9 3950X (16 cores, 32 threads), 64 GB DDR4-2133 in two channels, Windows 11,
-published builds of `9f1ea59` to `2a362f6` (each figure below says which). **Version 5 of the benchmarks has not been run on a Threadripper PRO 9985WX, on any AVX-512 processor, or on a machine
+published builds of `9f1ea59` to `2a362f6` (each figure below says which); the water's version 6 (`88a452c`) on 2026-12-01 on the same
+machine. **Explosion version 5 and water version 6 have not been run on a Threadripper PRO 9985WX, on any AVX-512 processor, or on a machine
 with more than 64 logical processors** (the owner ran version 4 on a 9985WX). Every run checks itself: a small case on the chosen threads must give the same bits as on one thread, else it is Failed.
 
 The wind-tunnel and PC-case simulations (lattice Boltzmann), their benchmarks (`7ba7ec5`) and tests (`3ff192a`), were removed on
@@ -12,7 +13,7 @@ The wind-tunnel and PC-case simulations (lattice Boltzmann), their benchmarks (`
 | Row | Method | Sources / standard practice |
 |---|---|---|
 | `bench.cpu.blast`, `cpu.blast` explosion (v5, `0e02b5f`) | Incompressible gas on a staggered grid of 192×264×152 (7.7 M cells, about 1.3 GB); the logo hangs over the charge as a solid body (no flow through its faces, its underside about 100 cells up, about 140 wide, 38 high, 32 deep; it does not move); combustion fuel → heat, soot, gas (divergence source); buoyancy, radiative cooling, vorticity confinement, four octaves of noise in hot and smoky cells; semi-Lagrangian advection along paths traced by third-order Runge-Kutta, with the MacCormack correction for fuel, heat, soot and dust (velocity forward only: corrected too, the flow blew up); 60 Jacobi iterations; a charge, two smaller ones 9 and 22 steps after it, burning debris and ground dust; 40 rocks a charge, thrown from the middle of the hot gas 28 to 48 steps after it: rigid spheres, 2-6 cells in radius, drawn as rough stones, under gravity, bouncing off the floor, the logo's cells and one another (6 substeps, momentum shared by mass); the gas in and out to 1.8 radii of each is drawn towards its speed before the pressure solve (direct forcing), the gas also carries the rocks a little, and a burning one leaves heat and soot; a new round every 240 steps; drawn at 1280×720 | [Houdini pyro](https://www.sidefx.com/docs/houdini/pyro/background.html) (same fields and step order); Feldman, O'Brien, Arikan, [Animating Suspended Particle Explosions, 2003](https://escholarship.org/uc/item/4jk7m50m); Fedkiw, Stam, Jensen 2001 (confinement) |
-| `bench.cpu.water`, `cpu.water` water in the moving logo (v5, `ebacb52`) | Weakly compressible SPH, Wendland kernel, Tait equation of state, artificial viscosity; stable counting sort; logo about 485 particle spacings wide and 34 deep (1,241,578 particles when full), 45 % full at the start, a round jet at the top of each of its 5 parts (up to 30 spacings wide, 14 where the top is narrow) pouring up to 85 %; the logo moves 6 spacings left and right once every 5000 steps, the water pushed the opposite way in the vessel's frame; drawn as one surface (picture only) | standard WCSPH; screen-space fluid rendering |
+| `bench.cpu.water`, `cpu.water` water in the rocking logo (v6, `88a452c`) | Weakly compressible SPH, Wendland kernel, Tait equation of state, artificial viscosity; stable counting sort; logo about 485 particle spacings wide and 34 deep (1,241,578 particles if every part were full), 5 parts, 45 % full at the start; the 3 large parts are each fed by a sheet of water about 20 spacings thick leaving the part's upper left corner level (one layer each time the last has moved a spacing, never onto a standing particle) up to 85 %, the 2 dots have no inlet; the logo rocks 10 degrees each way once every 5000 steps, the right end rising first, and the water feels gravity (0.15) turned the other way; drawn as one surface (picture only) | standard WCSPH; screen-space fluid rendering |
 
 The fire's colour is Planck's law through the CIE 1931 matching functions; at 2856 K it gives illuminant A's chromaticity
 (x 0.4476, y 0.4075; [Wikipedia](https://en.wikipedia.org/wiki/Standard_illuminant)) within 0.003 (unit test).
@@ -31,6 +32,10 @@ The fire's colour is Planck's law through the CIE 1931 matching functions; at 28
 - Water: wall forces and undoing a move through a wall instead of boundary particles; a speed clamp; gravity chosen for how it flows on
   screen, no surface tension; the white spray is drawn from the particles' speed, not simulated. The logo's motion costs almost no
   computing; the particle count does.
+- Water, the rocking: only the turned gravity acts. The accelerations of the rocking itself (the turn quickening, centrifugal, Coriolis)
+  are **left out**: tried in the trial of 2026-12-01, at this pace they beat the weak gravity at the logo's ends, water stood as a column
+  under the raised left end's ceiling, and along the bottom strokes they cancelled the tilt's sideways pull. The inlets' ripples are a
+  formula, not turbulence. At 10 degrees the sideways pull (0.15 × sin 10° ≈ 0.026) is about that of version 5's sliding (≈ 0.028).
 
 ## Checks (unit tests, `tests/Mazesta.Diagnostics.Tests/{Pyro,Water}Tests.cs`)
 
@@ -39,18 +44,36 @@ The fire's colour is Planck's law through the CIE 1931 matching functions; at 28
   A body hung over the charge is reached by the smoke on its underside and holds no gas inside.
 - Rocks: in 150 steps they collide with the floor, a body and one another and are never under the floor or centred in the body; none is
   there before its delay, and afterwards the gas where a flying rock is goes its way (7 of 8 in the test).
-- Water: no particle leaves the vessel, density stays within 5 % in the test vessel, the level rises; a swaying vessel moves its water
-  from side to side. The app's own scene was stepped through one round (7500 steps, 78 % full at the end) in a harness and stayed sane;
-  the explosion through one round (240 steps).
+- Water: no particle leaves the vessel, density stays within the test's limit in the test vessel, the level rises; a rocking vessel's water
+  runs to its low side; a part without an inlet keeps the water it started with. Version 6's scene gave the same bits as the owner-approved
+  trial's own solver at steps 0, 1, 40, 400, 1250, 2500 and 3750 (a harness outside the repository). The explosion was stepped through one
+  round (240 steps).
 - On `2a362f6` all non-hardware tests of the solution pass; `MemoryTests.A_real_short_run_over_128_mib...` failed once in the whole-solution
   run (it is timed; the machine was loaded) and passed when `Mazesta.Diagnostics.Tests` ran alone (405).
+- On `88a452c` `CpuStressTests.Linpack_fills_memory_and_says_how_much` failed once in the whole-solution run and passed when
+  `Mazesta.Diagnostics.Tests` ran alone (406); every other non-hardware test passed.
 
 ## The benchmarks' length (`c57d4a1`)
 
 A run is a fixed work, not a time: one round from the same start (240 steps of the explosion, 7500 of the water; three or five rounds can
 be chosen), timed whole from step 2; the picture, drawn between blocks of steps, is not timed. A run still short of its work after
 twelve times its listed length (4 minutes a round for the explosion, 6 for the water) is given up with no number. Workload versions:
-explosion 5, water 5 (earlier records and lists start over).
+explosion 5, water 6 (earlier records and lists start over).
+
+## Water version 6 in the published app (`88a452c`, 3950X, all 32 threads, one round, 2026-12-01)
+
+`--selftest=bench:bench.cpu.water`: **1.35 Gpairs/s**, 261 s solving, 7500 steps, 815,493 particles at the end (65.7 % of the capacity;
+the same count as the trial's), the check case equal; package power 131 W on average, 76.3 °C on average (77.9 °C max), 90.6 % of the
+processor; solving time: sorting 6 %, density and forces 91 %, the rest 3 %. With the picture the run took 5 minutes (the listed length
+is still 6). The record was saved under `v=6`. The window was looked at once, at step 1164 (tilted 10 degrees, the sheets pouring, the
+dots holding their water). The app's tray and lighting server were open, as the app starts them. Version 5 and version 6 solve different
+work: their speeds do not compare.
+
+`--selftest=tests60:cpu.water`: passed, 0 errors, one repeat compared bit for bit after 885 steps; 130.4 W on average (133.7 W max),
+74.0 °C (76.6 °C max), 87 % of the processor.
+
+Not run on version 6: other processors, how the speed grows with more cores (the figures under "Speed against more cores" are version
+5's; the inlets add a short pass every 34 steps), three or five rounds, the 300 s test, the English page, the help page in the app.
 
 ## Measured in the published app (`2a362f6`, 3950X, all 32 threads - the default -, one round)
 
@@ -127,7 +150,8 @@ Published `Mazesta-Admin` without `Data`: 249,266,115 bytes (the first wind tunn
 fix together; not measured a commit at a time) → 249,302,098 (`3ff192a`, −0.04 MB: the two tests and their solver removed) → 249,318,512 (`3dee942`, +0.02 MB: the fixed work, the rocks and the
 water together; not measured a commit at a time) → 249,319,572 (`05374d1`, +0.001 MB: the parallel drawing, the colour and the bigger
 logo) → 249,322,273 (`2a362f6`, +0.003 MB: the four changes of version 5 and the 0.15.26 version commit; not measured a commit at a
-time). No new packages or assets.
+time) → 249,186,591 (the build published 2026-11-30 23:36, with other work since `2a362f6`) → 249,187,601 (`88a452c`, water version 6,
++0.001 MB over that build). No new packages or assets.
 
 ## To compare with the 9985WX
 
