@@ -16,7 +16,8 @@ public readonly record struct Rock(Vector3 At, Vector3 Speed, float Radius, floa
 public sealed unsafe partial class PyroSolver
 {
     private const int Substeps = 6;
-    private const float RockGravity = 0.035f, RockAir = 0.996f, Bounce = 0.4f, Resting = 0.2f, Wake = 1.8f, Hold = 0.45f;
+    // Larger rocks drew the smoke out into smooth tubes.
+    private const float RockGravity = 0.035f, RockAir = 0.996f, Bounce = 0.4f, Resting = 0.2f, Wake = 1.8f, Hold = 0.45f, RockSize = 0.85f;
     private struct Stone { public Vector3 P, V; public float R, Turned; public int Burning, Life, Wait; public bool Gone; }
     private Stone[] _stones = [];
     private (int X0, int Y0, int Z0, int X1, int Y1, int Z1) _body = (int.MaxValue, int.MaxValue, int.MaxValue, -1, -1, -1);
@@ -54,7 +55,7 @@ public sealed unsafe partial class PyroSolver
     {
         float u = Rand(i, 5, blast, 9), around = i * 2.39996f + Rand(i, 6, blast, 9), rise = 0.15f + 1.2f * Rand(i, 7, blast, 9);
         var way = new Vector3(MathF.Cos(rise) * MathF.Cos(around), MathF.Sin(rise), MathF.Cos(rise) * MathF.Sin(around));
-        float radius = _s.Scale * (1.6f + 2.6f * u * u);
+        float radius = _s.Scale * (1.6f + 2.6f * u * u) * RockSize;
         var at = from + way * (_s.Radius * (0.2f + 0.45f * Rand(i, 8, blast, 9)));
         at.Y = MathF.Max(at.Y, radius);
         int life = 90 + (int)(100 * Rand(i, 9, blast, 9));
@@ -176,7 +177,8 @@ public sealed unsafe partial class PyroSolver
     /// <summary>The fire a burning rock leaves along its way: heat and soot in the cells round it, the fiercer the younger.</summary>
     private void Trail(Vector3 from, Vector3 to, float radius, float fire)
     {
-        float wide = MathF.Max(1.5f, 0.75f * radius), heat = fire > 0.25f ? 0.55f + 0.7f * fire : 0, soot = 0.7f * fire;
+        // A rock that has come to rest smokes no more: it went on filling the cloud with haze.
+        float wide = MathF.Max(1, 0.5f * radius), heat = fire > 0.25f ? 0.55f + 0.7f * fire : 0, soot = (to - from).Length() * Substeps > 0.4f * _s.Scale ? 0.45f * fire : 0;
         int puffs = (int)((to - from).Length() / wide) + 1;
         for (int k = 1; k <= puffs; k++)
         {

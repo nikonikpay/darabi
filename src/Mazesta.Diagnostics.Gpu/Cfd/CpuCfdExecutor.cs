@@ -29,7 +29,7 @@ public sealed class CpuCfdExecutor : ITestExecutor
 
     private TestRunResult Run(TestExecutionRequest request, CfdKind kind, DateTimeOffset started, CancellationToken ct)
     {
-        // How long one solution runs: half the test, up to three minutes, so that the explosion goes through all its charges and the water
+        // How long one solution runs: half the test, up to three minutes, so that the explosion's cloud rises a good way and the water
         // fills far up the logo.
         double length = request.DurationSeconds, cycle = Math.Clamp(length / 2, 4, 180);
         var processors = CfdKind.Processors(request, Definition);
@@ -39,7 +39,7 @@ public sealed class CpuCfdExecutor : ITestExecutor
         void Error(string what) { wrong++; if (firstError.Length == 0) firstError = what; request.NoteError("Log_Wrong_Result", what); }
         try
         {
-            using var window = new CfdWindow(ct);
+            using var window = new CfdWindow(kind, ct);
             double last = 0;
             // At least two solutions; further ones only while one still fits in the time left.
             while (target == 0 || compared == 0 || wall.Elapsed.TotalSeconds + last / 2 < length)

@@ -41,20 +41,30 @@ public class PyroTests(ITestOutputHelper output)
         Assert.True(Smoke() < before * 0.7 && s.Age == 1, $"smoke {before:F0} -> {Smoke():F0}, age {s.Age}");
     }
 
-    [Fact] public void The_cascades_later_charges_add_to_the_first_and_a_finer_grid_stays_sane()
+    [Fact] public void The_ground_gives_up_a_ring_of_dust_that_spreads_and_stays_low()
     {
-        static double Smoke(PyroSolver s) { double all = 0; for (int z = 0; z < s.Nz; z++) for (int y = 0; y < s.Ny; y++) for (int x = 0; x < s.Nx; x++) all += s.Smoke(x, y, z); return all; }
-        using var one = new PyroSolver(Small with { Scale = 4f / 3 }); using var three = new PyroSolver(Small with { Scale = 4f / 3, Cascade = true });
-        one.Step(30); three.Step(30);
-        Assert.True(Smoke(three) > Smoke(one) * 1.2, $"smoke {Smoke(one):F0} with one charge, {Smoke(three):F0} with three");
-        three.Step(60);
-        Assert.Null(CfdCases.Wrong(three.Measure()));
+        using var s = new PyroSolver(new(96, 64, 96, 48, 10, 48, 8, 1000, Scale: 4f / 3, Detail: true));
+        // The dust near the ground, and how far from the charge it lies on average.
+        (double Low, double All, double Far) Dust()
+        {
+            double low = 0, all = 0, far = 0;
+            for (int z = 0; z < s.Nz; z++) for (int y = 0; y < s.Ny; y++) for (int x = 0; x < s.Nx; x++)
+            { double d = s.Gases(x + 0.5f, y + 0.5f, z + 0.5f).Dust; all += d; if (y < 12) { low += d; far += d * Math.Sqrt((x - 47.5) * (x - 47.5) + (z - 47.5) * (z - 47.5)); } }
+            return (low, all, low > 0 ? far / low : 0);
+        }
+        Assert.Equal(0, Dust().All);   // nothing is laid there beforehand
+        s.Step(8); var early = Dust(); s.Step(90); var later = Dust();
+        output.WriteLine($"dust low {early.Low:F0}/{early.All:F0} at {early.Far:F1} -> {later.Low:F0}/{later.All:F0} at {later.Far:F1}");
+        Assert.True(early.Low > 50, "the front takes up no dust");
+        Assert.True(later.Far > early.Far + 5, "the ring does not spread");
+        Assert.True(later.Low > later.All * 0.5, "the dust does not stay low");
+        Assert.Null(CfdCases.Wrong(s.Measure()));
     }
 
     [Fact] public void A_body_hanging_over_the_charge_is_struck_by_the_gas_and_holds_none_of_it()
     {
         static bool Body(int x, int y, int z) => x is >= 12 and < 36 && y is >= 28 and < 36 && z is >= 14 and < 26;
-        using var s = new PyroSolver(Small with { Solid = Body, Scale = 4f / 3, Cascade = true });
+        using var s = new PyroSolver(Small with { Solid = Body, Scale = 4f / 3, Detail = true });
         s.Step(80);
         double under = 0, inside = 0;
         for (int z = 14; z < 26; z++) for (int x = 12; x < 36; x++)
@@ -90,17 +100,20 @@ public class PyroTests(ITestOutputHelper output)
 
     [Fact] public void Rocks_wait_for_the_fireball_then_come_out_of_it_and_drag_the_gas_with_them()
     {
-        using var s = new PyroSolver(Small with { Scale = 4f / 3, Rocks = 12, RockDelay = 6, RockSpread = 4 });
+        var setup = Small with { Scale = 4f / 3, Rocks = 12, RockDelay = 6, RockSpread = 4 };
+        using var s = new PyroSolver(setup); using var bare = new PyroSolver(setup with { Rocks = 0 });
         s.Step(6);
         for (int i = 0; i < s.RockCount; i++) Assert.True(s.RockAt(i).Gone, $"rock {i} is there before its time");
-        s.Step(7);
+        s.Step(7); bare.Step(13);
         int moving = 0, dragged = 0;
         for (int i = 0; i < s.RockCount; i++)
         {
             var r = s.RockAt(i); Assert.False(r.Gone, $"rock {i} has not come");
-            // The gas where a rock flies goes its way.
+            // The gas where a rock flies goes its way more than the same explosion's gas does without rocks.
             if (r.At.X is < 4 or > 44 || r.At.Z is < 4 or > 36 || r.At.Y is < 4 or > 40 || r.Speed.Length() < 0.5f) continue;
-            moving++; if (System.Numerics.Vector3.Dot(s.Flow(r.At), r.Speed) > 0.4f * r.Speed.LengthSquared()) dragged++;
+            float with = System.Numerics.Vector3.Dot(s.Flow(r.At), r.Speed) / r.Speed.LengthSquared(), without = System.Numerics.Vector3.Dot(bare.Flow(r.At), r.Speed) / r.Speed.LengthSquared();
+            output.WriteLine($"rock {i}: gas along it {with:F2} of its speed, {without:F2} without rocks");
+            moving++; if (with - without > 0.2f) dragged++;
         }
         output.WriteLine($"{dragged} of {moving} rocks have the gas with them");
         Assert.True(moving >= 4 && dragged * 4 >= moving * 3, $"{dragged} of {moving}");

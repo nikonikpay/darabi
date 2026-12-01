@@ -26,7 +26,7 @@ internal interface ICfdScene : IDisposable
 /// as the reference) and what its speed is called.</summary>
 /// <param name="Round">The steps of one round, the benchmark's fixed work: a step's cost changes as the explosion or the water goes, so
 /// every machine solves the same steps from the same start and is timed over all of them.</param>
-internal sealed record CfdKind(string Id, long Bytes, Func<IReadOnlyList<(ushort, ulong)>, ICfdScene> Create, Func<ulong> Reference, Func<IReadOnlyList<(ushort, ulong)>, ulong> Check, string SpeedKey, string SpeedUnit, int Round)
+internal sealed record CfdKind(string Id, long Bytes, Func<IReadOnlyList<(ushort, ulong)>, ICfdScene> Create, Func<ulong> Reference, Func<IReadOnlyList<(ushort, ulong)>, ulong> Check, string SpeedKey, string SpeedUnit, int Round, int PictureWide = 1280, int PictureHigh = 720)
 {
     public const string ThreadsOption = "threads";
     /// <summary>The choice of how many threads a simulation runs on, for the benchmarks and the tests alike. All logical processors by
@@ -35,7 +35,7 @@ internal sealed record CfdKind(string Id, long Bytes, Func<IReadOnlyList<(ushort
     public static IReadOnlyList<(ushort Group, ulong Mask)> Processors(TestExecutionRequest request, TestDefinition definition)
         => (request.Options ?? TestOptions.None(definition)).Get(ThreadsOption) == "cores" ? PinnedCrew.OnePerCore() : PinnedCrew.AllProcessors();
     public static readonly CfdKind Blast = new("blast", PyroSolver.Bytes(BlastScene.Nx, BlastScene.Ny, BlastScene.Nz),
-        on => new BlastScene(on), CfdCases.PyroReference, CfdCases.PyroCheck, "Bench_Blast_Mcups", "MCUPS", BlastScene.Period);
+        on => new BlastScene(on), CfdCases.PyroReference, CfdCases.PyroCheck, "Bench_Blast_Mcups", "MCUPS", BlastScene.Period, BlastScene.PictureWide, BlastScene.PictureHigh);
     public static readonly CfdKind Water = new("water", 384L << 20,
         on => new WaterScene(on), CfdCases.WaterReference, CfdCases.WaterCheck, "Bench_Water_Pairs", "Gpairs/s", WaterScene.Round);
 

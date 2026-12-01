@@ -15,7 +15,7 @@ public sealed class CfdSceneBenchmark : IBenchmark
 
     /// <summary>The length one round is listed as, about what it takes a 16-core desktop processor. It is not a time limit; three and
     /// five times it ask for that many rounds.</summary>
-    public const int BlastSeconds = 240, WaterSeconds = 360;
+    public const int BlastSeconds = 330, WaterSeconds = 360;
     /// <summary>A run still short of its work after this many times its listed length is given up, with no number.</summary>
     private const int GiveUp = 12;
     public static readonly TestDefinition BlastSpec = new(new TestId("bench.cpu.blast"), "Bench_Blast", BlastSeconds, [CfdKind.Threads]), WaterSpec = new(new TestId("bench.cpu.water"), "Bench_Water", WaterSeconds, [CfdKind.Threads]);
@@ -42,7 +42,7 @@ public sealed class CfdSceneBenchmark : IBenchmark
         BenchmarkResult Wrong(string what) => BenchmarkResult.Failed(Definition.Id, started, request.Clock.UtcNow, what);
         ulong reference = _kind.Reference(); var processors = CfdKind.Processors(request, Definition);
         if (_kind.Check(processors) != reference) return Wrong(Mismatch);
-        using var window = new CfdWindow(ct);
+        using var window = new CfdWindow(_kind, ct);
         using var scene = window.Open(_kind, processors);
         int rounds = Math.Max(1, request.DurationSeconds / Definition.DefaultDurationSeconds); long target = (long)rounds * _kind.Round;
         var cap = TimeSpan.FromSeconds((double)GiveUp * rounds * Definition.DefaultDurationSeconds);

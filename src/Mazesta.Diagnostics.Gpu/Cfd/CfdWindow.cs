@@ -3,9 +3,9 @@ namespace Mazesta.Diagnostics.Gpu.Cfd;
 
 /// <summary>The simulations' window, for the benchmarks and the tests alike. Made, drawn and closed on one thread; closing it cancels the
 /// run (<see cref="Token"/>).</summary>
-internal sealed class CfdWindow(CancellationToken ct) : IDisposable
+internal sealed class CfdWindow(CfdKind kind, CancellationToken ct) : IDisposable
 {
-    private readonly TestWindow _window = new("Mazesta — CFD", 1280, 720, false);
+    private readonly TestWindow _window = new("Mazesta — CFD", kind.PictureWide, kind.PictureHigh, false);
     private readonly CancellationTokenSource _cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
     private long _drawn; private double _cost;
     /// <summary>The picture's pace: the solver waits while it is drawn, so a picture comes at most four times a second, and less often

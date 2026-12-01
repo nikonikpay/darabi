@@ -39,9 +39,9 @@ public static class CfdCases
          : s.Residual > PressureTolerance ? string.Create(System.Globalization.CultureInfo.InvariantCulture, $"the pressure solve left {s.Residual:P0} of the divergence") : null;
     public const double PressureTolerance = 0.6;
 
-    private static readonly PyroSetup CheckPyro = new(40, 40, 32, 18, 9, 16, 5, 1000, (x, y, z) => x is >= 28 and < 32 && y < 14 && z is >= 8 and < 24, 20, Cascade: true, Rocks: 8, RockDelay: 3, RockSpread: 6);
+    private static readonly PyroSetup CheckPyro = new(40, 40, 32, 18, 9, 16, 5, 1000, (x, y, z) => x is >= 28 and < 32 && y < 14 && z is >= 8 and < 24, 20, Detail: true, Rocks: 8, RockDelay: 3, RockSpread: 6);
 
-    /// <summary>The explosion's check case: a small one beside an obstacle, stepped from the same start past its later charges.
+    /// <summary>The explosion's check case: a small one beside an obstacle, stepped from the same start until its rocks have flown.
     /// The reference is one thread's.</summary>
     public static ulong PyroCheck(IReadOnlyList<(ushort Group, ulong Mask)> processors)
     {

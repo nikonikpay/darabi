@@ -12,7 +12,7 @@ The wind-tunnel and PC-case simulations (lattice Boltzmann), their benchmarks (`
 
 | Row | Method | Sources / standard practice |
 |---|---|---|
-| `bench.cpu.blast`, `cpu.blast` explosion (v5, `0e02b5f`) | Incompressible gas on a staggered grid of 192×264×152 (7.7 M cells, about 1.3 GB); the logo hangs over the charge as a solid body (no flow through its faces, its underside about 100 cells up, about 140 wide, 38 high, 32 deep; it does not move); combustion fuel → heat, soot, gas (divergence source); buoyancy, radiative cooling, vorticity confinement, four octaves of noise in hot and smoky cells; semi-Lagrangian advection along paths traced by third-order Runge-Kutta, with the MacCormack correction for fuel, heat, soot and dust (velocity forward only: corrected too, the flow blew up); 60 Jacobi iterations; a charge, two smaller ones 9 and 22 steps after it, burning debris and ground dust; 40 rocks a charge, thrown from the middle of the hot gas 28 to 48 steps after it: rigid spheres, 2-6 cells in radius, drawn as rough stones, under gravity, bouncing off the floor, the logo's cells and one another (6 substeps, momentum shared by mass); the gas in and out to 1.8 radii of each is drawn towards its speed before the pressure solve (direct forcing), the gas also carries the rocks a little, and a burning one leaves heat and soot; a new round every 240 steps; drawn at 1280×720 | [Houdini pyro](https://www.sidefx.com/docs/houdini/pyro/background.html) (same fields and step order); Feldman, O'Brien, Arikan, [Animating Suspended Particle Explosions, 2003](https://escholarship.org/uc/item/4jk7m50m); Fedkiw, Stam, Jensen 2001 (confinement) |
+| `bench.cpu.blast`, `cpu.blast` explosion (v6) | Incompressible gas on a staggered grid of 256×240×176 (10.8 M cells, about 1.8 GB); the logo hangs over the charge as a solid body (no flow through its faces, its underside about 164 cells up, about 130 wide, 35 high, 30 deep; it does not move); combustion fuel → heat, soot, gas (divergence source); buoyancy of heat against the weight of soot and dust, radiative cooling, vorticity confinement, four octaves of noise in hot cells; soot and dust are carried and never faded; semi-Lagrangian advection along paths traced by third-order Runge-Kutta, with the MacCormack correction for fuel, heat, soot and dust (velocity forward only: corrected too, the flow blew up); 60 Jacobi iterations; one charge a round (17 constant-grid cells in radius), burning debris; ground dust: nothing is laid beforehand, it is taken from a store on the floor by the wind over it above a threshold and by the blast front, whose radius follows Sedov–Taylor (time to the power 2/5), which also sets the gas on the ground behind it to 5/6 of the front's speed; 40 rocks a charge, thrown from the middle of the hot gas 28 to 48 steps after it: rigid spheres, 2-5 cells in radius, drawn as rough stones, under gravity, bouncing off the floor, the logo's cells and one another (6 substeps, momentum shared by mass); the gas in and out to 1.8 radii of each is drawn towards its speed before the pressure solve (direct forcing), the gas also carries the rocks a little, and a burning one leaves heat and soot; a new round every 240 steps; drawn at 1920×1080 | [Houdini pyro](https://www.sidefx.com/docs/houdini/pyro/background.html) (same fields and step order); Feldman, O'Brien, Arikan, [Animating Suspended Particle Explosions, 2003](https://escholarship.org/uc/item/4jk7m50m); Fedkiw, Stam, Jensen 2001 (confinement) |
 | `bench.cpu.water`, `cpu.water` water in the rocking logo (v6, `88a452c`) | Weakly compressible SPH, Wendland kernel, Tait equation of state, artificial viscosity; stable counting sort; logo about 485 particle spacings wide and 34 deep (1,241,578 particles if every part were full), 5 parts, 45 % full at the start; the 3 large parts are each fed by a sheet of water about 20 spacings thick leaving the part's upper left corner level (one layer each time the last has moved a spacing, never onto a standing particle) up to 85 %, the 2 dots have no inlet; the logo rocks 10 degrees each way once every 5000 steps, the right end rising first, and the water feels gravity (0.15) turned the other way; drawn as one surface (picture only) | standard WCSPH; screen-space fluid rendering |
 
 The fire's colour is Planck's law through the CIE 1931 matching functions; at 2856 K it gives illuminant A's chromaticity
@@ -20,7 +20,10 @@ The fire's colour is Planck's law through the CIE 1931 matching functions; at 28
 
 ## What is *not* physical (say so when showing it)
 
-- Explosion: **no blast wave** (no compressible shock), art-directed constants (burn, cooling, confinement, noise), semi-Lagrangian
+- Explosion: **the blast wave is not solved** (no compressible shock). Set by hand, not computed: the front's size (2.2 charge radii at
+  step 20) and its uneven outline (noise), where it stops mattering (0.42 of the box's depth), the ground velocity given to the gas behind
+  it, how much dust the front and the wind take up and the dust's weight; the constants of burning, cooling, buoyancy and confinement; the
+  noise in the hot gas; the 140 burning debris points; the rocks' pull on the gas. Semi-Lagrangian
   advection smears detail; far below Houdini's resolution and renderer. An earlier compressible Euler solver (replaced) kept mass and energy
   to 1e-14 and grew a strong blast front as t^0.37 against Sedov–Taylor's 0.4, but showed spheres; it is in git history (`95bab3a`).
 - Explosion's box: smoke leaves through the open sides and top. The whole box is in view; the drawn gas (not the solved one) thins out
@@ -40,14 +43,17 @@ The fire's colour is Planck's law through the CIE 1931 matching functions; at 28
 ## Checks (unit tests, `tests/Mazesta.Diagnostics.Tests/{Pyro,Water}Tests.cs`)
 
 - Same bits on 1 thread and all threads.
-- Explosion: soot forms, the heat's centre rises, the pressure solve leaves under 4 % of the divergence on the test grid; values stay finite and non-negative.
+- Explosion: soot forms, the heat's centre rises, the front takes up a ring of dust (none lies there beforehand) that spreads and stays mostly low on the test grid, the pressure solve leaves under 4 % of the divergence on the test grid; values stay finite and non-negative.
   A body hung over the charge is reached by the smoke on its underside and holds no gas inside.
 - Rocks: in 150 steps they collide with the floor, a body and one another and are never under the floor or centred in the body; none is
-  there before its delay, and afterwards the gas where a flying rock is goes its way (7 of 8 in the test).
+  there before its delay, and afterwards the gas where a flying rock is goes its way (in the test, all 8 measured rocks: 0.25 to 0.63 of the rock's speed along its way, against 0.00 to 0.05 in the same explosion without rocks).
 - Water: no particle leaves the vessel, density stays within the test's limit in the test vessel, the level rises; a rocking vessel's water
   runs to its low side; a part without an inlet keeps the water it started with. Version 6's scene gave the same bits as the owner-approved
   trial's own solver at steps 0, 1, 40, 400, 1250, 2500 and 3750 (a harness outside the repository). The explosion was stepped through one
   round (240 steps).
+- With explosion version 6, `MemorySequenceTests.A_short_run_of_a_preset...`, `MemoryTests.A_real_short_run_over_128_mib...` and
+  `CpuStressTests.Linpack_fills_memory...` failed once in the whole-solution run and passed when `Mazesta.Diagnostics.Tests` ran alone
+  (406); every other non-hardware test passed.
 - On `2a362f6` all non-hardware tests of the solution pass; `MemoryTests.A_real_short_run_over_128_mib...` failed once in the whole-solution
   run (it is timed; the machine was loaded) and passed when `Mazesta.Diagnostics.Tests` ran alone (405).
 - On `88a452c` `CpuStressTests.Linpack_fills_memory_and_says_how_much` failed once in the whole-solution run and passed when
@@ -57,8 +63,8 @@ The fire's colour is Planck's law through the CIE 1931 matching functions; at 28
 
 A run is a fixed work, not a time: one round from the same start (240 steps of the explosion, 7500 of the water; three or five rounds can
 be chosen), timed whole from step 2; the picture, drawn between blocks of steps, is not timed. A run still short of its work after
-twelve times its listed length (4 minutes a round for the explosion, 6 for the water) is given up with no number. Workload versions:
-explosion 5, water 6 (earlier records and lists start over).
+twelve times its listed length (5.5 minutes a round for the explosion, 6 for the water) is given up with no number. Workload versions:
+explosion 6, water 6 (earlier records and lists start over).
 
 ## Water version 6 in the published app (`88a452c`, 3950X, all 32 threads, one round, 2026-12-01)
 
