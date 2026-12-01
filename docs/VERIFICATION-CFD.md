@@ -2,7 +2,7 @@
 
 Done on 2026-11-30 on one machine: AMD Ryzen 9 3950X (16 cores, 32 threads), 64 GB DDR4-2133 in two channels, Windows 11,
 published builds of `9f1ea59` to `2a362f6` (each figure below says which); the water's version 6 (`88a452c`) on 2026-12-01 on the same
-machine. **Explosion version 5 and water version 6 have not been run on a Threadripper PRO 9985WX, on any AVX-512 processor, or on a machine
+machine; the explosion's version 6 (`11e6c85`) the same day. **Explosion version 6 and water version 6 have not been run on a Threadripper PRO 9985WX, on any AVX-512 processor, or on a machine
 with more than 64 logical processors** (the owner ran version 4 on a 9985WX). Every run checks itself: a small case on the chosen threads must give the same bits as on one thread, else it is Failed.
 
 The wind-tunnel and PC-case simulations (lattice Boltzmann), their benchmarks (`7ba7ec5`) and tests (`3ff192a`), were removed on
@@ -66,6 +66,24 @@ be chosen), timed whole from step 2; the picture, drawn between blocks of steps,
 twelve times its listed length (5.5 minutes a round for the explosion, 6 for the water) is given up with no number. Workload versions:
 explosion 6, water 6 (earlier records and lists start over).
 
+## Explosion version 6 in the published app (`11e6c85`, 3950X, all 32 threads, one round, 2026-12-01)
+
+`--selftest=bench:bench.cpu.blast`: **9.08 MCUPS**, 285 s solving (329 s from start to result, with the picture), 240 steps on
+256×240×176, the check case equal; package power 116 W on average, 74.8 °C on average (77.3 °C max), 91.8 % of the processor, about
+2.1 GB of the app's RAM; solving time: advection 48 %, pressure 41 %, the rest 11 %; rock contacts in the round: 113 with the ground,
+**0 with the logo** (version 6's logo is higher than the rocks fly), 9 between rocks. The record was saved under `v=6`. The window
+(1920×1080 inside a 1936×1119 frame on a 2560×1440 screen) was captured at steps 0, 40, 77, 113, 149, 183 and 216: one fireball, no
+second one beside it; a ring of dust on the ground from the first steps to the last capture; the cloud meets the logo from about step
+150. Late in the round the plume reaches the box's sides (about 5 % of the smoke is in the outer twentieth of x and z at step 239 in a
+harness, against 12 % in version 5). The app's tray and lighting server were open, as the app starts them. Versions 5 and 6 solve
+different work: their speeds do not compare.
+
+`--selftest=tests60:cpu.blast`: passed, 0 errors, one repeat compared bit for bit after only **22 steps** (before the first rocks are
+out, which come at step 28; rocks are in the check case); 110.5 W on average (120.6 W max), 73.4 °C (74.8 °C max), 85 % of the processor.
+
+Not run on version 6: other processors, how its speed grows with more cores, three or five rounds, the 300 s test, the English page,
+the help page in the app, a screen smaller than 1920×1080.
+
 ## Water version 6 in the published app (`88a452c`, 3950X, all 32 threads, one round, 2026-12-01)
 
 `--selftest=bench:bench.cpu.water`: **1.35 Gpairs/s**, 261 s solving, 7500 steps, 815,493 particles at the end (65.7 % of the capacity;
@@ -81,7 +99,7 @@ work: their speeds do not compare.
 Not run on version 6: other processors, how the speed grows with more cores (the figures under "Speed against more cores" are version
 5's; the inlets add a short pass every 34 steps), three or five rounds, the 300 s test, the English page, the help page in the app.
 
-## Measured in the published app (`2a362f6`, 3950X, all 32 threads - the default -, one round)
+## Measured in the published app (`2a362f6`, 3950X, all 32 threads - the default -, one round; explosion version 5, since replaced)
 
 | Benchmark | Result | Time solving | Package power, avg | Temperature, avg / max | App's share of the whole CPU, avg | Solving time by part |
 |---|---|---|---|---|---|---|
@@ -157,7 +175,8 @@ fix together; not measured a commit at a time) → 249,302,098 (`3ff192a`, −0.
 water together; not measured a commit at a time) → 249,319,572 (`05374d1`, +0.001 MB: the parallel drawing, the colour and the bigger
 logo) → 249,322,273 (`2a362f6`, +0.003 MB: the four changes of version 5 and the 0.15.26 version commit; not measured a commit at a
 time) → 249,186,591 (the build published 2026-11-30 23:36, with other work since `2a362f6`) → 249,187,601 (`88a452c`, water version 6,
-+0.001 MB over that build). No new packages or assets.
++0.001 MB over that build) → 249,187,579 (the 0.15.27 build of 2026-12-01 10:08) → 249,188,894 (`bdb6c60`, explosion version 6,
++0.001 MB over it; without the Windows 11 menu's `ShellMenu` folder). No new packages or assets.
 
 ## To compare with the 9985WX
 
