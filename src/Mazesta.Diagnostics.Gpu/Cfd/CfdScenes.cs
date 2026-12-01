@@ -43,16 +43,20 @@ internal sealed record CfdKind(string Id, long Bytes, Func<IReadOnlyList<(ushort
     internal static string Inv(FormattableString s) => s.ToString(CultureInfo.InvariantCulture);
 }
 
-/// <summary>Water pouring into the hollow logo (<see cref="WaterSolver"/>) while the logo moves left and right, seen from the front and
-/// drawn as one body of water (<see cref="WaterSurface"/>), the vessel's edges over it.</summary>
+/// <summary>Water pouring as small waterfalls into the hollow logo (<see cref="WaterSolver"/>) while the logo rocks, its right end rising
+/// and falling; the logo's two dots only hold the water they start with. Seen from the front and drawn as one body of water
+/// (<see cref="WaterSurface"/>), the vessel's edges over it.</summary>
 internal sealed class WaterScene : ICfdScene
 {
     // The logo's grid, in particle spacings: the logo is about 485 wide, the vessel 34 deep - about 1.2 million particles when full.
     private const int High = 225, Wide = 810, Depth = 34;
-    /// <summary>One round of the benchmark: long enough, with inlets this wide, for the water to be seen rising a good way.</summary>
+    /// <summary>One round of the benchmark: long enough for the water to be seen rising a good way.</summary>
     public const int Round = 7500;
-    private const int SwayPeriod = 5000, Inlet = 30;   // the steps of one swing there and back
-    private const float Sway = 6;
+    private const int RockPeriod = 5000;   // the steps of one rock: right end up, level, down, level
+    private const float Tilt = 10 * MathF.PI / 180;
+    // Less made the logo's water move as in slow motion: one splash stood on the screen for a minute.
+    private const float Gravity = 0.15f;
+    private const int Dots = 2;   // the logo's two smallest parts, which have no inlet
     private const double Prefill = 0.45, Full = 0.85;
     private readonly WaterSolver _s; private readonly Canvas3D _canvas = new(1280, 720); private readonly int _width, _height;
     private readonly List<(Vector3 A, Vector3 B)> _outline = []; private readonly WaterSurface _surface = new(1280, 720); private int _frame;
@@ -63,7 +67,7 @@ internal sealed class WaterScene : ICfdScene
         var logo = new CfdLogo(High, Wide);
         var (low, high) = logo.Bounds; int x0 = (int)low.Z - 1, y0 = (int)low.Y - 1;
         _width = (int)MathF.Ceiling(high.Z) - x0 + 2; _height = (int)MathF.Ceiling(high.Y) - y0 + 2;
-        _s = new WaterSolver(new(_width, _height, Depth, (x, y) => x > 0 && y > 0 && x + x0 < Wide && y + y0 < High && logo.Front(y + y0, x + x0), Full, 0.048f, Sway, SwayPeriod, Inlet), Prefill, processors);
+        _s = new WaterSolver(new(_width, _height, Depth, (x, y) => x > 0 && y > 0 && x + x0 < Wide && y + y0 < High && logo.Front(y + y0, x + x0), Full, Gravity, Tilt, RockPeriod, Dots), Prefill, processors);
         // The vessel's edges: each side of a hollow column that borders a wall, at the front and the back.
         for (int y = 0; y < _height; y++)
             for (int x = 0; x < _width; x++)
@@ -83,9 +87,9 @@ internal sealed class WaterScene : ICfdScene
     public TimeSpan Step(int steps) => _s.Step(steps);
     public string? Wrong() => CfdCases.Wrong(_s.Measure());
     public ulong Hash() => _s.Hash();
-    public string Title => CfdKind.Inv($"water in the moving logo — {_s.Particles:N0} particles, {(double)_s.Particles / _s.Capacity:P0} full — step {_s.StepsDone}");
+    public string Title => CfdKind.Inv($"water in the rocking logo — {_s.Particles:N0} particles, {(double)_s.Particles / _s.Capacity:P0} full — step {_s.StepsDone}");
     public IEnumerable<BenchmarkMetric> Reached() => [new("Bench_Water_Fill", 100.0 * _s.Particles / _s.Capacity, "%"), new("Bench_Water_Particles", _s.Particles, "")];
-    public string Describe() => CfdKind.Inv($"weakly compressible SPH water in the hollow logo ({_s.Parts.Count} separate parts, {Prefill:P0} full at the start, an inlet at each one's top pouring up to {Full:P0}), the logo moving {Sway} spacings left and right once every {SwayPeriod} steps (the water pushed the opposite way in its frame), {_s.Capacity:N0} particles when full, {(_s.ParticleSteps > 0 ? (double)_s.Pairs / _s.ParticleSteps : 0):F0} neighbours a particle, single precision, {CfdKind.Hardware(Crew, "256-bit vectors")}; {_s.Shares()}");
+    public string Describe() => CfdKind.Inv($"weakly compressible SPH water in the hollow logo ({_s.Parts.Count} separate parts, {Prefill:P0} full at the start; each but the {Dots} dots with an inlet pouring a sheet from its upper left corner up to {Full:P0}), the logo rocking {Tilt * 180 / MathF.PI:0} degrees each way once every {RockPeriod} steps (the water feels gravity turned the other way, not the rocking's own accelerations), {_s.Capacity:N0} particles if every part were full, {(_s.ParticleSteps > 0 ? (double)_s.Pairs / _s.ParticleSteps : 0):F0} neighbours a particle, single precision, {CfdKind.Hardware(Crew, "256-bit vectors")}; {_s.Shares()}");
 
     public Canvas3D Draw()
     {
@@ -93,10 +97,12 @@ internal sealed class WaterScene : ICfdScene
         var centre = new Vector3(_width / 2f, _height / 2f, Depth / 2f);
         // The camera hardly turns, so the logo's own motion is seen.
         _canvas.Look(centre, _width * 1.32f, 90 + 7 * MathF.Sin(_frame * 0.02f), 14);
-        var moved = new Vector3(_s.Offset, 0, 0);
-        _surface.Draw(_canvas, _s.Crew, _s.Particles, i => { var p = _s.Particle(i); return (new Vector3(p.X, p.Y, p.Z) + moved, p.Speed); });
+        var (sin, cos) = MathF.SinCos(_s.Angle);
+        Vector3 Turned(Vector3 p) { var r = p - centre; return centre + new Vector3(cos * r.X - sin * r.Y, sin * r.X + cos * r.Y, r.Z); }
+        // The speed's colour starts higher than the speed itself would: falling water is fast everywhere.
+        _surface.Draw(_canvas, _s.Crew, _s.Particles, i => { var p = _s.Particle(i); return (Turned(new Vector3(p.X, p.Y, p.Z)), 0.65f * p.Speed); });
         // Gold edges at the front (the camera's side, the far end of the depth), faint ones at the back.
-        _canvas.Bands(_s.Crew, (_, _) => { foreach (var (a, b) in _outline) _canvas.Segment(a + moved, b + moved, a.Z > 0 ? 0x9C8440u : 0x343A46u); });
+        _canvas.Bands(_s.Crew, (_, _) => { foreach (var (a, b) in _outline) _canvas.Segment(Turned(a), Turned(b), a.Z > 0 ? 0x9C8440u : 0x343A46u); });
         return _canvas;
     }
 

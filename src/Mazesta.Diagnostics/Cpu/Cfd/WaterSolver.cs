@@ -5,13 +5,16 @@ namespace Mazesta.Diagnostics.Cpu.Cfd;
 /// <paramref name="Depth"/> particle spacings deep, closed all round.</summary>
 /// <param name="Full">The share of each part up to which its inlet pours.</param>
 /// <param name="Gravity">Downward acceleration, in spacings and the solver's time units.</param>
-/// <param name="Sway">The vessel moves left and right: <paramref name="Sway"/> spacings each way, once every
-/// <paramref name="SwayPeriod"/> steps (0: it stands still). The water feels it as the opposite acceleration.</param>
-/// <param name="Inlet">The widest an inlet may be, in spacings; a part with a narrower top has a narrower one.</param>
-public sealed record WaterVessel(int Width, int Height, int Depth, Func<int, int, bool> Open, double Full = 0.97, float Gravity = 0.012f, float Sway = 0, int SwayPeriod = 0, int Inlet = 14);
+/// <param name="Tilt">The vessel rocks about its middle, <paramref name="Tilt"/> radians each way, the right end rising first, once every
+/// <paramref name="TiltPeriod"/> steps (0: it stands still). The water feels gravity turned the other way. The rocking's own
+/// accelerations are left out: at the benchmark's pace they beat its weak gravity at the logo's ends, and water stood up under the
+/// raised end's ceiling.</param>
+/// <param name="Unfed">So many of the smallest parts have no inlet: they keep the water they start with.</param>
+public sealed record WaterVessel(int Width, int Height, int Depth, Func<int, int, bool> Open, double Full = 0.97, float Gravity = 0.012f, float Tilt = 0, int TiltPeriod = 0, int Unfed = 0);
 
-/// <summary>One separate hollow part of the vessel: where its inlet stands and how much it holds.</summary>
-public sealed record WaterPart(int Columns, int InletFrom, int InletTo, int InletRow);
+/// <summary>One separate hollow part of the vessel: how much it holds, where its inlet's sheet of water leaves (its upper left corner)
+/// and whether it has an inlet.</summary>
+public sealed record WaterPart(int Columns, int InletColumn, int InletRow, bool Fed = true);
 
 /// <param name="Outside">Particles found outside the vessel or not finite: there must be none.</param>
 public readonly record struct WaterState(int Particles, double Fill, double TopSpeed, double TopDensity, int Outside);
@@ -19,8 +22,8 @@ public readonly record struct WaterState(int Particles, double Fill, double TopS
 /// <summary>
 /// Water filling a hollow shape, by smoothed particle hydrodynamics (weakly compressible, Wendland kernel, artificial viscosity): the
 /// method simulation programs use for splashing, filling water. Every particle looks at every neighbour twice a step (density, then force),
-/// some two hundred thousand particles at first and more as the water comes in at pressure through an inlet at the top of each part, so
-/// nearly all the work is arithmetic. Lengths are in particle spacings.
+/// some half a million particles at first in the benchmark and more as the water pours in from the upper left corner of each fed part,
+/// so nearly all the work is arithmetic. Lengths are in particle spacings.
 ///
 /// Each step the particles are sorted by cell with a stable counting sort, whose result does not depend on the thread count, and each
 /// particle gathers from its neighbours in that order: the same bits whatever the thread count. The vector code is 256 bits wide on every
@@ -31,6 +34,7 @@ public sealed unsafe class WaterSolver : IDisposable
     private const float H = 1.3f, Support = 2 * H, InletSpeed = 1.6f, Sound = 16, Viscosity = 0.12f;
     private const float Dt = 0.25f * H / (Sound + InletSpeed);
     private const int Lanes = 8;
+    private const int Sheet = 20;   // an inlet's sheet of water: its thickness at the corner, in spacings
     private static readonly float Alpha = 21f / (16 * MathF.PI * H * H * H);
 
     private readonly WaterVessel _v; private readonly PinnedCrew _crew;
@@ -43,7 +47,8 @@ public sealed unsafe class WaterSolver : IDisposable
     private readonly (int Low, int High)[] _span;   // the cells each thread's particles last fell in, [Low, High)
     private readonly int[][] _near;
     private int _count;
-    private float _push;   // this step's sideways acceleration from the vessel's motion
+    private float _gx, _gy;   // this step's gravity as the turned vessel feels it
+    private readonly bool[] _taken;   // the places by the inlets where a particle stands, by height, depth and part
     private readonly long[] _spent = new long[3];   // time in the sort, the forces, and the moving and the rest
 
     public IReadOnlyList<WaterPart> Parts { get; }
@@ -58,9 +63,8 @@ public sealed unsafe class WaterSolver : IDisposable
     public double Time => StepsDone * (double)Dt;
     public PinnedCrew Crew => _crew;
     public WaterVessel Vessel => _v;
-    /// <summary>How far the vessel stands from its middle now, to the right; for the picture.</summary>
-    public float Offset => _v.SwayPeriod > 0 ? _v.Sway * MathF.Sin(Phase) : 0;
-    private float Phase => MathF.Tau * (StepsDone % _v.SwayPeriod) / _v.SwayPeriod;
+    /// <summary>How far the vessel is turned now, in radians, anticlockwise seen from the front.</summary>
+    public float Angle => _v.TiltPeriod > 0 ? _v.Tilt * MathF.Sin(MathF.Tau * (StepsDone % _v.TiltPeriod) / _v.TiltPeriod) : 0;
     public bool IsOpen(int x, int y) => (uint)x < _v.Width && (uint)y < _v.Height && _open[x + _v.Width * y];
 
     /// <param name="prefill">The share of each part already under water at the start.</param>
@@ -68,8 +72,10 @@ public sealed unsafe class WaterSolver : IDisposable
     {
         _v = vessel; int w = vessel.Width, h = vessel.Height, d = vessel.Depth;
         _open = new bool[w * h]; for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) _open[x + w * y] = vessel.Open(x, y);
-        (_partOf, Parts) = Split(_open, w, h, vessel.Inlet);
-        _capacity = Parts.Sum(p => p.Columns) * d; _held = new int[Parts.Count];
+        (_partOf, var parts) = Split(_open, w, h);
+        var unfed = Enumerable.Range(0, parts.Count).OrderBy(i => parts[i].Columns).Take(vessel.Unfed).ToHashSet();
+        Parts = [.. parts.Select((p, i) => p with { Fed = !unfed.Contains(i) })];
+        _capacity = Parts.Sum(p => p.Columns) * d; _held = new int[Parts.Count]; _taken = new bool[h * d * Parts.Count];
         if (_capacity == 0) throw new ArgumentException("The vessel has no hollow part.", nameof(vessel));
         _injectEvery = Math.Max(1, (int)MathF.Round(1 / (InletSpeed * Dt)));   // a new layer each time the last one has moved a spacing
         _cx = (int)(w / Support) + 1; _cy = (int)(h / Support) + 1; _cz = (int)(d / Support) + 1;
@@ -93,8 +99,9 @@ public sealed unsafe class WaterSolver : IDisposable
         Fill(prefill);
     }
 
-    /// <summary>The separate hollow parts (cells joined edge to edge) and each one's inlet: the middle of the widest run in its top row.</summary>
-    internal static (int[] PartOf, IReadOnlyList<WaterPart> Parts) Split(bool[] open, int w, int h, int widest = 14)
+    /// <summary>The separate hollow parts (cells joined edge to edge) and each one's inlet: its upper left corner, the first column clear of
+    /// the wall in every row the sheet leaves from, below the widest run in its top row.</summary>
+    internal static (int[] PartOf, IReadOnlyList<WaterPart> Parts) Split(bool[] open, int w, int h)
     {
         var of = new int[w * h]; Array.Fill(of, -1); var parts = new List<WaterPart>(); var queue = new Stack<int>();
         for (int start = 0; start < open.Length; start++)
@@ -114,15 +121,21 @@ public sealed unsafe class WaterSolver : IDisposable
                 if (i > 0 && row[i] != row[i - 1] + 1) from = row[i];
                 if (row[i] - from > bestTo - bestFrom) { bestFrom = from; bestTo = row[i]; }
             }
-            int wide = Math.Min(widest, bestTo - bestFrom + 1), left = (bestFrom + bestTo + 1 - wide) / 2;
-            parts.Add(new(columns, left, left + wide, top));
+            int corner = 0;
+            for (int y = top; y > top - Sheet && y >= 0; y--)
+            {
+                int x = (bestFrom + bestTo) / 2; if (of[x + w * y] != id) continue;
+                while (x > 0 && open[x - 1 + w * y]) x--;
+                corner = Math.Max(corner, x);
+            }
+            parts.Add(new(columns, corner, top));
         }
         return (of, parts);
     }
 
-    private void Add(float x, float y, float z, float speed, int part)
+    private void Add(float x, float y, float z, float along, int part)
     {
-        int i = _count++; _x[i] = x; _y[i] = y; _z[i] = z; _u[i] = 0; _w[i] = speed; _s[i] = 0; _part[i] = part; _held[part]++;
+        int i = _count++; _x[i] = x; _y[i] = y; _z[i] = z; _u[i] = along; _w[i] = 0; _s[i] = 0; _part[i] = part; _held[part]++;
     }
 
     private void Fill(double share)
@@ -137,19 +150,44 @@ public sealed unsafe class WaterSolver : IDisposable
         }
     }
 
+    /// <summary>Marks the places by the inlets where a particle stands: none is poured onto one (water poured onto water was squeezed
+    /// until it burst). Every thread marks its share; which thread marks a place changes nothing.</summary>
+    private void Mark(int from, int to)
+    {
+        int h = _v.Height, d = _v.Depth;
+        for (int i = from; i < to; i++)
+        {
+            int part = (int)_part[i]; var p = Parts[part];
+            if (!(_x[i] < p.InletColumn + 1.25f && _y[i] > p.InletRow - 2 * Sheet)) continue;
+            int at = (int)_y[i] + h * ((int)_z[i] + d * part);
+            if ((uint)at < _taken.Length) _taken[at] = true;
+        }
+    }
+
+    /// <summary>Each fed part's inlet pours as a waterfall does: a sheet about as wide as the vessel is deep leaves the part's upper left
+    /// corner level, and gravity bends it down. Its thickness and edges ripple by formula; no particle is jostled out of its place (the
+    /// water then flew apart into spray).</summary>
     private void Inject()
     {
+        long layer = StepsDone / _injectEvery; int h = _v.Height, d = _v.Depth;
+        float opened = MathF.Min(1, layer / 40f); opened = 0.25f + 0.75f * opened * opened * (3 - 2 * opened);   // the tap opens over the first layers
         for (int part = 0; part < Parts.Count; part++)
         {
-            var p = Parts[part]; int full = (int)(p.Columns * _v.Depth * _v.Full);
-            // A round jet, as wide as the inlet and no wider than the vessel is deep, in the middle of the depth.
-            float half = (p.InletTo - p.InletFrom) / 2f, across = MathF.Min(half, _v.Depth / 2f), middle = p.InletFrom + half;
-            for (int x = p.InletFrom; x < p.InletTo; x++)
-                for (int z = 0; z < _v.Depth && _held[part] < full; z++)
+            var p = Parts[part]; if (!p.Fed) continue;
+            int full = (int)(p.Columns * d * _v.Full), x = p.InletColumn; float t = layer, k = part * 2.4f;
+            float near = 1.5f + 1.2f * MathF.Sin(0.11f * t + k), far = 1.5f + 1.2f * MathF.Sin(0.083f * t + 2 * k);
+            for (int z = (int)near; z < d - (int)far && _held[part] < full; z++)
+            {
+                // The sheet's top and underside ripple across its width and along the flow.
+                float thick = Sheet * opened * (1 + 0.20f * MathF.Sin(0.43f * z + 0.17f * t + k) + 0.13f * MathF.Sin(1.07f * z - 0.29f * t + 2 * k) + 0.08f * MathF.Sin(0.071f * t));
+                float top = 1.6f + 1.2f * MathF.Sin(0.31f * z + 0.13f * t + 3 * k) + 0.4f * MathF.Sin(0.9f * z - 0.37f * t);
+                for (int j = (int)MathF.Max(0, top); j < top + thick && _held[part] < full; j++)
                 {
-                    float dx = (x + 0.5f - middle) / half, dz = (z + 0.5f - _v.Depth / 2f) / across;
-                    if (dx * dx + dz * dz <= 1.05f) Add(x + 0.5f, p.InletRow + 0.5f, z + 0.5f, -InletSpeed, part);
+                    int y = p.InletRow - j;
+                    if (!IsOpen(x, y) || _partOf[x + _v.Width * y] != part || _taken[y + h * (z + d * part)]) continue;
+                    Add(x + 0.5f, y + 0.5f, z + 0.5f, InletSpeed, part);
                 }
+            }
         }
     }
 
@@ -193,11 +231,18 @@ public sealed unsafe class WaterSolver : IDisposable
     {
         long mark = Stopwatch.GetTimestamp();
         void Lap(int part) { if (worker != 0) return; long now = Stopwatch.GetTimestamp(); _spent[part] += now - mark; mark = now; }
+        bool pour = StepsDone % _injectEvery == 0;
+        if (pour)
+        {
+            if (worker == 0) Array.Clear(_taken);
+            _crew.Meet();
+            var (a, b) = _crew.Share(worker, _count); Mark(a, b);
+            _crew.Meet();
+        }
         if (worker == 0)
         {
-            if (StepsDone % _injectEvery == 0) Inject();
-            // The vessel at A·sin(wt) accelerates by −Aw²·sin(wt); in its frame the water is pushed the other way.
-            if (_v.SwayPeriod > 0) { float w = MathF.Tau / (_v.SwayPeriod * Dt); _push = _v.Sway * w * w * MathF.Sin(Phase); }
+            if (pour) Inject();
+            float angle = Angle; _gx = -_v.Gravity * MathF.Sin(angle); _gy = -_v.Gravity * MathF.Cos(angle);
         }
         _crew.Meet();
         var (from, to) = _crew.Share(worker, _count);
@@ -343,7 +388,7 @@ public sealed unsafe class WaterSolver : IDisposable
                     ax += push * dx; ay += push * dy; az += push * dz;
                 }
             }
-            _ax[i] = Vector256.Sum(ax) + _push; _ay[i] = Vector256.Sum(ay) - _v.Gravity; _az[i] = Vector256.Sum(az);
+            _ax[i] = Vector256.Sum(ax) + _gx; _ay[i] = Vector256.Sum(ay) + _gy; _az[i] = Vector256.Sum(az);
         }
     }
 

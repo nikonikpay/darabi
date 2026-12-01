@@ -11,7 +11,7 @@ public class WaterTests(ITestOutputHelper output)
     {
         using var s = new WaterSolver(Vessel);
         Assert.Equal(2, s.Parts.Count);
-        Assert.All(s.Parts, p => Assert.True(p.InletTo > p.InletFrom && s.IsOpen(p.InletFrom, p.InletRow) && s.IsOpen(p.InletTo - 1, p.InletRow) && !s.IsOpen(p.InletFrom, p.InletRow + 1)));
+        Assert.All(s.Parts, p => Assert.True(p.Fed && s.IsOpen(p.InletColumn, p.InletRow) && !s.IsOpen(p.InletColumn - 1, p.InletRow) && !s.IsOpen(p.InletColumn, p.InletRow + 1)));
         Assert.Equal((16 * 27 + 18 * 8 + 8 * 21) * 6, s.Capacity);
     }
 
@@ -27,19 +27,34 @@ public class WaterTests(ITestOutputHelper output)
         Assert.Equal(s.Particles, state.Particles);
     }
 
-    [Fact] public void A_swaying_vessel_throws_its_water_from_side_to_side_and_keeps_it_inside()
+    [Fact] public void A_rocking_vessel_runs_its_water_to_the_low_side_and_keeps_it_inside()
     {
-        // The same box, still and swaying: where the water's weight sits across it is what the motion moves.
-        var box = new WaterVessel(42, 30, 6, (x, y) => x is >= 1 and < 41 && y is >= 1 and < 28, 0.4, 0.048f);
+        // The same box with no inlet, still and rocked right end up: where the water's weight sits across it is what the tilt moves.
+        var box = new WaterVessel(42, 30, 6, (x, y) => x is >= 1 and < 41 && y is >= 1 and < 28, 0.4, 0.15f, Unfed: 1);
         static double Lean(WaterSolver s) { double sum = 0; for (int i = 0; i < s.Particles; i++) sum += s.Particle(i).X; return sum / s.Particles - 21; }
-        using var still = new WaterSolver(box, 0.4); using var swaying = new WaterSolver(box with { Sway = 3, SwayPeriod = 1200 }, 0.4);
-        double most = 0, calm = 0;
-        for (int k = 0; k < 24; k++) { still.Step(100); swaying.Step(100); calm = Math.Max(calm, Math.Abs(Lean(still))); most = Math.Max(most, Math.Abs(Lean(swaying))); }
-        output.WriteLine($"lean: still {calm:F2}, swaying {most:F2} spacings");
-        Assert.True(most > calm + 1, $"the motion does not move the water ({most:F2} against {calm:F2})");
-        Assert.Null(CfdCases.Wrong(swaying.Measure()));
-        swaying.Step(300);
-        Assert.Equal(3, swaying.Offset, 2);   // 2700 steps: two periods and a quarter
+        using var still = new WaterSolver(box, 0.4); using var rocking = new WaterSolver(box with { Tilt = 0.17f, TiltPeriod = 4800 }, 0.4);
+        int start = rocking.Particles; double least = 0, calm = 0;
+        for (int k = 1; k <= 24; k++)
+        {
+            still.Step(100); rocking.Step(100); calm = Math.Max(calm, Math.Abs(Lean(still))); least = Math.Min(least, Lean(rocking));
+            if (k == 12) Assert.Equal(0.17, rocking.Angle, 4);   // a quarter of the period: the right end is highest
+        }
+        output.WriteLine($"lean: still {calm:F2}, rocking {least:F2} spacings");
+        Assert.True(least < -calm - 1, $"the tilt does not move the water to the left ({least:F2} against {calm:F2})");
+        Assert.Equal(start, rocking.Particles);
+        Assert.Null(CfdCases.Wrong(rocking.Measure()));
+    }
+
+    [Fact] public void Only_the_smallest_parts_asked_for_have_no_inlet_and_they_keep_their_water()
+    {
+        using var s = new WaterSolver(Vessel with { Unfed = 1 });
+        var small = s.Parts.MinBy(p => p.Columns)!;   // the L, right of x = 18
+        Assert.Equal([small], s.Parts.Where(p => !p.Fed));
+        int InL() { int n = 0; for (int i = 0; i < s.Particles; i++) if (s.Particle(i).X > 18) n++; return n; }
+        int kept = InL(), all = s.Particles;
+        s.Step(600);
+        Assert.Equal(kept, InL());
+        Assert.True(s.Particles > all);
     }
 
     [Fact] public void The_water_is_the_same_bits_on_one_thread_and_on_all()

@@ -17,9 +17,10 @@ public static class CfdCases
         => s.Outside > 0 ? $"{s.Outside} particle(s) left the vessel or hold a number that is not finite"
          : s.TopDensity > 2 ? string.Create(System.Globalization.CultureInfo.InvariantCulture, $"the water was squeezed to {s.TopDensity:G3} times its density") : null;
 
-    private static readonly WaterVessel CheckVessel = new(24, 20, 5, (x, y) => x is >= 1 and < 11 && y is >= 1 and < 18 || x is >= 13 and < 23 && y is >= 1 and < 15, 0.8, 0.048f, 1.5f, 60);
+    private static readonly WaterVessel CheckVessel = new(24, 20, 5, (x, y) => x is >= 1 and < 11 && y is >= 1 and < 18 || x is >= 13 and < 23 && y is >= 1 and < 15, 0.8, 0.15f, Tilt: 0.17f, TiltPeriod: 60, Unfed: 1);
 
-    /// <summary>The water's check case: a small swaying vessel of two parts, stepped from the same start. The reference is one thread's.</summary>
+    /// <summary>The water's check case: a small rocking vessel of two parts, one of them fed, stepped from the same start. The reference
+    /// is one thread's.</summary>
     public static ulong WaterCheck(IReadOnlyList<(ushort Group, ulong Mask)> processors)
     {
         using var s = new WaterSolver(CheckVessel, 0.35, processors);
