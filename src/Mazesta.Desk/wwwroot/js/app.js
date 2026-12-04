@@ -31,7 +31,7 @@ const ICONS = {
   reports: 'M9 3h6v4H9zM9 5H6v16h12V5h-3M9 17v-3M12 17v-5M15 17v-2', customers: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-4 3-6 7-6s7 2 7 6M16 3.5a4 4 0 0 1 0 7M18 15.5c2.5.8 4 2.7 4 5.5',
   invoices: 'M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7', payments: 'M4 8h15l-4-4M20 16H5l4 4', cheques: 'M3 6h18v12H3zM6 10h8M6 14h4M14 15l4-4',
   accounts: 'M4 7h16v13H5a1 1 0 0 1-1-1zM4 7l11-3v3M16 13.5h.01', acc: 'M11 4a8 8 0 1 0 9 9h-9zM15 3.5a7 7 0 0 1 5.5 5.5H15z', ledger: 'M5 4h14v16H7a2 2 0 0 1-2-2zM5 18a2 2 0 0 1 2-2h12M9 8h6',
-  stock: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9', purchases: 'M3 4h2l2.5 11h10L20 7H6M9 20h.01M17 20h.01', shortages: 'M12 4l9 16H3zM12 10v4M12 17h.01',
+  stock: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9', purchases: 'M3 4h2l2.5 11h10L20 7H6M9 20h.01M17 20h.01', shortages: 'M12 4l9 16H3zM12 10v4M12 17h.01', outbox: 'M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8',
   stats: 'M4 3v18h17M8 17v-5M12 17V8M16 17v-9', flows: 'M4 4h6v5H4zM14 15h6v5h-6zM7 9v4a4 4 0 0 0 4 4h3', conflicts: 'M7 3v5a4 4 0 0 0 4 4h2a4 4 0 0 1 4 4v5M17 3v5a4 4 0 0 1-4 4h-2a4 4 0 0 0-4 4v5',
   backup: 'M12 3c4.4 0 8 1.1 8 2.5S16.4 8 12 8 4 6.9 4 5.5 7.6 3 12 3zM4 5.5v13c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5v-13M4 12c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5',
   'sec-day': 'M4 6h16v15H4zM4 10h16M8 3v5M16 3v5', 'sec-shop': 'M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4',
@@ -68,7 +68,7 @@ async function enter() {
 const NAV_GROUPS = [
   ['day', 'کار روزانه', ['#/', '#/tasks']],
   ['shop', 'کارگاه', ['#/builds', '#/jobs', '#/ships', '#/reports']],
-  ['sales', 'فروش و حسابداری', ['#/customers', '#/invoices', '#/payments', '#/cheques', '#/accounts', '#/acc', '#/ledger']],
+  ['sales', 'فروش و حسابداری', ['#/customers', '#/invoices', '#/outbox', '#/payments', '#/cheques', '#/accounts', '#/acc', '#/ledger']],
   ['stock', 'انبار', ['#/stock', '#/purchases', '#/shortages']],
   ['manage', 'مدیریت', ['#/stats', '#/flows', '#/conflicts', '#/backup']],
 ];
@@ -248,6 +248,7 @@ async function viewHome() {
   out.append(myTasksPanel(), followupsPanel());   // tasks.js, followup.js
   if (can('builds')) out.append(cards('سیستم‌های نو در جریان', 'build', S.cfg.buildStatuses));
   if (can('jobs')) out.append(cards('سرویس‌ها', 'job', S.cfg.jobStatuses));
+  if (can('accounting') || can('payments')) out.append(outboxPanel());   // acc.js: final invoices waiting to be sent
   if (can('accounting')) out.append(duePanel());   // acc.js: cheques near their due date
   out.append(shortPanel());   // extra.js: parts waiting for an answer (the buyers' note) and the menu badge
   if (!can('builds') && !can('jobs') && !can('accounting')) out.append(h('p', { class: 'muted' }, 'برای کار از منوی کنار استفاده کنید.'));
@@ -282,27 +283,33 @@ async function viewList(kind, q) {
 }
 
 async function viewCustomers(q) {
-  const page = Math.max(1, +q.get('page') || 1), r = await GET('staff/customers' + qs({ q: q.get('q'), page }));
+  const page = Math.max(1, +q.get('page') || 1), role = q.get('role') || '', r = await GET('staff/customers' + qs({ q: q.get('q'), role, page }));
+  const roleChips = h('div', { class: 'chips' }, h('button', { class: 'chip' + (role ? '' : ' on'), onclick: () => { location.hash = '#/customers' + qs({ q: q.get('q') }); } }, 'همه'), Object.entries(PARTY_ROLES).map(([k, t]) => h('button', { class: 'chip' + (role === k ? ' on' : ''), onclick: () => { location.hash = '#/customers' + qs({ q: q.get('q'), role: k }); } }, t.split(' (')[0])));
   const hrefOf = p => { const x = new URLSearchParams(q); x.set('page', p); return '#/customers?' + x; };
-  return h('div', {}, title('مشتری‌ها', can('customers', 2) ? h('a', { class: 'btn primary', href: '#/customer/new' }, '+ مشتری تازه') : null), filterBar(q, '#/customers', null, 'نام، موبایل، کد ملی…'),
-    table(['نام', 'موبایل', 'گروه', 'سیستم', 'سرویس'], r.items.map(c => clickRow('#/customer/' + c.id, [c.name, h('span', { class: 'lat' }, c.mobile), c.groupText, c.builds, c.jobs]))), pager(r.total, r.per, page, hrefOf));
+  return h('div', {}, title('مشتری‌ها', can('customers', 2) ? h('a', { class: 'btn primary', href: '#/customer/new' }, '+ مشتری تازه') : null), h('div', { class: 'row' }, filterBar(q, '#/customers', null, 'نام، موبایل، کد ملی…'), roleChips),
+    table(['نام', 'موبایل', 'گروه', 'فهرست‌ها', 'سیستم', 'سرویس'], r.items.map(c => clickRow('#/customer/' + c.id, [c.name, h('span', { class: 'lat' }, c.mobile), c.groupText, (c.roles || []).filter(k => k !== 'customer').map(k => pill(PARTY_ROLES[k].split(' (')[0])), c.builds, c.jobs]))), pager(r.total, r.per, page, hrefOf));
 }
 
 /* ---------- customer ---------- */
+/** The lists a customer may be in: one record serves as customer, seller, warranty company and a person the shop names as holder of an account money may be paid into. */
+const PARTY_ROLES = { customer: 'مشتری', seller: 'فروشنده', warranty: 'گارانتی و تعمیرگاه', payee: 'دریافت پول به جای ما (صاحب حساب)' };
 async function viewCustomer(id, q) {
   const isNew = id === 'new'; let c = { name: '', mobile: '', group: 'customer' }, builds = [], jobs = [];
   if (!isNew) { const r = await GET('staff/customers/' + id); c = r.customer; builds = r.builds; jobs = r.jobs; }
   const ro = !can('customers', 2), f = {};
   const mk = (k, label, o) => (f[k] = text(k, c[k], Object.assign({ readOnly: ro }, o)));
   const mobs = rowsEditor([{ k: 'number', label: 'شمارهٔ موبایل', ltr: true }], (c.mobiles && c.mobiles.length ? c.mobiles : [c.mobile || '']).map(number => ({ number })), { readOnly: ro });
+  const roleBoxes = Object.entries(PARTY_ROLES).map(([k, t]) => check('role_' + k, (c.roles || ['customer']).includes(k), t)); roleBoxes.forEach(x => { $('input', x).disabled = ro; });
+  const accs = rowsEditor([{ k: 'bank', label: 'بانک' }, { k: 'no', label: 'شمارهٔ حساب، کارت یا شبا', ltr: true }, { k: 'holder', label: 'به نام' }, { k: 'note', label: 'توضیح' }], c.accounts || [], { readOnly: ro });
   f.group = select('group', S.cfg.groups, c.group || 'customer', { disabled: ro }); f.address = area('address', c.address, { readOnly: ro }); f.notes = area('notes', c.notes, { readOnly: ro });
   const form = h('form', { class: 'panel grid', onsubmit: async e => {
     e.preventDefault();
-    const body = { id: isNew ? 0 : c.id, updated: c.updated, mobiles: mobs.get().map(r => digits(r.number).trim()).filter(Boolean) }; for (const k of ['name', 'phone', 'national_id', 'email', 'address', 'notes', 'group']) body[k] = f[k].value;
+    const body = { id: isNew ? 0 : c.id, updated: c.updated, mobiles: mobs.get().map(r => digits(r.number).trim()).filter(Boolean), roles: Object.keys(PARTY_ROLES).filter((k, i) => $('input', roleBoxes[i]).checked), accounts: accs.get().filter(r => r.no.trim()).map(r => Object.assign(r, { no: digits(r.no).trim() })) }; if (!body.roles.length) body.roles = ['customer']; for (const k of ['name', 'phone', 'national_id', 'email', 'address', 'notes', 'group']) body[k] = f[k].value;
     try { const s = await POST('staff/customers', body); toast('ذخیره شد.'); location.hash = '#/customer/' + s.id; if (!isNew) route(); } catch (err) { fail(err); }
   } },
     field('نام', mk('name', '', { required: true })), h('div', { class: 'field' }, h('span', {}, 'موبایل‌ها'), mobs.el, h('small', {}, 'اولی شمارهٔ اصلی و پیامک است؛ مشتری با هر کدام وارد صفحه‌اش می‌شود')), field('تلفن', mk('phone', '', { dir: 'ltr' })), field('کد ملی', mk('national_id', '', { dir: 'ltr' })),
-    field('ایمیل', mk('email', '', { dir: 'ltr' })), field('گروه', f.group), field('آدرس', f.address, '', 'wide'), field('یادداشت', f.notes, '', 'wide'),
+    field('ایمیل', mk('email', '', { dir: 'ltr' })), field('گروه', f.group), h('div', { class: 'field wide' }, h('span', {}, 'در کدام فهرست‌ها بیاید'), h('div', { class: 'ticks' }, roleBoxes), h('small', {}, 'فروشنده و گارانتی در فاکتور خرید و ارسال به گارانتی پیشنهاد می‌شود؛ «صاحب حساب» در «به حساب چه کسی ریخت» دریافت‌ها. هر مشتری چند فهرست را با هم می‌تواند داشته باشد.')),
+    h('div', { class: 'field wide' }, h('span', {}, 'حساب‌های بانکی (برای وقتی پول به حساب این شخص می‌ریزد)'), accs.el), field('آدرس', f.address, '', 'wide'), field('یادداشت', f.notes, '', 'wide'),
     ro ? null : h('div', { class: 'row wide' }, h('button', { class: 'btn primary' }, 'ذخیره')));
   const acc = !isNew && (can('accounting') || can('payments')) ? await accountSection(c) : null;   // acc.js: debts, invoices, deposits, the running balance
   const out = h('div', {}, title(isNew ? 'مشتری تازه' : c.name, acc && acc.pill,
@@ -487,7 +494,8 @@ async function viewJob(id, q) {
   const parts = rowsEditor(partCols, j.parts, { readOnly: ro, onchange: recalc });
   const checks = checksEditor(j, f.dtype, ro, 'موارد دریافتی');
   const recv = rowsEditor([{ k: 'name', label: 'قطعه / لوازمی که مشتری آورده' }, { k: 'serial', label: 'سریال', ltr: true }, { k: 'has_box', label: 'جعبه', type: 'check' }], j.recv, { readOnly: ro });
-  const pays = money1 ? rowsEditor([{ k: 'amount', label: 'مبلغ واریزی', type: 'num' }, { k: 'account', label: 'واریز به حساب', list: 'acclist' }, { k: 'tx', label: 'شمارهٔ تراکنش', ltr: true }, { k: 'holder', label: 'صاحب حساب' }], j.pays, { readOnly: !money2 }) : null;
+  const pays = money1 ? rowsEditor([{ k: 'amount', label: 'مبلغ (تومان)', type: 'num' }, { k: 'account', label: 'حساب / صندوق', list: 'acclist' }, { k: 'tx', label: 'شمارهٔ پیگیری', ltr: true }, { k: 'holder', label: 'به حساب چه کسی ریخت', list: 'payeelist' }], j.pays, { readOnly: !money2 }) : null;   // the same words as the payment form (acc.js); the names come from the customers who hold accounts for the shop
+  document.getElementById('payeelist')?.remove(); const payeeList = h('datalist', { id: 'payeelist' }); document.body.append(payeeList); if (pays && can('stock')) GET('staff/suppliers?role=payee').then(r => payeeList.append(...r.items.map(x => h('option', { value: x.name }))), () => { });
   const save = async e => {
     e.preventDefault(); const bad = picker.error(); if (bad) return toast(bad, 'err');
     const body = Object.assign({ id: isNew ? 0 : j.id, updated: j.updated, device: f.device.value, device_serial: f.serial.value, device_type: f.dtype.value, media: mediaOf(f.media), complaint: f.complaint.value, work_done: f.work.value, status: f.status.value, received_at: f.recv.value, due_at: f.due.value,
@@ -501,7 +509,7 @@ async function viewJob(id, q) {
   const costs = money1 ? h('div', { class: 'wide money' }, h('h3', { class: 'wide' }, 'هزینه‌ها'), field('هزینهٔ خدمات', f.labor), field('تخفیف', f.discount), field('هزینه‌های پرداخت‌شده', f.paid, 'خرجی که خودمان برای این سرویس دادیم؛ مشتری نمی‌بیند و از سود خدمات کم می‌شود'), field('توضیحات هزینهٔ پرداخت‌شده', f.paidNote),
     h('div', { class: 'sum' }, h('span', {}, 'هزینهٔ قطعات'), out.parts), h('div', { class: 'sum big' }, h('span', {}, 'هزینهٔ نهایی (از مشتری)'), out.total), h('div', { class: 'sum' }, h('span', {}, 'سود خدمات'), out.svc),
     S.cfg.costSeen ? h('div', { class: 'sum' }, h('span', {}, 'سود قطعات'), out.profit) : null, field('شمارهٔ فاکتور', f.invoice),
-    pays ? h('div', { class: 'wide' }, h('label', { class: 'lbl' }, 'پرداخت‌های مشتری'), pays.el, h('datalist', { id: 'acclist' }, (S.cfg.accounts || []).map(n => h('option', { value: n })))) : null) : field('شمارهٔ فاکتور', f.invoice);
+    pays ? h('div', { class: 'wide' }, h('label', { class: 'lbl' }, 'دریافت‌های مشتری'), pays.el, h('datalist', { id: 'acclist' }, (S.cfg.accounts || []).map(n => h('option', { value: n })))) : null) : field('شمارهٔ فاکتور', f.invoice);
   const el = h('div', {}, title(isNew ? 'پذیرش سرویس' : `سرویس ${j.service_no}`, actions),
     h('form', { class: 'panel grid', onsubmit: save }, h('div', { class: 'wide' }, h('label', { class: 'lbl' }, 'مشتری'), picker.el), field('نوع دستگاه', f.dtype), field('وضعیت', f.status), field('تاریخ پذیرش', f.recv), field('تاریخ قول تحویل', f.due), devBox,
       h('div', { class: 'checks' }, f.maz, f.war), field('مشکل اعلام‌شده', f.complaint, '', 'wide'), field('کار انجام‌شده', f.work, '', 'wide'),
@@ -621,7 +629,7 @@ async function viewPurchases(q) {
   const page = Math.max(1, +q.get('page') || 1), r = await GET('staff/purchases' + qs({ q: q.get('q'), vendor: q.get('vendor'), page }));
   const hrefOf = p => { const x = new URLSearchParams(q); x.set('page', p); return '#/purchases?' + x; };
   return h('div', {}, title('فاکتورهای خرید', can('stock', 2) ? h('a', { class: 'btn primary', href: '#/purchase/new' }, '+ فاکتور خرید') : null), filterBar(q, '#/purchases', null, 'شمارهٔ فاکتور، فروشنده، کالا یا سریال…'),
-    table(['تاریخ', 'فروشنده', 'شمارهٔ فاکتور', 'ردیف'].concat(S.cfg.costSeen ? ['جمع'] : []), r.items.map(u => clickRow('#/purchase/' + u.id, [h('span', { class: 'lat' }, u.bought_at_j), u.vendor_name, h('span', { class: 'lat' }, u.invoice_no), u.lines].concat(S.cfg.costSeen ? [money(u.total)] : [])))),
+    table(['تاریخ', 'فروشنده', 'شمارهٔ فاکتور', 'ردیف', 'موعد تسویه'].concat(S.cfg.costSeen ? ['جمع'] : []), r.items.map(u => clickRow('#/purchase/' + u.id, [h('span', { class: 'lat' }, u.bought_at_j), u.vendor_name, h('span', { class: 'lat' }, u.invoice_no), u.lines, u.settled_at ? pill('تسویه شد', 'ok') : u.due_at ? h('span', { class: 'lat' }, u.due_at_j) : ''].concat(S.cfg.costSeen ? [money(u.total)] : [])))),
     pager(r.total, r.per, page, hrefOf));
 }
 
@@ -629,21 +637,22 @@ async function viewPurchase(id, q) {
   const isNew = id === 'new'; let u = { vendor_id: 0, invoice_no: '', bought_at: today(), notes: '', items: [] };
   if (!isNew) u = await GET('staff/purchases/' + id);
   else if (q.get('pid')) { const r = await GET('staff/products/' + q.get('pid')); u.items = [{ product_id: r.product.id, name: r.product.name, category: r.product.category, qty: 1, unit_cost: r.product.buy_price, serials: [] }]; }
-  const ro = !can('stock', 2), sup = await GET('staff/suppliers');
-  const vendor = select('vendor_id', Object.assign({ 0: '— انتخاب کنید —' }, Object.fromEntries(sup.items.map(v => [v.id, v.name + (v.kind !== 'supplier' ? ' (' + v.kindText + ')' : '')]))), u.vendor_id, { disabled: ro });
-  const f = { vendor, vnew: text('vendor_name', '', { readOnly: ro, placeholder: 'اگر در فهرست نیست' }), invoice: text('invoice_no', u.invoice_no, { readOnly: ro, dir: 'ltr' }), date: h('input', { type: 'date', value: u.bought_at || today(), readOnly: ro }), notes: area('notes', u.notes, { readOnly: ro, rows: 2 }) };
+  const ro = !can('stock', 2), sup = await GET('staff/suppliers'), sellers = sup.items.filter(v => (v.roles || []).includes('seller') || v.id === u.vendor_id);   // the sellers are customers with that list ticked
+  const vendor = select('vendor_id', Object.assign({ 0: '— انتخاب کنید —' }, Object.fromEntries(sellers.map(v => [v.id, v.name]))), u.vendor_id, { disabled: ro });
+  const f = { vendor, vnew: text('vendor_name', '', { readOnly: ro, placeholder: 'اگر در فهرست نیست' }), due: h('input', { type: 'date', value: u.due_at || '', readOnly: ro }), settled: check('settled', !!u.settled_at, 'تسویه شد'), invoice: text('invoice_no', u.invoice_no, { readOnly: ro, dir: 'ltr' }), date: h('input', { type: 'date', value: u.bought_at || today(), readOnly: ro }), notes: area('notes', u.notes, { readOnly: ro, rows: 2 }) };
   const items = rowsEditor([{ k: 'name', label: 'کالا (از انبار یا نام تازه)', type: 'product', always: { category: 'category' }, fill: { unit_cost: 'buy_price' } }, { k: 'category', label: 'دسته', type: 'select', opts: S.cfg.categories, def: 'other' },
     { k: 'qty', label: 'تعداد', type: 'num', def: 1 }, { k: 'unit_cost', label: 'قیمت خرید واحد', type: 'num' }, { k: 'sell_price', label: 'قیمت فروش تازه', type: 'num' }, { k: 'serials', label: 'سریال‌ها (با , جدا)', ltr: true }],
     u.items.map(x => Object.assign({}, x, { serials: (x.serials || []).join(', ') })), { readOnly: ro });
   let force = false;
   const save = async e => {
     e.preventDefault();
-    const body = { id: isNew ? 0 : u.id, updated: u.updated, vendor_id: +f.vendor.value || 0, vendor_name: f.vnew.value, invoice_no: digits(f.invoice.value), bought_at: f.date.value, notes: f.notes.value, force, items: items.get().map(priceNum) };
+    const body = { id: isNew ? 0 : u.id, updated: u.updated, vendor_id: +f.vendor.value || 0, vendor_name: f.vnew.value, invoice_no: digits(f.invoice.value), bought_at: f.date.value, due_at: f.due.value, settled: $('input', f.settled).checked ? 1 : 0, notes: f.notes.value, force, items: items.get().map(priceNum) };
     try { const r = await POST('staff/purchases', body); toast('فاکتور خرید ثبت شد.'); if (isNew) location.hash = '#/purchase/' + r.id; else route(); }
     catch (err) { if (err.status === 409 && err.data && err.data.duplicate) { if (await ask(err.message + ' باز هم ثبت شود؟', 'ثبت کن')) { force = true; save(e); } } else fail(err); }
   };
   return h('div', {}, title(isNew ? 'فاکتور خرید تازه' : 'فاکتور خرید ' + (u.invoice_no || '#' + u.id)),
-    h('form', { class: 'panel grid', onsubmit: save }, field('فروشنده', f.vendor), field('یا فروشندهٔ تازه', f.vnew), field('شمارهٔ فاکتور خرید', f.invoice), field('تاریخ خرید', f.date),
+    h('form', { class: 'panel grid', onsubmit: save }, field('فروشنده', f.vendor, 'از لیست مشتری‌ها که «فروشنده» دارند'), field('یا فروشندهٔ تازه', f.vnew, 'به لیست مشتری‌ها هم اضافه می‌شود'), field('شمارهٔ فاکتور خرید', f.invoice), field('تاریخ خرید', f.date),
+      field('موعد تسویه', f.due, 'اگر این فاکتور موعد دارد؛ چند روز قبلش در داشبورد حسابداری یادآوری می‌شود.'), h('div', { class: 'field' }, h('span', {}, 'وضعیت'), f.settled),
       h('div', { class: 'wide' }, h('label', { class: 'lbl' }, 'کالاها'), items.el), field('یادداشت', f.notes, '', 'wide'), u.total != null ? h('div', { class: 'wide total' }, 'جمع: ', h('b', {}, money(u.total))) : null,
       ro ? null : h('div', { class: 'row wide' }, h('button', { class: 'btn primary' }, 'ذخیره'))));
 }
@@ -651,6 +660,7 @@ async function viewPurchase(id, q) {
 /* ---------- settings ---------- */
 function settingsDialog() {
   const p = prefs.get(), srv = text('server', '', { dir: 'ltr', placeholder: 'https://www.dfmrendering.com' });
+  const accDays = can('accounting', 2) ? { valid: text('valid_days', (S.cfg.acc || {}).valid_days || 1, { dir: 'ltr' }), settle: text('settle_remind', (S.cfg.acc || {}).settle_remind == null ? 4 : S.cfg.acc.settle_remind, { dir: 'ltr' }) } : null;
   bridge.session().then(r => { if (r.data) srv.value = r.data.server; });
   modal('تنظیمات', (b, close) => {
     // the font list comes from Windows (the program only); a choice shows on the sample line at once and on the screens after saving
@@ -658,9 +668,11 @@ function settingsDialog() {
     const preview = () => { sample.style.fontFamily = cssFont(fontPick.value) + ', "Segoe UI", Tahoma, sans-serif'; };
     const fontPick = fontSelect('font', p.font, 'وزیرمتن (پیش‌فرض برنامه)', preview); preview();
     b.append(h('div', { class: 'grid' }, field('نشانی سایت', srv, bridge.dev ? 'در حالت آزمایشی مرورگر این بخش اثری ندارد.' : 'با عوض شدن سایت باید دوباره وارد شوید.', 'wide'), field('فونت برنامه', fontPick, 'از فونت‌های نصب‌شدهٔ ویندوز؛ فونت چاپ در پیش‌نمایش چاپ انتخاب می‌شود.', 'wide'), sample,
-      typeof printSetup === 'function' ? h('div', { class: 'wide' }, h('button', { type: 'button', class: 'btn', onclick: () => printSetup() }, 'سرفاکتور و توضیحات آمادهٔ چاپ…')) : null),
+      typeof printSetup === 'function' ? h('div', { class: 'wide' }, h('button', { type: 'button', class: 'btn', onclick: () => printSetup() }, 'سرفاکتور و توضیحات آمادهٔ چاپ…')) : null,
+      can('accounting', 2) ? [field('اعتبار فاکتور ذخیره‌شده (روز)', accDays.valid, 'بعد از این مدت اگر قطعی نشود، خودکار به بایگانی می‌رود.'), field('یادآوری موعد تسویهٔ فاکتور خرید (روز قبل)', accDays.settle, 'روی سایت برای همه ذخیره می‌شود.')] : null),
       h('div', { class: 'row end' }, h('button', { class: 'btn primary', onclick: async () => {
         prefs.set({ font: fontPick.value }); applyFont(fontPick.value);
+        if (can('accounting', 2) && accDays) { try { const a = await POST('staff/acc/settings', { valid_days: digits(accDays.valid.value), settle_remind: digits(accDays.settle.value) }); S.cfg.acc.valid_days = a.valid_days; S.cfg.acc.settle_remind = a.settle_remind; } catch (e) { return fail(e); } }
         const r = await bridge.setServer(srv.value); if (r.status !== 200) return toast(r.error || 'نشانی سایت درست نیست.', 'err');
         close(); toast('ذخیره شد.');
       } }, 'ذخیره')));

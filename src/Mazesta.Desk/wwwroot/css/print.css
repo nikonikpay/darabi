@@ -49,3 +49,11 @@
   #printArea .sheet { width: auto !important; min-height: 0 !important; padding: 0 !important; }   /* the paper and its margins come from @page */
   .label { border: 0; }
 }
+
+/* the parcel's address sticker (a tall strip: the sender small on top, the destination large below, the city and province biggest) */
+.addrlabel { box-sizing: border-box; background: #fff; color: #000; font-family: var(--pfont); font-size: var(--psize); line-height: 1.5; direction: rtl; padding: 5mm; display: flex; flex-direction: column; gap: 4mm; }
+.addrlabel small { display: block; font-size: .72em; color: #444; } .addrlabel .n { unicode-bidi: isolate; direction: ltr; display: inline-block; }
+.addrlabel .from { border-bottom: .5mm dashed #000; padding-bottom: 3mm; font-size: .85em; } .addrlabel .from b { display: block; font-size: 1.25em; }
+.addrlabel .to { flex: 1; display: flex; flex-direction: column; gap: 3mm; } .addrlabel .where { display: flex; flex-direction: column; gap: 1mm; }
+.addrlabel .prov { font-size: 2.1em; font-weight: 800; line-height: 1.2; } .addrlabel .city { font-size: 2.9em; font-weight: 900; line-height: 1.15; }
+.addrlabel .who { font-size: 1.7em; font-weight: 800; } .addrlabel .tel { font-size: 1.7em; font-weight: 800; } .addrlabel .addr { font-size: 1.35em; font-weight: 600; overflow-wrap: anywhere; } .addrlabel .post { font-size: 1.1em; }

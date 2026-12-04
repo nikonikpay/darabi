@@ -50,16 +50,16 @@ function shortNote(v) {
 /** On the shortage page: each part the ready-made invoices and open proformas need more of than the stock holds. Worked out each time, so a swapped part leaves the list by itself. */
 function offerShortPanel() {
   const box = h('div');
-  if (can('accounting')) Promise.all([GET('staff/invoices?kind=template&per=50'), GET('staff/invoices?kind=proforma&status=draft&per=50')]).then(([t, p]) => {
+  if (can('accounting')) GET('staff/invoices?kind=proforma&status=draft&per=50').then(p => {
     const parts = new Map();
-    for (const v of [...t.items, ...p.items]) for (const s of v.short || []) {
+    for (const v of p.items) for (const s of v.short || []) {
       const e = parts.get(s.product_id) || parts.set(s.product_id, { name: s.name, stock: s.stock, need: 0, offers: [] }).get(s.product_id);
       e.need = Math.max(e.need, s.qty); e.offers.push(v);
     }
-    box.append(h('section', { class: 'panel' + (parts.size ? ' accent-bad' : '') }, h('h3', {}, 'کمبود پیش‌فاکتورهای آماده و پیش‌فاکتورهای باز'),
+    box.append(h('section', { class: 'panel' + (parts.size ? ' accent-bad' : '') }, h('h3', {}, 'کمبود پیش‌فاکتورهای باز (هنوز فاکتور نشده‌اند)'),
       table(['قطعه', 'موجودی', 'لازم', 'در این فاکتورها', ''], [...parts.values()].map(x => h('tr', {}, h('td', {}, h('b', {}, x.name)), h('td', { class: 'lat' }, x.stock), h('td', { class: 'lat' }, x.need),
         h('td', {}, x.offers.map(v => h('a', { class: 'pill', href: '#/invoice/' + v.id }, v.title || v.customer_name || ('#' + (v.no || v.id))))),
-        h('td', {}, h('button', { class: 'btn sm', onclick: () => shortageAsk({ name: x.name, kind: 'invoice' }) }, 'درخواست خرید')))), 'همهٔ قطعه‌های پیش‌فاکتورهای آماده و پیش‌فاکتورهای باز موجودند.')));
+        h('td', {}, h('button', { class: 'btn sm', onclick: () => shortageAsk({ name: x.name, kind: 'invoice' }) }, 'درخواست خرید')))), 'همهٔ قطعه‌های پیش‌فاکتورهای باز موجودند.')));
   }, () => { });
   return box;
 }

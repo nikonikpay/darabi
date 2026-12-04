@@ -11,6 +11,7 @@ const SHEETS = {
   assembly: { name: 'برگهٔ اسمبل (بدون قیمت)', d: Object.assign({}, BASE, { size: 11, logo: true, no: false, cat: true, serials: true, address: false, tick: true, notes: true, sign: true }) },
   receipt: { name: 'رسید پذیرش', d: Object.assign({}, BASE, { paper: 'A5', size: 10.5, logo: true, qr: true, notes: true, sign: true }) },
   label: { name: 'برچسب', d: { w: 70, h: 50, font: 'Segoe UI', size: 9, fa: false } },
+  addr: { name: 'برچسب آدرس بسته', d: { w: 80, h: 200, font: '', size: 11, fa: true } },
 };
 const FLAGS = { logo: 'لوگو', seller: 'مشخصات فروشنده', buyer: 'مشخصات خریدار', no: 'شمارهٔ فاکتور', cat: 'ستون نوع کالا', serials: 'سریال‌ها', warranty: 'گارانتی', words: 'مبلغ به حروف', pays: 'دریافتی‌ها و مانده', pay: 'اطلاعات واریز', address: 'نشانی مشتری', tick: 'ستون تیک مونتاژ', qr: 'کد QR', notes: 'توضیحات', sign: 'جای امضا' };
 const NOTE_KINDS = { sale: 'فاکتور فروش', proforma: 'پیش‌فاکتور', return: 'برگشت از فروش', assembly: 'برگهٔ اسمبل', receipt: 'رسید پذیرش' };
@@ -132,7 +133,7 @@ function printWindow(titleText, spec) {
   modal(titleText, body => {
     const side = h('div', { class: 'pside' }), stage = h('div', { class: 'pstage' });
     const draw = () => {
-      const o = sheetOpts(key), label = key === 'label';
+      const o = sheetOpts(key), label = key === 'label' || key === 'addr';
       const node = spec.build(key, o, { extra: (spec.extra || []).filter(p => picks.extra.has(p.id)), skip: picks.skip, notes: printNotes().filter(n => picks.notes.has(n.id)).map(n => n.text) });
       const [w, hh] = label ? [o.w, o.h] : o.land ? PAPER[o.paper].slice().reverse() : PAPER[o.paper], margin = label ? 0 : o.margin;
       node.style.setProperty('--pfont', cssFont(o.font) + ', "Segoe UI", Tahoma, sans-serif'); node.style.setProperty('--psize', o.size + 'pt'); if (o.color) node.style.setProperty('--pc', o.color);
@@ -149,7 +150,7 @@ function printWindow(titleText, spec) {
     const flip = (set, id) => on => { if (on) set.add(id); else set.delete(id); draw(); };
     const print = async dialog => { draw(); await document.fonts.ready; bridge.print(dialog); };
     const controls = () => {
-      const o = sheetOpts(key), label = key === 'label';
+      const o = sheetOpts(key), label = key === 'label' || key === 'addr';
       const num = (k, min, max, step) => h('input', { type: 'number', name: k, value: o[k], min, max, step: step || 1, dir: 'ltr', onchange: e => { const x = parseFloat(e.target.value), v = Math.min(max, Math.max(min, Number.isFinite(x) ? x : SHEETS[key].d[k])); e.target.value = v; keep(k, v); } });
       const tpl = spec.keys.length > 1 ? field('قالب', select('tpl', Object.fromEntries(spec.keys.map(k => [k, SHEETS[k].name])), key, { onchange: e => { key = e.target.value; setPrint({ last: Object.assign(printCfg().last, { [spec.kind]: key }) }); picks.notes = ticked(); controls(); draw(); } })) : null;
       const notes = o.notes ? printNotes() : [];

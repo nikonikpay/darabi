@@ -8,6 +8,9 @@ const chipsOf = (q, base, items, def) => h('div', { class: 'chips' }, items.map(
 
 /* ---------- shortages ---------- */
 const SHORT_TONE = { open: 'bad', looking: '', bought: 'ok', arrived: 'ok', cancelled: '' };
+const SHORT_STATUSES = { open: 'درخواست تازه', looking: 'در حال پیدا کردن', bought: 'خریداری شد', arrived: 'رسید', cancelled: 'لغو شد' };
+/** When a line first reached a status ("خرید" and "رسید" dates come from its history). */
+const shortWhen = (x, st) => { const h1 = (x.history || []).find(e => e.status === st); return h1 ? h1.at_j + ' ' + h1.time : ''; };
 
 /** Anyone asks for a part: what, how many, and for which invoice, service or new system, so the buyer knows what it is for. */
 function shortageAsk(o) {
@@ -18,22 +21,35 @@ function shortageAsk(o) {
       if (!f.name.value.trim()) return toast('نام قطعه را بنویسید.', 'err');
       try { await POST('staff/shortages', { name: f.name.value, qty: digits(f.qty.value), kind: f.kind.value, ref: f.ref.value, customer_id: o.customer_id || 0, note: f.note.value }); close(); toast('درخواست ثبت شد؛ انبار و حسابداری خبردار می‌شوند.'); if (/^#\/shortages/.test(location.hash)) route(); shortBadge(); } catch (e) { fail(e); }
     };
-    b.append(h('div', { class: 'grid' }, field('قطعه', f.name, '', 'wide'), field('تعداد', f.qty), field('برای', f.kind), field('شمارهٔ فاکتور / سرویس / سیستم', f.ref, 'تا خریدار بداند برای کدام کار است.'), field('توضیح', f.note, '', 'wide')),
+    b.append(h('div', { class: 'grid' }, field('قطعه', f.name, '', 'wide'), field('تعداد', f.qty), field('برای', f.kind), field('شمارهٔ فاکتور / سرویس / سیستم', f.ref, 'تا خریدار بداند برای کدام کار است.'), field('یادداشت درخواست', f.note, '', 'wide')),
       h('div', { class: 'row end' }, h('button', { class: 'btn', onclick: close }, 'انصراف'), h('button', { class: 'btn primary', onclick: save }, 'ثبت درخواست')));
     b.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); save(); } });
   });
 }
 
-/** The buyer's answer: how far it is, who it was bought from, and a note ("خریداری شد از قلی‌خانی"). */
-async function shortageAnswer(x) {
-  let vendors = []; try { vendors = (await GET('staff/suppliers')).items; } catch (e) { }
+/**
+ * One line of the shortage list, as each person may use it. The asker changes their own request (name, count, their note) until the buyer takes it up and may withdraw it; the buyers
+ * (stock, accounting) set the status, whom it is bought from and their own note (kept apart from the asker's); the secretary may say it has arrived. Every status change is in the history.
+ */
+async function shortageDialog(x, r) {
+  const buyer = !!r.canAnswer, own = x.asked_by === r.uid && x.status === 'open', edit = buyer || own, recv = !buyer && !!r.canReceive && x.status !== 'arrived' && x.status !== 'cancelled';
+  let vendors = []; if (buyer) { try { vendors = (await GET('staff/suppliers?role=seller')).items; } catch (e) { } }
   modal('کسری: ' + x.name, (b, close) => {
-    const st = select('status', { open: 'درخواست تازه', looking: 'در حال پیدا کردن', bought: 'خریداری شد', arrived: 'رسید', cancelled: 'لغو شد' }, x.status);
-    const vend = select('vendor_id', Object.assign({ 0: '— هنوز مشخص نیست —' }, Object.fromEntries(vendors.map(v => [v.id, v.name]))), x.vendor_id), note = text('note', x.note, { placeholder: 'مثلاً: از قلی‌خانی گرفته شد، فردا می‌رسد' }), qty = text('qty', x.qty, { dir: 'ltr' });
-    const save = async () => { try { await POST('staff/shortages', { id: x.id, updated: x.updated, status: st.value, vendor_id: +vend.value, note: note.value, qty: digits(qty.value) }); close(); toast('ثبت شد.'); route(); shortBadge(); } catch (e) { if (e.status === 409) { close(); route(); } fail(e); } };
+    const f = { name: text('name', x.name, { readOnly: !edit }), qty: text('qty', x.qty, { dir: 'ltr', readOnly: !edit }), note: text('note', x.note, { readOnly: !edit, placeholder: 'مدل دقیق، رنگ، عجله …' }) };
+    const opts = buyer ? SHORT_STATUSES : own ? { [x.status]: SHORT_STATUSES[x.status], cancelled: 'لغو (درخواست را پس می‌گیرم)' } : recv ? { [x.status]: SHORT_STATUSES[x.status], arrived: 'رسید' } : { [x.status]: SHORT_STATUSES[x.status] };
+    const st = select('status', opts, x.status, { disabled: Object.keys(opts).length < 2 });
+    const vend = select('vendor_id', Object.assign({ 0: '— هنوز مشخص نیست —' }, Object.fromEntries(vendors.map(v => [v.id, v.name]))), x.vendor_id, { disabled: !buyer }), ans = text('ans_note', x.ans_note, { readOnly: !buyer, placeholder: 'مثلاً: از قلی‌خانی گرفته شد، فردا می‌رسد' });
+    const save = async status => {
+      const body = { id: x.id, updated: x.updated, status: status || st.value };
+      if (edit) Object.assign(body, { name: f.name.value, qty: digits(f.qty.value), note: f.note.value });
+      if (buyer) Object.assign(body, { vendor_id: +vend.value, ans_note: ans.value });
+      try { await POST('staff/shortages', body); close(); toast('ثبت شد.'); route(); shortBadge(); } catch (e) { if (e.status === 409) { close(); route(); } fail(e); }
+    };
+    const hist = (x.history || []).slice().reverse();
     b.append(h('p', {}, h('b', {}, x.qty + ' × ' + x.name), ' — برای ', h('b', {}, (x.kindText || '') + (x.ref ? ' ' + x.ref : '')), x.customer_name ? ' (' + x.customer_name + ')' : '', h('br'), h('small', { class: 'muted' }, 'درخواست ' + x.who + ' در ' + x.created_j)),
-      h('div', { class: 'grid' }, field('وضعیت', st), field('تعداد', qty), field('خرید از', vend), field('یادداشت', note, '', 'wide')),
-      h('div', { class: 'row end' }, h('button', { class: 'btn', onclick: close }, 'انصراف'), h('button', { class: 'btn primary', onclick: save }, 'ثبت')));
+      h('div', { class: 'grid' }, field('قطعه', f.name), field('تعداد', f.qty), field('یادداشت درخواست‌دهنده', f.note, '', 'wide'), field('وضعیت', st), field('خرید از', vend), field('یادداشت خریدار / تأییدکننده', ans, 'جدا از یادداشت درخواست‌دهنده است.', 'wide')),
+      h('h4', {}, 'تاریخچهٔ وضعیت'), table(['تاریخ', 'ساعت', 'وضعیت', 'توسط', 'یادداشت'], hist.map(e => h('tr', {}, h('td', { class: 'lat' }, e.at_j), h('td', { class: 'lat' }, e.time), h('td', {}, pill(e.statusText, SHORT_TONE[e.status])), h('td', {}, e.who), h('td', {}, e.note))), 'هنوز تاریخچه‌ای نیست.'),
+      h('div', { class: 'row end' }, h('button', { class: 'btn', onclick: close }, 'بستن'), recv ? h('button', { class: 'btn', onclick: () => save('arrived') }, 'رسید') : null, edit || Object.keys(opts).length > 1 ? h('button', { class: 'btn primary', onclick: () => save() }, 'ثبت') : null));
   });
 }
 
@@ -41,11 +57,12 @@ async function viewShortages(q) {
   const st = q.get('status') || 'active', page = Math.max(1, +q.get('page') || 1), r = await GET('staff/shortages' + qs({ status: st === 'all' ? '' : st, q: q.get('q'), page }));
   const hrefOf = p => { const x = new URLSearchParams(q); x.set('page', p); return '#/shortages?' + x; };
   return h('div', {}, title('کسری انبار', h('button', { class: 'btn primary', onclick: () => shortageAsk({}) }, '+ درخواست قطعه')),
-    h('div', { class: 'row' }, filterBar(q, '#/shortages', null, 'قطعه، شمارهٔ فاکتور، مشتری، درخواست‌دهنده…'), chipsOf(q, '#/shortages', [['active', 'بی‌نتیجه (باز)'], ['open', 'تازه'], ['looking', 'در حال پیدا کردن'], ['bought', 'خریداری شد'], ['arrived', 'رسید'], ['all', 'همه']], 'active')),
-    table(['تاریخ', 'قطعه', 'تعداد', 'برای', 'درخواست‌دهنده', 'وضعیت', 'خرید از / یادداشت'], r.items.map(x => h('tr', { class: r.canAnswer ? 'click' : '', onclick: () => r.canAnswer && shortageAnswer(x) },
-      h('td', { class: 'lat' }, x.created_j), h('td', {}, h('b', {}, x.name)), h('td', { class: 'lat' }, x.qty), h('td', {}, (x.kindText || '') + (x.ref ? ' ' + x.ref : ''), x.customer_name ? h('small', { class: 'muted' }, ' — ' + x.customer_name) : null),
-      h('td', {}, x.who), h('td', {}, pill(x.statusText, SHORT_TONE[x.status])), h('td', {}, x.vendor_name ? h('b', {}, x.vendor_name + ' ') : null, x.note))), 'کسری ثبت نشده.'),
-    r.canAnswer ? h('p', { class: 'muted' }, 'روی هر ردیف بزنید تا وضعیت و «خرید از چه کسی» را بنویسید.') : h('p', { class: 'muted' }, 'درخواست شما را انبار و حسابداری می‌بینند و جواب می‌دهند.'), pager(r.total, r.per, page, hrefOf), offerShortPanel());
+    h('div', { class: 'row' }, filterBar(q, '#/shortages', null, 'قطعه، شمارهٔ فاکتور، مشتری، درخواست‌دهنده…'), chipsOf(q, '#/shortages', [['active', 'بی‌نتیجه (باز)'], ['pending', 'هنوز تهیه نشده'], ['open', 'تازه'], ['looking', 'در حال پیدا کردن'], ['bought', 'خریداری شد'], ['arrived', 'رسید'], ['all', 'همه']], 'active')),
+    table(['تاریخ', 'قطعه', 'تعداد', 'برای', 'درخواست‌دهنده', 'وضعیت', 'خرید / رسید', 'خرید از', 'یادداشت درخواست', 'یادداشت خریدار'], r.items.map(x => h('tr', { class: 'click', onclick: () => shortageDialog(x, r) },
+      h('td', { class: 'lat' }, x.created_j), h('td', {}, h('b', {}, x.name)), h('td', { class: 'lat' }, x.qty), h('td', {}, x.invoice_id ? h('a', { href: '#/invoice/' + x.invoice_id, onclick: e => e.stopPropagation() }, (x.kindText || '') + ' ' + x.ref) : (x.kindText || '') + (x.ref ? ' ' + x.ref : ''), x.customer_name ? h('small', { class: 'muted' }, ' — ' + x.customer_name) : null),
+      h('td', {}, x.who), h('td', {}, pill(x.statusText, SHORT_TONE[x.status])), h('td', { class: 'lat' }, shortWhen(x, 'bought') ? h('div', {}, 'خرید ' + shortWhen(x, 'bought')) : null, shortWhen(x, 'arrived') ? h('div', {}, 'رسید ' + shortWhen(x, 'arrived')) : null),
+      h('td', {}, x.vendor_name), h('td', {}, x.note), h('td', {}, x.ans_note))), 'کسری ثبت نشده.'),
+    h('p', { class: 'muted' }, 'روی هر ردیف بزنید تا تاریخچه و جزئیاتش را ببینید. ' + (r.canAnswer ? 'وضعیت و «خرید از چه کسی» را شما می‌نویسید.' : r.canReceive ? 'وقتی قطعه رسید، وضعیتش را «رسید» کنید.' : 'درخواست خودتان را تا وقتی خریدار رسیدگی نکرده می‌توانید عوض کنید.') + ' کسری فاکتورهای فروش خودکار ثبت می‌شود و با ابطال یا بایگانی فاکتور پس گرفته می‌شود.'), pager(r.total, r.per, page, hrefOf), offerShortPanel());
 }
 
 /** The buyers' badge on the menu and a note on the home screen (the toast once a sign-in). */

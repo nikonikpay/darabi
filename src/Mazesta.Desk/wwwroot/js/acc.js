@@ -1,11 +1,12 @@
 // The accounting screens: sales invoices, returns, proformas and ready-made invoices (templates), payments, cheques, a customer's account, the period's money.
 // F1–F12 work on every screen once signed in (F1 lists them); on an invoice they act on that invoice. The site decides what each person may do (the "accounting" area).
-NAV.push(['#/invoices', 'فاکتورها', () => can('accounting')], ['#/payments', 'دریافت و پرداخت', () => can('accounting')], ['#/cheques', 'چک‌ها', () => can('accounting')], ['#/acc', 'خلاصهٔ مالی', () => can('accounting')], ['#/ledger', 'دفتر کل', () => can('ledger')]);
-routes.push([/^\/invoices$/, (m, q) => viewInvoices(q)], [/^\/invoice\/(new|\d+)$/, (m, q) => viewInvoice(m[1], q)], [/^\/payments$/, (m, q) => viewPayments(q)], [/^\/cheques$/, (m, q) => viewCheques(q)], [/^\/acc$/, (m, q) => viewAccSummary(q)], [/^\/ledger$/, (m, q) => viewLedger(q)]);
+NAV.push(['#/invoices', 'فاکتورها', () => can('accounting')], ['#/payments', 'دریافت و پرداخت', () => can('accounting')], ['#/cheques', 'چک‌ها', () => can('accounting')], ['#/outbox', 'ارسال بسته‌ها', () => can('accounting') || can('payments')], ['#/acc', 'خلاصهٔ مالی', () => can('accounting')], ['#/ledger', 'دفتر کل', () => can('ledger')]);
+routes.push([/^\/invoices$/, (m, q) => viewInvoices(q)], [/^\/invoice\/(new|\d+)$/, (m, q) => viewInvoice(m[1], q)], [/^\/payments$/, (m, q) => viewPayments(q)], [/^\/cheques$/, (m, q) => viewCheques(q)], [/^\/outbox$/, () => viewOutbox()], [/^\/acc$/, (m, q) => viewAccSummary(q)], [/^\/ledger$/, (m, q) => viewLedger(q)]);
 
 const A = () => S.cfg.acc;
 const kindPill = v => pill(v.kindText + (v.no ? ' ' + v.no : ''), v.kind === 'proforma' ? '' : v.kind === 'return' ? 'bad' : 'ok');
 const stPill = v => pill(v.statusText, v.status === 'final' ? 'ok' : v.status === 'void' ? 'bad' : '');
+const plusDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const num = v => +digits(v).replace(/[^\d]/g, '') || 0;
 
 /* ---------- keys ---------- */
@@ -58,11 +59,12 @@ async function pickTemplate(kind) {
 /* ---------- one invoice ---------- */
 async function viewInvoice(id, q) {
   const isNew = id === 'new'; const kind0 = isNew ? (q.get('kind') || 'sale') : null;
-  let v = { kind: kind0, status: 'draft', no: null, at: today(), valid_until: '', discount: 0, tax_pct: A().tax, notes: '', title: '', items: [], payments: [], total: 0, paid: 0 }, cust = null;
+  let v = { kind: kind0, status: 'draft', no: null, at: today(), valid_until: isNew && (kind0 === 'sale' || kind0 === 'proforma') ? plusDays(+A().valid_days || 1) : '', ship_to: {}, discount: 0, tax_pct: A().tax, notes: '', title: '', items: [], payments: [], total: 0, paid: 0 }, cust = null;
   if (!isNew) { v = await GET('staff/invoices/' + id); if (v.customer_id) cust = { id: v.customer_id, name: v.customer_name, mobile: v.customer_mobile }; }
   else if (q.get('cid')) cust = (await GET('staff/customers/' + q.get('cid'))).customer;
   const draft = v.status === 'draft', ro = !draft || !can('accounting', 2), tpl = v.kind === 'template', sale = v.kind === 'sale' || v.kind === 'return';
   const picker = tpl ? null : customerPicker(cust, ro);
+  const ship = v.kind === 'sale' && !tpl ? shipBox(v, () => cust, ro) : null;
   const f = { at: h('input', { type: 'date', value: v.at || today(), readOnly: ro }), valid: h('input', { type: 'date', value: v.valid_until || '', readOnly: ro }), title: text('title', v.title, { readOnly: ro, placeholder: tpl ? 'مثلاً: سیستم گیمینگ اقتصادی' : 'اختیاری' }),
     discount: text('discount', v.discount || '', { dir: 'ltr', readOnly: ro, oninput: () => recalc() }), notes: area('notes', v.notes, { readOnly: ro, rows: 2 }) };
   // VAT is a tick: on it is the site's rate (10% when none is set), off it is none; an old invoice keeps the rate it was made with
@@ -92,7 +94,8 @@ async function viewInvoice(id, q) {
     const b = { id: isNew ? 0 : v.id, updated: v.updated, at: f.at.value, discount: digits(f.discount.value), tax_pct: digits(f.tax.value), notes: f.notes.value, title: f.title.value,
       items: rows.get().map(x => priceNum(Object.assign(x, { serials: String(x.serials || '').split(/[,،\s]+/).filter(Boolean) }))) };
     if (isNew) b.kind = kind0;
-    if (v.kind === 'proforma') b.valid_until = f.valid.value;
+    if (v.kind === 'proforma' || v.kind === 'sale') b.valid_until = f.valid.value;
+    if (ship) b.ship_to = ship.get();
     return picker ? Object.assign(b, picker.body()) : b;
   };
   const save = async (quiet) => {
@@ -140,6 +143,7 @@ async function viewInvoice(id, q) {
     can2 && v.kind === 'proforma' && v.status === 'draft' && !isNew ? h('button', { class: 'btn primary', onclick: () => act('staff/invoices/copy', { id: v.id, kind: 'sale' }, 'فاکتور فروش از پیش‌فاکتور ساخته شد.') }, 'تبدیل به فاکتور فروش') : null,
     can2 && v.kind === 'sale' && v.status === 'final' ? h('button', { class: 'btn', onclick: () => act('staff/invoices/copy', { id: v.id, kind: 'return' }, 'پیش‌نویس برگشت ساخته شد؛ ردیف‌های برنگشته را حذف کنید.') }, 'برگشت از فروش') : null,
     can2 && tpl && !isNew ? h('button', { class: 'btn primary', onclick: () => act('staff/invoices/copy', { id: v.id, kind: 'sale' }, 'فاکتور فروش ساخته شد.') }, 'فاکتور فروش از این') : null,
+    can2 && v.status === 'archive' ? h('button', { class: 'btn primary', onclick: () => act('staff/invoices/copy', { id: v.id, kind: v.kind }, 'پیش‌نویس تازه از روی فاکتور بایگانی‌شده ساخته شد.') }, 'دوباره بساز') : null,
     can2 && !tpl && !isNew ? h('button', { class: 'btn', onclick: () => act('staff/invoices/copy', { id: v.id, kind: 'template' }, 'به پیش‌فاکتورهای آماده اضافه شد.') }, 'ذخیره به‌عنوان پیش‌فاکتور آماده') : null,
     can2 && !isNew && (v.status === 'final' || (v.kind === 'proforma' && v.status === 'draft')) ? h('button', { class: 'btn', onclick: voidIt }, 'ابطال') : null,
     can2 && !isNew && (tpl || (draft && !v.no)) ? h('button', { class: 'btn', onclick: del }, 'حذف') : null,
@@ -154,7 +158,7 @@ async function viewInvoice(id, q) {
     v.wc_order_id ? h('p', { class: 'panel' }, 'از سفارش شمارهٔ ' + v.wc_order_id + ' سایت') : null,
     // the customer's three boxes and the date(s) on one line
     h('div', { class: 'panel grid' }, tpl ? field('نام پیش‌فاکتور آماده', f.title, '', 'wide') : h('div', { class: 'wide invhead' }, h('div', {}, h('label', { class: 'lbl' }, 'مشتری ', h('small', { class: 'lat muted' }, 'F5')), picker.el),
-      field('تاریخ', f.at), v.kind === 'proforma' ? field('اعتبار تا', f.valid) : null),
+      field('تاریخ', f.at), v.kind === 'proforma' || v.kind === 'sale' ? field('اعتبار تا', f.valid, v.kind === 'sale' ? 'اگر تا این روز قطعی نشود، خودکار به بایگانی می‌رود و کسری‌هایش پس گرفته می‌شود.' : '') : null),
       ro ? null : h('div', { class: 'wide' }, h('label', { class: 'lbl' }, 'افزودن کالا ', h('small', { class: 'lat muted' }, 'F3')), found),
       h('div', { class: 'wide' }, h('label', { class: 'lbl' }, 'ردیف‌ها'), rows.el),
       h('div', { class: 'wide money' }, field('تخفیف (تومان) — F7', f.discount, discWords), vatBox, h('div', { class: 'sum' }, h('span', {}, 'جمع ردیف‌ها'), out.sub), h('div', { class: 'sum' }, h('span', {}, 'مالیات'), out.tax),
@@ -163,20 +167,23 @@ async function viewInvoice(id, q) {
       tpl ? null : field('توضیحات', f.notes, 'روی فاکتور هم چاپ می‌شود.', 'wide')));
   if (v.payments && v.payments.length) el.append(h('section', { class: 'panel' }, h('h3', {}, 'پرداخت‌های این فاکتور'), paymentsTable(v.payments)));
   if (!isNew && !ro) el.insertBefore(editLock('invoice', v.id, el), el.children[1]);
+  if (ship) el.insertBefore(ship.el, el.querySelector('.panel.grid').nextSibling);
+  if (!isNew && sale && v.kind === 'sale' && v.status === 'final') el.append(deliveryPanel(v));
   recalc(); if (!ro && !isNew) clean = JSON.stringify(body()); return el;
 }
 
 /* ---------- payments ---------- */
-const paymentsTable = items => table(['تاریخ', 'نوع', 'طرف حساب / سرفصل', 'روش', 'حساب', 'شمارهٔ پیگیری', 'مبلغ', 'فاکتور'], items.map(p => h('tr', { class: can('accounting', 2) ? 'click' : '', onclick: () => can('accounting', 2) && paymentDialog({ payment: p }) },
+const paymentsTable = items => table(['تاریخ', 'نوع', 'طرف حساب / سرفصل', 'روش', 'حساب', 'شمارهٔ پیگیری', 'مبلغ', 'فاکتور', 'تأیید'], items.map(p => h('tr', { class: can('accounting', 2) ? 'click' : '', onclick: () => can('accounting', 2) && paymentDialog({ payment: p }) },
   h('td', { class: 'lat' }, p.at_j), h('td', {}, p.direction === 'in' ? pill('دریافت', 'ok') : pill('پرداخت', 'bad')), h('td', {}, p.customer_name || p.vendor_name || p.category), h('td', {}, p.methodText, p.cheque ? [' ', h('span', { class: 'lat' }, p.cheque.no), ' ', pill(p.cheque.statusText, p.cheque.status === 'bounced' ? 'bad' : '')] : null, p.via_name ? [' ', pill('به حساب «' + p.via_name + '»', 'bad')] : null),
-  h('td', {}, p.via_name ? '—' : p.account), h('td', { class: 'lat' }, p.tx), h('td', { class: 'lat' }, money(p.amount)), h('td', {}, p.invoice_id ? h('a', { href: '#/invoice/' + p.invoice_id, onclick: e => e.stopPropagation() }, p.invoice_no || 'باز کردن') : ''))), 'پرداختی نیست.');
+  h('td', {}, p.via_name ? [h('div', {}, p.via_name), h('small', { class: 'lat muted' }, p.via_account)] : p.account), h('td', { class: 'lat' }, p.tx), h('td', { class: 'lat' }, money(p.amount)), h('td', {}, p.invoice_id ? h('a', { href: '#/invoice/' + p.invoice_id, onclick: e => e.stopPropagation() }, p.invoice_no || 'باز کردن') : ''),
+  h('td', {}, p.direction !== 'in' || p.cheque ? '' : p.confirmed ? [pill('تأیید شد', 'ok'), p.confirmed_at_j ? h('small', { class: 'lat muted' }, ' ' + p.confirmed_at_j) : null] : [pill('تأییدنشده', 'bad'), can('accounting', 2) ? [' ', h('button', { class: 'btn sm', onclick: e => { e.stopPropagation(); confirmPayment(p, true); } }, 'پول نشست')] : null]))), 'پرداختی نیست.');
 
 async function viewPayments(q) {
-  const page = Math.max(1, +q.get('page') || 1), r = await GET('staff/payments' + qs({ q: q.get('q'), direction: q.get('direction'), expense: q.get('expense'), page }));
+  const page = Math.max(1, +q.get('page') || 1), r = await GET('staff/payments' + qs({ q: q.get('q'), direction: q.get('direction'), expense: q.get('expense'), confirmed: q.get('confirmed'), page }));
   const hrefOf = p => { const x = new URLSearchParams(q); x.set('page', p); return '#/payments?' + x; };
   const chip = (label, o) => { const on = Object.entries(o).every(([k, v2]) => (q.get(k) || '') === v2); return h('button', { class: 'chip' + (on ? ' on' : ''), onclick: () => { location.hash = '#/payments' + qs(o); } }, label); };
   const add = can('accounting', 2) ? [keyBtn('+ دریافت', 'F6', () => paymentDialog({ direction: 'in' }), 'primary'), h('button', { class: 'btn', onclick: () => paymentDialog({ direction: 'out' }) }, '+ پرداخت'), h('button', { class: 'btn', onclick: () => paymentDialog({ direction: 'out', expense: true }) }, '+ هزینه')] : [];
-  return h('div', {}, title('دریافت و پرداخت', ...add), h('div', { class: 'row' }, filterBar(q, '#/payments', null, 'مشتری، فروشنده، شمارهٔ تراکنش، شرح…'), h('div', { class: 'chips' }, chip('همه', { direction: '', expense: '' }), chip('دریافت‌ها', { direction: 'in', expense: '' }), chip('پرداخت‌ها', { direction: 'out', expense: '' }), chip('هزینه‌ها', { direction: '', expense: '1' }))),
+  return h('div', {}, title('دریافت و پرداخت', ...add), h('div', { class: 'row' }, filterBar(q, '#/payments', null, 'مشتری، فروشنده، شمارهٔ تراکنش، شرح…'), h('div', { class: 'chips' }, chip('همه', { direction: '', expense: '', confirmed: '' }), chip('دریافت‌ها', { direction: 'in', expense: '', confirmed: '' }), chip('پرداخت‌ها', { direction: 'out', expense: '', confirmed: '' }), chip('هزینه‌ها', { direction: '', expense: '1', confirmed: '' }), chip('تأییدنشده', { direction: 'in', confirmed: '0', expense: '' }))),
     paymentsTable(r.items), pager(r.total, r.per, page, hrefOf));
 }
 
@@ -186,47 +193,66 @@ async function viewPayments(q) {
  */
 async function paymentDialog(o) {
   const old = o.payment || null, inv = o.invoice || null;
-  let vendors = []; try { vendors = (await GET('staff/suppliers')).items; } catch (e) { }
+  let people = []; try { people = (await GET('staff/suppliers')).items; } catch (e) { }   // one list of people: sellers and account holders are customers with that role ticked
+  const sellers = people.filter(x => (x.roles || []).includes('seller') || (old && x.id === old.vendor_id) || x.id === o.vendor), payees = people.filter(x => (x.roles || []).includes('payee') || (old && x.id === old.via_id));
   modal(old ? 'ویرایش پرداخت' : inv ? 'دریافت برای ' + inv.kindText + ' ' + inv.no : 'دریافت / پرداخت', (b, close) => {
     const dir = select('direction', { in: 'دریافت (پول آمد)', out: 'پرداخت (پول رفت)' }, old ? old.direction : (o.direction || 'in'), { disabled: !!inv });
     const party = select('party', { customer: 'مشتری', vendor: 'فروشنده / تأمین‌کننده', expense: 'هزینه / سایر (بدون طرف حساب)' }, old ? (old.customer_id ? 'customer' : old.vendor_id ? 'vendor' : 'expense') : (o.expense ? 'expense' : o.vendor ? 'vendor' : 'customer'), { disabled: !!inv });
     const cust = customerPicker(old && old.customer_id ? { id: old.customer_id, name: old.customer_name } : (o.customer || (inv && inv.customer_id ? { id: inv.customer_id, name: inv.customer_name } : null)), !!inv);
-    const vend = select('vendor_id', Object.assign({ 0: '— انتخاب کنید —' }, Object.fromEntries(vendors.map(x => [x.id, x.name]))), old ? old.vendor_id : (o.vendor || 0));
+    const vend = select('vendor_id', Object.assign({ 0: '— انتخاب کنید —' }, Object.fromEntries(sellers.map(x => [x.id, x.name]))), old ? old.vendor_id : (o.vendor || 0));
     const cat = text('category', old ? old.category : '', { list: 'expl', placeholder: 'اجاره، حقوق، …' }), expl = h('datalist', { id: 'expl' }, (A().expenses || []).map(x => h('option', { value: x })));
     const amount = text('amount', old ? old.amount : (inv ? Math.max(0, inv.total - inv.paid) : ''), { dir: 'ltr', required: true, autofocus: true }), amountWords = moneyInput(amount);
     const method = select('method', A().methods, old ? old.method : 'cash'), account = text('account', old ? old.account : '', { list: 'accl' }), accl = h('datalist', { id: 'accl' }, (S.cfg.accounts || []).map(x => h('option', { value: x })));
     const at = h('input', { type: 'date', value: old ? old.at : today() }), tx = text('tx', old ? old.tx : '', { dir: 'ltr' }), notes = text('notes', old ? old.notes : '');
-    // money from a customer can go to the shop's own accounts or to someone else's (a supplier the customer paid for us): then it is booked as paid to that party, with its tracking number
-    const dest = select('dest', { ours: 'حساب‌های شرکت', other: 'حساب دیگران (به جای ما)' }, old && old.via_id ? 'other' : 'ours'), via = select('via_id', Object.assign({ 0: '— طرف حساب را انتخاب کنید —' }, Object.fromEntries(vendors.map(x => [x.id, x.name]))), old ? old.via_id : 0);
-    const viaField = field('به حساب چه کسی ریخت', via), destBox = h('div', { class: 'wide grid' }, field('پول به کجا رفت', dest), viaField), accField = field('حساب / صندوق', account, 'کارتخوان، حساب بانکی یا صندوق'), txField = field('شمارهٔ پیگیری', tx);
+    // money from a customer can go to the shop's own accounts or to someone else's (a seller or a person the shop named, kept in the customers' list with its accounts): then it is booked as paid to that party
+    const dest = select('dest', { ours: 'حساب‌های شرکت', other: 'حساب دیگران (به جای ما)' }, old && old.via_id ? 'other' : 'ours'), via = select('via_id', Object.assign({ 0: '— طرف حساب را انتخاب کنید —' }, Object.fromEntries(payees.map(x => [x.id, x.name]))), old ? old.via_id : 0);
+    const viaAcc = text('via_account', old ? old.via_account : '', { list: 'viaacc', dir: 'ltr', placeholder: 'شمارهٔ کارت یا حساب' }), viaList = h('datalist', { id: 'viaacc' });
+    const fillAccounts = () => { const x = payees.find(p => p.id === +via.value); clear(viaList).append(...((x && x.accounts) || []).map(c => h('option', { value: c.no }, [c.bank, c.holder].filter(Boolean).join(' — ')))); if (x && x.accounts && x.accounts.length === 1 && !viaAcc.value) viaAcc.value = x.accounts[0].no; };
+    via.addEventListener('change', () => { viaAcc.value = ''; fillAccounts(); }); fillAccounts();
+    const viaField = field('به حساب چه کسی ریخت', via, payees.length ? 'فهرست از «مشتری‌ها» می‌آید: در پروفایل هر شخص «دریافت پول به جای ما» را بزنید.' : 'هنوز کسی در لیست مشتری‌ها «دریافت پول به جای ما» نشده است.'), viaAccField = field('به کدام شمارهٔ حساب', viaAcc, 'حساب‌های ثبت‌شدهٔ آن شخص پیشنهاد می‌شود؛ حساب دیگر را هم می‌نویسید.');
+    const destBox = h('div', { class: 'wide grid' }, field('پول به کجا رفت', dest), viaField, viaAccField), accField = field('حساب / صندوق', account, 'کارتخوان، حساب بانکی یا صندوق'), txField = field('شمارهٔ پیگیری', tx);
     const cq = { no: text('cno', old && old.cheque ? old.cheque.no : '', { dir: 'ltr', placeholder: 'شمارهٔ صیادی یا سری' }), bank: text('cbank', ''), due: h('input', { type: 'date', value: old && old.cheque ? old.cheque.due_at : '' }) };
     const chequeBox = h('div', { class: 'three' }, field('شمارهٔ چک', cq.no), field('بانک', cq.bank), field('سررسید', cq.due));
+    // a received sum is "unconfirmed" until someone has seen it in the bank
+    const sure = check('confirmed', old ? old.confirmed : true, 'پول به حساب نشسته و تأیید شد'), sureBox = h('div', { class: 'wide' }, sure, h('small', { class: 'muted' }, ' تا تأیید نشود، دریافت در فهرست «تأییدنشده» می‌ماند.'));
     const boxes = { customer: h('div', {}, cust.el), vendor: field('فروشنده', vend), expense: field('سرفصل', cat) };
     const toOther = () => party.value === 'customer' && dir.value === 'in' && dest.value === 'other';
     const show = () => {
       Object.entries(boxes).forEach(([k, el]) => { el.style.display = party.value === k ? '' : 'none'; }); chequeBox.style.display = method.value === 'cheque' ? '' : 'none';
-      destBox.style.display = party.value === 'customer' && dir.value === 'in' ? '' : 'none'; viaField.style.display = dest.value === 'other' ? '' : 'none'; accField.style.display = toOther() ? 'none' : '';
+      destBox.style.display = party.value === 'customer' && dir.value === 'in' ? '' : 'none'; viaField.style.display = viaAccField.style.display = dest.value === 'other' ? '' : 'none'; accField.style.display = toOther() ? 'none' : '';
+      sureBox.style.display = dir.value === 'in' && method.value !== 'cheque' ? '' : 'none';
       $('span', txField).textContent = method.value === 'pos' ? 'کد پوز (روی رسید دستگاه)' : method.value === 'cash' ? 'شمارهٔ پیگیری (اختیاری)' : 'شمارهٔ پیگیری واریز';
     };
+    // changing the method of a new receipt re-ticks "confirmed" the way the site decides it (cash and POS are confirmed, a card to card or a transfer waits for the bank)
+    method.addEventListener('change', () => { if (!old) $('input', sure).checked = !['card', 'transfer'].includes(method.value); });
+    if (!old) $('input', sure).checked = !['card', 'transfer'].includes(method.value);
     party.addEventListener('change', show); method.addEventListener('change', show); dest.addEventListener('change', show); dir.addEventListener('change', show);
+    const ok = h('button', { class: 'btn primary', onclick: () => save() }, 'ثبت');
     const save = async () => {
+      if (ok.disabled) return;
       if (toOther() && !+via.value) return toast('نام آن طرف را انتخاب کنید.', 'err');
+      if (toOther() && !viaAcc.value.trim()) return toast('شمارهٔ حسابی که پول به آن ریخته شد را بنویسید یا انتخاب کنید.', 'err');
       if (toOther() && method.value !== 'cash' && !tx.value.trim()) return toast('شمارهٔ پیگیری را بنویسید؛ برای حساب‌وکتاب با آن طرف لازم است.', 'err');
-      const body = { id: old ? old.id : 0, updated: old ? old.updated : undefined, direction: dir.value, amount: digits(amount.value), method: method.value, account: toOther() ? '' : account.value, via_id: toOther() ? +via.value : 0, at: at.value, tx: digits(tx.value), notes: notes.value, invoice_id: inv ? inv.id : (old ? old.invoice_id : 0) };
+      const body = { id: old ? old.id : 0, updated: old ? old.updated : undefined, direction: dir.value, amount: digits(amount.value), method: method.value, account: toOther() ? '' : account.value, via_id: toOther() ? +via.value : 0, via_account: toOther() ? digits(viaAcc.value) : '', at: at.value, tx: digits(tx.value), notes: notes.value, invoice_id: inv ? inv.id : (old ? old.invoice_id : 0) };
+      if (dir.value === 'in' && method.value !== 'cheque') body.confirmed = $('input', sure).checked ? 1 : 0;
       if (party.value === 'customer') { const cb = cust.body(); if (!cb.customer_id) return toast('مشتری را از فهرست انتخاب کنید.', 'err'); body.customer_id = cb.customer_id; body.vendor_id = 0; }
       else if (party.value === 'vendor') { body.vendor_id = +vend.value; body.customer_id = 0; if (!body.vendor_id) return toast('فروشنده را انتخاب کنید.', 'err'); }
       else { body.customer_id = 0; body.vendor_id = 0; body.category = cat.value; }
       if (method.value === 'cheque') body.cheque = { no: digits(cq.no.value), bank: cq.bank.value, due_at: cq.due.value };
-      try { await POST('staff/payments', body); close(); toast('ثبت شد.'); route(); } catch (e) { fail(e); }
+      ok.disabled = true; toast('در حال ثبت…');
+      try { await POST('staff/payments', body); close(); toast('ثبت شد.'); route(); } catch (e) { ok.disabled = false; fail(e); }
     };
     b.append(h('div', { class: 'grid' }, field('نوع', dir), field('طرف حساب', party), h('div', { class: 'wide' }, boxes.customer, boxes.vendor, boxes.expense), field('مبلغ (تومان)', amount, amountWords), field('روش', method),
-      destBox, h('div', { class: 'wide' }, chequeBox), accField, field('تاریخ', at), txField, field('شرح', notes), expl, accl),
+      destBox, h('div', { class: 'wide' }, chequeBox), accField, field('تاریخ', at), txField, field('شرح', notes), sureBox, expl, accl, viaList),
       h('div', { class: 'row end' }, old && can('accounting', 2) ? h('button', { class: 'btn', onclick: async () => { if (await ask('این پرداخت پاک شود؟', 'پاک کن')) { try { await POST('staff/payments/delete', { id: old.id }); close(); toast('پاک شد.'); route(); } catch (e) { fail(e); } } } }, 'حذف') : null,
-        h('button', { class: 'btn', onclick: close }, 'انصراف'), h('button', { class: 'btn primary', onclick: save }, 'ثبت')));
+        h('button', { class: 'btn', onclick: close }, 'انصراف'), ok));
     b.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); save(); } });
     show();
   }, true);
 }
+
+/** The accountant has seen the money in the bank (or takes it back). */
+async function confirmPayment(p, on) { try { await POST('staff/payments/confirm', { id: p.id, on: on ? 1 : 0 }); toast(on ? 'تأیید شد.' : 'تأیید برگشت.'); route(); } catch (e) { fail(e); } }
 
 /* ---------- cheques ---------- */
 const chequeRow = q => h('tr', {}, h('td', {}, h('span', { class: 'lat' }, q.due_at_j), ' ', q.status === 'pending' ? (q.days < 0 ? pill(-q.days + ' روز گذشته', 'bad') : q.days <= A().remind ? pill(q.days ? q.days + ' روز مانده' : 'امروز', 'bad') : h('small', { class: 'muted' }, q.days + ' روز')) : null),
@@ -265,16 +291,95 @@ async function chequeDialog(q) {
   }, true);
 }
 
-/** Home: the cheques due within the reminder days (and those past due), filled in when the site answers (the home page does not wait for it). */
+/** The accountant's home: cheques and purchase invoices near their due day, parts nobody has taken up yet, receipts not yet seen in the bank; filled in when the site answers (the home page does not wait for it). */
 function duePanel() {
   const box = h('div');
-  GET('staff/acc/due').then(r => {
-    if (!r.items.length) return;
-    if (!S.dueShown) { S.dueShown = true; toast(r.items.length + ' چک نزدیک سررسید است.', 'err'); }
-    box.append(h('section', { class: 'panel' }, h('h3', {}, 'چک‌های نزدیک سررسید (' + r.items.length + ')'), chequesTable(r.items)));
+  GET('staff/acc/dash').then(async r => {
+    const pending = await GET('staff/shortages?status=pending&per=10').catch(() => ({ items: [], total: 0 }));
+    if (!S.dueShown && (r.cheques.length || r.purchases.length)) { S.dueShown = true; toast((r.cheques.length + r.purchases.length) + ' مورد نزدیک سررسید یا موعد تسویه است.', 'err'); }
+    if (r.cheques.length) box.append(h('section', { class: 'panel' }, h('h3', {}, 'چک‌های نزدیک سررسید (' + r.cheques.length + ')'), chequesTable(r.cheques)));
+    if (r.purchases.length) box.append(h('section', { class: 'panel accent-warn' }, h('h3', {}, 'موعد تسویهٔ فاکتورهای خرید (' + r.purchases.length + ')'),
+      table(['موعد', 'فروشنده', 'فاکتور', 'مانده', ''], r.purchases.map(u => h('tr', { class: 'click', onclick: () => { location.hash = '#/purchase/' + u.id; } }, h('td', {}, h('span', { class: 'lat' }, u.due_at_j), ' ', u.days < 0 ? pill(-u.days + ' روز گذشته', 'bad') : u.days <= r.settle_remind ? pill(u.days ? u.days + ' روز مانده' : 'امروز', 'bad') : null),
+        h('td', {}, u.vendor_name), h('td', { class: 'lat' }, u.invoice_no || '#' + u.id), h('td', { class: 'lat' }, u.total ? money(u.remaining) : '—'),
+        h('td', {}, can('accounting', 2) || can('stock', 2) ? h('button', { class: 'btn sm', onclick: async e => { e.stopPropagation(); try { await POST('staff/purchases/settle', { id: u.id, on: 1 }); toast('تسویه شد.'); route(); } catch (x) { fail(x); } } }, 'تسویه شد') : null))))));
+    if (pending.items.length) box.append(h('section', { class: 'panel accent-bad' }, h('h3', {}, 'کسری‌هایی که هنوز تهیه نشده (' + pending.total + ')'),
+      table(['قطعه', 'تعداد', 'برای', 'درخواست‌دهنده', 'وضعیت'], pending.items.map(x => clickRow('#/shortages?status=pending', [x.name, x.qty, (x.kindText || '') + ' ' + x.ref, x.who, x.statusText])))));
+    if (r.unconfirmed) box.append(h('section', { class: 'panel' }, h('a', { href: '#/payments?direction=in&confirmed=0' }, r.unconfirmed + ' دریافت هنوز تأیید نشده که پولش در بانک دیده نشده است.')));
   }, () => { });
   return box;
 }
+
+/* ---------- where an invoice goes, and its delivery ---------- */
+
+/** Who receives the parcel: a name, a mobile and an address that may be other than the customer's own profile (kept on this invoice only). */
+function shipBox(v, getCustomer, ro) {
+  const s = v.ship_to || {}, f = { name: text('s_name', s.name, { readOnly: ro }), mobile: text('s_mobile', s.mobile, { readOnly: ro, dir: 'ltr' }), province: text('s_province', s.province, { readOnly: ro }), city: text('s_city', s.city, { readOnly: ro }),
+    address: area('s_address', s.address, { readOnly: ro, rows: 2 }), postcode: text('s_postcode', s.postcode, { readOnly: ro, dir: 'ltr' }) };
+  const fill = () => { const c = getCustomer(); if (!c) return toast('اول مشتری را انتخاب کنید.', 'err'); f.name.value = c.name || ''; f.mobile.value = c.mobile || ''; if (c.address) f.address.value = c.address; };
+  const el = h('section', { class: 'panel grid' }, h('div', { class: 'wide row' }, h('h3', {}, 'اطلاعات ارسال'), ro ? null : h('button', { type: 'button', class: 'btn sm', onclick: fill }, 'پر کردن از پروفایل مشتری'), h('small', { class: 'muted' }, 'اگر خالی بماند، مشخصات مشتری روی برچسب می‌آید. همین‌جا ثبت می‌شود و فقط برای همین فاکتور است.')),
+    field('نام گیرنده', f.name), field('موبایل گیرنده', f.mobile), field('استان', f.province), field('شهر', f.city), field('آدرس', f.address, '', 'wide'), field('کد پستی', f.postcode));
+  return { el, get: () => Object.fromEntries(Object.entries(f).map(([k, i]) => [k, i.value])) };
+}
+
+const SHIP_STATE = { ready: 'آمادهٔ ارسال', sent: 'ارسال شد', delivered: 'به دست مشتری رسید' };
+const shipPill = v => v.ship_state ? pill(SHIP_STATE[v.ship_state] + (v.ship_state === 'delivered' && v.delivered_at_j ? ' — ' + v.delivered_at_j : v.ship_state === 'sent' && v.sent_at_j ? ' — ' + v.sent_at_j : ''), v.ship_state === 'delivered' ? 'ok' : v.ship_state === 'ready' ? 'bad' : '') : null;
+
+/** On a final sale: where it is on its way, with the buttons of the secretary's steps. */
+function deliveryPanel(v) {
+  const may = can('accounting', 2) || can('payments', 2);
+  return h('section', { class: 'panel' }, h('div', { class: 'row' }, h('h3', {}, 'ارسال و تحویل'), shipPill(v), v.delivered_by ? h('small', { class: 'muted' }, 'ثبت: ' + v.delivered_by) : null,
+    may ? shipButtons(v) : null, h('button', { class: 'btn sm', onclick: () => printAddress(v) }, 'چاپ برچسب آدرس')));
+}
+/** The steps: sent (to the courier or post) and delivered (the customer has it), each with the day (today unless the box asks otherwise). */
+function shipButtons(v) {
+  const act = async (action, at) => { try { await POST('staff/outbox/act', { id: v.id, action, at }); toast('ثبت شد.'); route(); } catch (e) { fail(e); } };
+  const when = (label, action) => h('button', { class: 'btn sm' + (action === 'delivered' ? ' primary' : ''), onclick: () => modal(label, (b, close) => { const d = dateIn(today());
+    b.append(field('تاریخ', d), h('div', { class: 'row end' }, h('button', { class: 'btn', onclick: close }, 'انصراف'), h('button', { class: 'btn primary', onclick: () => { close(); act(action, d.value); } }, 'ثبت'))); }) }, label);
+  return h('span', { class: 'row' }, v.ship_state === 'ready' || !v.ship_state ? when('ارسال شد', 'sent') : null, v.ship_state !== 'delivered' ? when('به دست مشتری رسید', 'delivered') : h('button', { class: 'btn sm', onclick: () => act('ready') }, 'برگشت به آمادهٔ ارسال'));
+}
+
+/** The secretary's list: sales that are final and not yet with the customer (and the last few delivered). */
+async function viewOutbox() {
+  const r = await GET('staff/outbox'), open = r.items.filter(v => v.ship_state !== 'delivered'), done = r.items.filter(v => v.ship_state === 'delivered');
+  navBadge('#/outbox', r.items.filter(v => v.ship_state === 'ready').length);
+  const row = v => h('tr', {}, h('td', { class: 'lat' }, '#' + (v.no || v.id)), h('td', {}, h('a', { href: '#/invoice/' + v.id }, v.customer_name)), h('td', {}, (v.ship_to.name || v.customer_name) + ' — ' + [v.ship_to.province, v.ship_to.city].filter(Boolean).join('، '), h('div', { class: 'muted' }, v.ship_to.address || v.customer_address || '')),
+    h('td', { class: 'lat' }, v.ship_to.mobile || v.customer_mobile), h('td', {}, shipPill(v)), h('td', { class: 'row' }, can('accounting', 2) || can('payments', 2) ? shipButtons(v) : null, h('button', { class: 'btn sm', onclick: () => printAddress(v, r.shop) }, 'برچسب آدرس'), h('button', { class: 'btn sm', onclick: () => shipAddressDialog(v) }, 'ویرایش آدرس')));
+  const heads = ['فاکتور', 'مشتری', 'گیرنده و آدرس', 'موبایل', 'وضعیت', ''];
+  return h('div', {}, title('ارسال بسته‌ها', h('span', { class: 'muted' }, 'فاکتورهای قطعی‌شده‌ای که باید فرستاده شوند')),
+    h('section', { class: 'panel' + (open.length ? ' accent-warn' : '') }, h('h3', {}, 'برای ارسال (' + open.length + ')'), table(heads, open.map(row), 'بسته‌ای برای ارسال نیست.')),
+    h('section', { class: 'panel' }, h('h3', {}, 'تحویل‌شده‌های اخیر'), table(heads, done.map(row), 'هنوز تحویلی ثبت نشده.')));
+}
+
+/** The address of a sale already final (the secretary corrects it before posting). */
+function shipAddressDialog(v) {
+  modal('آدرس ارسال فاکتور ' + (v.no || ''), (b, close) => {
+    const box = shipBox(Object.assign({}, v, { ship_to: Object.assign({ name: v.customer_name, mobile: v.customer_mobile, address: v.customer_address }, v.ship_to && Object.values(v.ship_to).some(Boolean) ? v.ship_to : {}) }), () => ({ name: v.customer_name, mobile: v.customer_mobile, address: v.customer_address }), false);
+    b.append(box.el, h('div', { class: 'row end' }, h('button', { class: 'btn', onclick: close }, 'انصراف'), h('button', { class: 'btn primary', onclick: async () => { try { await POST('staff/outbox/act', { id: v.id, action: 'address', ship_to: box.get() }); close(); toast('آدرس ثبت شد.'); route(); } catch (e) { fail(e); } } }, 'ثبت')));
+  });
+}
+
+/** The sticker for the parcel: the shop (the sender) small on top, the destination below it as large as the strip allows, the city and province biggest. */
+async function printAddress(v, shop) {
+  if (!shop) { try { shop = (await GET('staff/outbox')).shop; } catch (e) { shop = {}; } }
+  const s = Object.assign({}, shopInfo(), shop && shop.name ? shop : {}), to = Object.assign({ name: v.customer_name, mobile: v.customer_mobile, address: v.customer_address }, Object.fromEntries(Object.entries(v.ship_to || {}).filter(([, x]) => x)));
+  printWindow('برچسب آدرس فاکتور ' + (v.no || ''), { kind: 'addr', keys: ['addr'], build: () => h('div', { class: 'addrlabel' },
+    h('div', { class: 'from' }, h('small', {}, 'فرستنده'), h('b', {}, s.name || ''), h('div', {}, s.address || ''), h('div', { class: 'n' }, s.phone || '')),
+    h('div', { class: 'to' }, h('small', {}, 'گیرنده'), h('div', { class: 'where' }, to.province ? h('span', { class: 'prov' }, to.province) : null, to.city ? h('span', { class: 'city' }, to.city) : null),
+      h('div', { class: 'who' }, to.name || ''), h('div', { class: 'tel n' }, to.mobile || ''), h('div', { class: 'addr' }, to.address || ''), to.postcode ? h('div', { class: 'post' }, 'کد پستی: ', h('span', { class: 'n' }, to.postcode)) : null)) });
+}
+
+/** The menu badge and a note on the home page: sales that are ready to be sent. */
+async function outboxBadge(first) {
+  if (!S.me || !(can('accounting') || can('payments'))) return;
+  try { const r = await GET('staff/outbox'), n = r.items.filter(v => v.ship_state === 'ready').length; navBadge('#/outbox', n); if (n && first && !S.outShown) { S.outShown = true; toast(n + ' فاکتور تأییدشده آمادهٔ ارسال است.', 'err'); } return r; } catch (e) { }
+}
+function outboxPanel() {
+  const box = h('div');
+  outboxBadge(true).then(r => { const open = r ? r.items.filter(v => v.ship_state === 'ready') : []; if (open.length) box.append(h('section', { class: 'panel accent-warn' }, h('h3', {}, 'فاکتورهای تأییدشده، آمادهٔ ارسال (' + open.length + ')'),
+    table(['فاکتور', 'مشتری', 'شهر'], open.map(v => clickRow('#/outbox', ['#' + (v.no || v.id), v.customer_name, [v.ship_to.province, v.ship_to.city].filter(Boolean).join('، ')]))))); });
+  return box;
+}
+setInterval(() => outboxBadge(false), 300000);
 
 /* ---------- a customer's account (on the customer page) ---------- */
 /** The customer page's money: `pill` (the balance, for the title), `debts` (what is owed and for what, both ways) and `history` (the running account, invoices, payments, cheques). */
