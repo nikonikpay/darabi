@@ -264,13 +264,14 @@ final class MZC_Crm
     }
 
     /** A page of customers (search in name, mobile, national id), newest first, with how many systems and jobs each has. */
-    public static function customers($q, $page, $per = 30, $grp = '')
+    public static function customers($q, $page, $per = 30, $grp = '', $role = '')
     {
         $db = self::db(); if (!$db) { return array(array(), 0); }
         $c = self::t('customers'); $where = '1=1'; $args = array();
         if ($q !== '') { $like = '%' . $db->esc_like(self::digits($q)) . '%'; $likeq = '%' . $db->esc_like($q) . '%'; $where = '(c.name LIKE %s OR c.mobile LIKE %s OR c.mobile2 LIKE %s OR c.mobiles LIKE %s OR c.national_id LIKE %s OR c.phone LIKE %s)'; $args = array($likeq, $like, $like, $like, $like, $like); }
         if ($grp !== '' && isset(self::$groups[$grp])) { $where = '(' . $where . ') AND c.grp = %s'; $args[] = $grp; }
-        $total = (int) $db->get_var($args ? $db->prepare("SELECT COUNT(*) FROM `$c` c WHERE $where", $args) : "SELECT COUNT(*) FROM `$c`");
+        if ($role !== '' && isset(MZC_Parties::$roles[$role])) { $where = '(' . $where . ') AND ' . ($role === 'customer' ? "(c.grps IS NULL OR c.grps = '' OR FIND_IN_SET('customer', c.grps))" : "FIND_IN_SET('" . $role . "', c.grps)"); }
+        $total = (int) $db->get_var($args ? $db->prepare("SELECT COUNT(*) FROM `$c` c WHERE $where", $args) : "SELECT COUNT(*) FROM `$c` c WHERE $where");
         $sql = "SELECT c.*, (SELECT COUNT(*) FROM `" . self::t('builds') . "` b WHERE b.customer_id = c.id) AS builds, (SELECT COUNT(*) FROM `" . self::t('jobs') . "` j WHERE j.customer_id = c.id) AS jobs
             FROM `$c` c WHERE $where ORDER BY c.id DESC LIMIT %d OFFSET %d";
         $rows = $db->get_results($db->prepare($sql, array_merge($args, array((int) $per, (int) (($page - 1) * $per)))), ARRAY_A);

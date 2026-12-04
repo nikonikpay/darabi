@@ -12,7 +12,7 @@ if (!defined('ABSPATH')) { exit; }
 final class MZC_Acc
 {
     public static $kinds = array('sale' => 'فاکتور فروش', 'return' => 'برگشت از فروش', 'proforma' => 'پیش‌فاکتور', 'template' => 'پیش‌فاکتور آماده');
-    public static $statuses = array('draft' => 'پیش‌نویس', 'final' => 'قطعی', 'void' => 'باطل');
+    public static $statuses = array('draft' => 'پیش‌نویس', 'final' => 'قطعی', 'void' => 'باطل', 'archive' => 'بایگانی');
     public static $methods = array('cash' => 'نقد', 'pos' => 'کارتخوان', 'card' => 'کارت به کارت', 'transfer' => 'پایا / ساتنا / حواله', 'cheque' => 'چک', 'online' => 'درگاه سایت');
     public static $cheque_statuses = array('pending' => 'در جریان', 'cleared' => 'پاس شد', 'bounced' => 'برگشت خورد', 'passed' => 'به دیگری داده شد', 'cancelled' => 'باطل');
     /** A payment made with one of these cheques never reached anyone: it is left out of every balance. */
@@ -33,14 +33,14 @@ final class MZC_Acc
     {
         $db = MZC_Crm_Db::db(); $v = $db ? $db->get_var('SELECT v FROM `' . self::t('meta') . "` WHERE k = 'acc'") : null;
         $s = is_string($v) ? json_decode($v, true) : null;
-        return (is_array($s) ? $s : array()) + array('start' => 1, 'tax' => 0, 'remind' => 3, 'expenses' => self::EXPENSES, 'shop' => '', 'phone' => '', 'address' => '', 'foot' => '');
+        return (is_array($s) ? $s : array()) + array('start' => 1, 'tax' => 0, 'remind' => 3, 'valid_days' => 1, 'settle_remind' => 4, 'expenses' => self::EXPENSES, 'shop' => '', 'phone' => '', 'address' => '', 'foot' => '');
     }
 
     public static function save_settings($d)
     {
         $db = MZC_Crm_Db::db(); if (!$db) { return; }
         $s = array('start' => max(1, (int) self::m(isset($d['start']) ? $d['start'] : 1)), 'tax' => min(100, max(0, round((float) MZC_Crm::digits(isset($d['tax']) ? (string) $d['tax'] : '0'), 2))),
-            'remind' => min(60, max(0, (int) (isset($d['remind']) ? $d['remind'] : 3))), 'expenses' => implode("\n", array_slice(array_filter(array_map(function ($x) { return mb_substr(trim($x), 0, 60); }, preg_split('/[\r\n]+/', isset($d['expenses']) ? (string) $d['expenses'] : ''))), 0, 60)));
+            'remind' => min(60, max(0, (int) (isset($d['remind']) ? $d['remind'] : 3))), 'valid_days' => min(60, max(1, (int) (isset($d['valid_days']) ? $d['valid_days'] : 1))), 'settle_remind' => min(60, max(0, (int) (isset($d['settle_remind']) ? $d['settle_remind'] : 4))), 'expenses' => implode("\n", array_slice(array_filter(array_map(function ($x) { return mb_substr(trim($x), 0, 60); }, preg_split('/[\r\n]+/', isset($d['expenses']) ? (string) $d['expenses'] : ''))), 0, 60)));
         foreach (array('shop' => 120, 'phone' => 60, 'address' => 255, 'foot' => 300) as $k => $max) { $s[$k] = self::clip(isset($d[$k]) ? $d[$k] : '', $max); }
         $db->query($db->prepare('REPLACE INTO `' . self::t('meta') . "` (k, v) VALUES ('acc', %s)", wp_json_encode($s, JSON_UNESCAPED_UNICODE)));
     }
@@ -162,7 +162,8 @@ final class MZC_Acc
         if ($kind === 'template' && $title === '') { return 'برای پیش‌فاکتور آماده یک نام بنویسید (مثلاً «سیستم گیمینگ اقتصادی»).'; }
         $sum = self::totals($lines, $has('discount') ? self::m($d['discount']) : ($old ? $old['discount'] : 0), $has('tax_pct') ? (float) MZC_Crm::digits((string) $d['tax_pct']) : ($old ? $old['tax_pct'] : self::settings()['tax']));
         $row = array('customer_id' => $cid ?: null, 'title' => $title !== '' ? $title : null, 'at' => $has('at') ? self::date_in($d['at'], MZC_Crm::ymd()) : ($old ? $old['at'] : MZC_Crm::ymd()),
-            'valid_until' => $kind === 'proforma' ? ($has('valid_until') ? self::date_in($d['valid_until']) : ($old ? $old['valid_until'] : gmdate('Y-m-d', time() + 3 * 86400))) : null,
+            'valid_until' => in_array($kind, array('proforma', 'sale'), true) ? ($has('valid_until') ? self::date_in($d['valid_until']) : ($old ? $old['valid_until'] : gmdate('Y-m-d', strtotime(MZC_Crm::ymd()) + (int) self::settings()['valid_days'] * 86400))) : null,
+            'ship_to' => $has('ship_to') ? self::ship_json($d['ship_to']) : ($old ? $old['ship_to'] : null),
             'notes' => $has('notes') ? mb_substr(trim(sanitize_textarea_field((string) $d['notes'])), 0, 2000) : ($old ? $old['notes'] : null), 'updated' => self::now()) + $sum;
         if (!$old) { $row += array('kind' => $kind, 'status' => 'draft', 'created_by' => (int) $uid, 'created' => self::now(), 'ref_id' => !empty($d['ref_id']) ? (int) $d['ref_id'] : null, 'build_id' => !empty($d['build_id']) ? (int) $d['build_id'] : null); }
         $work = function () use ($db, $id, $old, $row, $lines, $kind) {
@@ -174,7 +175,9 @@ final class MZC_Acc
             $err = $db->last_error; $db->query($ok ? 'COMMIT' : 'ROLLBACK');
             return $ok ? (int) $id : 'ذخیره نشد: ' . $err;
         };
-        return !$old && $kind === 'proforma' ? self::locked($db, $work) : $work();
+        $r = !$old && $kind === 'proforma' ? self::locked($db, $work) : $work();
+        if (is_int($r) && $kind === 'sale') { self::sync_shortages($r); }
+        return $r;
     }
 
     /**
@@ -258,6 +261,7 @@ final class MZC_Acc
             if (!$ok) { return 'قطعی نشد: ' . $err; }
             // the new computer's way starts with the invoice: the next people are told by their task list
             if ($made = self::invoice($id)) { if ($makeBuild && $made['build_id']) { MZC_Tasks::start_for('build', (int) $made['build_id'], (int) $made['created_by']); } }
+            if ($v['kind'] === 'sale') { $db->update(self::t('invoices'), array('ship_state' => 'ready'), array('id' => (int) $id)); self::sync_shortages((int) $id); }
             MZC_Woo::touch(array_column($v['items'], 'product_id'));
             return array((int) $id, $warn);
         });
@@ -274,6 +278,7 @@ final class MZC_Acc
         // a return of this sale would then put back parts that never left
         if ($v['kind'] === 'sale' && $db->get_var($db->prepare('SELECT no FROM `' . self::t('invoices') . "` WHERE kind = 'return' AND status = 'final' AND ref_id = %d LIMIT 1", (int) $id))) { return 'این فاکتور برگشت قطعی دارد؛ اول برگشت را باطل کنید.'; }
         $db->update(self::t('invoices'), array('status' => 'void', 'void_reason' => $reason, 'updated' => self::now()), array('id' => (int) $id));
+        self::sync_shortages((int) $id);
         MZC_Woo::touch(array_column($v['items'], 'product_id'));
         return (int) $id;
     }
@@ -285,6 +290,7 @@ final class MZC_Acc
         $v = self::invoice($id); if (!$v) { return 'فاکتور پیدا نشد.'; }
         if ($v['kind'] !== 'template' && ($v['status'] !== 'draft' || $v['no'] || $v['payments'])) { return 'فقط پیش‌نویس بدون شماره و بدون پرداخت پاک می‌شود؛ بقیه را باطل کنید.'; }
         $db->delete(self::t('invoice_items'), array('invoice_id' => (int) $id)); $db->delete(self::t('invoices'), array('id' => (int) $id));
+        self::sync_shortages((int) $id);
         return (int) $id;
     }
 
@@ -321,6 +327,99 @@ final class MZC_Acc
         return self::save_invoice(0, array('kind' => 'sale', 'customer_id' => (int) $b['customer_id'], 'build_id' => (int) $bid, 'at' => $b['sold_at'] ?: MZC_Crm::ymd(), 'items' => $items), $uid);
     }
 
+    /* ---------- validity, shortages and delivery of an invoice ---------- */
+
+    /** The shipping block of an invoice as JSON: who receives it, where, and their number (it may differ from the customer's own). */
+    private static function ship_json($v)
+    {
+        if (!is_array($v)) { return null; }
+        $o = array();
+        foreach (array('name' => 120, 'mobile' => 30, 'province' => 60, 'city' => 60, 'address' => 400, 'postcode' => 20) as $k => $max) { $x = self::clip(isset($v[$k]) ? $v[$k] : '', $max); if ($k === 'mobile') { $x = MZC_Crm::digits($x); } if ($x !== '') { $o[$k] = $x; } }
+        return $o ? wp_json_encode($o, JSON_UNESCAPED_UNICODE) : null;
+    }
+
+    public static function ship_of($v)
+    {
+        $x = !empty($v['ship_to']) ? json_decode((string) $v['ship_to'], true) : null; $x = is_array($x) ? $x : array();
+        return $x + array('name' => '', 'mobile' => '', 'province' => '', 'city' => '', 'address' => '', 'postcode' => '');
+    }
+
+    /** Drafts (sales and proformas) whose "valid until" day has passed go to the archive, and the shortages they asked for are withdrawn. Cheap enough to run when lists are read. */
+    public static function expire()
+    {
+        $db = MZC_Crm_Db::db(); if (!$db) { return 0; }
+        $ids = (array) $db->get_col($db->prepare('SELECT id FROM `' . self::t('invoices') . "` WHERE status = 'draft' AND kind IN ('sale','proforma') AND valid_until IS NOT NULL AND valid_until < %s", MZC_Crm::ymd()));
+        foreach ($ids as $id) { $db->update(self::t('invoices'), array('status' => 'archive', 'updated' => self::now()), array('id' => (int) $id)); self::sync_shortages((int) $id); }
+        return count($ids);
+    }
+
+    /**
+     * Keeps the shortage list in step with a sales invoice: each stock product the invoice needs more of than the shelf holds is a shortage line tied to the invoice (made once, its
+     * count follows the invoice while nobody has taken it up); a line the invoice no longer needs, or an invoice that was voided, archived or deleted, withdraws the open ones.
+     * A draft is short by (needed - stock); a final one has already taken its parts, so it is short by what the stock went under zero (at most the quantity).
+     */
+    public static function sync_shortages($invoice_id)
+    {
+        $db = MZC_Crm_Db::db(); if (!$db) { return; }
+        $v = self::invoice($invoice_id); $t = self::t('shortages'); $want = array();
+        if ($v && $v['kind'] === 'sale' && in_array($v['status'], array('draft', 'final'), true)) {
+            foreach ((array) $db->get_results($db->prepare('SELECT s.name, SUM(s.qty) AS qty, ' . MZC_Stock::stock_sql() . ' AS stock FROM `' . self::t('invoice_items') . '` s JOIN `' . self::t('products') . '` p ON p.id = s.product_id WHERE s.invoice_id = %d GROUP BY s.product_id, s.name', (int) $invoice_id), ARRAY_A) as $r) {
+                $qty = (int) $r['qty']; $stock = (int) $r['stock'];
+                $need = $v['status'] === 'draft' ? max(0, $qty - $stock) : min($qty, max(0, -$stock));
+                if ($need > 0) { $want[(string) $r['name']] = $need; }
+            }
+        }
+        $rows = (array) $db->get_results($db->prepare("SELECT * FROM `$t` WHERE invoice_id = %d", (int) $invoice_id), ARRAY_A); $have = array();
+        foreach ($rows as $x) { $have[(string) $x['name']] = $x; }
+        $now = self::now(); $ref = $v ? (string) ($v['no'] ?: 'پیش‌نویس ' . $v['id']) : (string) (int) $invoice_id;   // the list says "for invoice" in front of it
+        foreach ($want as $name => $need) {
+            if (!isset($have[$name])) {
+                $db->insert($t, array('name' => mb_substr($name, 0, 190), 'qty' => $need, 'kind' => 'invoice', 'ref' => mb_substr($ref, 0, 60), 'customer_id' => $v['customer_id'] ?: null, 'invoice_id' => (int) $invoice_id, 'status' => 'open',
+                    'asked_by' => 0, 'who' => 'خودکار از فاکتور', 'created' => $now, 'updated' => $now, 'log' => MZC_Desk_Api::short_log(null, 'open', 'خودکار از فاکتور', 'کالا در انبار کم است')));
+            } elseif (in_array($have[$name]['status'], array('open', 'looking'), true)) {
+                $upd = array(); if ((int) $have[$name]['qty'] !== $need) { $upd['qty'] = $need; }
+                if ($have[$name]['ref'] !== mb_substr($ref, 0, 60)) { $upd['ref'] = mb_substr($ref, 0, 60); }
+                if ($upd) { $db->update($t, $upd + array('updated' => $now), array('id' => (int) $have[$name]['id'])); }
+            }
+        }
+        foreach ($have as $name => $x) {
+            if (!isset($want[$name]) && in_array($x['status'], array('open', 'looking'), true)) {
+                $db->update($t, array('status' => 'cancelled', 'updated' => $now, 'log' => MZC_Desk_Api::short_log($x['log'], 'cancelled', 'خودکار از فاکتور', $v && in_array($v['status'], array('draft', 'final'), true) ? 'دیگر لازم نیست' : 'فاکتور باطل، بایگانی یا پاک شد')), array('id' => (int) $x['id']));
+            }
+        }
+    }
+
+    /** Invoices to send out: final sales that are ready or on their way (and the last few delivered), with the customer's own name, number and address. */
+    public static function outbox($f = array())
+    {
+        $db = MZC_Crm_Db::db(); if (!$db) { return array(); }
+        $sel = 'SELECT v.*, 0 AS paid, c.name AS customer_name, c.mobile AS customer_mobile, c.address AS customer_address FROM `' . self::t('invoices') . '` v LEFT JOIN `' . self::t('customers') . '` c ON c.id = v.customer_id ';
+        $open = $db->get_results($sel . "WHERE v.kind = 'sale' AND v.status = 'final' AND v.ship_state IN ('ready','sent') ORDER BY v.ship_state, v.id", ARRAY_A) ?: array();
+        $done = $db->get_results($sel . "WHERE v.kind = 'sale' AND v.status = 'final' AND v.ship_state = 'delivered' ORDER BY v.delivered_at DESC, v.id DESC LIMIT 20", ARRAY_A) ?: array();
+        return array_merge($open, $done);
+    }
+
+    /** The address of a sale on its way (the secretary may correct it after the invoice is final). */
+    public static function set_ship_to($id, $to)
+    {
+        $db = MZC_Crm_Db::db(); if (!$db) { return MZC_Crm_Db::error(); }
+        $v = self::invoice($id); if (!$v || $v['kind'] !== 'sale') { return 'فاکتور فروش پیدا نشد.'; }
+        return $db->update(self::t('invoices'), array('ship_to' => self::ship_json($to), 'updated' => self::now()), array('id' => (int) $id)) === false ? 'ذخیره نشد: ' . $db->last_error : (int) $id;
+    }
+
+    /** The secretary's steps: 'sent' (handed to the courier or post) and 'delivered' (the customer has it), each with its date. Returns the id or an error text. */
+    public static function set_ship($id, $action, $at, $who)
+    {
+        $db = MZC_Crm_Db::db(); if (!$db) { return MZC_Crm_Db::error(); }
+        $v = self::invoice($id); if (!$v || $v['kind'] !== 'sale' || $v['status'] !== 'final') { return 'فقط فاکتور فروش قطعی ارسال می‌شود.'; }
+        $at = self::date_in($at, MZC_Crm::ymd());
+        if ($action === 'sent') { $row = array('ship_state' => 'sent', 'sent_at' => $at); }
+        elseif ($action === 'delivered') { $row = array('ship_state' => 'delivered', 'delivered_at' => $at, 'delivered_by' => self::clip($who, 120)) + ($v['sent_at'] ? array() : array('sent_at' => $at)); }
+        elseif ($action === 'ready') { $row = array('ship_state' => 'ready', 'delivered_at' => null, 'delivered_by' => null); }
+        else { return 'کار درست نیست.'; }
+        return $db->update(self::t('invoices'), $row + array('updated' => self::now()), array('id' => (int) $id)) === false ? 'ذخیره نشد: ' . $db->last_error : (int) $id;
+    }
+
     /* ---------- payments ---------- */
 
     public static function payment($id)
@@ -335,13 +434,14 @@ final class MZC_Acc
         $db = MZC_Crm_Db::db(); if (!$db) { return array(array(), 0); }
         $where = array('1=1'); $args = array();
         foreach (array('direction' => 'y.direction = %s', 'method' => 'y.method = %s', 'account' => 'y.account = %s', 'category' => 'y.category = %s', 'from' => 'y.at >= %s', 'to' => 'y.at <= %s') as $k => $sql) { if (!empty($f[$k])) { $where[] = $sql; $args[] = (string) $f[$k]; } }
+        if (isset($f['confirmed']) && $f['confirmed'] !== '') { $where[] = $f['confirmed'] ? 'y.confirmed = 1' : "(y.confirmed = 0 AND y.direction = 'in')"; }
         foreach (array('customer' => 'y.customer_id', 'vendor' => 'y.vendor_id', 'invoice' => 'y.invoice_id', 'via' => 'y.via_id') as $k => $col) { if (!empty($f[$k])) { $where[] = "$col = %d"; $args[] = (int) $f[$k]; } }
         if (!empty($f['expense'])) { $where[] = "y.direction = 'out' AND y.customer_id IS NULL AND y.vendor_id IS NULL"; }
         if (isset($f['q']) && $f['q'] !== '') { $l = '%' . $db->esc_like(MZC_Crm::digits($f['q'])) . '%'; $where[] = '(c.name LIKE %s OR w.name LIKE %s OR y.tx LIKE %s OR y.notes LIKE %s OR y.category LIKE %s)'; array_push($args, $l, $l, $l, $l, $l); }
         $from = 'FROM `' . self::t('payments') . '` y LEFT JOIN `' . self::t('customers') . '` c ON c.id = y.customer_id LEFT JOIN `' . self::t('vendors') . '` w ON w.id = y.vendor_id LEFT JOIN `' . self::t('vendors') . '` x ON x.id = y.via_id LEFT JOIN `' . self::t('cheques') . '` q ON q.id = y.cheque_id LEFT JOIN `'
             . self::t('invoices') . '` v ON v.id = y.invoice_id WHERE ' . implode(' AND ', $where);
         $total = (int) $db->get_var($args ? $db->prepare("SELECT COUNT(*) $from", $args) : "SELECT COUNT(*) $from");
-        $rows = $db->get_results($db->prepare("SELECT y.*, c.name AS customer_name, w.name AS vendor_name, x.name AS via_name, q.no AS cheque_no, q.status AS cheque_status, q.due_at AS cheque_due, v.no AS invoice_no, v.kind AS invoice_kind $from ORDER BY y.at DESC, y.id DESC LIMIT %d OFFSET %d",
+        $rows = $db->get_results($db->prepare("SELECT y.*, c.name AS customer_name, w.name AS vendor_name, x.name AS via_name, q.no AS cheque_no, q.status AS cheque_status, q.due_at AS cheque_due, v.no AS invoice_no, v.kind AS invoice_kind $from ORDER BY (y.direction = 'in' AND y.confirmed = 0) DESC, y.at DESC, y.id DESC LIMIT %d OFFSET %d",
             array_merge($args, array((int) $per, (int) (($page - 1) * $per)))), ARRAY_A);
         return array($rows ?: array(), $total);
     }
@@ -382,10 +482,12 @@ final class MZC_Acc
             if ($method === 'cheque') { return 'چک را به نام خودمان ثبت کنید؛ «حساب دیگران» برای چک نیست.'; }
             if (!$db->get_var($db->prepare('SELECT id FROM `' . self::t('vendors') . '` WHERE id = %d', $via))) { return 'طرف حساب پیدا نشد.'; }
         }
+        // money that goes into a bank account (card to card, a transfer) is unconfirmed until someone has seen it in the bank; cash, the POS and cheques (they have their own status) are not waited for
+        $confirmed = array_key_exists('confirmed', $d) ? ((int) $d['confirmed'] ? 1 : 0) : ($old ? (int) $old['confirmed'] : ($dir === 'in' && in_array($method, array('card', 'transfer'), true) ? 0 : 1));
         $cat = $cid || $vid ? null : (self::clip($g('category', ''), 60) ?: 'سایر');
         if (!$cid && !$vid && $dir === 'in') { $cat = self::clip($g('category', ''), 60) ?: 'دریافت متفرقه'; }
         $row = array('direction' => $dir, 'amount' => $amount, 'method' => $method, 'account' => self::clip($g('account', ''), 120) ?: null, 'at' => self::date_in($g('at'), MZC_Crm::ymd()),
-            'customer_id' => $cid ?: null, 'vendor_id' => $vid ?: null, 'invoice_id' => $iid ?: null, 'purchase_id' => $pid ?: null, 'via_id' => $via ?: null, 'category' => $cat,
+            'customer_id' => $cid ?: null, 'vendor_id' => $vid ?: null, 'invoice_id' => $iid ?: null, 'purchase_id' => $pid ?: null, 'via_id' => $via ?: null, 'via_account' => $via ? (self::clip($g('via_account', ''), 120) ?: null) : null, 'confirmed' => $confirmed, 'category' => $cat,
             'tx' => self::clip($g('tx', ''), 80) ?: null, 'notes' => self::clip($g('notes', ''), 255) ?: null, 'updated' => self::now());
         $db->query('START TRANSACTION'); $ok = true; $chq = $old ? (int) $old['cheque_id'] : 0;
         if ($method === 'cheque') {
@@ -399,6 +501,34 @@ final class MZC_Acc
         else { $row += array('created_by' => (int) $uid, 'created' => self::now()); $ok = (bool) $db->insert(self::t('payments'), $row); $id = (int) $db->insert_id; }
         $err = $db->last_error; $db->query($ok ? 'COMMIT' : 'ROLLBACK');
         return $ok ? (int) $id : 'ذخیره نشد: ' . $err;
+    }
+
+    /** The accountant has seen the money in the bank (or takes that back). */
+    public static function confirm_payment($id, $on, $who)
+    {
+        $db = MZC_Crm_Db::db(); $p = $db ? self::payment($id) : null; if (!$p) { return 'پرداخت پیدا نشد.'; }
+        $row = $on ? array('confirmed' => 1, 'confirmed_at' => MZC_Crm::ymd(), 'confirmed_by' => self::clip($who, 120)) : array('confirmed' => 0, 'confirmed_at' => null, 'confirmed_by' => null);
+        return $db->update(self::t('payments'), $row + array('updated' => self::now()), array('id' => (int) $id)) === false ? 'ذخیره نشد: ' . $db->last_error : (int) $id;
+    }
+
+    /** purchase id => what has been paid for it (payments out tied to it, a bounced or void cheque left out). */
+    public static function purchase_paid($ids)
+    {
+        $db = MZC_Crm_Db::db(); $ids = implode(',', array_filter(array_map('intval', (array) $ids))); if (!$db || $ids === '') { return array(); }
+        $out = array();
+        foreach ((array) $db->get_results('SELECT y.purchase_id, SUM(CASE y.direction WHEN \'out\' THEN y.amount ELSE -y.amount END) AS paid FROM `' . self::t('payments') . '` y LEFT JOIN `' . self::t('cheques') . '` q ON q.id = y.cheque_id WHERE y.purchase_id IN (' . $ids . ') AND (q.id IS NULL OR q.status NOT IN (' . self::DEAD_CHEQUE . ')) GROUP BY y.purchase_id', ARRAY_A) as $r) { $out[(int) $r['purchase_id']] = (int) $r['paid']; }
+        return $out;
+    }
+
+    /** Purchase invoices not yet settled whose due day is within $days (or past): array of rows with total, paid, remaining and days. */
+    public static function purchases_due($days)
+    {
+        $db = MZC_Crm_Db::db(); if (!$db) { return array(); }
+        $it = self::t('purchase_items'); $today = MZC_Crm::ymd();
+        $rows = (array) $db->get_results($db->prepare('SELECT u.*, v.name AS vendor_name, (SELECT COALESCE(SUM(i.qty * i.unit_cost), 0) FROM `' . $it . '` i WHERE i.purchase_id = u.id) AS total FROM `' . self::t('purchases') . '` u LEFT JOIN `' . self::t('vendors') . '` v ON v.id = u.vendor_id WHERE u.due_at IS NOT NULL AND u.settled_at IS NULL AND u.due_at <= %s ORDER BY u.due_at', gmdate('Y-m-d', strtotime($today) + (int) $days * 86400)), ARRAY_A);
+        $paid = self::purchase_paid(array_column($rows, 'id')); $out = array();
+        foreach ($rows as $r) { $p = isset($paid[(int) $r['id']]) ? $paid[(int) $r['id']] : 0; $left = (int) $r['total'] - $p; if ($left <= 0 && (int) $r['total'] > 0) { continue; } $r['paid'] = $p; $r['remaining'] = $left; $r['days'] = (int) floor((strtotime($r['due_at']) - strtotime($today)) / 86400); $out[] = $r; }
+        return $out;
     }
 
     /** Removes a payment entered by mistake (its cheque, if it had one, is voided - the cheque's number stays on record). */
@@ -678,6 +808,8 @@ final class MZC_Acc
     {
         add_action('mzc_cheque_remind', array(__CLASS__, 'remind'));
         if (!wp_next_scheduled('mzc_cheque_remind')) { wp_schedule_event(time() + 600, 'daily', 'mzc_cheque_remind'); }
+        add_action('mzc_invoice_expire', array(__CLASS__, 'expire'));
+        if (!wp_next_scheduled('mzc_invoice_expire')) { wp_schedule_event(time() + 900, 'hourly', 'mzc_invoice_expire'); }
         add_action('admin_notices', array(__CLASS__, 'notice'));
         foreach (array('acc_save', 'invoice_void', 'invoice_save', 'invoice_final', 'invoice_copy', 'invoice_delete', 'payment_delete', 'cheque_status') as $a) { add_action('admin_post_mzc_' . $a, array(__CLASS__, 'act_' . $a)); }
     }
@@ -705,7 +837,7 @@ final class MZC_Acc
     public static function act_acc_save()
     {
         MZC_Admin::guard('acc_save', 'manage_options');
-        $d = array(); foreach (array('start', 'tax', 'remind', 'expenses', 'shop', 'phone', 'address', 'foot') as $k) { $d[$k] = isset($_POST[$k]) ? sanitize_textarea_field(wp_unslash($_POST[$k])) : ''; }
+        $d = array(); foreach (array('start', 'tax', 'remind', 'valid_days', 'settle_remind', 'expenses', 'shop', 'phone', 'address', 'foot') as $k) { $d[$k] = isset($_POST[$k]) ? sanitize_textarea_field(wp_unslash($_POST[$k])) : ''; }
         self::save_settings($d);
         MZC_Woo::save_settings(array('on' => !empty($_POST['woo_on']), 'orders' => !empty($_POST['woo_orders']), 'factor' => isset($_POST['woo_factor']) ? sanitize_text_field(wp_unslash($_POST['woo_factor'])) : ''));
         MZC_Admin::back('mzc-settings', 'ok:تنظیمات حسابداری ذخیره شد.');

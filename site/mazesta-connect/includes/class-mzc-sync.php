@@ -57,7 +57,7 @@ final class MZC_Sync
     const FIRST = 400;         // records per answer of a first copy: starting WordPress costs more than the records, so fewer, larger answers
     const SETTLE = 15;         // seconds: a change younger than this is sent again next time, so one committed late under a smaller number is not skipped
     const KEEP_DAYS = 90;      // older changes are dropped; a program further behind than that takes the whole copy again
-    const SHAPE = 1;           // raise when what a synced record holds changes (a new field): every program takes its copy again after the plugin is updated
+    const SHAPE = 2;           // raise when what a synced record holds changes (a new field): every program takes its copy again after the plugin is updated
 
     /** table => the (kind, column) pairs a row of it changes */
     private static $map = array(

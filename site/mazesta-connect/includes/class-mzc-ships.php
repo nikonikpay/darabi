@@ -33,7 +33,8 @@ final class MZC_Ships
         if ($id) { return $id; }
         if (!isset(self::$kinds[$kind])) { $kind = mb_strpos($name, 'تعمیر') !== false ? 'repair' : 'warranty'; }
         $db->insert(self::t('vendors'), array('name' => $name, 'kind' => $kind));
-        return (int) $db->insert_id ?: null;
+        $vid = (int) $db->insert_id; if ($vid) { MZC_Parties::link_vendor($vid); }
+        return $vid ?: null;
     }
 
     public static function ship($id)

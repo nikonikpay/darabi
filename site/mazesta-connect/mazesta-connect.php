@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Mazesta Connect
  * Description: پل ارتباط برنامه Mazesta Test با سایت و سامانه مشتریان: گزارش‌های آزمون، بنچمارک‌ها، آمار و مشخصات سیستم‌ها، پیام به سیستم‌ها، سیستم‌های نو و سرویس‌ها (CRM روی پایگاه داده جداگانه) و پورتال مشتری با ورود پیامکی.
- * Version: 2.19.0
+ * Version: 2.20.0
  * Requires at least: 6.0
  * Requires PHP: 7.4
  * Author: Mazesta
@@ -11,7 +11,7 @@
 
 if (!defined('ABSPATH')) { exit; }
 
-define('MZC_VERSION', '2.19.0');
+define('MZC_VERSION', '2.20.0');
 define('MZC_FILE', __FILE__);
 define('MZC_DIR', plugin_dir_path(__FILE__));
 define('MZC_URL', plugin_dir_url(__FILE__));
@@ -34,6 +34,7 @@ define('MZC_URL', plugin_dir_url(__FILE__));
  *   includes/class-mzc-ledger.php      the double-entry ledger and trial balance, worked out from the invoices, payments, cheques and purchases (stores nothing)
  *   includes/class-mzc-woo.php          the stock and the site's WooCommerce shop in step: prices and counts both ways, paid orders as invoices
  *   includes/class-mzc-report.php       the money and counts of a period (services, new computers, profit, the best-selling parts)
+ *   includes/class-mzc-parties.php      one list of people and companies: a customer's lists (customer, seller, warranty, account holder) and bank accounts, the vendor row standing for it
  *   includes/class-mzc-ships.php        parts sent to warranty companies and repair shops, and those companies
  *   includes/class-mzc-site.php         what is shared with the rest of the site: the news for the app, the site accounts of a customer
  *   includes/class-mzc-import.php       brings the old CRM's data in (file made by site/tools/export_old_crm.py)
@@ -46,7 +47,7 @@ define('MZC_URL', plugin_dir_url(__FILE__));
  *   includes/class-mzc-portal.php       the customer's page ([mazesta_portal]) and its REST routes
  *   includes/class-mzc-admin.php        menus and the shared admin shell; admin/*.php are the pages; assets/ the styles and scripts
  */
-foreach (array('mazesta-connect', 'mzc-log', 'mzc-stats', 'mzc-messages', 'mzc-crm-db', 'mzc-sync','mzc-crm', 'mzc-rev', 'mzc-stock', 'mzc-acc', 'mzc-woo', 'mzc-report', 'mzc-ships', 'mzc-site', 'mzc-import', 'mzc-sms', 'mzc-access', 'mzc-portal', 'mzc-staff', 'mzc-api', 'mzc-acc-api', 'mzc-desk-api', 'mzc-tasks', 'mzc-ledger','mzc-oauth', 'mzc-mcp', 'mzc-admin') as $mzc_file) {
+foreach (array('mazesta-connect', 'mzc-log', 'mzc-stats', 'mzc-messages', 'mzc-crm-db', 'mzc-sync','mzc-crm', 'mzc-parties', 'mzc-rev', 'mzc-stock', 'mzc-acc', 'mzc-woo', 'mzc-report', 'mzc-ships', 'mzc-site', 'mzc-import', 'mzc-sms', 'mzc-access', 'mzc-portal', 'mzc-staff', 'mzc-api', 'mzc-acc-api', 'mzc-desk-api', 'mzc-tasks', 'mzc-ledger','mzc-oauth', 'mzc-mcp', 'mzc-admin') as $mzc_file) {
     require_once MZC_DIR . 'includes/class-' . $mzc_file . '.php';
 }
 

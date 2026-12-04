@@ -18,6 +18,7 @@ final class MZC_Acc_Api
             array('/staff/payments', 'GET', 'payments'), array('/staff/payments', 'POST', 'payment_save'), array('/staff/payments/delete', 'POST', 'payment_delete'),
             array('/staff/cheques', 'GET', 'cheques'), array('/staff/cheques', 'POST', 'cheque_save'), array('/staff/dues', 'POST', 'due_add'), array('/staff/dues/delete', 'POST', 'due_delete'),
             array('/staff/customers/(?P<id>\d+)/account', 'GET', 'customer_account'), array('/staff/suppliers/(?P<id>\d+)/account', 'GET', 'supplier_account'),
+            array('/staff/payments/confirm', 'POST', 'payment_confirm'), array('/staff/purchases/settle', 'POST', 'purchase_settle'), array('/staff/outbox', 'GET', 'outbox'), array('/staff/outbox/act', 'POST', 'outbox_act'), array('/staff/acc/dash', 'GET', 'dash'), array('/staff/acc/settings', 'POST', 'acc_settings'),
             array('/staff/acc/summary', 'GET', 'summary'), array('/staff/acc/ledger', 'GET', 'ledger'), array('/staff/acc/due', 'GET', 'due'),
         );
         foreach ($r as $x) { register_rest_route(Mazesta_Connect::NS, $x[0], array('methods' => $x[1], 'callback' => array(__CLASS__, 'rest_' . $x[2]), 'permission_callback' => '__return_true')); }
@@ -38,7 +39,7 @@ final class MZC_Acc_Api
     {
         $s = MZC_Acc::settings();
         return array('acc' => array('kinds' => MZC_Acc::$kinds, 'statuses' => MZC_Acc::$statuses, 'methods' => MZC_Acc::$methods, 'chequeStatuses' => MZC_Acc::$cheque_statuses, 'expenses' => MZC_Acc::expense_heads(),
-            'tax' => (float) $s['tax'], 'remind' => (int) $s['remind'], 'shop' => $s['shop'], 'phone' => $s['phone'], 'address' => $s['address'], 'foot' => $s['foot'], 'woo' => MZC_Woo::active() && !empty(MZC_Woo::settings()['on'])));
+            'tax' => (float) $s['tax'], 'remind' => (int) $s['remind'], 'valid_days' => (int) $s['valid_days'], 'settle_remind' => (int) $s['settle_remind'], 'shop' => $s['shop'], 'phone' => $s['phone'], 'address' => $s['address'], 'foot' => $s['foot'], 'woo' => MZC_Woo::active() && !empty(MZC_Woo::settings()['on'])));
     }
 
     /* ---------- how records go out ---------- */
@@ -50,10 +51,10 @@ final class MZC_Acc_Api
             'customer_id' => (int) $v['customer_id'], 'customer_name' => (string) $v['customer_name'], 'customer_mobile' => (string) $v['customer_mobile'], 'title' => (string) $v['title'], 'at' => (string) $v['at'], 'at_j' => self::jd($v['at']),
             'valid_until' => (string) $v['valid_until'], 'valid_until_j' => self::jd($v['valid_until']), 'build_id' => (int) $v['build_id'], 'ref_id' => (int) $v['ref_id'], 'wc_order_id' => (int) $v['wc_order_id'],
             'subtotal' => (int) $v['subtotal'], 'discount' => (int) $v['discount'], 'tax_pct' => (float) $v['tax_pct'], 'tax' => (int) $v['tax'], 'total' => (int) $v['total'], 'paid' => (int) $v['paid'], 'remaining' => (int) $v['total'] - (int) $v['paid'],
-            'void_reason' => (string) $v['void_reason'], 'updated' => $v['updated']);
+            'void_reason' => (string) $v['void_reason'], 'updated' => $v['updated'], 'ship_state' => (string) $v['ship_state'], 'sent_at' => (string) $v['sent_at'], 'sent_at_j' => self::jd($v['sent_at']), 'delivered_at' => (string) $v['delivered_at'], 'delivered_at_j' => self::jd($v['delivered_at']), 'delivered_by' => (string) $v['delivered_by']);
         if (isset($v['line_count'])) { $o['lines'] = (int) $v['line_count']; }
         if (!$full) { return $o; }
-        $o['notes'] = (string) $v['notes']; $o['customer_address'] = (string) $v['customer_address']; $o['customer_national_id'] = (string) $v['customer_national_id']; $o['items'] = array(); $o['payments'] = array();
+        $o['ship_to'] = MZC_Acc::ship_of($v); $o['notes'] = (string) $v['notes']; $o['customer_address'] = (string) $v['customer_address']; $o['customer_national_id'] = (string) $v['customer_national_id']; $o['items'] = array(); $o['payments'] = array();
         foreach ($v['items'] as $l) {
             $x = array('product_id' => $l['product_id'] === null ? null : (int) $l['product_id'], 'category' => $l['category'], 'name' => $l['name'], 'qty' => (int) $l['qty'], 'unit_price' => (int) $l['unit_price'], 'line_total' => (int) $l['qty'] * (int) $l['unit_price'],
                 'serials' => array_values(array_filter(explode("\n", (string) $l['serials']))), 'warranty_months' => $l['warranty_months'] === null ? null : (int) $l['warranty_months']);
@@ -68,6 +69,7 @@ final class MZC_Acc_Api
     {
         return array('id' => (int) $p['id'], 'direction' => $p['direction'], 'amount' => (int) $p['amount'], 'method' => $p['method'], 'methodText' => isset(MZC_Acc::$methods[$p['method']]) ? MZC_Acc::$methods[$p['method']] : $p['method'], 'account' => (string) $p['account'],
             'at' => (string) $p['at'], 'at_j' => self::jd($p['at']), 'customer_id' => (int) $p['customer_id'], 'customer_name' => isset($p['customer_name']) ? (string) $p['customer_name'] : '', 'vendor_id' => (int) $p['vendor_id'], 'vendor_name' => isset($p['vendor_name']) ? (string) $p['vendor_name'] : '', 'via_id' => (int) (isset($p['via_id']) ? $p['via_id'] : 0), 'via_name' => isset($p['via_name']) ? (string) $p['via_name'] : '',
+            'via_account' => (string) (isset($p['via_account']) ? $p['via_account'] : ''), 'confirmed' => (int) (isset($p['confirmed']) ? $p['confirmed'] : 1), 'confirmed_at' => (string) (isset($p['confirmed_at']) ? $p['confirmed_at'] : ''), 'confirmed_at_j' => self::jd(isset($p['confirmed_at']) ? $p['confirmed_at'] : null), 'confirmed_by' => (string) (isset($p['confirmed_by']) ? $p['confirmed_by'] : ''),
             'invoice_id' => (int) $p['invoice_id'], 'invoice_no' => isset($p['invoice_no']) && $p['invoice_no'] !== null ? (int) $p['invoice_no'] : null, 'purchase_id' => (int) $p['purchase_id'], 'category' => (string) $p['category'], 'tx' => (string) $p['tx'], 'notes' => (string) $p['notes'],
             'cheque' => $p['cheque_id'] ? array('id' => (int) $p['cheque_id'], 'no' => (string) $p['cheque_no'], 'status' => (string) $p['cheque_status'], 'statusText' => isset(MZC_Acc::$cheque_statuses[$p['cheque_status']]) ? MZC_Acc::$cheque_statuses[$p['cheque_status']] : '', 'due_at' => (string) $p['cheque_due'], 'due_at_j' => self::jd($p['cheque_due'])) : null,
             'updated' => $p['updated']);
@@ -87,7 +89,7 @@ final class MZC_Acc_Api
     public static function rest_invoices($req)
     {
         $a = self::auth($req, 1); if ($a instanceof WP_REST_Response) { return $a; }
-        $pg = MZC_Api::page($req); $per = MZC_Api::per($req);
+        $pg = MZC_Api::page($req); $per = MZC_Api::per($req); MZC_Acc::expire();
         list($rows, $total) = MZC_Acc::invoices(self::filters($req, array('kind', 'status', 'q', 'customer', 'from', 'to')), $pg, $per);
         // a ready-made invoice or an open proforma says which of its parts the stock is short of now
         $short = MZC_Acc::short_of(array_column(array_filter($rows, array(__CLASS__, 'offers')), 'id'));
@@ -97,7 +99,7 @@ final class MZC_Acc_Api
     public static function rest_invoice($req)
     {
         $a = self::auth($req, 1); if ($a instanceof WP_REST_Response) { return $a; }
-        $v = MZC_Acc::invoice((int) $req['id']); if (!$v) { return self::fail('فاکتور پیدا نشد.', 404); }
+        MZC_Acc::expire(); $v = MZC_Acc::invoice((int) $req['id']); if (!$v) { return self::fail('فاکتور پیدا نشد.', 404); }
         $o = self::invoice_out($v, $a, true);
         if (self::offers($v)) { $short = MZC_Acc::short_of($v['id']); $o['short'] = isset($short[$o['id']]) ? $short[$o['id']] : array(); }
         return MZC_Api::ok($o);
@@ -165,6 +167,7 @@ final class MZC_Acc_Api
         foreach (array('kind', 'title', 'notes') as $k) { if (array_key_exists($k, $p)) { $d[$k] = MZC_Api::s($p, $k, $k === 'notes' ? 2000 : 190); } }
         foreach (array('at', 'valid_until') as $k) { if (array_key_exists($k, $p)) { $d[$k] = MZC_Api::d($p, $k); } }
         foreach (array('customer_id', 'discount') as $k) { if (array_key_exists($k, $p)) { $d[$k] = MZC_Api::n($p, $k); } }
+        if (isset($p['ship_to']) && is_array($p['ship_to'])) { $d['ship_to'] = array_map(function ($x) { return is_scalar($x) ? wp_strip_all_tags((string) $x) : ''; }, $p['ship_to']); }
         if (array_key_exists('tax_pct', $p) && is_scalar($p['tax_pct'])) { $d['tax_pct'] = (string) $p['tax_pct']; }
         if (!array_key_exists('customer_id', $p) && !empty($p['c_mobile'])) {   // a customer named by mobile (and name) is found, or made by whoever may make customers
             $m = MZC_Crm::mobile(MZC_Api::s($p, 'c_mobile', 30)); $c = $m !== '' ? MZC_Crm::customer_by_mobile($m) : null;
@@ -241,7 +244,7 @@ final class MZC_Acc_Api
     public static function rest_payments($req)
     {
         $a = MZC_Staff::auth($req); if ($a instanceof WP_REST_Response) { return $a; }
-        $f = self::filters($req, array('direction', 'customer', 'vendor', 'via', 'invoice', 'method', 'account', 'category', 'expense', 'from', 'to', 'q'));
+        $f = self::filters($req, array('direction', 'customer', 'vendor', 'via', 'invoice', 'method', 'account', 'category', 'expense', 'confirmed', 'from', 'to', 'q'));
         if (!MZC_Staff::can($a['id'], 'accounting', 1) && !(MZC_Staff::can($a['id'], 'payments', 1) && !empty($f['customer']))) { return self::fail('دسترسی این کار را ندارید.', 403); }
         $pg = MZC_Api::page($req); $per = MZC_Api::per($req); list($rows, $total) = MZC_Acc::payments($f, $pg, $per);
         return MZC_Api::ok(array('total' => $total, 'page' => $pg, 'per' => $per, 'items' => array_map(array(__CLASS__, 'payment_out'), $rows)));
@@ -264,9 +267,10 @@ final class MZC_Acc_Api
     {
         if ($old && isset($p['updated']) && (string) $p['updated'] !== (string) $old['updated']) { return self::fail('این پرداخت در همین فاصله را کس دیگری عوض کرده است؛ دوباره بازش کنید.', 409, array('current' => self::payment_out($old))); }
         $d = array();
-        foreach (array('direction' => 3, 'method' => 10, 'account' => 120, 'category' => 60, 'tx' => 80, 'notes' => 255) as $k => $max) { if (array_key_exists($k, $p)) { $d[$k] = MZC_Api::s($p, $k, $max); } }
+        foreach (array('direction' => 3, 'method' => 10, 'account' => 120, 'via_account' => 120, 'category' => 60, 'tx' => 80, 'notes' => 255) as $k => $max) { if (array_key_exists($k, $p)) { $d[$k] = MZC_Api::s($p, $k, $max); } }
         foreach (array('amount', 'customer_id', 'vendor_id', 'invoice_id', 'purchase_id', 'via_id') as $k) { if (array_key_exists($k, $p)) { $d[$k] = MZC_Api::n($p, $k); } }
         if (array_key_exists('at', $p)) { $d['at'] = MZC_Api::d($p, 'at'); }
+        if (array_key_exists('confirmed', $p)) { $d['confirmed'] = !empty($p['confirmed']) ? 1 : 0; }
         if (isset($p['cheque']) && is_array($p['cheque'])) { $c = $p['cheque']; $d['cheque'] = array('no' => MZC_Api::s($c, 'no', 40), 'bank' => MZC_Api::s($c, 'bank', 80), 'due_at' => MZC_Api::d($c, 'due_at')); if (!empty($c['account'])) { $d['cheque']['account'] = MZC_Api::s($c, 'account', 120); } }
         $r = MZC_Acc::save_payment($id, $d, $a['id']);
         if (!is_int($r)) { return self::fail($r, 422); }
@@ -388,6 +392,78 @@ final class MZC_Acc_Api
         $o = MZC_Ledger::trial($e); $o['to_j'] = self::jd($to); $o['from_j'] = $from ? self::jd($from) : '';
         if ($req->get_param('entries')) { $o['entries'] = array_map(function ($x) { $x['at_j'] = MZC_Acc_Api::jd($x['at']); return $x; }, array_slice($e, -300)); }
         return MZC_Api::ok($o);
+    }
+
+    /** The accountant confirms that a received sum has reached the bank (or takes it back). */
+    public static function rest_payment_confirm($req)
+    {
+        $a = self::auth($req, 2); if ($a instanceof WP_REST_Response) { return $a; }
+        $p = MZC_Api::body($req); $id = MZC_Api::n($p, 'id');
+        $r = MZC_Acc::confirm_payment($id, !empty($p['on']), (string) $a['user']->display_name); if (!is_int($r)) { return self::fail($r, 422); }
+        MZC_Api::log($a, 'update', 'payment', $id, !empty($p['on']) ? 'تأیید نشستن پول' : 'برگشت تأیید');
+        return MZC_Api::ok(self::payment_out(MZC_Acc::payment($id)));
+    }
+
+    /** A purchase invoice paid in full (or reopened) without a payment entered against it. */
+    public static function rest_purchase_settle($req)
+    {
+        $a = MZC_Staff::auth($req); if ($a instanceof WP_REST_Response) { return $a; }
+        if (!MZC_Staff::can($a['id'], 'accounting', 2) && !MZC_Staff::can($a['id'], 'stock', 2)) { return self::fail('دسترسی این کار را ندارید.', 403); }
+        $p = MZC_Api::body($req); $id = MZC_Api::n($p, 'id'); $u = MZC_Stock::purchase($id); if (!$u) { return self::fail('فاکتور خرید پیدا نشد.', 404); }
+        $db = MZC_Crm_Db::db(); $db->update(MZC_Crm_Db::t('purchases'), array('settled_at' => !empty($p['on']) ? MZC_Crm::ymd() : null, 'updated' => gmdate('Y-m-d H:i:s')), array('id' => $id));
+        MZC_Api::log($a, 'update', 'purchase', $id, !empty($p['on']) ? 'تسویه شد' : 'تسویه برگشت');
+        return MZC_Api::ok(array('id' => $id));
+    }
+
+    /** The two day counts the staff program may change itself: how long a saved invoice stays valid, and how many days before a purchase invoice's due day it is reminded. */
+    public static function rest_acc_settings($req)
+    {
+        $a = self::auth($req, 2); if ($a instanceof WP_REST_Response) { return $a; }
+        $p = MZC_Api::body($req); $s = MZC_Acc::settings();
+        if (array_key_exists('valid_days', $p)) { $s['valid_days'] = MZC_Api::n($p, 'valid_days'); }
+        if (array_key_exists('settle_remind', $p)) { $s['settle_remind'] = MZC_Api::n($p, 'settle_remind'); }
+        MZC_Acc::save_settings($s); $n = MZC_Acc::settings();
+        MZC_Api::log($a, 'update', 'settings', 0, 'اعتبار فاکتور ' . $n['valid_days'] . ' روز، یادآوری موعد تسویه ' . $n['settle_remind'] . ' روز');
+        return MZC_Api::ok(array('valid_days' => (int) $n['valid_days'], 'settle_remind' => (int) $n['settle_remind']));
+    }
+
+    /** What the accountant's home asks once: cheques and purchase invoices near their due day, parts nobody has taken up yet, receipts not yet seen in the bank. */
+    public static function rest_dash($req)
+    {
+        $a = self::auth($req, 1); if ($a instanceof WP_REST_Response) { return $a; }
+        $s = MZC_Acc::settings(); MZC_Acc::expire();
+        $db = MZC_Crm_Db::db(); $pay = (int) $db->get_var('SELECT COUNT(*) FROM `' . MZC_Crm_Db::t('payments') . "` WHERE direction = 'in' AND confirmed = 0");
+        $buy = array_map(function ($u) { return array('id' => (int) $u['id'], 'vendor_id' => (int) $u['vendor_id'], 'vendor_name' => (string) $u['vendor_name'], 'invoice_no' => (string) $u['invoice_no'], 'due_at' => $u['due_at'], 'due_at_j' => self::jd($u['due_at']), 'days' => (int) $u['days'], 'total' => (int) $u['total'], 'paid' => (int) $u['paid'], 'remaining' => (int) $u['remaining']); }, MZC_Acc::purchases_due((int) $s['settle_remind']));
+        return MZC_Api::ok(array('remind' => (int) $s['remind'], 'settle_remind' => (int) $s['settle_remind'], 'cheques' => array_map(array(__CLASS__, 'cheque_out'), MZC_Acc::due_soon()), 'purchases' => $buy, 'unconfirmed' => $pay));
+    }
+
+    /** What is waiting to be sent or just delivered, for the secretary and the accountants (the area "payments" is the secretary's). */
+    private static function outer($req)
+    {
+        $a = MZC_Staff::auth($req); if ($a instanceof WP_REST_Response) { return $a; }
+        if (!MZC_Staff::can($a['id'], 'accounting', 1) && !MZC_Staff::can($a['id'], 'payments', 1)) { return self::fail('دسترسی این کار را ندارید.', 403); }
+        return $a;
+    }
+
+    public static function rest_outbox($req)
+    {
+        $a = self::outer($req); if ($a instanceof WP_REST_Response) { return $a; }
+        $s = MZC_Acc::settings();
+        return MZC_Api::ok(array('shop' => array('name' => $s['shop'], 'phone' => $s['phone'], 'address' => $s['address']), 'items' => array_map(function ($v) use ($a) {
+            $o = self::invoice_out($v + array('items' => array(), 'payments' => array()), $a, false); $o['customer_address'] = (string) $v['customer_address']; $o['ship_to'] = MZC_Acc::ship_of($v);
+            if (!MZC_Api::money_seen($a)) { foreach (array('subtotal', 'discount', 'tax', 'total', 'paid', 'remaining') as $k) { unset($o[$k]); } }
+            return $o; }, MZC_Acc::outbox())));
+    }
+
+    public static function rest_outbox_act($req)
+    {
+        $a = self::outer($req); if ($a instanceof WP_REST_Response) { return $a; }
+        if (!MZC_Staff::can($a['id'], 'accounting', 2) && !MZC_Staff::can($a['id'], 'payments', 2)) { return self::fail('دسترسی این کار را ندارید.', 403); }
+        $p = MZC_Api::body($req); $id = MZC_Api::n($p, 'id');
+        $act = MZC_Api::s($p, 'action', 12);
+        $r = $act === 'address' ? MZC_Acc::set_ship_to($id, isset($p['ship_to']) && is_array($p['ship_to']) ? $p['ship_to'] : array()) : MZC_Acc::set_ship($id, $act, MZC_Api::d($p, 'at'), (string) $a['user']->display_name); if (!is_int($r)) { return self::fail($r, 422); }
+        MZC_Api::log($a, 'update', 'invoice', $id, 'ارسال: ' . MZC_Api::s($p, 'action', 12));
+        $v = MZC_Acc::invoice($id); return MZC_Api::ok(array('id' => $id, 'ship_state' => $v['ship_state'], 'sent_at' => (string) $v['sent_at'], 'delivered_at' => (string) $v['delivered_at']));
     }
 
     /** The cheques to remind of (the home screen asks this once a sign-in). */

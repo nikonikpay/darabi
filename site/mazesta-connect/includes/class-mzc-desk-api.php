@@ -35,9 +35,27 @@ final class MZC_Desk_Api
         return $db->get_row($db->prepare('SELECT s.*, c.name AS customer_name, v.name AS vendor_name FROM `' . self::t('shortages') . '` s LEFT JOIN `' . self::t('customers') . '` c ON c.id = s.customer_id LEFT JOIN `' . self::t('vendors') . '` v ON v.id = s.vendor_id WHERE s.id = %d', (int) $id), ARRAY_A);
     }
 
+    /** One more step in a line's history (a JSON list of when, to which status, by whom, with what note). */
+    public static function short_log($log, $status, $who, $note = '')
+    {
+        $l = is_string($log) && $log !== '' ? json_decode($log, true) : array(); $l = is_array($l) ? $l : array();
+        $l[] = array('at' => gmdate('Y-m-d H:i:s'), 'st' => $status, 'who' => mb_substr((string) $who, 0, 120), 'note' => mb_substr((string) $note, 0, 255));
+        return wp_json_encode(array_slice($l, -40), JSON_UNESCAPED_UNICODE);
+    }
+
+    /** Whoever the shop's secretary is: able to see customers, services and payments for editing (the reception role) may say a part has arrived. */
+    private static function receiver($uid) { return self::buyer($uid) || (MZC_Staff::can($uid, 'customers', 2) && MZC_Staff::can($uid, 'jobs', 2) && MZC_Staff::can($uid, 'payments', 2)); }
+
     public static function short_out($x)
     {
-        return array('id' => (int) $x['id'], 'name' => $x['name'], 'qty' => (int) $x['qty'], 'kind' => $x['kind'], 'kindText' => isset(self::$short_kinds[$x['kind']]) ? self::$short_kinds[$x['kind']] : '', 'ref' => (string) $x['ref'],
+        $hist = array();
+        foreach (is_string(isset($x['log']) ? $x['log'] : '') && !empty($x['log']) ? (array) json_decode($x['log'], true) : array() as $h) {
+            if (!is_array($h) || empty($h['at'])) { continue; }
+            $hist[] = array('at' => $h['at'], 'at_j' => MZC_Api::jd(substr($h['at'], 0, 10)), 'time' => substr($h['at'], 11, 5), 'status' => (string) $h['st'], 'statusText' => isset(self::$short_statuses[$h['st']]) ? self::$short_statuses[$h['st']] : '', 'who' => (string) $h['who'], 'note' => (string) $h['note']);
+        }
+        return array(
+            'ans_note' => isset($x['ans_note']) ? (string) $x['ans_note'] : '', 'invoice_id' => (int) (isset($x['invoice_id']) ? $x['invoice_id'] : 0), 'asked_by' => (int) $x['asked_by'], 'history' => $hist,
+            'id' => (int) $x['id'], 'name' => $x['name'], 'qty' => (int) $x['qty'], 'kind' => $x['kind'], 'kindText' => isset(self::$short_kinds[$x['kind']]) ? self::$short_kinds[$x['kind']] : '', 'ref' => (string) $x['ref'],
             'customer_id' => (int) $x['customer_id'], 'customer_name' => isset($x['customer_name']) ? (string) $x['customer_name'] : '', 'status' => $x['status'], 'statusText' => self::$short_statuses[$x['status']], 'note' => (string) $x['note'],
             'vendor_id' => (int) $x['vendor_id'], 'vendor_name' => isset($x['vendor_name']) ? (string) $x['vendor_name'] : '', 'who' => $x['who'], 'created_j' => MZC_Api::jd(substr($x['created'], 0, 10)), 'updated' => $x['updated']);
     }
@@ -47,13 +65,14 @@ final class MZC_Desk_Api
         $a = MZC_Staff::auth($req); if ($a instanceof WP_REST_Response) { return $a; }
         $db = self::db(); if (!$db) { return self::fail(MZC_Crm_Db::error(), 503); }
         $st = (string) $req->get_param('status'); $q = (string) $req->get_param('q'); $where = array('1=1'); $args = array();
-        if ($st === 'active') { $where[] = "s.status IN ('open','looking','bought')"; } elseif (isset(self::$short_statuses[$st])) { $where[] = 's.status = %s'; $args[] = $st; }
-        if ($q !== '') { $l = '%' . $db->esc_like($q) . '%'; $where[] = '(s.name LIKE %s OR s.ref LIKE %s OR s.note LIKE %s OR c.name LIKE %s OR s.who LIKE %s)'; array_push($args, $l, $l, $l, $l, $l); }
+        MZC_Acc::expire();
+        if ($st === 'pending') { $where[] = "s.status IN ('open','looking')"; } elseif ($st === 'active') { $where[] = "s.status IN ('open','looking','bought')"; } elseif (isset(self::$short_statuses[$st])) { $where[] = 's.status = %s'; $args[] = $st; }
+        if ($q !== '') { $l = '%' . $db->esc_like($q) . '%'; $where[] = '(s.name LIKE %s OR s.ref LIKE %s OR s.note LIKE %s OR s.ans_note LIKE %s OR c.name LIKE %s OR s.who LIKE %s)'; array_push($args, $l, $l, $l, $l, $l, $l); }
         $from = 'FROM `' . self::t('shortages') . '` s LEFT JOIN `' . self::t('customers') . '` c ON c.id = s.customer_id LEFT JOIN `' . self::t('vendors') . '` v ON v.id = s.vendor_id WHERE ' . implode(' AND ', $where);
         $pg = MZC_Api::page($req); $per = MZC_Api::per($req);
         $total = (int) ($args ? $db->get_var($db->prepare("SELECT COUNT(*) $from", $args)) : $db->get_var("SELECT COUNT(*) $from"));
         $rows = $db->get_results($db->prepare("SELECT s.*, c.name AS customer_name, v.name AS vendor_name $from ORDER BY FIELD(s.status, 'open', 'looking', 'bought', 'arrived', 'cancelled'), s.id DESC LIMIT %d OFFSET %d", array_merge($args, array($per, ($pg - 1) * $per))), ARRAY_A) ?: array();
-        return MZC_Api::ok(array('total' => $total, 'page' => $pg, 'per' => $per, 'statuses' => self::$short_statuses, 'kinds' => self::$short_kinds, 'canAnswer' => self::buyer($a['id']), 'items' => array_map(array(__CLASS__, 'short_out'), $rows)));
+        return MZC_Api::ok(array('total' => $total, 'page' => $pg, 'per' => $per, 'statuses' => self::$short_statuses, 'kinds' => self::$short_kinds, 'canAnswer' => self::buyer($a['id']), 'canReceive' => self::receiver($a['id']), 'uid' => (int) $a['id'], 'items' => array_map(array(__CLASS__, 'short_out'), $rows)));
     }
 
     /** How many are waiting for an answer: the buyers' badge (asked once a sign-in and now and then). */
@@ -65,22 +84,46 @@ final class MZC_Desk_Api
         return MZC_Api::ok(array('open' => $n, 'buyer' => self::buyer($a['id'])));
     }
 
-    /** Anyone signed in may ask for a part; only the buyers change an existing line (its status, who it was bought from, the note). */
+    /**
+     * Anyone signed in may ask for a part and change their own request while nobody has taken it up (its name, count, kind and their note). The buyers (stock, accounting) answer:
+     * status, who it is bought from, their own note (ans_note, apart from the asker's note) and the count. The secretary may only say a part has arrived. Each status change is kept
+     * in the line's history with its time, who and the buyer's note, so it shows when a part was bought and when it came.
+     */
     public static function rest_shortage_save($req)
     {
         $a = MZC_Staff::auth($req); if ($a instanceof WP_REST_Response) { return $a; }
         $db = self::db(); if (!$db) { return self::fail(MZC_Crm_Db::error(), 503); }
         $p = MZC_Api::body($req); $id = MZC_Api::n($p, 'id'); $old = $id ? $db->get_row($db->prepare('SELECT * FROM `' . self::t('shortages') . '` WHERE id = %d', $id), ARRAY_A) : null;
         if ($id && !$old) { return self::fail('درخواست پیدا نشد.', 404); }
-        $now = gmdate('Y-m-d H:i:s'); $t = self::t('shortages');
+        $now = gmdate('Y-m-d H:i:s'); $t = self::t('shortages'); $who = mb_substr($a['user']->display_name, 0, 120);
         if ($old) {
-            if (!self::buyer($a['id'])) { return self::fail('جواب دادن به درخواست قطعه با انبار یا حسابداری است.', 403); }
-            if (MZC_Rev::stale('shortage', $id, $p, $old['updated'])) { return self::fail('این درخواست در همین فاصله را کس دیگری عوض کرده است؛ دوباره بازش کنید.', 409); }
-            $row = array('updated' => $now);
-            if (isset($p['status'])) { if (!isset(self::$short_statuses[(string) $p['status']])) { return self::fail('وضعیت درست نیست.', 422); } $row['status'] = (string) $p['status']; }
-            if (array_key_exists('note', $p)) { $row['note'] = MZC_Api::s($p, 'note', 255) ?: null; }
-            if (array_key_exists('vendor_id', $p)) { $row['vendor_id'] = MZC_Api::n($p, 'vendor_id') ?: null; }
-            if (array_key_exists('qty', $p)) { $row['qty'] = max(1, min(100000, MZC_Api::n($p, 'qty'))); }
+            $buyer = self::buyer($a['id']); $own = (int) $old['asked_by'] === (int) $a['id'] && $old['asked_by'] > 0; $open = $old['status'] === 'open';   // until a buyer has taken it up
+            if (!$buyer && !$own && !self::receiver($a['id'])) { return self::fail('جواب دادن به درخواست قطعه با انبار یا حسابداری است.', 403); }
+            if (MZC_Rev::stale('shortage', $id, $p, $old['updated'])) { return self::fail('این درخواست در همین فاصله را کس دیگری عوض کرده است؛ دوباره بازش کنید.', 409, array('current' => self::short_out($old))); }
+            $row = array('updated' => $now); $log = $old['log']; $new = isset($p['status']) ? (string) $p['status'] : $old['status'];
+            if (isset($p['status']) && !isset(self::$short_statuses[$new])) { return self::fail('وضعیت درست نیست.', 422); }
+            if (!$buyer) {
+                // the secretary: only "arrived"; the asker: their own request while it is still open (and withdrawing it)
+                $isArrive = $new === 'arrived' && $old['status'] !== 'arrived' && self::receiver($a['id']);
+                $isCancel = $new === 'cancelled' && $own && $open;
+                if ($new !== $old['status'] && !$isArrive && !$isCancel) { return self::fail('این تغییر وضعیت را نمی‌توانید بدهید.', 403); }
+                if (!$isArrive && !$own) { return self::fail('این درخواست را فقط درخواست‌دهنده یا خریدار عوض می‌کند.', 403); }
+                if ($own && !$open && !$isArrive && !$isCancel) { return self::fail('درخواست بعد از رسیدگی خریدار دیگر ویرایش نمی‌شود.', 422); }
+            }
+            if ($buyer || ($own && $open)) {
+                if (array_key_exists('name', $p) && ($buyer || $open)) { $nm = MZC_Api::s($p, 'name', 190); if ($nm === '') { return self::fail('نام قطعه را بنویسید.', 422); } $row['name'] = $nm; }
+                if (array_key_exists('note', $p)) { $row['note'] = MZC_Api::s($p, 'note', 255) ?: null; }
+                if (array_key_exists('qty', $p)) { $row['qty'] = max(1, min(100000, MZC_Api::n($p, 'qty'))); }
+                if (array_key_exists('kind', $p) && isset(self::$short_kinds[(string) $p['kind']])) { $row['kind'] = (string) $p['kind']; }
+                if (array_key_exists('ref', $p)) { $row['ref'] = MZC_Api::s($p, 'ref', 60) ?: null; }
+            }
+            if ($buyer) {
+                if (array_key_exists('ans_note', $p)) { $row['ans_note'] = MZC_Api::s($p, 'ans_note', 255) ?: null; }
+                if (array_key_exists('vendor_id', $p)) { $row['vendor_id'] = MZC_Api::n($p, 'vendor_id') ?: null; }
+            }
+            if ($new !== $old['status']) { $row['status'] = $new; $log = self::short_log($log, $new, $who, array_key_exists('ans_note', $p) ? MZC_Api::s($p, 'ans_note', 255) : (string) $old['ans_note']); }
+            elseif ($buyer && array_key_exists('ans_note', $p) && MZC_Api::s($p, 'ans_note', 255) !== (string) $old['ans_note'] && MZC_Api::s($p, 'ans_note', 255) !== '') { $log = self::short_log($log, $old['status'], $who, MZC_Api::s($p, 'ans_note', 255)); }
+            $row['log'] = $log;
             if ($db->update($t, $row, array('id' => $id)) === false) { return self::fail('ذخیره نشد: ' . $db->last_error, 500); }
             MZC_Api::log($a, 'update', 'shortage', $id, $old['name'] . ' ' . (isset($row['status']) ? $row['status'] : ''));
         } else {
@@ -88,7 +131,7 @@ final class MZC_Desk_Api
             $kind = isset($p['kind'], self::$short_kinds[(string) $p['kind']]) ? (string) $p['kind'] : 'other'; $cid = MZC_Api::n($p, 'customer_id');
             if ($cid && !MZC_Crm::customer($cid)) { $cid = 0; }
             $row = array('name' => $name, 'qty' => max(1, min(100000, MZC_Api::n($p, 'qty') ?: 1)), 'kind' => $kind, 'ref' => MZC_Api::s($p, 'ref', 60) ?: null, 'customer_id' => $cid ?: null, 'status' => 'open',
-                'note' => MZC_Api::s($p, 'note', 255) ?: null, 'asked_by' => (int) $a['id'], 'who' => mb_substr($a['user']->display_name, 0, 120), 'created' => $now, 'updated' => $now);
+                'note' => MZC_Api::s($p, 'note', 255) ?: null, 'asked_by' => (int) $a['id'], 'who' => $who, 'created' => $now, 'updated' => $now, 'log' => self::short_log(null, 'open', $who, ''));
             if (!$db->insert($t, $row)) { return self::fail('ذخیره نشد: ' . $db->last_error, 500); }
             $id = (int) $db->insert_id; MZC_Api::log($a, 'create', 'shortage', $id, $name);
         }

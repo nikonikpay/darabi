@@ -118,12 +118,7 @@ final class MZC_Stock
     /* ---------- suppliers (vendors of kind 'supplier') ---------- */
 
     /** Every vendor a purchase may name - suppliers first, then the warranty companies and repair shops (a part can be bought from one of those too) - with how many invoices each has. */
-    public static function suppliers()
-    {
-        $db = MZC_Crm_Db::db(); if (!$db) { return array(); }
-        return $db->get_results('SELECT v.*, (SELECT COUNT(*) FROM `' . self::t('purchases') . '` u WHERE u.vendor_id = v.id) AS purchases, (SELECT MAX(u.bought_at) FROM `' . self::t('purchases') . "` u WHERE u.vendor_id = v.id) AS last_at
-            FROM `" . self::t('vendors') . "` v ORDER BY (v.kind = 'supplier') DESC, v.name", ARRAY_A) ?: array();
-    }
+    public static function suppliers($role = '') { return MZC_Parties::vendors($role); }
 
     public static function save_supplier($id, $d)
     {
@@ -134,7 +129,9 @@ final class MZC_Stock
         $dup = $db->get_var($db->prepare('SELECT id FROM `' . self::t('vendors') . '` WHERE name = %s AND id <> %d', $name, (int) $id));
         if ($dup) { return $id ? 'نام «' . $name . '» برای فروشندهٔ دیگری ثبت شده است.' : (int) $dup; }   // a new one by a known name is that vendor, left as it was
         if ($id) { return $db->update(self::t('vendors'), $row, array('id' => (int) $id)) === false ? 'ذخیره نشد: ' . $db->last_error : (int) $id; }
-        return $db->insert(self::t('vendors'), $row) ? (int) $db->insert_id : 'ذخیره نشد: ' . $db->last_error;
+        if (!$db->insert(self::t('vendors'), $row)) { return 'ذخیره نشد: ' . $db->last_error; }
+        $vid = (int) $db->insert_id; MZC_Parties::link_vendor($vid);   // a seller is a customer too: one list
+        return $vid;
     }
 
     /* ---------- purchase invoices ---------- */
@@ -207,7 +204,9 @@ final class MZC_Stock
         }
         if (!$items) { return 'دست‌کم یک کالا در فاکتور بنویسید.'; }
         $date = isset($d['bought_at']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $d['bought_at']) ? (string) $d['bought_at'] : MZC_Crm::ymd();
-        $row = array('vendor_id' => $vid, 'invoice_no' => $inv !== '' ? $inv : null, 'bought_at' => $date, 'notes' => isset($d['notes']) ? mb_substr(trim(wp_strip_all_tags((string) $d['notes'])), 0, 2000) : null, 'updated' => self::now());
+        $due = array_key_exists('due_at', $d) ? (preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $d['due_at']) ? (string) $d['due_at'] : null) : ($id ? self::purchase($id)['due_at'] : null);
+        $row = array('vendor_id' => $vid, 'due_at' => $due, 'invoice_no' => $inv !== '' ? $inv : null, 'bought_at' => $date, 'notes' => isset($d['notes']) ? mb_substr(trim(wp_strip_all_tags((string) $d['notes'])), 0, 2000) : null, 'updated' => self::now());
+        if (array_key_exists('settled', $d)) { $row['settled_at'] = $d['settled'] ? MZC_Crm::ymd() : null; } elseif (!$due) { $row['settled_at'] = null; }
         $before = $id ? ($db->get_col($db->prepare('SELECT product_id FROM `' . self::t('purchase_items') . '` WHERE purchase_id = %d', (int) $id)) ?: array()) : array();   // their counts change too
         $db->query('START TRANSACTION'); $ok = true; $err = '';
         if ($id) { $ok = $db->update(self::t('purchases'), $row, array('id' => (int) $id)) !== false; }

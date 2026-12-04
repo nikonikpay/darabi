@@ -111,7 +111,7 @@ final class MZC_Api
     public static function customer_out($c)
     {
         return array('id' => (int) $c['id'], 'name' => $c['name'], 'mobile' => (string) $c['mobile'], 'mobile2' => (string) $c['mobile2'], 'mobiles' => MZC_Crm::mobiles_of($c), 'phone' => (string) $c['phone'], 'national_id' => (string) $c['national_id'], 'email' => (string) $c['email'],
-            'address' => (string) $c['address'], 'notes' => (string) $c['notes'], 'group' => (string) $c['grp'], 'groupText' => isset(MZC_Crm::$groups[(string) $c['grp']]) ? MZC_Crm::$groups[$c['grp']] : '', 'updated' => $c['updated']);
+            'address' => (string) $c['address'], 'notes' => (string) $c['notes'], 'roles' => MZC_Parties::roles_of($c), 'accounts' => MZC_Parties::accounts_of($c), 'group' => (string) $c['grp'], 'groupText' => isset(MZC_Crm::$groups[(string) $c['grp']]) ? MZC_Crm::$groups[$c['grp']] : '', 'updated' => $c['updated']);
     }
 
     public static function build_out($b, $full, $a = null)
@@ -204,7 +204,7 @@ final class MZC_Api
     public static function rest_customers($req)
     {
         $a = MZC_Staff::auth($req, 'customers', 1); if ($a instanceof WP_REST_Response) { return $a; }
-        $pg = self::page($req); list($rows, $total) = MZC_Crm::customers(trim((string) $req->get_param('q')), $pg, self::per($req), (string) $req->get_param('group'));
+        $pg = self::page($req); list($rows, $total) = MZC_Crm::customers(trim((string) $req->get_param('q')), $pg, self::per($req), (string) $req->get_param('group'), (string) $req->get_param('role'));
         return self::ok(array('total' => $total, 'page' => $pg, 'per' => self::per($req), 'items' => array_map(function ($c) { return self::customer_out($c) + array('builds' => (int) $c['builds'], 'jobs' => (int) $c['jobs']); }, $rows)));
     }
 
@@ -282,6 +282,7 @@ final class MZC_Api
         $r = MZC_Crm::save_customer($id, self::s($p, 'name', 190), self::s($p, 'mobile', 30), $more + array('mobile2' => self::s($p, 'mobile2', 30), 'phone' => self::s($p, 'phone', 80) ?: null, 'national_id' => $nid ?: null,
             'email' => $email !== '' && is_email($email) ? $email : null, 'address' => self::s($p, 'address', 1000) ?: null, 'notes' => self::s($p, 'notes', 4000) ?: null, 'grp' => self::s($p, 'group', 12)));
         if (!is_int($r)) { return self::fail($r, 422); }
+        if (isset($p['roles']) || isset($p['accounts'])) { $e = MZC_Parties::apply($r, isset($p['roles']) && is_array($p['roles']) ? $p['roles'] : null, isset($p['accounts']) && is_array($p['accounts']) ? $p['accounts'] : null); if ($e !== '') { return self::fail($e, 500); } }
         self::log($a, $id ? 'update' : 'create', 'customer', $r);
         return self::ok(self::customer_out(MZC_Crm::customer($r)));
     }
@@ -522,9 +523,9 @@ final class MZC_Api
     public static function rest_suppliers($req)
     {
         $a = MZC_Staff::auth($req, 'stock', 1); if ($a instanceof WP_REST_Response) { return $a; }
-        $kinds = MZC_Ships::$kinds;
-        return self::ok(array('items' => array_map(function ($v) use ($kinds) { return array('id' => (int) $v['id'], 'name' => $v['name'], 'kind' => $v['kind'], 'kindText' => isset($kinds[$v['kind']]) ? $kinds[$v['kind']] : '', 'phone' => (string) $v['phone'], 'notes' => (string) $v['notes'],
-            'purchases' => (int) $v['purchases'], 'last_at' => (string) $v['last_at'], 'last_at_j' => self::jd($v['last_at'])); }, MZC_Stock::suppliers())));
+        $kinds = MZC_Ships::$kinds; $role = (string) $req->get_param('role');
+        return self::ok(array('items' => array_map(function ($v) use ($kinds) { return array('id' => (int) $v['id'], 'customer_id' => (int) $v['customer_id'], 'name' => $v['name'], 'kind' => $v['kind'], 'kindText' => isset($kinds[$v['kind']]) ? $kinds[$v['kind']] : '', 'phone' => (string) $v['phone'], 'notes' => (string) $v['notes'],
+            'roles' => $v['roles'], 'accounts' => $v['accounts'], 'purchases' => (int) $v['purchases'], 'last_at' => (string) $v['last_at'], 'last_at_j' => self::jd($v['last_at'])); }, MZC_Stock::suppliers($role))));
     }
 
     public static function rest_supplier_save($req)
@@ -540,7 +541,7 @@ final class MZC_Api
     public static function purchase_out($u, $a, $full)
     {
         $cost = self::cost_seen($a);
-        $o = array('id' => (int) $u['id'], 'vendor_id' => (int) $u['vendor_id'], 'vendor_name' => (string) $u['vendor_name'], 'invoice_no' => (string) $u['invoice_no'], 'bought_at' => (string) $u['bought_at'], 'bought_at_j' => self::jd($u['bought_at']), 'notes' => (string) $u['notes'], 'updated' => $u['updated']);
+        $o = array('id' => (int) $u['id'], 'vendor_id' => (int) $u['vendor_id'], 'vendor_name' => (string) $u['vendor_name'], 'invoice_no' => (string) $u['invoice_no'], 'bought_at' => (string) $u['bought_at'], 'bought_at_j' => self::jd($u['bought_at']), 'due_at' => (string) $u['due_at'], 'due_at_j' => self::jd($u['due_at']), 'settled_at' => (string) $u['settled_at'], 'settled_at_j' => self::jd($u['settled_at']), 'notes' => (string) $u['notes'], 'updated' => $u['updated']);
         if (isset($u['line_count'])) { $o['lines'] = (int) $u['line_count']; }
         if ($cost && isset($u['total'])) { $o['total'] = (int) $u['total']; }
         if ($full) {
@@ -580,7 +581,7 @@ final class MZC_Api
                 'sell_price' => self::opt_n($x, 'sell_price'), 'serials' => isset($x['serials']) && is_array($x['serials']) ? array_map('strval', array_filter($x['serials'], 'is_scalar')) : self::s($x, 'serials', 20000));
         }
         $r = MZC_Stock::save_purchase($id, array('vendor_id' => self::n($p, 'vendor_id'), 'vendor_name' => self::s($p, 'vendor_name', 120), 'invoice_no' => self::s($p, 'invoice_no', 60), 'bought_at' => self::d($p, 'bought_at'),
-            'notes' => self::s($p, 'notes', 2000), 'force' => !empty($p['force']), 'items' => $items));
+            'notes' => self::s($p, 'notes', 2000), 'force' => !empty($p['force']), 'items' => $items) + (array_key_exists('due_at', $p) ? array('due_at' => self::d($p, 'due_at')) : array()) + (array_key_exists('settled', $p) ? array('settled' => !empty($p['settled'])) : array()));
         if (is_array($r)) { return self::fail('این فروشنده فاکتوری با همین شماره دارد.', 409, array('duplicate' => array('id' => $r['duplicate']))); }
         if (!is_int($r)) { return self::fail($r, 422); }
         $u = MZC_Stock::purchase($r);

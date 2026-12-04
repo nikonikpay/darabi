@@ -8,7 +8,7 @@ if (!defined('ABSPATH')) { exit; }
  */
 final class MZC_Crm_Db
 {
-    const SCHEMA = 25;
+    const SCHEMA = 26;
     private static $db = false;     // false: not tried yet; null: no connection
     private static $error = '';
     private static $cfg = null;
@@ -237,15 +237,24 @@ final class MZC_Crm_Db
         $cols['job_calls'] = array('build_id' => 'BIGINT UNSIGNED NULL', 'next_at' => 'DATE NULL');
         // schema 25: a shared row says whether its part was overclocked, and by which nickname its user chose to be shown
         $cols['share_rows'] = array('oc' => 'TINYINT NOT NULL DEFAULT 0', 'nick' => "VARCHAR(40) NOT NULL DEFAULT ''");
+        // schema 26: where an invoice goes and when it arrived; shortages tied to an invoice, with the buyer's own note and the history of their steps; when a purchase invoice is due;
+        // a customer's lists (roles) and bank accounts, the vendor row standing for it; who got a payment's money (which account) and whether it has reached the bank
+        $cols['invoices'] = array('ship_to' => 'TEXT NULL', 'ship_state' => "VARCHAR(10) NOT NULL DEFAULT ''", 'sent_at' => 'DATE NULL', 'delivered_at' => 'DATE NULL', 'delivered_by' => 'VARCHAR(120) NULL');
+        $cols['shortages'] = array('invoice_id' => 'BIGINT UNSIGNED NULL', 'ans_note' => 'VARCHAR(255) NULL', 'log' => 'TEXT NULL');
+        $cols['purchases'] = array('due_at' => 'DATE NULL', 'settled_at' => 'DATE NULL');
+        $cols['customers'] += array('grps' => 'VARCHAR(80) NULL', 'accounts' => 'TEXT NULL');
+        $cols['vendors'] = array('customer_id' => 'BIGINT UNSIGNED NULL');
+        $cols['payments'] += array('via_account' => 'VARCHAR(120) NULL', 'confirmed' => 'TINYINT NOT NULL DEFAULT 1', 'confirmed_at' => 'DATE NULL', 'confirmed_by' => 'VARCHAR(120) NULL');
         foreach ($cols as $tb => $list) {
             $have = (array) $db->get_col('SHOW COLUMNS FROM `' . $t($tb) . '`', 0);
             foreach ($list as $c => $def) {
                 if (in_array($c, $have, true)) { continue; }
                 if ($db->query('ALTER TABLE `' . $t($tb) . "` ADD COLUMN `$c` $def") === false) { return 'به‌روزرسانی جدول ناموفق بود: ' . $db->last_error; }
-                if (in_array($c, array('product_id', 'wp_user_id', 'wc_id', 'build_id'), true)) { $db->query('ALTER TABLE `' . $t($tb) . "` ADD KEY `$c` (`$c`)"); }
+                if (in_array($c, array('product_id', 'wp_user_id', 'wc_id', 'build_id', 'customer_id', 'invoice_id'), true)) { $db->query('ALTER TABLE `' . $t($tb) . "` ADD KEY `$c` (`$c`)"); }
             }
         }
         $db->query('ALTER TABLE `' . $t('customers') . '` MODIFY mobile VARCHAR(20) NULL');
+        if ($before < 26) { MZC_Parties::migrate($db); }
         MZC_Tasks::seed();
         $db->query($db->prepare("REPLACE INTO `{$t('meta')}` (k, v) VALUES ('schema', %s)", (string) self::SCHEMA));
         return '';
