@@ -42,7 +42,7 @@ public sealed partial class WebBridge
             // The storage page's cards carry each drive's own report (a second or two of WMI and the NVMe log, read off the UI thread); a failed read leaves them as before.
             IReadOnlyList<Mazesta.Core.Providers.DriveHealth>? health = null;
             if (kind == "Storage") try { health = await Task.Run(() => _sp.GetRequiredService<Mazesta.Core.Providers.IDriveHealthProvider>().Read()).ConfigureAwait(true); } catch (Exception e) { _log.LogWarning(e, "Drive health for the storage cards"); }
-            var cards = kind.Length == 0 ? PartSpecs.All(inv, d) : PartSpecs.For(Enum.Parse<HardwareKind>(kind), inv, d, health);
+            var cards = kind.Length == 0 ? PartSpecs.All(inv, d) : PartSpecs.For(Enum.Parse<HardwareKind>(kind), inv, d, health, kind == "Storage" ? Mazesta.Persistence.CableFile.Read(Mazesta.Persistence.CableFile.FileIn(_paths)) : null);
             return new { cards = cards.Select(Card), errors = d.Errors, cached };
         });
 

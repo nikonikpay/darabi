@@ -39,7 +39,7 @@ internal sealed class TrayContext : ApplicationContext
     {
         _intervals = intervals; _logFile = logFile; _configFile = paths.ConfigFile; _rules = new(TimeSpan.FromMinutes(intervals.HoldMinutes), intervals.CpuAlertC, intervals.GpuAlertC, CpuBaseClock.Mhz, intervals.GpuHotSpotAlertC, intervals.SsdAlertC);
         // The RAM warning comes once a day: the last time it came is kept beside the check log, so a restart of the tray does not make it come again.
-        _memory = new(intervals.RamAlertPercent, TimeSpan.FromMinutes(intervals.RamHoldMinutes)); _ramFile = Path.Combine(Path.GetDirectoryName(logFile) ?? "", "ram-alert.txt"); _cableFile = Path.Combine(Path.GetDirectoryName(logFile) ?? "", "cable-errors.json");
+        _memory = new(intervals.RamAlertPercent, TimeSpan.FromMinutes(intervals.RamHoldMinutes)); _ramFile = Path.Combine(Path.GetDirectoryName(logFile) ?? "", "ram-alert.txt"); _cableFile = CableFile.FileIn(paths);
         try { if (DateTimeOffset.TryParse(File.ReadAllText(_ramFile), null, System.Globalization.DateTimeStyles.RoundtripKind, out var last)) _memory.LastFired = last; } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         Checks = TrayCheckLog.Read(logFile);
         var menu = new ContextMenuStrip { RightToLeft = TrayText.Dir, ShowImageMargin = false };
@@ -168,7 +168,7 @@ internal sealed class TrayContext : ApplicationContext
                 CableView? cv = null;
                 if (d.Smart?.FirstOrDefault(a => a.Id == 199) is { } crc)
                 {
-                    string key = d.Serial ?? d.Name; var e = cables[key] = CableLedger.Observe(cables.GetValueOrDefault(key), (long)(crc.Raw & 0xFFFFFFFF), at); cv = CableLedger.View(e, at);
+                    string key = CableFile.KeyOf(d); var e = cables[key] = CableLedger.Observe(cables.GetValueOrDefault(key), (long)(crc.Raw & 0xFFFFFFFF), at); cv = CableLedger.View(e, at);
                 }
                 var r = DriveReport.Of(d, cv, cableKnown: true); var issues = r.Issues.Where(i => i.Code is not ("Hot" or "Warm")).ToList();
                 return new TrayDrive(d.Name, DriveAttention.Verdict(d.Status, d.WearPercent), d.WearPercent, r.TempC, DriveAttention.Needs(d) || DriveAttention.Verdict(d.Status, d.WearPercent) == "Unhealthy",

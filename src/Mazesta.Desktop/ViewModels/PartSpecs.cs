@@ -43,12 +43,12 @@ public static class PartSpecs
 
     /// <param name="health">Each drive's own health report (<see cref="Core.Providers.IDriveHealthProvider"/>), matched to its card by name: its findings, the
     /// colours of its rows and its SMART / NVMe parameters. Without it a drive's card lists what the inventory read.</param>
-    public static IReadOnlyList<SpecCard> For(HardwareKind kind, HardwareInventory inv, HardwareDetails d, IReadOnlyList<Core.Providers.DriveHealth>? health = null) => kind switch
+    public static IReadOnlyList<SpecCard> For(HardwareKind kind, HardwareInventory inv, HardwareDetails d, IReadOnlyList<Core.Providers.DriveHealth>? health = null, IReadOnlyDictionary<string, Core.Health.CableEntry>? cables = null) => kind switch
     {
         HardwareKind.Cpu => Cpu(inv.Cpu, d.Cpu),
         HardwareKind.Gpu => [.. inv.Gpus.SelectMany((g, i) => Gpu(g, d.Gpus.ElementAtOrDefault(i), inv.Gpus.Count > 1 ? i + 1 : null)).DefaultIfEmpty(Missing("Dashboard_Gpu"))],
         HardwareKind.Memory => Memory(inv, d.Spd),
-        HardwareKind.Storage => [.. inv.Storage.Select((s, i) => Drive(s, d.Drives.ElementAtOrDefault(i), inv.Storage.Count > 1 ? i + 1 : null, health?.FirstOrDefault(x => x.Name == s.FriendlyName))).DefaultIfEmpty(Missing("SystemInfo_Storage"))],
+        HardwareKind.Storage => [.. inv.Storage.Select((s, i) => Drive(s, d.Drives.ElementAtOrDefault(i), inv.Storage.Count > 1 ? i + 1 : null, health?.FirstOrDefault(x => x.Name == s.FriendlyName), cables)).DefaultIfEmpty(Missing("SystemInfo_Storage"))],
         HardwareKind.Network => [.. inv.NetworkAdapters.Select((n, i) => Nic(n, d.Nics.FirstOrDefault(x => x.Name == n.Name), inv.NetworkAdapters.Count > 1 ? i + 1 : null)).DefaultIfEmpty(Missing("SystemInfo_Network"))],
         HardwareKind.Motherboard => Board(inv, d.Security),
         _ => [],
@@ -244,13 +244,16 @@ public static class PartSpecs
     }
 
     // ——— Storage ———
-    private static SpecCard Drive(StorageDeviceInfo s, DriveDetails? d, int? number, Core.Providers.DriveHealth? health)
+    private static SpecCard Drive(StorageDeviceInfo s, DriveDetails? d, int? number, Core.Providers.DriveHealth? health, IReadOnlyDictionary<string, Core.Health.CableEntry>? cables)
     {
         var card = Drive(s, d, number);
         if (health is null) return card;
         // The drive's own report on the same card: its findings above the rows, the health with its bar (green from 85 %, amber under 80, red under 60),
         // the temperature amber then red past the drive's limits, a faulty row coloured and opening to what it means, and every other parameter under "more".
-        var r = Core.Health.DriveReport.Of(health);
+        // The cable-error count only ever grows; the tray keeps when it last rose, so an old count fades and a replaced cable is set aside. No record yet: the lifetime count warns.
+        bool known = cables?.TryGetValue(Persistence.CableFile.KeyOf(health), out _) == true && health.Smart?.Any(a => a.Id == 199) == true;
+        var cable = known ? Core.Health.CableLedger.View(cables![Persistence.CableFile.KeyOf(health)], DateTimeOffset.UtcNow) : null;
+        var r = Core.Health.DriveReport.Of(health, cable, known);
         static string? L(Core.Health.DriveLevel l) => l == Core.Health.DriveLevel.Good ? null : l.ToString();
         var byName = r.Params.DistinctBy(p => p.Name + p.Id).ToDictionary(p => p.Name + p.Id);
         SpecRow Mark(SpecRow row, string param) => byName.TryGetValue(param, out var p) && p.Level != Core.Health.DriveLevel.Good ? row with { Level = L(p.Level), Why = p.Why is { } w ? Loc.Get(w) : null } : row;
@@ -276,6 +279,8 @@ public static class PartSpecs
         string Issue(Core.Health.DriveIssue i)
         {
             string id = ((int)(i.Count ?? 0)).ToString("X2", CultureInfo.InvariantCulture);
+            if (i.Code == "CableErrorsSeen") return Loc.Format("DriveIssue_CableErrorsSeen", (i.Count ?? 0).ToString("0", CultureInfo.InvariantCulture), (i.Since?.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? ""));
+            if (i.Code == "CableErrors" && i.Since is { } since) return Loc.Format("DriveIssue_CableErrorsDated", (i.Count ?? 0).ToString("0", CultureInfo.InvariantCulture), since.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
             return i.Code == "AttrFailing" ? Loc.Format("DriveIssue_AttrFailing", Loc.Get(Core.Health.DriveReport.NamedAttributes.Contains((int)(i.Count ?? 0)) ? $"DriveAttr_{(int)(i.Count ?? 0)}" : "Spec_Smart"), id)
                 : Loc.Format("DriveIssue_" + i.Code, (i.Count ?? 0).ToString("0", CultureInfo.InvariantCulture));
         }

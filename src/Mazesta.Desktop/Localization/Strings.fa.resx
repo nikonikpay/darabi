@@ -4526,6 +4526,8 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="DriveWhy_Sectors" xml:space="preserve"><value>سکتورهایی از سطح دیسک که درست خوانده نشده‌اند. وقتی در هارد دیسک پیدا شوند معمولاً بیشتر می‌شوند: پشتیبان بگیرید و این عدد را زیر نظر داشته باشید.</value></data>
   <data name="DriveWhy_Crc" xml:space="preserve"><value>خطاهای مسیر بین دیسک و مادربرد، نه خود دیسک. معمولاً کابل یا پورت SATA شل یا معیوب است: کابل را جابه‌جا یا عوض کنید.</value></data>
   <data name="DriveIssue_CableErrors" xml:space="preserve"><value>{0} خطای انتقال روی کابل یا پورت آن ثبت شده (نه خود دیسک): کابل SATA را جابه‌جا یا عوض کنید.</value></data>
+  <data name="DriveIssue_CableErrorsDated" xml:space="preserve"><value>{0} خطای انتقال روی کابل یا پورت آن ثبت شده (نه خود دیسک)؛ آخرین خطا {1} آمده است. کابل SATA را جابه‌جا یا عوض کنید؛ اگر عوض کرده‌اید، از منوی کنار ساعت «کابل دیسک را عوض کردم» را بزنید.</value></data>
+  <data name="DriveIssue_CableErrorsSeen" xml:space="preserve"><value>{0} خطای انتقال روی کابل یا پورت آن ثبت شده (نه خود دیسک)؛ مازستا آن را {1} دید. اگر خطای تازه‌ای نیاید، پس از دو هفته این هشدار برداشته می‌شود؛ اگر کابل را عوض کرده‌اید، از منوی کنار ساعت «کابل دیسک را عوض کردم» را بزنید.</value></data>
   <data name="DriveIssue_WarningTempTime" xml:space="preserve"><value>{0} دقیقه بالاتر از دمای هشدار خودش کار کرده است.</value></data>
   <data name="Spec_DriveBackup" xml:space="preserve"><value>برای جلوگیری از از دست رفتن اطلاعات، همین حالا از آن نسخه‌ی پشتیبان بگیرید.</value></data>
   <data name="Spec_Smart" xml:space="preserve"><value>پارامتر SMART</value></data>

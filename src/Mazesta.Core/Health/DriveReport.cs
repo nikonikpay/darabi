@@ -63,7 +63,7 @@ public sealed record DriveReport(int? HealthPercent, DriveLevel Level, double? T
         if (d.Media == "HDD" && d.BadSectors > 0) issues.Add(new("BadSectors", DriveLevel.Watch, d.BadSectors));
         if (tl is DriveLevel.Fail) issues.Add(new("Hot", DriveLevel.Fail, Math.Round(temp!.Value)));
         else if (tl is DriveLevel.Watch) issues.Add(new("Warm", DriveLevel.Watch, Math.Round(temp!.Value)));
-        if (d.Smart is { Count: > 0 } smart) Ata(smart, rows, d.Media == "HDD");
+        if (d.Smart is { Count: > 0 } smart) Ata(smart, rows, d.Media == "HDD", cableKnown && cable is null);
 
         var level = issues.Count == 0 ? DriveLevel.Good : issues.Max(i => i.Level);
         return new(health, level, temp, tl, watch, fail, [.. issues.OrderByDescending(i => i.Level)], rows);
@@ -102,7 +102,7 @@ public sealed record DriveReport(int? HealthPercent, DriveLevel Level, double? T
     /// <summary>The ATA attributes named by their standard meaning; any other id is the maker's own (the UI says "vendor specific"), never given a guessed name.</summary>
     public static readonly IReadOnlySet<int> NamedAttributes = new HashSet<int> { 1, 3, 4, 5, 7, 9, 10, 12, 187, 188, 190, 192, 193, 194, 196, 197, 198, 199 };
 
-    private static void Ata(IReadOnlyList<SmartAttribute> smart, List<DriveParam> rows, bool hdd)
+    private static void Ata(IReadOnlyList<SmartAttribute> smart, List<DriveParam> rows, bool hdd, bool crcQuiet)
     {
         foreach (var a in smart.OrderBy(a => a.Id))
         {
@@ -110,7 +110,7 @@ public sealed record DriveReport(int? HealthPercent, DriveLevel Level, double? T
             string value = a.Id is 190 or 194 ? $"{a.Raw & 0xFF} °C" : a.Raw.ToString(CultureInfo.InvariantCulture);
             var (level, why) = a.Failing ? (DriveLevel.Fail, "DriveWhy_AtaThreshold")
                 : hdd && a.Id is 5 or 196 or 197 or 198 && count > 0 ? (DriveLevel.Watch, "DriveWhy_Sectors")
-                : a.Id == 199 && count > 0 ? (DriveLevel.Watch, "DriveWhy_Crc") : (DriveLevel.Good, (string?)null);
+                : a.Id == 199 && count > 0 && !crcQuiet ? (DriveLevel.Watch, "DriveWhy_Crc") : (DriveLevel.Good, (string?)null);
             rows.Add(new(a.Id.ToString("X2", CultureInfo.InvariantCulture), NamedAttributes.Contains(a.Id) ? $"DriveAttr_{a.Id}" : "DriveAttr_Vendor", value, level, why, a.Current, a.Worst, a.Threshold));
         }
     }

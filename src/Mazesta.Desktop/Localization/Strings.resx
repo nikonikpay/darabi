@@ -4526,6 +4526,8 @@ Cancel: stop.</value></data>
   <data name="DriveWhy_Sectors" xml:space="preserve"><value>Sectors of the disk surface it could not read reliably. Once they appear on a hard disk more usually follow: back up and keep an eye on the count.</value></data>
   <data name="DriveWhy_Crc" xml:space="preserve"><value>Errors on the way between the drive and the motherboard, not in the drive itself. Usually a loose or poor SATA cable or port: reseat or replace the cable.</value></data>
   <data name="DriveIssue_CableErrors" xml:space="preserve"><value>It has counted {0} transfer errors on its cable or port (not the drive itself): reseat or replace the SATA cable.</value></data>
+  <data name="DriveIssue_CableErrorsDated" xml:space="preserve"><value>It has counted {0} transfer errors on its cable or port (not the drive itself); the last one came on {1}. Reseat or replace the SATA cable; if you already did, choose "I replaced the disk cable" in the tray menu beside the clock.</value></data>
+  <data name="DriveIssue_CableErrorsSeen" xml:space="preserve"><value>It has counted {0} transfer errors on its cable or port (not the drive itself); Mazesta first saw them on {1}. With no new error this notice goes away after two weeks; if you replaced the cable, choose "I replaced the disk cable" in the tray menu beside the clock.</value></data>
   <data name="DriveIssue_WarningTempTime" xml:space="preserve"><value>It has run {0} minutes above its own warning temperature.</value></data>
   <data name="Spec_DriveBackup" xml:space="preserve"><value>Back up its data now to prevent data loss.</value></data>
   <data name="Spec_Smart" xml:space="preserve"><value>SMART parameter</value></data>
