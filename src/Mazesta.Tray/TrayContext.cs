@@ -25,7 +25,8 @@ internal sealed class TrayContext : ApplicationContext
     private readonly Shell.ShellInbox _shell; private readonly Colors.ColorHost _colors; private readonly ToolStripMenuItem _color;
     private Space.SpaceForm? _space; private readonly EventWaitHandle _spaceSignal = new(false, EventResetMode.AutoReset, FileSearchSignals.Space); private readonly RegisteredWaitHandle _spaceWait;
     private Volume.VolumeForm? _mixer; private readonly EventWaitHandle _mixerSignal = new(false, EventResetMode.AutoReset, FileSearchSignals.Mixer); private readonly RegisteredWaitHandle _mixerWait; private readonly Control _ui = new();
-    private LibreHardwareMonitorProvider? _sensors; private readonly object _sensorLock = new(); private readonly string _configFile;
+    private LibreHardwareMonitorProvider? _sensors; private readonly object _sensorLock = new(); private readonly string _configFile, _cableFile;
+    private readonly ToolStripMenuItem _cableFixed;
 
     public IReadOnlyList<TrayCheck> Checks { get; private set; }
     public bool IsChecking => _checking;
@@ -38,7 +39,7 @@ internal sealed class TrayContext : ApplicationContext
     {
         _intervals = intervals; _logFile = logFile; _configFile = paths.ConfigFile; _rules = new(TimeSpan.FromMinutes(intervals.HoldMinutes), intervals.CpuAlertC, intervals.GpuAlertC, CpuBaseClock.Mhz, intervals.GpuHotSpotAlertC, intervals.SsdAlertC);
         // The RAM warning comes once a day: the last time it came is kept beside the check log, so a restart of the tray does not make it come again.
-        _memory = new(intervals.RamAlertPercent, TimeSpan.FromMinutes(intervals.RamHoldMinutes)); _ramFile = Path.Combine(Path.GetDirectoryName(logFile) ?? "", "ram-alert.txt");
+        _memory = new(intervals.RamAlertPercent, TimeSpan.FromMinutes(intervals.RamHoldMinutes)); _ramFile = Path.Combine(Path.GetDirectoryName(logFile) ?? "", "ram-alert.txt"); _cableFile = Path.Combine(Path.GetDirectoryName(logFile) ?? "", "cable-errors.json");
         try { if (DateTimeOffset.TryParse(File.ReadAllText(_ramFile), null, System.Globalization.DateTimeStyles.RoundtripKind, out var last)) _memory.LastFired = last; } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         Checks = TrayCheckLog.Read(logFile);
         var menu = new ContextMenuStrip { RightToLeft = TrayText.Dir, ShowImageMargin = false };
@@ -50,6 +51,7 @@ internal sealed class TrayContext : ApplicationContext
         _auto = new GpuAutoSwitch(paths, _gpu, Benchmarking);
         _rgb = new RgbMenu(paths, (text, kind) => _icon!.ShowBalloonTip(kind == ToolTipIcon.Info ? 5000 : 15000, TrayText.Title, text, kind));
         _fans = new FanMenu(paths, StartApp, (text, kind) => _icon!.ShowBalloonTip(kind == ToolTipIcon.Info ? 5000 : 15000, TrayText.Title, text, kind));
+        _cableFixed = new ToolStripMenuItem(TrayText.CableReplaced, null, async (_, _) => { var all = CableFile.Read(_cableFile); foreach (var k in all.Keys.ToList()) all[k] = CableLedger.Replaced(all[k]); CableFile.Write(_cableFile, all); await CheckHealthAsync(); }) { Visible = false };
         _search = new ToolStripMenuItem(TrayText.Search, null, (_, _) => _files?.Open());
         _ui.CreateControl();
         _spaceWait = ThreadPool.RegisterWaitForSingleObject(_spaceSignal, (_, _) => { try { _ui.BeginInvoke(ShowSpace); } catch (InvalidOperationException) { } }, null, Timeout.Infinite, false);
@@ -59,7 +61,7 @@ internal sealed class TrayContext : ApplicationContext
         _colors = new Colors.ColorHost(Path.Combine(Path.GetDirectoryName(logFile) ?? "", "colors.txt"));
         _color = new ToolStripMenuItem(TrayText.Color, null, (_, _) => _colors.Pick());
         _mixerWait = ThreadPool.RegisterWaitForSingleObject(_mixerSignal, (_, _) => { try { _ui.BeginInvoke(ShowMixer); } catch (InvalidOperationException) { } }, null, Timeout.Infinite, false);
-        menu.Items.AddRange([open, new ToolStripMenuItem(TrayText.Summary, null, (_, _) => ShowSummary()), _checkNow, _search, new ToolStripMenuItem(TrayText.Space, null, (_, _) => ShowSpace()), new ToolStripMenuItem(TrayText.Mixer, null, (_, _) => ShowMixer()), _color, new ToolStripSeparator(), _overlay, _gpu.Menu, _fans.Menu, _rgb.Menu, _power.Menu, ProtectionMenu(), new ToolStripSeparator(),
+        menu.Items.AddRange([open, new ToolStripMenuItem(TrayText.Summary, null, (_, _) => ShowSummary()), _checkNow, _cableFixed, _search, new ToolStripMenuItem(TrayText.Space, null, (_, _) => ShowSpace()), new ToolStripMenuItem(TrayText.Mixer, null, (_, _) => ShowMixer()), _color, new ToolStripSeparator(), _overlay, _gpu.Menu, _fans.Menu, _rgb.Menu, _power.Menu, ProtectionMenu(), new ToolStripSeparator(),
             _status, new ToolStripSeparator(), new ToolStripMenuItem(TrayText.Exit, null, (_, _) => ExitThread())]);
         menu.Opening += (_, e) => { if (TrayText.Fa != _fa) { e.Cancel = true; Restart = true; _ui.BeginInvoke(ExitThread); return; } _overlay.Checked = OverlayShown(); _search.Visible = _files?.On == true; _search.Text = TrayText.SearchMenu(_files?.Shortcut); _color.Text = TrayText.ColorMenu(_colors.Shortcut); };
         _icon = new NotifyIcon { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath) ?? SystemIcons.Shield, Text = TrayText.Title, ContextMenuStrip = menu, Visible = true };
@@ -159,12 +161,20 @@ internal sealed class TrayContext : ApplicationContext
         {
             var raw = await Within(Task.Run(() => new WmiDriveHealthProvider(new WmiQuery()).Read()), TimeSpan.FromMinutes(2));
             // Each drive's report, as the app's storage page shows it; its heat is left to the temperature rule (HealthAlerts), which watches it over time.
+            // The cable-error count only grows, so it is kept per drive with the day it last rose: old errors fade out, and "cable replaced" sets them aside.
+            var cables = CableFile.Read(_cableFile); var at = DateTimeOffset.UtcNow;
             var drives = raw.Select(d =>
             {
-                var r = DriveReport.Of(d); var issues = r.Issues.Where(i => i.Code is not ("Hot" or "Warm")).ToList();
+                CableView? cv = null;
+                if (d.Smart?.FirstOrDefault(a => a.Id == 199) is { } crc)
+                {
+                    string key = d.Serial ?? d.Name; var e = cables[key] = CableLedger.Observe(cables.GetValueOrDefault(key), (long)(crc.Raw & 0xFFFFFFFF), at); cv = CableLedger.View(e, at);
+                }
+                var r = DriveReport.Of(d, cv, cableKnown: true); var issues = r.Issues.Where(i => i.Code is not ("Hot" or "Warm")).ToList();
                 return new TrayDrive(d.Name, DriveAttention.Verdict(d.Status, d.WearPercent), d.WearPercent, r.TempC, DriveAttention.Needs(d) || DriveAttention.Verdict(d.Status, d.WearPercent) == "Unhealthy",
                     d.Letters, issues.Count == 0 ? "Good" : issues.Max(i => i.Level).ToString(), r.TempLevel?.ToString(), [.. issues.Select(TrayText.DriveIssue)]);
             }).ToList();
+            CableFile.Write(_cableFile, cables); _cableFixed.Visible = cables.Values.Any(e => CableLedger.View(e, at) is not null);
             static bool Flagged(TrayDrive d) => d.NeedsAttention || d.Status == "Warning" || d.Issues is { Count: > 0 };
             var problems = drives.Where(Flagged).Select(TrayText.DriveProblem).ToList();
             // A drive's problem is announced once; it is announced again only after it has cleared and come back.

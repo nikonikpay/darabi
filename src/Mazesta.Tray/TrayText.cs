@@ -299,6 +299,7 @@ internal static class TrayText
     public static string PowerSetNote(Mazesta.Core.Tray.PowerAction a, string wait) => T($"{Name(a)} بعد از {wait} انجام می‌شود. از منوی کنار ساعت می‌توانید لغوش کنید.", $"{Name(a)} will happen after {wait}. You can cancel it from the menu beside the clock.");
     public static string PowerSoon(Mazesta.Core.Tray.PowerAction a) => T($"{Name(a)} تا یک دقیقهٔ دیگر انجام می‌شود. کار خود را ذخیره کنید یا از منوی کنار ساعت لغو کنید.", $"{Name(a)} will happen within a minute. Save your work or cancel it from the menu beside the clock.");
     public static string PowerFailed(string why) => T($"انجام نشد: {why}", $"Failed: {why}");
+    public static string CableReplaced => T("کابل دیسک را عوض کردم", "I replaced the disk cable");
     public static string Reading => T("در حال خواندن…", "Reading…");
     public static string Stock => T("حالت کارخانه (بدون تغییر)", "Factory state (unchanged)");
     public static string NoNvidia => T("کارت گرافیک NVIDIA پیدا نشد", "No NVIDIA graphics card was found");
@@ -320,7 +321,7 @@ internal static class TrayText
     /// <summary>One finding of the drive report in the tray's words (the app words the same findings from its string table).</summary>
     public static string DriveIssue(DriveIssue i)
     {
-        string n = (i.Count ?? 0).ToString("0", CultureInfo.InvariantCulture), id = ((int)(i.Count ?? 0)).ToString("X2", CultureInfo.InvariantCulture);
+        string day = i.Since?.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "", n = (i.Count ?? 0).ToString("0", CultureInfo.InvariantCulture), id = ((int)(i.Count ?? 0)).ToString("X2", CultureInfo.InvariantCulture);
         return i.Code switch
         {
             "WindowsUnhealthy" => T("ویندوز از روی اطلاعات SMART آن را معیوب گزارش کرده است.", "Windows reports it as failing from its SMART data."),
@@ -336,7 +337,8 @@ internal static class TrayText
             "MediaErrors" => T($"{n} خطای داده ثبت کرده که نتوانسته اصلاح کند.", $"It has logged {n} data errors it could not correct."),
             "CriticalTempTime" => T($"{n} دقیقه بالاتر از دمای بحرانی خودش کار کرده است.", $"It has run {n} minutes above its own critical temperature."),
             "AttrFailing" => T($"پارامتر SMART با شناسه‌ی {id} به آستانه‌ی خرابی خود دیسک رسیده است.", $"SMART parameter {id} has reached the drive's own failure threshold."),
-            "CableErrors" => T($"{n} خطای انتقال روی کابل یا پورت آن ثبت شده (نه خود دیسک): کابل SATA را جابه‌جا یا عوض کنید.", $"It has counted {n} transfer errors on its cable or port (not the drive itself): reseat or replace the SATA cable."),
+            "CableErrors" => T($"{n} خطای انتقال روی کابل یا پورت آن ثبت شده (نه خود دیسک)؛ آخرین خطا {day}. کابل SATA را جابه‌جا یا عوض کنید؛ اگر عوض کرده‌اید، از منوی کنار ساعت «کابل دیسک را عوض کردم» را بزنید تا دوباره بررسی شود.", $"It has counted {n} transfer errors on its cable or port (not the drive itself); the last one came {day}. Reseat or replace the SATA cable; if you already did, choose \"I replaced the disk cable\" in the menu beside the clock to check again."),
+            "CableErrorsSeen" => T($"{n} خطای انتقال روی کابل یا پورت آن ثبت شده (نه خود دیسک)؛ مازستا آن را {day} دید. اگر خطای تازه‌ای نیاید، پس از دو هفته این هشدار برداشته می‌شود؛ اگر کابل را عوض کرده‌اید، از منوی کنار ساعت «کابل دیسک را عوض کردم» را بزنید.", $"It has counted {n} transfer errors on its cable or port (not the drive itself); Mazesta first saw them {day}. With no new error this notice goes away after two weeks; if you replaced the cable, choose \"I replaced the disk cable\" in the menu beside the clock."),
             "WarningTempTime" => T($"{n} دقیقه بالاتر از دمای هشدار خودش کار کرده است.", $"It has run {n} minutes above its own warning temperature."),
             "BadSectors" => T($"{n} سکتور خراب روی سطح دیسک هست.", $"There are {n} bad sectors on the disk surface."),
             "Hot" => T($"دمای آن {n} درجه است و بیش از حد داغ است.", $"It is at {n} °C: too hot."),

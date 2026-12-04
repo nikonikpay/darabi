@@ -8,7 +8,7 @@ public enum DriveLevel { Good, Watch, Fail }
 public sealed record DriveParam(string? Id, string Name, string Value, DriveLevel Level = DriveLevel.Good, string? Why = null, int? Current = null, int? Worst = null, int? Threshold = null);
 
 /// <summary>A finding, worded by the UI from <c>DriveIssue_</c> + <see cref="Code"/> with <see cref="Count"/> as its number.</summary>
-public sealed record DriveIssue(string Code, DriveLevel Level, double? Count = null);
+public sealed record DriveIssue(string Code, DriveLevel Level, double? Count = null, DateTimeOffset? Since = null);
 
 /// <summary>
 /// A drive's health the way a technician reads it in Hard Disk Sentinel or CrystalDiskInfo, as data: the health in percent, the temperature and its level,
@@ -34,7 +34,8 @@ public sealed record DriveReport(int? HealthPercent, DriveLevel Level, double? T
 
     public static DriveLevel? TempLevelOf(double? c, double watch, double fail) => c is not { } t ? null : t >= fail ? DriveLevel.Fail : t >= watch ? DriveLevel.Watch : DriveLevel.Good;
 
-    public static DriveReport Of(DriveHealth d)
+    /// <param name="cable">What the tray kept about the cable errors; without it the drive's lifetime count is the warning (the app's page).</param>
+    public static DriveReport Of(DriveHealth d, CableView? cable = null, bool cableKnown = false)
     {
         var issues = new List<DriveIssue>(); var rows = new List<DriveParam>();
         int? health = DriveAttention.HealthPercent(d.WearPercent);
@@ -57,7 +58,8 @@ public sealed record DriveReport(int? HealthPercent, DriveLevel Level, double? T
         else if (d.BusType == "NVMe" && (d.ReadErrorsUncorrected ?? 0) + (d.WriteErrorsUncorrected ?? 0) is > 0 and var e) issues.Add(new("MediaErrors", DriveLevel.Fail, e));
         foreach (var a in d.Smart ?? []) if (a.Failing) issues.Add(new("AttrFailing", DriveLevel.Fail, a.Id));
         // Interface CRC errors are the cable's or the port's, not the drive's: a caution with its own advice, never a reason to back up.
-        if (d.Smart?.FirstOrDefault(a => a.Id == 199) is { Raw: > 0 } crc) issues.Add(new("CableErrors", DriveLevel.Watch, crc.Raw & 0xFFFFFFFF));
+        if (cableKnown) { if (cable is not null) issues.Add(new(cable.SeenRising ? "CableErrors" : "CableErrorsSeen", DriveLevel.Watch, cable.New, cable.Since)); }
+        else if (d.Smart?.FirstOrDefault(a => a.Id == 199) is { Raw: > 0 } crc) issues.Add(new("CableErrors", DriveLevel.Watch, crc.Raw & 0xFFFFFFFF));
         if (d.Media == "HDD" && d.BadSectors > 0) issues.Add(new("BadSectors", DriveLevel.Watch, d.BadSectors));
         if (tl is DriveLevel.Fail) issues.Add(new("Hot", DriveLevel.Fail, Math.Round(temp!.Value)));
         else if (tl is DriveLevel.Watch) issues.Add(new("Warm", DriveLevel.Watch, Math.Round(temp!.Value)));
