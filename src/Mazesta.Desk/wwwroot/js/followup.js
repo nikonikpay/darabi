@@ -56,10 +56,10 @@ function offerShortPanel() {
       const e = parts.get(s.product_id) || parts.set(s.product_id, { name: s.name, stock: s.stock, need: 0, offers: [] }).get(s.product_id);
       e.need = Math.max(e.need, s.qty); e.offers.push(v);
     }
-    box.append(h('section', { class: 'panel' + (parts.size ? ' accent-bad' : '') }, h('h3', {}, 'کمبود فاکتورهای آماده و پیش‌فاکتورهای باز'),
+    box.append(h('section', { class: 'panel' + (parts.size ? ' accent-bad' : '') }, h('h3', {}, 'کمبود پیش‌فاکتورهای آماده و پیش‌فاکتورهای باز'),
       table(['قطعه', 'موجودی', 'لازم', 'در این فاکتورها', ''], [...parts.values()].map(x => h('tr', {}, h('td', {}, h('b', {}, x.name)), h('td', { class: 'lat' }, x.stock), h('td', { class: 'lat' }, x.need),
         h('td', {}, x.offers.map(v => h('a', { class: 'pill', href: '#/invoice/' + v.id }, v.title || v.customer_name || ('#' + (v.no || v.id))))),
-        h('td', {}, h('button', { class: 'btn sm', onclick: () => shortageAsk({ name: x.name, kind: 'invoice' }) }, 'درخواست خرید')))), 'همهٔ قطعه‌های فاکتورهای آماده و پیش‌فاکتورهای باز موجودند.')));
+        h('td', {}, h('button', { class: 'btn sm', onclick: () => shortageAsk({ name: x.name, kind: 'invoice' }) }, 'درخواست خرید')))), 'همهٔ قطعه‌های پیش‌فاکتورهای آماده و پیش‌فاکتورهای باز موجودند.')));
   }, () => { });
   return box;
 }

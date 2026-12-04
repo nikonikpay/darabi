@@ -11,7 +11,7 @@ if (!defined('ABSPATH')) { exit; }
  */
 final class MZC_Acc
 {
-    public static $kinds = array('sale' => 'فاکتور فروش', 'return' => 'برگشت از فروش', 'proforma' => 'پیش‌فاکتور', 'template' => 'فاکتور آماده');
+    public static $kinds = array('sale' => 'فاکتور فروش', 'return' => 'برگشت از فروش', 'proforma' => 'پیش‌فاکتور', 'template' => 'پیش‌فاکتور آماده');
     public static $statuses = array('draft' => 'پیش‌نویس', 'final' => 'قطعی', 'void' => 'باطل');
     public static $methods = array('cash' => 'نقد', 'pos' => 'کارتخوان', 'card' => 'کارت به کارت', 'transfer' => 'پایا / ساتنا / حواله', 'cheque' => 'چک', 'online' => 'درگاه سایت');
     public static $cheque_statuses = array('pending' => 'در جریان', 'cleared' => 'پاس شد', 'bounced' => 'برگشت خورد', 'passed' => 'به دیگری داده شد', 'cancelled' => 'باطل');
@@ -157,9 +157,9 @@ final class MZC_Acc
         $lines = $has('items') ? self::lines($d['items']) : null;
         if (is_string($lines)) { return $lines; }
         if ($lines === null) { $lines = $old ? array_map(function ($x) { unset($x['id'], $x['invoice_id']); return $x; }, $old['items']) : array(); }
-        if ($kind === 'template' && !$lines) { return 'دست‌کم یک ردیف در فاکتور آماده بنویسید.'; }
+        if ($kind === 'template' && !$lines) { return 'دست‌کم یک ردیف در پیش‌فاکتور آماده بنویسید.'; }
         $title = $has('title') ? self::clip($d['title'], 190) : ($old ? (string) $old['title'] : '');
-        if ($kind === 'template' && $title === '') { return 'برای فاکتور آماده یک نام بنویسید (مثلاً «سیستم گیمینگ اقتصادی»).'; }
+        if ($kind === 'template' && $title === '') { return 'برای پیش‌فاکتور آماده یک نام بنویسید (مثلاً «سیستم گیمینگ اقتصادی»).'; }
         $sum = self::totals($lines, $has('discount') ? self::m($d['discount']) : ($old ? $old['discount'] : 0), $has('tax_pct') ? (float) MZC_Crm::digits((string) $d['tax_pct']) : ($old ? $old['tax_pct'] : self::settings()['tax']));
         $row = array('customer_id' => $cid ?: null, 'title' => $title !== '' ? $title : null, 'at' => $has('at') ? self::date_in($d['at'], MZC_Crm::ymd()) : ($old ? $old['at'] : MZC_Crm::ymd()),
             'valid_until' => $kind === 'proforma' ? ($has('valid_until') ? self::date_in($d['valid_until']) : ($old ? $old['valid_until'] : gmdate('Y-m-d', time() + 3 * 86400))) : null,
@@ -270,7 +270,7 @@ final class MZC_Acc
         $v = self::invoice($id); if (!$v) { return 'فاکتور پیدا نشد.'; }
         if ($v['status'] === 'void') { return 'این فاکتور قبلاً باطل شده است.'; }
         $reason = self::clip($reason, 255); if ($reason === '') { return 'دلیل ابطال را بنویسید.'; }
-        if ($v['kind'] === 'template') { return 'فاکتور آماده باطل نمی‌شود؛ پاکش کنید.'; }
+        if ($v['kind'] === 'template') { return 'پیش‌فاکتور آماده باطل نمی‌شود؛ پاکش کنید.'; }
         // a return of this sale would then put back parts that never left
         if ($v['kind'] === 'sale' && $db->get_var($db->prepare('SELECT no FROM `' . self::t('invoices') . "` WHERE kind = 'return' AND status = 'final' AND ref_id = %d LIMIT 1", (int) $id))) { return 'این فاکتور برگشت قطعی دارد؛ اول برگشت را باطل کنید.'; }
         $db->update(self::t('invoices'), array('status' => 'void', 'void_reason' => $reason, 'updated' => self::now()), array('id' => (int) $id));
@@ -305,7 +305,7 @@ final class MZC_Acc
                 'buy_price' => $kind === 'return' ? $l['buy_price'] : null, 'serials' => $kind === 'return' ? $l['serials'] : null, 'warranty_months' => $l['warranty_months']);
         }
         $d = array('kind' => $kind, 'items' => $items, 'discount' => $v['discount'], 'tax_pct' => $v['tax_pct'], 'customer_id' => $customer ?: (int) $v['customer_id'], 'at' => MZC_Crm::ymd(),
-            'title' => $kind === 'template' ? ($v['title'] ?: 'فاکتور آماده') : null, 'notes' => $kind === 'return' ? 'برگشت از فاکتور ' . $v['no'] : null,
+            'title' => $kind === 'template' ? ($v['title'] ?: 'پیش‌فاکتور آماده') : null, 'notes' => $kind === 'return' ? 'برگشت از فاکتور ' . $v['no'] : null,
             'ref_id' => in_array($v['kind'], array('proforma', 'sale'), true) && $kind !== 'template' ? (int) $v['id'] : null, 'build_id' => $kind === 'return' && $v['build_id'] ? (int) $v['build_id'] : null);
         return self::save_invoice(0, $d, $uid);
     }

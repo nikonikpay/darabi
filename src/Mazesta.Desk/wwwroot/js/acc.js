@@ -9,7 +9,7 @@ const stPill = v => pill(v.statusText, v.status === 'final' ? 'ok' : v.status ==
 const num = v => +digits(v).replace(/[^\d]/g, '') || 0;
 
 /* ---------- keys ---------- */
-const KEYS = [['F1', 'راهنمای کلیدها'], ['F2', 'فاکتور فروش تازه'], ['F3', 'جستجوی کالا و افزودن به فاکتور'], ['F4', 'انتخاب از فاکتورهای آماده'], ['F5', 'انتخاب مشتری'], ['F6', 'ثبت دریافت / پرداخت'],
+const KEYS = [['F1', 'راهنمای کلیدها'], ['F2', 'فاکتور فروش تازه'], ['F3', 'جستجوی کالا و افزودن به فاکتور'], ['F4', 'انتخاب از پیش‌فاکتورهای آماده'], ['F5', 'انتخاب مشتری'], ['F6', 'ثبت دریافت / پرداخت'],
   ['F7', 'تخفیف'], ['F8', 'ذخیرهٔ پیش‌نویس'], ['F9', 'قطعی کردن فاکتور'], ['F10', 'چاپ'], ['F11', 'پیش‌فاکتور تازه'], ['F12', 'فهرست فاکتورها'], ['Esc', 'بستن پنجره']];
 document.addEventListener('keydown', e => {
   if (!/^F([1-9]|1[0-2])$/.test(e.key) || !S.me) return;
@@ -33,7 +33,7 @@ async function viewInvoices(q) {
   const hrefOf = p => { const x = new URLSearchParams(q); x.set('page', p); return '#/invoices?' + x; };
   const go = o => { const x = new URLSearchParams(q); for (const [k, v] of Object.entries(o)) { if (v) x.set(k, v); else x.delete(k); } x.delete('page'); location.hash = '#/invoices?' + x; };
   const kinds = h('div', { class: 'chips' }, h('button', { class: 'chip' + (kind ? '' : ' on'), onclick: () => go({ kind: '' }) }, 'همه'), Object.entries(A().kinds).map(([k, t]) => h('button', { class: 'chip' + (kind === k ? ' on' : ''), onclick: () => go({ kind: k }) }, t)));
-  const add = can('accounting', 2) ? [keyBtn('+ فاکتور فروش', 'F2', () => { location.hash = '#/invoice/new'; }, 'primary'), keyBtn('+ پیش‌فاکتور', 'F11', () => { location.hash = '#/invoice/new?kind=proforma'; }), keyBtn('از فاکتور آماده', 'F4', () => pickTemplate()), h('a', { class: 'btn', href: '#/invoice/new?kind=template' }, '+ فاکتور آماده')] : [];
+  const add = can('accounting', 2) ? [keyBtn('+ فاکتور فروش', 'F2', () => { location.hash = '#/invoice/new'; }, 'primary'), keyBtn('+ پیش‌فاکتور', 'F11', () => { location.hash = '#/invoice/new?kind=proforma'; }), keyBtn('از پیش‌فاکتور آماده', 'F4', () => pickTemplate()), h('a', { class: 'btn', href: '#/invoice/new?kind=template' }, '+ پیش‌فاکتور آماده')] : [];
   return h('div', {}, title('فاکتورها', ...add), h('div', { class: 'row' }, filterBar(q, '#/invoices', A().statuses, 'شماره، مشتری، کالا یا سریال…'), kinds),
     table(['نوع', 'تاریخ', 'مشتری / نام', 'وضعیت', 'ردیف', 'مبلغ', 'مانده'], r.items.map(v => clickRow('#/invoice/' + v.id, [kindPill(v), h('span', { class: 'lat' }, v.at_j), v.customer_name || v.title, [stPill(v), v.short && v.short.length ? pill(v.short.length + ' قطعه ناموجود', 'bad') : null], v.lines, money(v.total),
       v.kind === 'sale' && v.status === 'final' ? (v.remaining ? h('b', { class: 'err' }, money(v.remaining)) : pill('تسویه', 'ok')) : '']))), pager(r.total, r.per, page, hrefOf));
@@ -43,11 +43,13 @@ async function viewInvoices(q) {
 async function pickTemplate(kind) {
   if (!can('accounting', 2)) return;
   let r; try { r = await GET('staff/invoices' + qs({ kind: 'template', per: 50 })); } catch (e) { return fail(e); }
-  modal('انتخاب از فاکتورهای آماده', (b, close) => {
-    const to = select('to', { sale: 'فاکتور فروش', proforma: 'پیش‌فاکتور' }, kind || 'sale');
+  let busy = false;
+  modal('انتخاب از پیش‌فاکتورهای آماده', (b, close) => {
+    const to = select('to', { proforma: 'پیش‌فاکتور (بعداً به فاکتور تبدیل می‌شود)', sale: 'فاکتور فروش' }, kind || 'proforma');
     const list = h('div', { class: 'results tall' }, r.items.length ? r.items.map((t, i) => h('button', { class: 'opt', type: 'button', autofocus: i === 0, onclick: async () => {
-      try { const v = await POST('staff/invoices/copy', { id: t.id, kind: to.value }); close(); location.hash = '#/invoice/' + v.id; toast('از «' + t.title + '» ساخته شد؛ مشتری و قطعات را تغییر دهید.'); } catch (e) { fail(e); }
-    } }, h('b', {}, t.title), ' ', h('span', { class: 'muted' }, t.lines + ' ردیف — ' + money(t.total)), t.short && t.short.length ? [' ', pill('ناموجود: ' + t.short.map(s => s.name).join('، '), 'bad')] : null)) : h('p', { class: 'muted' }, 'هنوز فاکتور آماده‌ای نیست؛ یک فاکتور را «ذخیره به‌عنوان فاکتور آماده» کنید.'));
+      if (busy) return; busy = true; list.classList.add('busy'); toast('در حال ساختن…');   // a slow site must not turn a second click into a second invoice
+      try { const v = await POST('staff/invoices/copy', { id: t.id, kind: to.value }); close(); location.hash = '#/invoice/' + v.id; toast('از «' + t.title + '» ساخته شد؛ مشتری و قطعات را تغییر دهید.'); } catch (e) { busy = false; list.classList.remove('busy'); fail(e); }
+    } }, h('b', {}, t.title), ' ', h('span', { class: 'muted' }, t.lines + ' ردیف — ' + money(t.total)), t.short && t.short.length ? [' ', pill('ناموجود: ' + t.short.map(s => s.name).join('، '), 'bad')] : null)) : h('p', { class: 'muted' }, 'هنوز پیش‌فاکتور آماده‌ای نیست؛ یک فاکتور را «ذخیره به‌عنوان پیش‌فاکتور آماده» کنید.'));
     b.append(field('بساز به‌عنوان', to), list);
     setTimeout(() => { const f = $('.opt', list); if (f) f.focus(); }, 0);
   }, true);
@@ -126,7 +128,7 @@ async function viewInvoice(id, q) {
   const pay = () => paymentDialog({ invoice: v, customer: cust });
 
   S.keys = { hash: location.hash, F3: () => { if (!ro) finder.focus(); }, F5: () => { const i = picker && $('input', picker.el); if (i) i.focus(); }, F6: () => sale && v.status === 'final' ? pay() : paymentDialog({ customer: cust }),
-    F7: () => { if (!ro) f.discount.focus(); }, F8: () => save(), F9: () => finalize(), F10: () => print(), F4: () => pickTemplate(v.kind === 'proforma' ? 'proforma' : 'sale') };
+    F7: () => { if (!ro) f.discount.focus(); }, F8: () => save(), F9: () => finalize(), F10: () => print(), F4: () => pickTemplate('proforma') };
   // what is printed is the saved invoice: say so when the page holds changes that are not saved yet
   let clean = null;
   const print = () => { if (clean !== null && JSON.stringify(body()) !== clean) toast('تغییرهای ذخیره‌نشده در چاپ نمی‌آید؛ اول ذخیره (F8) کنید.', 'err'); printInvoice(v); };
@@ -138,7 +140,7 @@ async function viewInvoice(id, q) {
     can2 && v.kind === 'proforma' && v.status === 'draft' && !isNew ? h('button', { class: 'btn primary', onclick: () => act('staff/invoices/copy', { id: v.id, kind: 'sale' }, 'فاکتور فروش از پیش‌فاکتور ساخته شد.') }, 'تبدیل به فاکتور فروش') : null,
     can2 && v.kind === 'sale' && v.status === 'final' ? h('button', { class: 'btn', onclick: () => act('staff/invoices/copy', { id: v.id, kind: 'return' }, 'پیش‌نویس برگشت ساخته شد؛ ردیف‌های برنگشته را حذف کنید.') }, 'برگشت از فروش') : null,
     can2 && tpl && !isNew ? h('button', { class: 'btn primary', onclick: () => act('staff/invoices/copy', { id: v.id, kind: 'sale' }, 'فاکتور فروش ساخته شد.') }, 'فاکتور فروش از این') : null,
-    can2 && !tpl && !isNew ? h('button', { class: 'btn', onclick: () => act('staff/invoices/copy', { id: v.id, kind: 'template' }, 'به فاکتورهای آماده اضافه شد.') }, 'ذخیره به‌عنوان فاکتور آماده') : null,
+    can2 && !tpl && !isNew ? h('button', { class: 'btn', onclick: () => act('staff/invoices/copy', { id: v.id, kind: 'template' }, 'به پیش‌فاکتورهای آماده اضافه شد.') }, 'ذخیره به‌عنوان پیش‌فاکتور آماده') : null,
     can2 && !isNew && (v.status === 'final' || (v.kind === 'proforma' && v.status === 'draft')) ? h('button', { class: 'btn', onclick: voidIt }, 'ابطال') : null,
     can2 && !isNew && (tpl || (draft && !v.no)) ? h('button', { class: 'btn', onclick: del }, 'حذف') : null,
     !isNew && !tpl ? h('button', { class: 'btn', onclick: () => shortageAsk({ kind: 'invoice', ref: (v.kindText || '') + ' ' + (v.no || 'پیش‌نویس ' + v.id), customer_id: v.customer_id }) }, 'کسری قطعه') : null,
@@ -147,11 +149,11 @@ async function viewInvoice(id, q) {
   const el = h('div', {}, title(head, !isNew ? stPill(v) : null, actions),
     v.status === 'void' ? h('p', { class: 'panel err' }, 'باطل شد: ' + v.void_reason) : null,
     shortNote(v),   // followup.js: an offer whose parts the stock is short of
-    tpl && !isNew ? h('p', { class: 'muted' }, 'قیمت ردیف‌های این فاکتور آماده با تغییر قیمت فروش کالا در انبار خودکار به‌روز می‌شود.') : null,
+    tpl && !isNew ? h('p', { class: 'muted' }, 'قیمت ردیف‌های این پیش‌فاکتور آماده با تغییر قیمت فروش کالا در انبار خودکار به‌روز می‌شود.') : null,
     v.build_id ? h('p', { class: 'panel' }, 'این فاکتور سیستم نو است: ', h('a', { href: '#/build/' + v.build_id }, 'باز کردن سیستم'), ' (موجودی با قطعات همان سیستم حساب می‌شود)') : null,
     v.wc_order_id ? h('p', { class: 'panel' }, 'از سفارش شمارهٔ ' + v.wc_order_id + ' سایت') : null,
     // the customer's three boxes and the date(s) on one line
-    h('div', { class: 'panel grid' }, tpl ? field('نام فاکتور آماده', f.title, '', 'wide') : h('div', { class: 'wide invhead' }, h('div', {}, h('label', { class: 'lbl' }, 'مشتری ', h('small', { class: 'lat muted' }, 'F5')), picker.el),
+    h('div', { class: 'panel grid' }, tpl ? field('نام پیش‌فاکتور آماده', f.title, '', 'wide') : h('div', { class: 'wide invhead' }, h('div', {}, h('label', { class: 'lbl' }, 'مشتری ', h('small', { class: 'lat muted' }, 'F5')), picker.el),
       field('تاریخ', f.at), v.kind === 'proforma' ? field('اعتبار تا', f.valid) : null),
       ro ? null : h('div', { class: 'wide' }, h('label', { class: 'lbl' }, 'افزودن کالا ', h('small', { class: 'lat muted' }, 'F3')), found),
       h('div', { class: 'wide' }, h('label', { class: 'lbl' }, 'ردیف‌ها'), rows.el),

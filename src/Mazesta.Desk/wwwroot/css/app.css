@@ -35,6 +35,7 @@ input[readonly], textarea[readonly] { background: #f2f4f6; } input[type=checkbox
 .btn { font: inherit; padding: 7px 14px; border: 1px solid #b9c0c9; background: #fff; border-radius: 7px; cursor: pointer; color: var(--ink); display: inline-block; white-space: nowrap; }
 .btn:hover { background: #f1f3f5; text-decoration: none; } .btn.primary { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); } .btn.primary:hover { background: #095a40; }
 .btn.big { padding: 10px; font-size: 15px; width: 100%; } .btn.sm { padding: 3px 10px; font-size: 13px; margin-top: 6px; } .btn:disabled { opacity: .55; cursor: default; }
+.who .acts { display: flex; gap: 22px; margin-top: 6px; }
 .link { background: none; border: 0; padding: 0; color: var(--brand); cursor: pointer; font: inherit; } aside .link { color: #cfe3d9; }
 .tablewrap { overflow-x: auto; } table { width: 100%; border-collapse: collapse; background: var(--panel); }
 th { text-align: start; font-size: 12.5px; color: var(--muted); font-weight: 600; padding: 6px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
@@ -120,3 +121,4 @@ header.top { flex-wrap: wrap; } .quick { flex-wrap: wrap; }
 .flowcard .moves { margin-inline-start: auto; display: flex; gap: 2px; } .flowcard .moves button { border: 1px solid #c4cad2; background: #fff; border-radius: 6px; cursor: pointer; width: 28px; height: 26px; } .flowcard .moves button:disabled { opacity: .4; cursor: default; } .flowcard .moves .x { color: var(--bad); }
 .flowcard .whos { display: flex; flex-wrap: wrap; gap: 5px; min-height: 26px; } .flowadd { flex: 0 0 120px; border: 2px dashed #b9c0ee; border-radius: 10px; background: none; color: #2c3592; font: inherit; font-weight: 600; cursor: pointer; }
 .timeline { display: flex; flex-direction: column; } .call { display: grid; grid-template-columns: 150px 1fr; gap: 12px; padding: 8px 0; border-top: 1px solid #edf0f3; } .call .when { display: flex; flex-direction: column; } .call p { margin: 2px 0; }
+.results.busy { opacity: .5; pointer-events: none; }

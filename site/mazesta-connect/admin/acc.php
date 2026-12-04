@@ -14,14 +14,14 @@ $copy = function ($id, $kind, $label) { return '<a class="mzc-btn" href="' . esc
 $fromTpl = function ($kind) {
     list($tpls) = MZC_Acc::invoices(array('kind' => 'template'), 1, 100);
     if (!$tpls) { return ''; }
-    $o = MZC_Admin::form_open('invoice_copy', 'class="mzc-filter"') . '<input type="hidden" name="kind" value="' . esc_attr($kind) . '"><select name="id" required><option value="">از فاکتور آماده…</option>';
+    $o = MZC_Admin::form_open('invoice_copy', 'class="mzc-filter"') . '<input type="hidden" name="kind" value="' . esc_attr($kind) . '"><select name="id" required><option value="">از پیش‌فاکتور آماده…</option>';
     foreach ($tpls as $t) { $o .= '<option value="' . (int) $t['id'] . '">' . esc_html($t['title'] . ' — ' . number_format((int) $t['total'])) . '</option>'; }
     return $o . '</select><button class="mzc-btn">بساز</button></form>';
 };
 
 if ($edit !== '') {
     $v = $edit === 'new' ? null : MZC_Acc::invoice((int) $edit);
-    if ($edit !== 'new' && (!$v || $v['status'] !== 'draft')) { echo '<div class="mzc-notice err">فقط پیش‌نویس (و پیش‌فاکتور باز و فاکتور آماده) ویرایش می‌شود.</div>'; return; }
+    if ($edit !== 'new' && (!$v || $v['status'] !== 'draft')) { echo '<div class="mzc-notice err">فقط پیش‌نویس (و پیش‌فاکتور باز و پیش‌فاکتور آماده) ویرایش می‌شود.</div>'; return; }
     $kind = $v ? $v['kind'] : (isset($_GET['kind'], MZC_Acc::$kinds[$_GET['kind']]) && $_GET['kind'] !== 'return' ? sanitize_key($_GET['kind']) : 'sale');
     $tpl = $kind === 'template'; $sale = $kind === 'sale' || $kind === 'return';
     $cid = $v ? (int) $v['customer_id'] : (isset($_GET['customer']) ? (int) $_GET['customer'] : 0);
@@ -30,7 +30,7 @@ if ($edit !== '') {
         . (!$v && !$tpl ? $fromTpl($kind) : '') . '</div>' . MZC_Rev::admin_open('invoice', $v ? (int) $v['id'] : 0);
     echo '<div class="mzc-panel"><div class="body">' . MZC_Admin::form_open('invoice_save', 'class="mzc-form" data-mzc-inv') . '<input type="hidden" name="id" value="' . ($v ? (int) $v['id'] : 0) . '"><input type="hidden" name="kind" value="' . esc_attr($kind) . '">';
     // the customer's three boxes and the date(s) on one line; dates are typed in the Persian calendar
-    echo '<div class="mzc-invhead">' . ($tpl ? '<label class="mzc-field">نام فاکتور آماده<input type="text" name="title" value="' . $val('title') . '" maxlength="190" required placeholder="مثلاً: سیستم گیمینگ اقتصادی"></label>'
+    echo '<div class="mzc-invhead">' . ($tpl ? '<label class="mzc-field">نام پیش‌فاکتور آماده<input type="text" name="title" value="' . $val('title') . '" maxlength="190" required placeholder="مثلاً: سیستم گیمینگ اقتصادی"></label>'
             : MZC_Admin::customer_picker($cid ? MZC_Crm::customer($cid) : null, '', $sale, true) . '<label class="mzc-field">تاریخ<input type="text" name="at" value="' . esc_attr(MZC_Crm::jdate($v ? $v['at'] : MZC_Crm::ymd())) . '" dir="ltr" placeholder="1405/07/30"></label>'
             . ($kind === 'proforma' ? '<label class="mzc-field">اعتبار تا<input type="text" name="valid_until" value="' . esc_attr($v && $v['valid_until'] ? MZC_Crm::jdate($v['valid_until']) : MZC_Crm::jdate(MZC_Crm::ymd(time() + 3 * DAY_IN_SECONDS))) . '" dir="ltr"></label>' : ''))
         . '</div>';
@@ -70,7 +70,7 @@ if ($view) {
             $v['kind'] === 'proforma' && $v['status'] === 'draft' ? $copy((int) $v['id'], 'sale', 'تبدیل به فاکتور فروش') : '',
             $v['kind'] === 'template' ? $copy((int) $v['id'], 'sale', 'فاکتور فروش از این') . $copy((int) $v['id'], 'proforma', 'پیش‌فاکتور از این') : '',
             $v['kind'] === 'sale' && $v['status'] === 'final' ? $copy((int) $v['id'], 'return', 'برگشت از فروش') : '',
-            $v['kind'] !== 'template' ? $copy((int) $v['id'], 'template', 'ذخیره به‌عنوان فاکتور آماده') : '',
+            $v['kind'] !== 'template' ? $copy((int) $v['id'], 'template', 'ذخیره به‌عنوان پیش‌فاکتور آماده') : '',
             $v['kind'] === 'template' || ($v['status'] === 'draft' && !$v['no']) ? '<a class="mzc-btn danger" href="' . esc_url(MZC_Admin::post_url('invoice_delete', array('id' => (int) $v['id']))) . '" onclick="return confirm(\'پاک شود؟\')">حذف</a>' : '',
             $v['kind'] !== 'template' ? '<button class="mzc-btn" onclick="window.print()">چاپ</button>' : ''))) . '</div></div>';
     if ($v['status'] === 'void') { echo '<div class="mzc-notice err">باطل شد: ' . esc_html($v['void_reason']) . '</div>'; }
@@ -106,7 +106,7 @@ if ($view) {
 
 $tabs = array('invoices' => 'فاکتورها', 'payments' => 'دریافت و پرداخت', 'cheques' => 'چک‌ها', 'summary' => 'خلاصهٔ مالی');
 $new = function ($kind, $label, $cls = '') { return '<a class="mzc-btn ' . $cls . '" href="' . esc_url(MZC_Admin::url('mzc-acc', array('edit' => 'new', 'kind' => $kind))) . '">' . esc_html($label) . '</a>'; };
-echo '<div class="mzc-title"><h2>حسابداری</h2><div class="mzc-actions">' . $new('sale', '+ فاکتور فروش', 'primary') . $new('proforma', '+ پیش‌فاکتور') . $new('template', '+ فاکتور آماده') . $fromTpl('sale') . '</div></div><div class="mzc-filter">';
+echo '<div class="mzc-title"><h2>حسابداری</h2><div class="mzc-actions">' . $new('sale', '+ فاکتور فروش', 'primary') . $new('proforma', '+ پیش‌فاکتور') . $new('template', '+ پیش‌فاکتور آماده') . $fromTpl('sale') . '</div></div><div class="mzc-filter">';
 foreach ($tabs as $k => $l) { echo '<a class="mzc-btn sm' . ($k === $tab ? ' primary' : '') . '" href="' . esc_url(MZC_Admin::url('mzc-acc', array('tab' => $k))) . '">' . esc_html($l) . '</a>'; }
 echo '</div>';
 $paged = max(1, isset($_GET['paged']) ? (int) $_GET['paged'] : 1); $per = 50;

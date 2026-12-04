@@ -23,7 +23,7 @@ internal sealed class MainForm : Form
         // every minute: is there anything newer on the site (SiteSync); and the daily backup on this PC, taken once a day while someone is signed in (a failure waits an hour)
         _tick = new System.Windows.Forms.Timer { Interval = 60_000 }; _tick.Tick += async (_, _) => { if (_selftest is null) { await Task.Run(() => _site.TickAsync(_closing.Token)); if (_backup.Due) await _backup.RunAsync(_closing.Token); } }; _tick.Start();
         Activated += async (_, _) => { if (_selftest is null && _web.CoreWebView2 is not null) await Task.Run(() => _site.TickAsync(_closing.Token)); };   // coming back to the window asks at once
-        Text = "مازستا — میز کار"; ClientSize = new Size(1280, 800); MinimumSize = new Size(980, 600); StartPosition = FormStartPosition.CenterScreen;
+        Text = "مازستا — میز کار"; var wa = Screen.PrimaryScreen?.WorkingArea ?? new Rectangle(0, 0, 1920, 1080); ClientSize = new Size(Math.Min(1680, wa.Width - 40), Math.Min(980, wa.Height - 70)); MinimumSize = new Size(980, 600); StartPosition = FormStartPosition.CenterScreen;
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         Controls.Add(_web);
         Shown += async (_, _) => await StartAsync();
