@@ -173,13 +173,20 @@
     return add(c, head, rows, foot);
   }
 
+  // one payment the customer made (or got back): when, how much, how, for which invoice or service, and a cheque's state
+  function payCard(p) {
+    var what = [p.method, p.invoice ? 'فاکتور ' + p.invoice.toLocaleString('fa-IR') : '', p.service ? 'سرویس ' + p.service : '', p.cheque ? 'چک ' + p.cheque.no + (p.cheque.due ? ' — سررسید ' + p.cheque.due : '') + (p.cheque.status ? ' — ' + p.cheque.status : '') : ''].filter(Boolean).join(' · ');
+    var c = el('article', 'mzcp-card' + (p.cheque && p.cheque.dead ? ' mzcp-dead' : ''));
+    return add(c, add(el('header', 'mzcp-head'), el('h3', '', (p.in ? 'پرداخت شما: ' : 'بازپرداخت به شما: ') + money(p.amount)), el('span', 'mzcp-lat', p.date)), what ? el('p', '', what) : null);
+  }
+
   function history_() {
     var card = shell('سوابق من', 'در حال دریافت…');
     card.setAttribute('aria-busy', 'true');
     api('me').then(function (me) {
       root.textContent = '';
       var open = me.jobs.filter(function (j) { return j.status !== 'delivered' && j.status !== 'cancelled'; });
-      var due = me.jobs.reduce(function (s, j) { return s + Math.max(0, j.total - j.paid); }, 0);
+      var due = typeof me.balance === 'number' ? Math.max(0, me.balance) : me.jobs.reduce(function (s, j) { return s + Math.max(0, j.total - j.paid); }, 0);
       var live = me.builds.reduce(function (s, b) { return s + b.parts.filter(function (p) { return p.until && p.left >= 0; }).length; }, 0);
 
       var who = el('header', 'mzcp-profile'), out = el('button', 'mzcp-btn ghost', 'خروج');
@@ -191,7 +198,7 @@
       stats.setAttribute('aria-label', 'خلاصه');
 
       // tabs: systems, services, and the software form when something is still open
-      var soft = softForm(me), tabs = [['jobs', 'سرویس‌ها', me.jobs.length], ['builds', 'سیستم‌ها', me.builds.length]].concat(me.invoices && me.invoices.length ? [['invoices', 'فاکتورها', me.invoices.length]] : []).concat(soft ? [['soft', 'نرم‌افزار', null]] : []);
+      var soft = softForm(me), tabs = [['jobs', 'سرویس‌ها', me.jobs.length], ['builds', 'سیستم‌ها', me.builds.length]].concat(me.invoices && me.invoices.length ? [['invoices', 'فاکتورها', me.invoices.length]] : []).concat(me.payments && me.payments.length ? [['payments', 'پرداخت‌ها', me.payments.length]] : []).concat(soft ? [['soft', 'نرم‌افزار', null]] : []);
       var bar = el('div', 'mzcp-tabs'), panes = {}, btns = [];
       bar.setAttribute('role', 'tablist');
       var pick = function (k, focus) {
@@ -209,6 +216,7 @@
       if (me.jobs.length) me.jobs.forEach(function (j) { panes.jobs.appendChild(jobCard(j, me.statuses || {})); }); else panes.jobs.appendChild(empty('هنوز سرویسی برای شما ثبت نشده است.'));
       if (me.builds.length) me.builds.forEach(function (b) { panes.builds.appendChild(buildCard(b)); }); else panes.builds.appendChild(empty('هنوز سیستمی برای شما ثبت نشده است.'));
       if (panes.invoices) me.invoices.forEach(function (v) { panes.invoices.appendChild(invoiceCard(v)); });
+      if (panes.payments) me.payments.forEach(function (p) { panes.payments.appendChild(payCard(p)); });
       if (soft) panes.soft.appendChild(soft);
 
       add(root, who, stats, bar); tabs.forEach(function (t) { root.appendChild(panes[t[0]]); });
