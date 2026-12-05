@@ -1036,7 +1036,7 @@ final class Mazesta_Connect
     /* ---------- the app's release (the signed update folder) ---------- */
 
     private static function release_dir() { return ABSPATH . 'mazesta'; }
-    private static function release_name($name) { return is_string($name) && preg_match('/^(MazestaUpdate-\d+\.\d+\.\d+\.zip|update\.json|update\.json\.sig|benchdb\/[A-Za-z0-9][A-Za-z0-9._@=-]*\.json)$/', $name); }
+    private static function release_name($name) { return is_string($name) && preg_match('/^(MazestaUpdate-\d+\.\d+\.\d+\.zip|MazestaDeskUpdate-\d+\.\d+\.\d+\.zip|update\.json|update\.json\.sig|benchdb\/[A-Za-z0-9][A-Za-z0-9._@=-]*\.json)$/', $name); }
 
     /** One piece of a release file, appended at its offset into /mazesta/.incoming; a piece at 0 starts the file over. */
     public static function rest_chunk($req)
@@ -1083,6 +1083,10 @@ final class Mazesta_Connect
         $keep = is_array($manifest) && isset($manifest['app']['file']) ? (string) $manifest['app']['file'] : '';
         $zips = glob($dir . '/MazestaUpdate-*.zip');
         foreach (is_array($zips) ? $zips : array() as $zip) { if (basename($zip) !== $keep) { @unlink($zip); } }
+        // the staff program's release is kept the same way, apart from the app's
+        $keep_desk = is_array($manifest) && isset($manifest['desk']['file']) ? (string) $manifest['desk']['file'] : '';
+        $desk_zips = glob($dir . '/MazestaDeskUpdate-*.zip');
+        foreach (is_array($desk_zips) ? $desk_zips : array() as $zip) { if (basename($zip) !== $keep_desk) { @unlink($zip); } }
         // The same for the signed comparison lists: the ones the manifest no longer names go.
         $listed = array();
         if (is_array($manifest) && isset($manifest['data']) && is_array($manifest['data'])) { foreach ($manifest['data'] as $d) { if (isset($d['file'])) { $listed[(string) $d['file']] = true; } } }
