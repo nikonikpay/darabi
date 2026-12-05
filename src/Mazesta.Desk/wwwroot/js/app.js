@@ -73,11 +73,16 @@ async function refreshUpdate() {
 setInterval(refreshUpdate, 60000);   // a question to this program only (no network): the check itself runs on its own every few hours
 
 function updateBox() {
-  const line = h('div', { class: 'updline' }), btns = h('div', { class: 'row' }), box = h('div', { class: 'wide' }, h('label', { class: 'lbl' }, 'به‌روزرسانی برنامه'), line, btns);
+  const line = h('div', { class: 'updline' }), fill = h('i'), bar = h('div', { class: 'updbar', hidden: true, role: 'progressbar' }, fill), btns = h('div', { class: 'row' }), box = h('div', { class: 'wide' }, h('label', { class: 'lbl' }, 'به‌روزرسانی برنامه'), line, bar, btns);
   const poll = async () => { const r = await bridge.update(''); draw(r.data); if (r.data && r.data.state === 'downloading' && box.isConnected) setTimeout(poll, 700); else refreshUpdate(); };
-  const act = async (op, after) => { const r = await bridge.update(op); if (r.status !== 200) toast(r.error || 'انجام نشد.', 'err'); draw(r.data); if (after) after(); };
-  function draw(u) {
+  const act = async (op, after) => { if (op === '-check') draw({ current: '', state: 'checking' }, true); if (op === '-download') draw({ current: '', state: 'downloading', progress: 0 }, true); const r = await bridge.update(op); if (r.status !== 200) toast(r.error || 'انجام نشد.', 'err'); draw(r.data); if (after) after(); };
+  function draw(u, keep) {
     clear(btns);
+    // moving while something runs: a bar that fills with the download, one that sweeps while the program checks or installs
+    const run = u && ['checking', 'downloading', 'installing'].includes(u.state);
+    bar.hidden = !run; bar.classList.toggle('sweep', !!run && u.state !== 'downloading');
+    if (run && u.state === 'downloading') fill.style.width = Math.max(3, Math.round((u.progress || 0) * 100)) + '%';
+    if (keep) { line.textContent = u.state === 'checking' ? 'در حال بررسی…' : 'در حال دریافت…'; return; }
     if (!u || u.supported === false) { line.textContent = 'به‌روزرسانی فقط در خود برنامه کار می‌کند.'; return; }
     const offer = u.version ? 'نسخهٔ ' + u.version + (u.size ? ' (' + (u.size / 1048576).toFixed(1) + ' مگابایت)' : '') : '';
     const says = { idle: 'هنوز بررسی نشده.', checking: 'در حال بررسی…', uptodate: 'برنامه به‌روز است.', available: offer + ' آمادهٔ دریافت است.', downloading: 'در حال دریافت… ' + Math.round((u.progress || 0) * 100) + '٪', ready: offer + ' دریافت شد و آمادهٔ نصب است.', installing: 'در حال نصب؛ برنامه خودش دوباره باز می‌شود…', failed: 'ناموفق: ' + (u.error || '') };

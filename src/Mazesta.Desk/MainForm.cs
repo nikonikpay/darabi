@@ -73,7 +73,7 @@ internal sealed class MainForm : Form
                 case "discard": _site.Queue.Discard(Str("queueId")); reply = new { status = 200 }; break;
                 case "login": reply = Pack(await _site.LoginAsync(Str("username"), Str("password"), _closing.Token)); break;
                 // the page asks for the copy to be brought up to date before it opens (and from its button); off the window's thread, so the progress it asks for meanwhile is answered
-                case "sync": { await Task.Run(() => _site.SyncAsync(_closing.Token)); if (!_site.State.Supported) _ = _site.WarmAsync(_closing.Token); reply = new { status = 200, data = _site.State }; break; }
+                case "sync": { await SyncWithLimitAsync(); if (!_site.State.Supported) _ = _site.WarmAsync(_closing.Token); reply = new { status = 200, data = _site.State }; break; }
                 case "sync-state": reply = new { status = 200, data = _site.State }; break;
                 case "logout": await _site.LogoutAsync(_closing.Token); reply = new { status = 200 }; break;
                 case "session": reply = new { status = 200, data = new { server = _site.Server.GetLeftPart(UriPartial.Authority), signedIn = _site.SignedIn, machine = Environment.MachineName } }; break;
@@ -94,6 +94,17 @@ internal sealed class MainForm : Form
         }
         catch (Exception e) when (e is not OutOfMemoryException) { reply = new { status = 500, error = e.Message }; }
         if (_web.CoreWebView2 is { } core) core.PostWebMessageAsString(JsonSerializer.Serialize(reply, Opts).Insert(1, $"\"id\":{id},"));
+    }
+
+    /// <summary>The page's sync is never waited for without end (a first whole copy may take minutes, nothing takes ten): what it ran into goes to Data\logs\sync.log, so a stuck one can be read afterwards.</summary>
+    private async Task SyncWithLimitAsync()
+    {
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(_closing.Token); limit.CancelAfter(TimeSpan.FromMinutes(10));
+        var watch = System.Diagnostics.Stopwatch.StartNew(); bool ok = false; string how = "";
+        try { ok = await Task.Run(() => _site.SyncAsync(limit.Token)); }
+        catch (OperationCanceledException) { how = "cancelled after " + (int)watch.Elapsed.TotalSeconds + " s"; }
+        if (!ok || watch.Elapsed.TotalSeconds > 20)
+            try { Directory.CreateDirectory(Path.Combine(_data, "logs")); File.AppendAllText(Path.Combine(_data, "logs", "sync.log"), $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} sync {(ok ? "ok" : "not done")} in {watch.Elapsed.TotalSeconds:0.#} s {how} {_site.State.Error}\n"); } catch (IOException) { }
     }
 
     /// <summary>The families installed in Windows, by their English names (the ones a page can ask for).</summary>

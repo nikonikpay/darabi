@@ -37,8 +37,13 @@ async function syncGate() {
 /** The button at the top: how fresh the copy is; a press asks the site now. */
 function syncChip() {
   const b = SYNC.chip = h('button', { class: 'syncchip', type: 'button', hidden: true, title: 'همگام‌سازی با سایت', onclick: async () => {
-    b.disabled = true; b.textContent = 'در حال همگام‌سازی…';
-    try { const s = (await bridge.sync()).data; if (s && s.error) toast(s.error, 'err'); } finally { b.disabled = false; await syncWatch(); }
+    SYNC.busy = true; if (SYNC.bar) { SYNC.bar.remove(); SYNC.bar = null; }   // the warning goes at once: only the loading chip stays
+    b.disabled = true; b.className = 'syncchip busy'; b.textContent = 'در حال همگام‌سازی…';
+    try {
+      // a press never waits without end: the program's answer may be lost, and the button must come back
+      const r = await Promise.race([bridge.sync(), new Promise(done => setTimeout(done, 120000, null))]);
+      if (!r) toast('پاسخ سایت دیر شد؛ دوباره امتحان کنید.', 'err'); else if (r.data && r.data.error) toast(r.data.error, 'err');
+    } finally { SYNC.busy = false; b.disabled = false; await syncWatch(); }
   } });
   setTimeout(syncWatch, 0);
   return b;
@@ -50,12 +55,12 @@ async function syncWatch() {
   const on = s.supported && s.ready, stale = on && s.ageMinutes >= STALE_MINUTES;
   if (SYNC.chip) {
     SYNC.chip.hidden = !on;
-    SYNC.chip.className = 'syncchip' + (stale || s.error ? ' old' : '');
+    SYNC.chip.className = 'syncchip' + (s.syncing || SYNC.busy ? ' busy' : stale || s.error ? ' old' : '');
     const when = s.ageMinutes <= 1 ? 'همین حالا' : s.ageMinutes < 90 ? s.ageMinutes + ' دقیقه پیش' : s.lastSync;
     SYNC.chip.textContent = s.syncing ? 'در حال همگام‌سازی…' : s.error ? 'بدون اتصال · آخرین بار ' + when : s.ageMinutes <= 1 ? '✓ به‌روز' : 'به‌روزرسانی ' + when;
   }
   if (SYNC.bar) { SYNC.bar.remove(); SYNC.bar = null; }
-  if (stale) {
+  if (stale && !s.syncing && !SYNC.busy) {
     SYNC.bar = h('div', { class: 'offbar bad', role: 'alert' }, h('span', {}, 'اطلاعات این کامپیوتر ' + (s.ageMinutes < 180 ? s.ageMinutes + ' دقیقه' : Math.floor(s.ageMinutes / 60) + ' ساعت') + ' است که با سایت همگام نشده (آخرین بار ' + s.lastSync + '). اتصال اینترنت را بررسی کنید.'),
       h('button', { class: 'btn', onclick: () => SYNC.chip && SYNC.chip.click() }, 'همگام‌سازی'));
     document.body.prepend(SYNC.bar);

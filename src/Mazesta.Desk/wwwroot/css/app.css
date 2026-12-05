@@ -38,6 +38,13 @@ input[readonly], textarea[readonly] { background: #f2f4f6; } input[type=checkbox
 .who .acts { display: flex; gap: 22px; margin-top: 6px; }
 .upddot { display: inline-block; width: 8px; height: 8px; margin-inline-start: 5px; border-radius: 50%; background: #f5c542; } .upddot[hidden] { display: none; }
 .updline { white-space: pre-line; margin: 2px 0 8px; font-size: 13.5px; }
+.updbar { height: 6px; margin: 0 0 10px; border-radius: 99px; background: #e3e8e5; overflow: hidden; position: relative; } .updbar[hidden] { display: none; }
+.updbar i { display: block; height: 100%; width: 0; background: #1f7a57; border-radius: inherit; transition: width .6s ease-out; }
+.updbar.sweep i { position: absolute; inset-block: 0; width: 35%; animation: updsweep 1.3s ease-in-out infinite alternate; }
+@keyframes updsweep { from { inset-inline-start: -35%; } to { inset-inline-start: 100%; } }
+.syncchip.busy::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-inline-end: 7px; border: 2px solid currentColor; border-inline-end-color: transparent; border-radius: 50%; vertical-align: -1px; animation: chipspin .8s linear infinite; }
+@keyframes chipspin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .updbar.sweep i, .syncchip.busy::before { animation-duration: 3s; } }
 .link { background: none; border: 0; padding: 0; color: var(--brand); cursor: pointer; font: inherit; } aside .link { color: #cfe3d9; }
 .tablewrap { overflow-x: auto; } table { width: 100%; border-collapse: collapse; background: var(--panel); }
 th { text-align: start; font-size: 12.5px; color: var(--muted); font-weight: 600; padding: 6px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
