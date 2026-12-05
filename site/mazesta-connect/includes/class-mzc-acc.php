@@ -11,7 +11,8 @@ if (!defined('ABSPATH')) { exit; }
  */
 final class MZC_Acc
 {
-    public static $kinds = array('sale' => 'فاکتور فروش', 'return' => 'برگشت از فروش', 'proforma' => 'پیش‌فاکتور', 'template' => 'پیش‌فاکتور آماده');
+    const BUILD_LINE_MAX = 50;   // most units of one product on a sale that becomes a computer (a part row each)
+    public static $kinds =array('sale' => 'فاکتور فروش', 'return' => 'برگشت از فروش', 'proforma' => 'پیش‌فاکتور', 'template' => 'پیش‌فاکتور آماده');
     public static $statuses = array('draft' => 'پیش‌نویس', 'final' => 'قطعی', 'void' => 'باطل', 'archive' => 'بایگانی');
     public static $methods = array('cash' => 'نقد', 'pos' => 'کارتخوان', 'card' => 'کارت به کارت', 'transfer' => 'پایا / ساتنا / حواله', 'cheque' => 'چک', 'online' => 'درگاه سایت');
     public static $cheque_statuses = array('pending' => 'در جریان', 'cleared' => 'پاس شد', 'bounced' => 'برگشت خورد', 'passed' => 'به دیگری داده شد', 'cancelled' => 'باطل');
@@ -232,6 +233,10 @@ final class MZC_Acc
                     if ($p && (int) $p['stock'] < (int) $l['qty']) { $warn[] = 'موجودی «' . $p['name'] . '» ' . (int) $p['stock'] . ' است و ' . (int) $l['qty'] . ' عدد فروخته شد.'; }
                 }
             }
+            // a computer's parts are one row a unit and the stock counts those rows, so a line over the cap would book more on the invoice than leaves the stock: refused before anything is written
+            if ($v['kind'] === 'sale' && $makeBuild && !$v['build_id']) {
+                foreach ($v['items'] as $l) { if ($l['product_id'] && (int) $l['qty'] > self::BUILD_LINE_MAX) { return 'تعداد «' . $l['name'] . '» برای ساخت سیستم از ' . self::BUILD_LINE_MAX . ' عدد بیشتر است؛ ردیف را کوچک‌تر کنید یا فاکتور را بدون ساخت سیستم قطعی کنید.'; } }
+            }
             $no = self::next_no($db, $v['kind']); $date = $at ? $at : ($v['at'] ?: MZC_Crm::ymd());
             $db->query('START TRANSACTION');
             $row = array('no' => $no, 'status' => 'final', 'at' => $date, 'updated' => self::now());
@@ -244,7 +249,7 @@ final class MZC_Acc
                 foreach ($v['items'] as $l) {
                     if (!$l['product_id']) { continue; }   // a service line (assembly, Windows ...) is not a part of the computer
                     $ser = array_values(array_filter(explode("\n", (string) $l['serials'])));
-                    for ($k = 0; $k < (int) $l['qty'] && $k < 50; $k++) {
+                    for ($k = 0; $k < (int) $l['qty']; $k++) {
                         $parts[] = array('product_id' => (int) $l['product_id'], 'category' => $l['category'], 'model' => $l['name'], 'serial' => isset($ser[$k]) ? $ser[$k] : null, 'warranty_months' => $l['warranty_months'] === null ? null : (int) $l['warranty_months'],
                             'has_warranty' => $l['warranty_months'] ? 1 : 0, 'sell_price' => (int) $l['unit_price'], 'buy_price' => $l['buy_price'] === null ? null : (int) $l['buy_price']);
                     }
@@ -451,7 +456,7 @@ final class MZC_Acc
      * (neither: an expense, `category` says of what), invoice_id (a customer's invoice), purchase_id (a supplier's invoice), tx, notes; a cheque payment carries
      * cheque (no, bank, due_at, account) and makes or updates that cheque. Returns the id or an error text.
      */
-    public static function save_payment($id, $d, $uid = 0)
+    public static function save_payment($id, $d, $uid = 0, $op = '')
     {
         $db = MZC_Crm_Db::db(); if (!$db) { return MZC_Crm_Db::error(); }
         $old = $id ? self::payment($id) : null; if ($id && !$old) { return 'پرداخت پیدا نشد.'; }
@@ -498,7 +503,9 @@ final class MZC_Acc
         } elseif ($chq) { $db->update(self::t('cheques'), array('status' => 'cancelled', 'updated' => self::now()), array('id' => $chq)); $chq = 0; }   // no longer paid by that cheque
         $row['cheque_id'] = $chq ?: null;
         if ($old) { $ok = $db->update(self::t('payments'), $row, array('id' => (int) $id)) !== false; }
-        else { $row += array('created_by' => (int) $uid, 'created' => self::now()); $ok = (bool) $db->insert(self::t('payments'), $row); $id = (int) $db->insert_id; }
+        else { $row += array('created_by' => (int) $uid, 'created' => self::now()); $ok = (bool) $db->insert(self::t('payments'), $row); $id = (int) $db->insert_id;
+            // the staff queue's op id -> this payment is written in the same transaction: either both are kept or neither, so a retry can never book it twice
+            if ($ok && $op !== '') { $ok = $db->query($db->prepare('REPLACE INTO `' . self::t('meta') . '` (k, v) VALUES (%s, %s)', $op, (string) $id)) !== false; } }
         $err = $db->last_error; $db->query($ok ? 'COMMIT' : 'ROLLBACK');
         return $ok ? (int) $id : 'ذخیره نشد: ' . $err;
     }
@@ -731,6 +738,28 @@ final class MZC_Acc
                 'items' => array_map(function ($l) { return array('name' => $l['name'], 'qty' => (int) $l['qty'], 'price' => (int) $l['unit_price'], 'months' => $l['warranty_months'] === null ? null : (int) $l['warranty_months']); }, $items));
         }
         return $out;
+    }
+
+    /**
+     * The customer's own money movements for the portal: every payment taken from them or paid back (with its method, the invoice it settled and a cheque's state) and the
+     * payments noted on a service, newest first, plus the account's balance (positive: they owe the shop). No account numbers, notes or other parties' names leave here.
+     */
+    public static function portal_payments($cid)
+    {
+        $db = MZC_Crm_Db::db(); if (!$db) { return array('rows' => array(), 'balance' => 0); }
+        $rows = array();
+        foreach ($db->get_results($db->prepare('SELECT y.id, y.direction, y.amount, y.method, y.at, q.status AS cheque_status, q.no AS cheque_no, q.due_at AS cheque_due, v.no AS invoice_no FROM `' . self::t('payments') . '` y LEFT JOIN `' . self::t('cheques') . '` q ON q.id = y.cheque_id LEFT JOIN `' . self::t('invoices') . '` v ON v.id = y.invoice_id WHERE y.customer_id = %d ORDER BY y.at DESC, y.id DESC LIMIT 300', (int) $cid), ARRAY_A) ?: array() as $p) {
+            $rows[] = array('at' => (string) $p['at'], 'date' => $p['at'] ? MZC_Crm::jdate($p['at']) : '', 'in' => $p['direction'] === 'in', 'amount' => (int) $p['amount'], 'method' => isset(self::$methods[$p['method']]) ? self::$methods[$p['method']] : '',
+                'invoice' => $p['invoice_no'] ? (int) $p['invoice_no'] : null, 'cheque' => $p['cheque_no'] ? array('no' => (string) $p['cheque_no'], 'status' => isset(self::$cheque_statuses[$p['cheque_status']]) ? self::$cheque_statuses[$p['cheque_status']] : '', 'due' => $p['cheque_due'] ? MZC_Crm::jdate($p['cheque_due']) : '', 'dead' => in_array($p['cheque_status'], array('bounced', 'cancelled'), true)) : null);
+        }
+        $led = self::ledger($cid);
+        foreach ($led['rows'] as $r) {
+            if ($r['kind'] !== 'job_pay') { continue; }
+            $rows[] = array('at' => (string) $r['at'], 'date' => $r['at'] ? MZC_Crm::jdate($r['at']) : '', 'in' => true, 'amount' => (int) $r['credit'], 'method' => '', 'service' => preg_replace('/^پرداخت سرویس\s*/u', '', explode(' — ', $r['text'])[0]), 'invoice' => null, 'cheque' => null);
+        }
+        usort($rows, function ($a, $b) { return strcmp($b['at'], $a['at']); });
+        foreach ($rows as &$r) { unset($r['at']); } unset($r);
+        return array('rows' => $rows, 'balance' => (int) $led['balance']);
     }
 
     /** A supplier's account (positive: the shop owes them): purchase invoices (credit to them), payments to them, money they paid back. */

@@ -139,7 +139,7 @@ final class MZC_Acc_Api
         return $db->query($db->prepare("UPDATE `$tb` SET v = %s WHERE k = %s AND v = %s", $mark, $key, $v)) ? array('go') : array('busy');
     }
     private static function op_keep($key, $id) { $db = $key !== '' ? MZC_Crm_Db::db() : null; if ($db) { $db->query($db->prepare('REPLACE INTO `' . MZC_Crm_Db::t('meta') . '` (k, v) VALUES (%s, %s)', $key, (string) (int) $id)); } }
-    private static function op_drop($key) { $db = $key !== '' ? MZC_Crm_Db::db() : null; if ($db) { $db->delete(MZC_Crm_Db::t('meta'), array('k' => $key)); } }
+    private static function op_drop($key) { $db = $key !== '' ? MZC_Crm_Db::db() : null; if ($db) { $db->query($db->prepare('DELETE FROM `' . MZC_Crm_Db::t('meta') . "` WHERE k = %s AND v LIKE '-%%'", $key)); } }   // only a claim: a key already tied to a record is never dropped
 
     /** Runs $work (which returns a response) under the op claim: a success keeps op -> the new record's id, anything else frees the id for a later send. */
     public static function op_run($key, $find, $out, $work)
@@ -260,10 +260,10 @@ final class MZC_Acc_Api
         $deposit = !$old && $dir === 'in' && MZC_Api::n($p, 'customer_id') && !MZC_Api::n($p, 'vendor_id');
         if (!MZC_Staff::can($a['id'], 'accounting', 2) && !($deposit && MZC_Staff::can($a['id'], 'payments', 2))) { return self::fail('دسترسی این کار را ندارید.', 403); }
         // the right is checked first: a repeated id must not show a payment to someone who may not make it
-        return self::op_run($id ? '' : self::op_key($req), array('MZC_Acc', 'payment'), array(__CLASS__, 'payment_out'), function () use ($a, $p, $id, $old) { return self::payment_write($a, $p, $id, $old); });
+        return self::op_run($id ? '' : self::op_key($req), array('MZC_Acc', 'payment'), array(__CLASS__, 'payment_out'), function () use ($a, $p, $id, $old, $req) { return self::payment_write($a, $p, $id, $old, $id ? '' : self::op_key($req)); });
     }
 
-    private static function payment_write($a, $p, $id, $old)
+    private static function payment_write($a, $p, $id, $old, $op = '')
     {
         if ($old && isset($p['updated']) && (string) $p['updated'] !== (string) $old['updated']) { return self::fail('این پرداخت در همین فاصله را کس دیگری عوض کرده است؛ دوباره بازش کنید.', 409, array('current' => self::payment_out($old))); }
         $d = array();
@@ -272,7 +272,7 @@ final class MZC_Acc_Api
         if (array_key_exists('at', $p)) { $d['at'] = MZC_Api::d($p, 'at'); }
         if (array_key_exists('confirmed', $p)) { $d['confirmed'] = !empty($p['confirmed']) ? 1 : 0; }
         if (isset($p['cheque']) && is_array($p['cheque'])) { $c = $p['cheque']; $d['cheque'] = array('no' => MZC_Api::s($c, 'no', 40), 'bank' => MZC_Api::s($c, 'bank', 80), 'due_at' => MZC_Api::d($c, 'due_at')); if (!empty($c['account'])) { $d['cheque']['account'] = MZC_Api::s($c, 'account', 120); } }
-        $r = MZC_Acc::save_payment($id, $d, $a['id']);
+        $r = MZC_Acc::save_payment($id, $d, $a['id'], $op);
         if (!is_int($r)) { return self::fail($r, 422); }
         $y = MZC_Acc::payment($r);
         MZC_Api::log($a, $id ? 'update' : 'create', 'payment', $r, $y['direction'] . ' ' . $y['amount']);
