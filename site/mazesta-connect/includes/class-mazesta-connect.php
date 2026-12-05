@@ -1310,6 +1310,7 @@ final class Mazesta_Connect
             $sh = self::share($t);
             if (!is_array($sh) || empty($sh['rows'])) { continue; }
             foreach ($sh['rows'] as $i => $row) {
+                if (self::is_old($row['benchmark'], (int) $row['version'])) { continue; }   // never bring a deleted old version back
                 $o = new stdClass();
                 $o->id = self::share_run_id($t, $row);
                 // one result per user in a list and part: a newer one takes the older one's place (an equal or older one is the same, and stays)
@@ -1482,6 +1483,7 @@ final class Mazesta_Connect
         if ($db && $index) {
             foreach ((array) $db->get_results('SELECT id, run_at FROM `' . self::t('bench_runs') . "` WHERE id LIKE 'sh%'", ARRAY_A) as $h) { $held[$h['id']] = $h['run_at']; }
             foreach ((array) $db->get_results('SELECT token, benchmark, version, settings, part, at, oc FROM `' . self::t('share_rows') . '`', ARRAY_A) as $r) {
+                if (self::is_old($r['benchmark'], (int) $r['version'])) { continue; }   // an old workload's row was deleted on purpose: it must not turn the page yellow
                 $id = self::share_run_id($r['token'], $r); $ok = isset($held[$id]) && $held[$id] >= MZC_Stats::dt($r['at']);
                 $in[$r['token']] = (isset($in[$r['token']]) ? $in[$r['token']] : true) && $ok;
                 if (isset($held[$id])) { $had[$r['token']] = true; }
