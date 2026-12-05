@@ -1234,6 +1234,16 @@
     <value>بسیار سنگین</value>
   </data>
   <data name="Reports_RowCounts" xml:space="preserve"><value>{0} آزمون · {1} موفق · {2} ناموفق · {3} اجرانشده</value></data>
+  <data name="Site_Attach_Ok" xml:space="preserve"><value>گزارش ذخیره شد و به پروندهٔ {0} وصل شد.</value></data>
+  <data name="Site_Attach_None" xml:space="preserve"><value>گزارش ذخیره شد، ولی پرونده‌ای با شمارهٔ {0} نیست؛ وصل نشد.</value></data>
+  <data name="Site_Attach_Ambiguous" xml:space="preserve"><value>گزارش ذخیره شد ولی وصل نشد: شمارهٔ {0} هم برای سرویس است و هم برای اسمبل. یکی را انتخاب کنید.</value></data>
+  <data name="Site_Attach_Mismatch" xml:space="preserve"><value>گزارش ذخیره شد ولی وصل نشد: شمارهٔ پرونده بعد از تست عوض شده است (الان {0}).</value></data>
+  <data name="Site_Attach_Stale" xml:space="preserve"><value>گزارش ذخیره شد ولی وصل نشد: پرونده گزارش تازه‌تری دارد.</value></data>
+  <data name="Site_Attach_Unsupported" xml:space="preserve"><value>گزارش ذخیره شد ولی وصل نشد: اسمبل فقط یک گزارش (بعد از کار) می‌گیرد.</value></data>
+  <data name="Site_Attach_Failed" xml:space="preserve"><value>گزارش ذخیره شد ولی وصل‌شدن به پرونده شکست خورد؛ دوباره بفرستید.</value></data>
+  <data name="Site_Attach_Service" xml:space="preserve"><value>سرویس</value></data>
+  <data name="Site_Attach_Build" xml:space="preserve"><value>اسمبل</value></data>
+  <data name="Reports_RowCounts_Other" xml:space="preserve"><value>{0} نامعین یا خطادار</value></data>
   <data name="Drive_Health_Healthy" xml:space="preserve"><value>سالم</value></data>
   <data name="Drive_Health_Warning" xml:space="preserve"><value>هشدار</value></data>
   <data name="Drive_Health_Unhealthy" xml:space="preserve"><value>معیوب</value></data>

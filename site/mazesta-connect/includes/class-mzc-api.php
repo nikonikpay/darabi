@@ -686,7 +686,8 @@ final class MZC_Api
         if ($rid !== '' && !Mazesta_Connect::report($rid)) { return self::fail('این گزارش روی سایت نیست.', 404); }
         $db = MZC_Crm::db(); $tb = self::t($kind === 'build' ? 'builds' : 'jobs');
         if (!$id || !$db->get_var($db->prepare("SELECT id FROM `$tb` WHERE id = %d", $id))) { return self::fail('پرونده پیدا نشد.', 404); }
-        $db->update($tb, array('report_id' => $rid !== '' ? $rid : null, 'updated' => self::now()), array('id' => $id));
+        if ($db->update($tb, array('report_id' => $rid !== '' ? $rid : null, 'updated' => self::now()), array('id' => $id)) === false) { return self::fail('گزارش به پرونده وصل نشد؛ دوباره امتحان کنید.', 500); }
+        MZC_Sync::mark($kind === 'build' ? 'builds' : 'jobs', $id);
         self::log($a, 'report', $kind, $id, $rid);
         return self::ok(array('ok' => true, 'report_id' => $rid));
     }

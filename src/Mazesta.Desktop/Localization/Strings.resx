@@ -1234,6 +1234,16 @@ The reason was saved in this file; send it to Mazesta:
     <value>Extreme</value>
   </data>
   <data name="Reports_RowCounts" xml:space="preserve"><value>{0} tests · {1} passed · {2} failed · {3} not run</value></data>
+  <data name="Site_Attach_Ok" xml:space="preserve"><value>Report kept and attached to case {0}.</value></data>
+  <data name="Site_Attach_None" xml:space="preserve"><value>Report kept, but no case has number {0} - it is not attached.</value></data>
+  <data name="Site_Attach_Ambiguous" xml:space="preserve"><value>Report kept, not attached: number {0} belongs to both a service and an assembly. Choose one.</value></data>
+  <data name="Site_Attach_Mismatch" xml:space="preserve"><value>Report kept, not attached: the case's number was changed after the test (now {0}).</value></data>
+  <data name="Site_Attach_Stale" xml:space="preserve"><value>Report kept, not attached: the case already has a newer report.</value></data>
+  <data name="Site_Attach_Unsupported" xml:space="preserve"><value>Report kept, not attached: an assembly takes one report only (the one after the work).</value></data>
+  <data name="Site_Attach_Failed" xml:space="preserve"><value>Report kept, but attaching it to the case failed. Send it again.</value></data>
+  <data name="Site_Attach_Service" xml:space="preserve"><value>Service</value></data>
+  <data name="Site_Attach_Build" xml:space="preserve"><value>Assembly</value></data>
+  <data name="Reports_RowCounts_Other" xml:space="preserve"><value>{0} inconclusive or errored</value></data>
   <data name="Drive_Health_Healthy" xml:space="preserve"><value>Healthy</value></data>
   <data name="Drive_Health_Warning" xml:space="preserve"><value>Warning</value></data>
   <data name="Drive_Health_Unhealthy" xml:space="preserve"><value>Failing</value></data>

@@ -123,6 +123,7 @@ public sealed partial class WebBridge
             StaffOnly();
             if (_config.SiteKey.Length == 0) return new { error = Loc.Get("Site_Err_NoKey") };
             var stored = reports.Store.List().FirstOrDefault(r => r.Id == Str(p, "id")) ?? throw new ArgumentException("unknown report");
+            string? caseKind = Str(p, "caseKind"); long caseId = p.TryGetProperty("caseId", out var cid) && cid.ValueKind == JsonValueKind.Number ? cid.GetInt64() : 0;   // chosen on the page when the number fits both a job and an assembly
             try
             {
                 // A report made on another computer (a user's setup copy) has no job number; the one typed in the top bar now is taken for it and written into the report.
@@ -133,14 +134,15 @@ public sealed partial class WebBridge
                 if (string.IsNullOrWhiteSpace(report.ServiceNumber)) return new { error = Loc.Get("Site_Err_NoService") };
                 string machine = string.Join(" · ", new[] { report.Machine.Cpu?.Name }.Concat(report.Machine.Gpus.Select(g => g.Name)).Where(n => !string.IsNullOrWhiteSpace(n)).Select(n => BenchmarkPeers.PartName(n)));
                 string summary = report.Kind == ReportKind.Benchmark ? string.Join(" · ", (report.Benchmarks ?? []).Select(b => b.Name))
-                    : Loc.Format("Reports_RowCounts", report.Counts.Total, report.Counts.Passed, report.Counts.Failed, report.Counts.Cancelled + report.Counts.Unsupported + report.Counts.NotRun);
+                    : ReportService.CountsLine(report.Counts);
                 var receipt = await site.SendReportAsync(_config.SiteKey, new SiteReport(report.Id, Loc.Get("Site_Report_Title"), report.CreatedAt, report.Kind.ToString(), report.Verdict?.ToString(),
                     machine, report.ServiceNumber, summary, app, html, full, Reporting.DeviceLabel.Of(report.Machine), report.Machine.Computer?.IsPortable, report.ServiceNotes,
-                    report.ServiceStage, Figures(report)), CancellationToken.None).ConfigureAwait(true);
+                    report.ServiceStage, Figures(report), caseKind is "job" or "build" ? caseKind : null, caseKind is "job" or "build" ? caseId : null), CancellationToken.None).ConfigureAwait(true);
                 try { File.WriteAllText(Path.Combine(stored.Folder, SiteReceiptName), JsonSerializer.Serialize(new { url = receipt.Url, link = receipt.Link, at = DateTimeOffset.Now })); }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }   // sent all the same; only the mark on the row is lost
                 _log.LogInformation("Report {Id} sent to the site ({Url})", report.Id, receipt.Url);
-                return new { ok = true, url = receipt.Url, link = receipt.Link, updated = receipt.Updated };
+                // kept and attached are told apart: a kept report whose case did not take it is shown as such and can be sent again (the site keeps it under its own id, so a second send is safe)
+                return new { ok = true, url = receipt.Url, link = receipt.Link, updated = receipt.Updated, attach = receipt.Attach };
             }
             catch (Exception e) when (Expected(e) || e is JsonException) { _log.LogInformation("Report not sent: {Message}", e.Message); return new { error = Say(e) }; }
         });

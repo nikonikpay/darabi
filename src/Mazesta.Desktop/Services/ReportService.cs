@@ -15,6 +15,13 @@ public sealed class ReportService
     private readonly object _lock = new(); private IReadOnlyList<QueuedTest> _queue = []; private readonly Dictionary<TestId, TestRunResult> _results = [];
     private DateTimeOffset _sessionStart; private string _serviceNumber = "";   // the job the session was started for, even if the field changes meanwhile
     /// <summary>The reports this copy lists, reads and sends: its own, or - in the company's edition - another copy's, which a technician pointed it at.</summary>
+    /// <summary>The report's counts in words. The parts add up to the total: tests that ended in error or inconclusive are named too, not dropped.</summary>
+    public static string CountsLine(ReportCounts c)
+    {
+        int notDone = c.Cancelled + c.Unsupported + c.NotRun, other = c.Total - c.Passed - c.Failed - notDone;
+        var line = Loc.Format("Reports_RowCounts", c.Total, c.Passed, c.Failed, notDone);
+        return other > 0 ? line + " · " + Loc.Format("Reports_RowCounts_Other", other) : line;
+    }
     public ReportStore Store { get; private set; }
     private readonly ReportStore _own;
     /// <summary>The Data folder the list was taken from; null while it is this copy's own.</summary>

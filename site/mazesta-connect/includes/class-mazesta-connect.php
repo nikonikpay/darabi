@@ -390,9 +390,15 @@ final class Mazesta_Connect
         });
         if ($done === null) { return new WP_Error('mazesta_report', 'The report could not be saved.', array('status' => 500)); }
         // a report marked before or after the service goes into that place of the service with its number (the newest of each wins); the report is kept even when the CRM is not there
-        if ($row['stage'] !== '' && $row['service'] !== '' && class_exists('MZC_Crm')) { MZC_Crm::attach_stage($row['service'], $row['stage'], $id); }
+        // (the answer says apart whether the report was kept and whether it reached the case, so the app can show a kept-but-not-attached report and send it again safely)
+        $attach = array('status' => 'skipped');
+        if ($row['stage'] !== '' && $row['service'] !== '' && class_exists('MZC_Crm')) {
+            $ck = isset($p['caseKind']) && in_array($p['caseKind'], array('job', 'build'), true) ? $p['caseKind'] : '';
+            $attach = MZC_Crm::attach_stage($row['service'], $row['stage'], $id, $ck, $ck !== '' && isset($p['caseId']) ? (int) $p['caseId'] : 0);
+        }
         $c = self::config();
         return self::fresh(array(
+            'attach' => $attach,
             'id' => $id, 'updated' => $done[0],
             'url' => admin_url('admin-post.php?action=mzc_report&id=' . $id),
             'link' => !empty($c['publicLinks']) ? home_url('/?mazesta_report=' . $done[1]) : null,

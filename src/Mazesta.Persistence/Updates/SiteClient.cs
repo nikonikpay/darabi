@@ -7,7 +7,7 @@ public sealed record SiteStatus(string? Version, string Key, bool OpenUploads, i
 
 /// <summary>A report as the site keeps it: who and what it is about, its one-page summary and (<see cref="Full"/>) the whole report, both HTML with nothing to load or run.</summary>
 public sealed record SiteReport(string Id, string Title, DateTimeOffset Created, string Kind, string? Verdict, string Machine, string? Service, string Summary, string AppVersion, string Html, string? Full = null, string? Device = null, bool? Laptop = null, string? Notes = null,
-    string? Stage = null, IReadOnlyList<SiteFigure>? Figures = null);   // Stage: "Before"/"After" the service; Figures: what the site compares between the two
+    string? Stage = null, IReadOnlyList<SiteFigure>? Figures = null, string? CaseKind = null, long? CaseId = null);   // Stage: "Before"/"After" the service; Figures: what the site compares between the two; CaseKind ("job"/"build") + CaseId: the exact case it belongs to (the number is only for reading)
 /// <summary>The hands-on checks of one service job, before or after the work (Verdict: "ok" or "bad").</summary>
 public sealed record SiteChecks(string Service, string Stage, IReadOnlyList<SiteCheck> Items);
 public sealed record SiteCheck(string Key, string Name, string Verdict, string? Note);
@@ -15,7 +15,10 @@ public sealed record SiteChecksReceipt(string Service, int Items);
 public sealed record SiteFigure(string Key, string Name, double? Value, string? Unit, bool? Higher, string? Outcome);
 /// <summary>A report in the site's list (what the print program shows): <see cref="Service"/> is the job it was made for, empty when it has none.</summary>
 public sealed record SiteReportItem(string Id, string? Service, string Title, string Machine, string Kind, string? Verdict, string Summary, DateTimeOffset Created, DateTimeOffset Received, string? Device = null, bool? Laptop = null, string? Notes = null);
-public sealed record SiteReportReceipt(string Id, bool Updated, string Url, string? Link);
+/// <summary>Whether a kept report reached its case: Status "attached", "skipped" (no number or stage), "none" (no such case), "ambiguous" (a job and an assembly share the number: see Cases), "mismatch" (the case's number changed), "unsupported", "stale" (a newer report is there) or "failed".</summary>
+public sealed record SiteAttach(string Status, string? Kind = null, long? Id = null, string? Number = null, IReadOnlyList<SiteCase>? Cases = null);
+public sealed record SiteCase(string Kind, long Id, string Number);
+public sealed record SiteReportReceipt(string Id, bool Updated, string Url, string? Link, SiteAttach? Attach = null);
 /// <summary>The computer a shared result was measured on, as its user chose to show it: the parts' names, never the computer's own name.</summary>
 public sealed record SiteMachine(string? Cpu, string? Gpu, double? RamGb, string? Os, string? Name = null);
 /// <summary><see cref="Link"/>: the page the site made of the results; <see cref="Queued"/>: how many of them also wait for the shop's review.</summary>

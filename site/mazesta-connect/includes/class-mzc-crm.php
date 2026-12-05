@@ -785,12 +785,31 @@ final class MZC_Crm
     public static $stages = array('Before' => 'قبل از سرویس', 'After' => 'بعد از سرویس');
 
     /** A report the app marked before or after the service goes into that place of the service with its number: report_pre or report_id. */
-    public static function attach_stage($service, $stage, $report_id)
+    public static function attach_stage($service, $stage, $report_id, $kind = '', $case = 0)
     {
-        $db = self::db(); if (!$db || !isset(self::$stages[$stage])) { return; }
-        $col = $stage === 'Before' ? 'report_pre' : 'report_id';
-        $db->query($db->prepare('UPDATE `' . self::t('jobs') . "` SET `$col` = %s, updated = %s WHERE service_no = %s", $report_id, self::now(), $service));
-        MZC_Sync::mark('jobs', $db->get_col($db->prepare('SELECT id FROM `' . self::t('jobs') . '` WHERE service_no = %s', $service)));
+        $db = self::db(); if (!$db) { return array('status' => 'failed'); }
+        if (!isset(self::$stages[$stage])) { return array('status' => 'skipped'); }
+        // the number is only what people read: the case is the kind and id the app named, or - for an app that names none - the one case that has the number
+        $found = array();
+        foreach (array('job' => 'jobs', 'build' => 'builds') as $k => $tb) {
+            if ($kind !== '' && $kind !== $k) { continue; }
+            $rows = $case ? $db->get_results($db->prepare('SELECT id, service_no FROM `' . self::t($tb) . '` WHERE id = %d', (int) $case), ARRAY_A) : $db->get_results($db->prepare('SELECT id, service_no FROM `' . self::t($tb) . '` WHERE service_no = %s', $service), ARRAY_A);
+            foreach ((array) $rows as $r) { $found[] = array('kind' => $k, 'id' => (int) $r['id'], 'number' => (string) $r['service_no']); }
+        }
+        if (!$found) { return array('status' => 'none'); }
+        if (count($found) > 1) { return array('status' => 'ambiguous', 'cases' => $found); }
+        $c = $found[0];
+        if ($c['number'] !== (string) $service) { return array('status' => 'mismatch', 'kind' => $c['kind'], 'id' => $c['id'], 'number' => $c['number']); }   // the case's number was changed since the test
+        if ($c['kind'] === 'build' && $stage === 'Before') { return array('status' => 'unsupported', 'kind' => 'build', 'id' => $c['id'], 'number' => $c['number']); }   // an assembly keeps one report only
+        $tb = $c['kind'] === 'build' ? 'builds' : 'jobs'; $col = $stage === 'Before' ? 'report_pre' : 'report_id';
+        $had = (string) $db->get_var($db->prepare('SELECT `' . $col . '` FROM `' . self::t($tb) . '` WHERE id = %d', $c['id']));
+        if ($had !== '' && $had !== $report_id) {   // an older report never takes the place of a newer one
+            $old = Mazesta_Connect::report($had); $new = Mazesta_Connect::report($report_id);
+            if ($old && $new && strtotime($old['created']) > strtotime($new['created'])) { return array('status' => 'stale', 'kind' => $c['kind'], 'id' => $c['id'], 'number' => $c['number']); }
+        }
+        if ($db->update(self::t($tb), array($col => $report_id, 'updated' => self::now()), array('id' => $c['id'])) === false) { return array('status' => 'failed', 'kind' => $c['kind'], 'id' => $c['id'], 'number' => $c['number']); }
+        MZC_Sync::mark($tb, $c['id']);
+        return array('status' => 'attached', 'kind' => $c['kind'], 'id' => $c['id'], 'number' => $c['number']);
     }
 
     private static $outcomes = array('Passed' => 'موفق', 'Failed' => 'ناموفق', 'Cancelled' => 'لغو شد', 'Unsupported' => 'پشتیبانی نمی‌شود', 'Error' => 'خطای تست', 'Inconclusive' => 'نامعین');

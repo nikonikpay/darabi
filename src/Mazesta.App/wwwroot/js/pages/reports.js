@@ -24,11 +24,22 @@ export function mount(el) {
   const act = (cmd, id, key, cls = "btn") => h("button", { class: cls, onclick: () => call("reports.exec", { cmd, id }) }, t(key));
   let shown = "", making = false;
   // The summary of one report goes to the shop's site, where colleagues print it for the serviced case.
-  async function send(id, button) {
+  async function send(id, button, pick) {
     button.disabled = true;
     try {
-      const r = await call("site.report", { id });
-      if (r.error) toast(r.error, "fail"); else { toast(t(r.updated ? "Site_Report_Updated" : "Site_Report_Sent"), "ok"); call("reports.state").then(update); }
+      const r = await call("site.report", pick ? { id, caseKind: pick.kind, caseId: pick.id } : { id });
+      if (r.error) toast(r.error, "fail");
+      else {
+        // kept on the site and attached to a case are two things: a kept report that did not reach its case is said so, and sending again is safe
+        const a = r.attach || { status: "skipped" }, n = a.number || "";
+        if (a.status === "attached") toast(t("Site_Attach_Ok").replace("{0}", n), "ok");
+        else if (a.status === "skipped") toast(t(r.updated ? "Site_Report_Updated" : "Site_Report_Sent"), "ok");
+        else {
+          toast(t({ none: "Site_Attach_None", ambiguous: "Site_Attach_Ambiguous", mismatch: "Site_Attach_Mismatch", stale: "Site_Attach_Stale", unsupported: "Site_Attach_Unsupported" }[a.status] || "Site_Attach_Failed").replace("{0}", n), "fail");
+          if (a.status === "ambiguous" && a.cases) a.cases.forEach((c) => { const b = h("button", { class: "btn", onclick: () => send(id, b, c) }, t(c.kind === "build" ? "Site_Attach_Build" : "Site_Attach_Service") + " " + c.number); status.append(b); });
+        }
+        call("reports.state").then(update);
+      }
     } catch (e) { toast(String(e.message || e), "fail"); }
     button.disabled = false;
   }
