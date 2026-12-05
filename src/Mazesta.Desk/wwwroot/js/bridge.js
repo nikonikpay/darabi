@@ -37,6 +37,8 @@
     syncState: async () => wv ? send({ op: 'sync-state' }) : { status: 200, data: { supported: false } },
     // the backup kept on this PC (the program only): op is '', '-set' or '-run'
     pcBackup: async (op, o) => wv ? send(Object.assign({ op: 'backup' + op }, o || {})) : { status: 400, error: 'پشتیبان‌گیری روی PC فقط در خود برنامه کار می‌کند.' },
+    // the program's own update (the program only): op is '' (what is on offer), '-check', '-download' or '-install' (the program ends and the new one starts)
+    update: async op => wv ? send({ op: 'update' + (op || '') }) : { status: 200, data: { supported: false, current: '', state: 'idle' } },
     // dialog '' is the preview that keeps to the page's own paper; 'system' is Windows' own print window
     print: async dialog => wv ? send({ op: 'print', dialog: dialog || '' }) : (window.print(), { status: 200 }),
     fonts: async () => wv ? send({ op: 'fonts' }) : { status: 200, data: { fonts: [] } },

@@ -61,7 +61,33 @@ function showLogin(msg) {
 async function enter() {
   if (!await syncGate()) return;
   try { S.cfg = await GET('staff/config'); } catch (e) { showLogin(e.message); return; }
-  document.body.classList.add('in'); drawShell(); route(); onSynced();
+  document.body.classList.add('in'); drawShell(); route(); onSynced(); refreshUpdate();
+}
+
+/* ---------- the program's own update: a dot by "settings" when a newer one is on offer, and the box in the settings window ---------- */
+async function refreshUpdate() {
+  const r = await bridge.update('');
+  S.upd = r.status === 200 ? r.data : null;
+  const dot = $('#updDot'); if (dot) dot.hidden = !(S.upd && (S.upd.state === 'available' || S.upd.state === 'ready'));
+}
+setInterval(refreshUpdate, 60000);   // a question to this program only (no network): the check itself runs on its own every few hours
+
+function updateBox() {
+  const line = h('div', { class: 'updline' }), btns = h('div', { class: 'row' }), box = h('div', { class: 'wide' }, h('label', { class: 'lbl' }, 'به‌روزرسانی برنامه'), line, btns);
+  const poll = async () => { const r = await bridge.update(''); draw(r.data); if (r.data && r.data.state === 'downloading' && box.isConnected) setTimeout(poll, 700); else refreshUpdate(); };
+  const act = async (op, after) => { const r = await bridge.update(op); if (r.status !== 200) toast(r.error || 'انجام نشد.', 'err'); draw(r.data); if (after) after(); };
+  function draw(u) {
+    clear(btns);
+    if (!u || u.supported === false) { line.textContent = 'به‌روزرسانی فقط در خود برنامه کار می‌کند.'; return; }
+    const offer = u.version ? 'نسخهٔ ' + u.version + (u.size ? ' (' + (u.size / 1048576).toFixed(1) + ' مگابایت)' : '') : '';
+    const says = { idle: 'هنوز بررسی نشده.', checking: 'در حال بررسی…', uptodate: 'برنامه به‌روز است.', available: offer + ' آمادهٔ دریافت است.', downloading: 'در حال دریافت… ' + Math.round((u.progress || 0) * 100) + '٪', ready: offer + ' دریافت شد و آمادهٔ نصب است.', installing: 'در حال نصب؛ برنامه خودش دوباره باز می‌شود…', failed: 'ناموفق: ' + (u.error || '') };
+    line.textContent = 'نسخهٔ فعلی ' + u.current + ' — ' + (says[u.state] || '') + (u.notes && (u.state === 'available' || u.state === 'ready') ? '\n' + u.notes : '') + (u.checkedAt && u.state === 'uptodate' ? ' (آخرین بررسی ' + u.checkedAt + ')' : '');
+    if (u.state === 'available') btns.append(h('button', { class: 'btn primary', type: 'button', onclick: () => act('-download', poll) }, 'دریافت'));
+    else if (u.state === 'ready') btns.append(h('button', { class: 'btn primary', type: 'button', onclick: async () => { if (await ask('برنامه بسته می‌شود، نسخهٔ تازه جایش می‌نشیند و دوباره باز می‌شود. ادامه بدهم؟', 'نصب و اجرای دوباره')) act('-install'); } }, 'نصب و اجرای دوباره'));
+    else if (!['checking', 'downloading', 'installing'].includes(u.state)) btns.append(h('button', { class: 'btn', type: 'button', onclick: () => act('-check', refreshUpdate) }, 'بررسی نسخهٔ تازه'));
+  }
+  bridge.update('').then(r => { draw(r.data); if (r.data && r.data.state === 'downloading') poll(); });
+  return box;
 }
 
 // the menu in named groups, each with its own colour, which the pages under it carry too (a heading, a bar on their boxes): where one is can be seen at a glance
@@ -92,7 +118,7 @@ function drawShell() {
   const nav = drawNav();
   const quick = h('div', { class: 'quick' }, can('jobs', 2) ? h('a', { class: 'btn primary', href: '#/job/new' }, '+ پذیرش سرویس') : null, can('builds', 2) ? h('a', { class: 'btn primary', href: '#/build/new' }, '+ سیستم نو') : null, can('customers', 2) ? h('a', { class: 'btn', href: '#/customer/new' }, '+ مشتری') : null, hasTasks() ? h('a', { class: 'btn', href: '#/task/new' }, '+ کار') : null);
   const who = h('div', { class: 'who' }, h('strong', {}, S.me.name), h('small', {}, S.me.admin ? 'مدیر سایت' : S.me.roles.map(r => r.label).join(' + ')),
-    h('div', { class: 'acts' }, h('button', { class: 'link', onclick: () => settingsDialog() }, 'تنظیمات'), h('button', { class: 'link', onclick: async () => { await bridge.logout(); S.me = null; showLogin(); } }, 'خروج')));
+    h('div', { class: 'acts' }, h('button', { class: 'link', onclick: () => settingsDialog() }, 'تنظیمات', h('span', { id: 'updDot', class: 'upddot', hidden: true, title: 'نسخهٔ تازهٔ برنامه آماده است' })), h('button', { class: 'link', onclick: async () => { await bridge.logout(); S.me = null; showLogin(); } }, 'خروج')));
   app.append(h('aside', {}, h('div', { class: 'brand' }, h('span', { class: 'mark' }, 'M'), 'میز کار'), nav, who), h('div', { class: 'col' }, h('header', { class: 'top' }, liveFind(search), syncChip(), quick), h('main', { id: 'main' })));
 }
 
@@ -669,6 +695,7 @@ function settingsDialog() {
     const fontPick = fontSelect('font', p.font, 'وزیرمتن (پیش‌فرض برنامه)', preview); preview();
     b.append(h('div', { class: 'grid' }, field('نشانی سایت', srv, bridge.dev ? 'در حالت آزمایشی مرورگر این بخش اثری ندارد.' : 'با عوض شدن سایت باید دوباره وارد شوید.', 'wide'), field('فونت برنامه', fontPick, 'از فونت‌های نصب‌شدهٔ ویندوز؛ فونت چاپ در پیش‌نمایش چاپ انتخاب می‌شود.', 'wide'), sample,
       typeof printSetup === 'function' ? h('div', { class: 'wide' }, h('button', { type: 'button', class: 'btn', onclick: () => printSetup() }, 'سرفاکتور و توضیحات آمادهٔ چاپ…')) : null,
+      updateBox(),
       can('accounting', 2) ? [field('اعتبار فاکتور ذخیره‌شده (روز)', accDays.valid, 'بعد از این مدت اگر قطعی نشود، خودکار به بایگانی می‌رود.'), field('یادآوری موعد تسویهٔ فاکتور خرید (روز قبل)', accDays.settle, 'روی سایت برای همه ذخیره می‌شود.')] : null),
       h('div', { class: 'row end' }, h('button', { class: 'btn primary', onclick: async () => {
         prefs.set({ font: fontPick.value }); applyFont(fontPick.value);

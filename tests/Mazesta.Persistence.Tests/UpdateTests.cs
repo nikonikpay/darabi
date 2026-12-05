@@ -22,6 +22,22 @@ public class UpdateTests : IDisposable
         Assert.False(UpdateSigning.Verify(bytes, "not base64!", pub));
     }
     [Fact] public void A_manifest_round_trips() => Assert.Equal("0.7.0", UpdateManifest.Parse(Manifest().ToBytes()).App!.Version);
+    [Fact] public void The_staff_program_release_rides_in_the_same_signed_manifest()
+    {
+        var m = Manifest() with { Desk = new AppRelease("0.16.0", "MazestaDeskUpdate-0.16.0.zip", 10, Hash, DateTimeOffset.UnixEpoch) };
+        var back = UpdateManifest.Parse(m.ToBytes());
+        Assert.Equal("0.16.0", back.Desk!.Version);
+        Assert.True(back.DeskIsNewer("0.15.28")); Assert.False(back.DeskIsNewer("0.16.0"));
+        Assert.Null(UpdateManifest.Parse(Manifest().ToBytes()).Desk);   // a manifest from before has none
+        Assert.Throws<InvalidDataException>(() => UpdateManifest.Parse((m with { Desk = m.Desk! with { File = "../x.zip" } }).ToBytes()));   // its file is checked like the app's
+    }
+    [Fact] public void A_package_is_checked_for_the_exe_it_is_meant_to_have()
+    {
+        string zip = Path.Combine(_dir, "desk.zip");
+        using (var z = ZipFile.Open(zip, ZipArchiveMode.Create)) z.CreateEntry("MazestaDesk.exe");
+        UpdateInstaller.Extract(zip, Path.Combine(_dir, "ok"), "MazestaDesk.exe");
+        Assert.Throws<InvalidDataException>(() => UpdateInstaller.Extract(zip, Path.Combine(_dir, "wrong")));   // not the test app's package
+    }
     [Theory]
     [InlineData("../MazestaUpdate.zip")]
     [InlineData("a/b/c.zip")]

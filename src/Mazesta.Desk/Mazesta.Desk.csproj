@@ -16,6 +16,11 @@
     <InternalsVisibleTo Include="Mazesta.Desk.Tests" />
   </ItemGroup>
   <ItemGroup>
+    <!-- the app's own update machinery (signed manifest, checked download, files replaced with a way back) and its signing key: one copy of each -->
+    <ProjectReference Include="..\Mazesta.Persistence\Mazesta.Persistence.csproj" />
+    <Compile Include="..\Mazesta.App\UpdateKey.cs" Link="UpdateKey.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="Microsoft.Web.WebView2" />
     <PackageReference Include="Microsoft.Data.Sqlite" />
   </ItemGroup>

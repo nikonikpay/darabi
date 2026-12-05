@@ -13,9 +13,9 @@ public sealed record AppRelease(string Version, string File, long Size, string S
 /// <summary>
 /// <c>update.json</c> on the shop's site: the newest app release and the data files (the benchmark comparison lists). It is signed as a whole
 /// (<c>update.json.sig</c>, ECDSA P-256 over its exact bytes) with the shop's private key, which never leaves the shop; every file it names carries
-/// its SHA-256. So a changed site, or a file changed on the way, can at most withhold an update - it cannot give the app something to run.
+/// its SHA-256. <c>Desk</c> is the staff program's release (MazestaDesk.exe + wwwroot), offered the same way; copies of the app that do not know it ignore it. So a changed site, or a file changed on the way, can at most withhold an update - it cannot give the app something to run.
 /// </summary>
-public sealed partial record UpdateManifest(int Format, DateTimeOffset Published, AppRelease? App, IReadOnlyList<UpdateFile> Data)
+public sealed partial record UpdateManifest(int Format, DateTimeOffset Published, AppRelease? App, IReadOnlyList<UpdateFile> Data, AppRelease? Desk = null)
 {
     public const int CurrentFormat = 1;
     public const string FileName = "update.json", SignatureName = "update.json.sig";
@@ -26,17 +26,20 @@ public sealed partial record UpdateManifest(int Format, DateTimeOffset Published
     {
         var m = JsonSerializer.Deserialize<UpdateManifest>(json, Json) ?? throw new InvalidDataException("Empty manifest.");
         if (m.Format != CurrentFormat) throw new InvalidDataException($"Manifest format {m.Format} is not understood by this version.");
-        foreach (var f in (m.App is null ? [] : new[] { m.App.Package }).Concat(m.Data ?? []))
+        foreach (var f in new[] { m.App, m.Desk }.OfType<AppRelease>().Select(r => r.Package).Concat(m.Data ?? []))
             if (!SafePath().IsMatch(f.File) || f.File.Contains("..", StringComparison.Ordinal) || f.Size <= 0 || !Hash().IsMatch(f.Sha256))
                 throw new InvalidDataException($"Manifest entry {f.File} is not valid.");
-        if (m.App is not null && !System.Version.TryParse(m.App.Version, out _)) throw new InvalidDataException($"Version {m.App.Version} is not valid.");
+        foreach (var r in new[] { m.App, m.Desk }.OfType<AppRelease>()) if (!System.Version.TryParse(r.Version, out _)) throw new InvalidDataException($"Version {r.Version} is not valid.");
         return m with { Data = m.Data ?? [] };
     }
 
     public byte[] ToBytes() => JsonSerializer.SerializeToUtf8Bytes(this, Json);
 
     /// <summary>True when the release is newer than <paramref name="current"/> (compared as versions, not as text: 0.10 is after 0.9).</summary>
-    public bool IsNewer(string current) => App is not null && System.Version.TryParse(App.Version, out var offered) && (!System.Version.TryParse(current, out var mine) || offered > mine);
+    public bool IsNewer(string current) => Newer(App, current);
+    /// <summary>The same for the staff program's release.</summary>
+    public bool DeskIsNewer(string current) => Newer(Desk, current);
+    private static bool Newer(AppRelease? r, string current) => r is not null && System.Version.TryParse(r.Version, out var offered) && (!System.Version.TryParse(current, out var mine) || offered > mine);
 
     [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9._@=-]*(/[A-Za-z0-9][A-Za-z0-9._@=-]*)?$")] private static partial Regex SafePath();
     [GeneratedRegex("^[0-9a-f]{64}$")] private static partial Regex Hash();

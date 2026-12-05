@@ -11,7 +11,7 @@ internal sealed class MainForm : Form
 {
     private const string Host = "mazesta-desk.local";
     private readonly WebView2 _web = new() { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.FromArgb(0xF4, 0xF5, 0xF7) };
-    private readonly SiteSession _site; private readonly PcBackup _backup; private readonly System.Windows.Forms.Timer _tick;
+    private readonly SiteSession _site; private readonly PcBackup _backup; private readonly DeskUpdater _updater; private readonly System.Windows.Forms.Timer _tick;
     private readonly string _data = Path.Combine(AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar), "Data");
     private readonly string? _selftest;
     private readonly CancellationTokenSource _closing = new();
@@ -19,9 +19,9 @@ internal sealed class MainForm : Form
 
     public MainForm(string? selftest)
     {
-        _selftest = selftest; _site = new SiteSession(_data); _backup = new PcBackup(_data, _site);
+        _selftest = selftest; _site = new SiteSession(_data); _backup = new PcBackup(_data, _site); _updater = new DeskUpdater(_data);
         // every minute: is there anything newer on the site (SiteSync); and the daily backup on this PC, taken once a day while someone is signed in (a failure waits an hour)
-        _tick = new System.Windows.Forms.Timer { Interval = 60_000 }; _tick.Tick += async (_, _) => { if (_selftest is null) { await Task.Run(() => _site.TickAsync(_closing.Token)); if (_backup.Due) await _backup.RunAsync(_closing.Token); } }; _tick.Start();
+        _tick = new System.Windows.Forms.Timer { Interval = 60_000 }; _tick.Tick += async (_, _) => { if (_selftest is null) { await Task.Run(() => _site.TickAsync(_closing.Token)); if (_backup.Due) await _backup.RunAsync(_closing.Token); if (_updater.Due) await _updater.CheckAsync(true, _closing.Token); } }; _tick.Start();
         Activated += async (_, _) => { if (_selftest is null && _web.CoreWebView2 is not null) await Task.Run(() => _site.TickAsync(_closing.Token)); };   // coming back to the window asks at once
         Text = "مازستا — میز کار"; var wa = Screen.PrimaryScreen?.WorkingArea ?? new Rectangle(0, 0, 1920, 1080); ClientSize = new Size(Math.Min(1680, wa.Width - 40), Math.Min(980, wa.Height - 70)); MinimumSize = new Size(980, 600); StartPosition = FormStartPosition.CenterScreen;
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
@@ -81,6 +81,11 @@ internal sealed class MainForm : Form
                 case "backup": reply = new { status = 200, data = _backup.State() }; break;
                 case "backup-set": { string e = _backup.Set(Str("dir"), msg.TryGetProperty("keep", out var kp) && kp.TryGetInt32(out int kk) ? kk : 14); reply = e.Length == 0 ? (object)new { status = 200, data = _backup.State() } : new { status = 422, data = _backup.State(), error = e }; break; }
                 case "backup-run": { string e = await _backup.RunAsync(_closing.Token); reply = e.Length == 0 ? (object)new { status = 200, data = _backup.State() } : new { status = 422, data = _backup.State(), error = e }; break; }
+                // the program's own update: what is on offer, a check the person asked for, the download, and the install (the new release replaces these files, so this window ends)
+                case "update": reply = new { status = 200, data = _updater.Snapshot() }; break;
+                case "update-check": await _updater.CheckAsync(false, _closing.Token); reply = new { status = 200, data = _updater.Snapshot() }; break;
+                case "update-download": _ = _updater.DownloadAsync(_closing.Token); await Task.Delay(50); reply = new { status = 200, data = _updater.Snapshot() }; break;
+                case "update-install": { bool go = _updater.Install(); reply = new { status = go ? 200 : 409, data = _updater.Snapshot(), error = go ? null : "نسخهٔ تازه هنوز آماده نیست." }; if (go) BeginInvoke(new Action(Close)); break; }
                 case "selftest-done" when _selftest is not null: _selftestDone.TrySetResult(Str("result")); reply = new { status = 200 }; break;
                 case "print": _web.CoreWebView2.ShowPrintUI(Str("dialog") == "system" ? CoreWebView2PrintDialogKind.System : CoreWebView2PrintDialogKind.Browser); reply = new { status = 200 }; break;
                 case "fonts": reply = new { status = 200, data = new { fonts = WindowsFonts() } }; break;

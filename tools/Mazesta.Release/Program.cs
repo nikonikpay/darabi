@@ -3,7 +3,7 @@ using Mazesta.Diagnostics.Benchmarks; using Mazesta.Persistence.Updates;
 
 // The shop's release tool. Two commands:
 //   keygen --out <folder>            a new signing key pair: the private key to a file there (never into the repository), the public key printed
-//   site   --key <private.pem> --out <site folder> [--app <published app folder>] [--notes-fa <file>] [--notes-en <file>]
+//   site   --key <private.pem> --out <site folder> [--app <published app folder>] [--notes-fa <file>] [--notes-en <file>] [--desk <published staff program folder>] [--desk-notes-fa <file>]
 //          [--runs <Data or runs folder>]... [--archive <folder>]
 //          gathers the run logs into the archive (each run once, by its id; upload sends them to the site, which builds the lists), zips the app if
 //          given (otherwise keeps the release the folder already offers) and writes update.json with its signature. The site folder is then
@@ -65,43 +65,46 @@ static int Site(string[] args)
     string db = Path.Combine(outDir, "benchdb");
     if (Directory.Exists(db)) Directory.Delete(db, true);
 
-    // 3. The release: a new zip when an app folder is given, otherwise the one update.json already offers.
-    AppRelease? release = null;
+    // 3. The releases: the app's and the staff program's. Each is a new zip when its folder is given, otherwise the one update.json already offers.
     string manifestFile = Path.Combine(outDir, UpdateManifest.FileName);
-    if (Opt(args, "--app") is { } appDir)
+    var before = File.Exists(manifestFile) ? UpdateManifest.Parse(File.ReadAllBytes(manifestFile)) : null;
+    AppRelease? Kept(AppRelease? r)
     {
-        string exe = Path.Combine(appDir, UpdateInstaller.ExeName);
+        if (r is not null && !File.Exists(Path.Combine(outDir, r.File))) { Console.Error.WriteLine($"{r.File} is missing; the manifest offers no such release."); return null; }
+        return r;
+    }
+    AppRelease Pack(string folder, string exeName, string prefix, string? notesFa, string? notesEn)
+    {
+        string exe = Path.Combine(folder, exeName);
         string version = FileVersionInfo.GetVersionInfo(exe).FileVersion is { } v && Version.TryParse(v, out var parsed) ? parsed.ToString(3) : throw new InvalidOperationException($"No version in {exe}");
-        // Only installed copies fetch this (update.json names it); new users get MazestaTestSetup.exe, so a version in the name costs no download link.
-        string zipName = $"MazestaUpdate-{version}.zip", zip = Path.Combine(outDir, zipName);
+        // Only installed copies fetch this (update.json names it); new users get the installer or the exe, so a version in the name costs no download link.
+        string zipName = $"{prefix}-{version}.zip", zip = Path.Combine(outDir, zipName);
         File.Delete(zip);
         using (var z = ZipFile.Open(zip, ZipArchiveMode.Create))
-            foreach (var file in Directory.EnumerateFiles(appDir, "*", SearchOption.AllDirectories))
+            foreach (var file in Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories))
             {
-                string rel = Path.GetRelativePath(appDir, file).Replace('\\', '/');
+                string rel = Path.GetRelativePath(folder, file).Replace('\\', '/');
                 if (rel.StartsWith("Data/", StringComparison.OrdinalIgnoreCase)) continue;   // the owner's settings and reports never ship
                 z.CreateEntryFromFile(file, rel, CompressionLevel.Optimal);
             }
-        foreach (var old in Directory.EnumerateFiles(outDir, "Mazesta*.zip").Where(f => Path.GetFileName(f) != zipName)) File.Delete(old);   // earlier releases and the names before MazestaUpdate
-        release = new AppRelease(version, zipName, new FileInfo(zip).Length, UpdateSigning.Sha256(zip), DateTimeOffset.UtcNow,
-            Opt(args, "--notes-fa") is { } fa ? File.ReadAllText(fa).Trim() : null, Opt(args, "--notes-en") is { } en ? File.ReadAllText(en).Trim() : null);
-        Console.WriteLine($"Release {version}: {zipName}, {release.Size / 1048576.0:0.0} MB");
+        // earlier releases of this program (and, for the app, the names before MazestaUpdate); the other program's zip stays
+        foreach (var old in Directory.EnumerateFiles(outDir, "Mazesta*.zip").Where(f => Path.GetFileName(f) != zipName && (Path.GetFileName(f).StartsWith("MazestaDeskUpdate-", StringComparison.Ordinal) == (prefix == "MazestaDeskUpdate")))) File.Delete(old);
+        var r = new AppRelease(version, zipName, new FileInfo(zip).Length, UpdateSigning.Sha256(zip), DateTimeOffset.UtcNow, notesFa is null ? null : File.ReadAllText(notesFa).Trim(), notesEn is null ? null : File.ReadAllText(notesEn).Trim());
+        Console.WriteLine($"Release {version}: {zipName}, {r.Size / 1048576.0:0.0} MB");
+        return r;
     }
-    else if (File.Exists(manifestFile))
-    {
-        release = UpdateManifest.Parse(File.ReadAllBytes(manifestFile)).App;
-        if (release is not null && !File.Exists(Path.Combine(outDir, release.File))) { Console.Error.WriteLine($"{release.File} is missing; the manifest offers no release."); release = null; }
-    }
+    var release = Opt(args, "--app") is { } appDir ? Pack(appDir, UpdateInstaller.ExeName, "MazestaUpdate", Opt(args, "--notes-fa"), Opt(args, "--notes-en")) : Kept(before?.App);
+    var desk = Opt(args, "--desk") is { } deskDir ? Pack(deskDir, "MazestaDesk.exe", "MazestaDeskUpdate", Opt(args, "--desk-notes-fa"), null) : Kept(before?.Desk);
 
     // 4. The manifest and its signature, checked once more the way the app will check it.
     var data = new List<UpdateFile>();
-    var manifest = new UpdateManifest(UpdateManifest.CurrentFormat, DateTimeOffset.UtcNow, release, data);
+    var manifest = new UpdateManifest(UpdateManifest.CurrentFormat, DateTimeOffset.UtcNow, release, data, desk);
     var bytes = manifest.ToBytes();
     string sig = UpdateSigning.Sign(bytes, key);
     File.WriteAllBytes(manifestFile, bytes);
     File.WriteAllText(Path.Combine(outDir, UpdateManifest.SignatureName), sig);
     UpdateManifest.Parse(bytes);
-    Console.WriteLine($"Signed {manifestFile}: {(release is null ? "no release" : "release " + release.Version)}. Upload the folder's contents to /mazesta/ on the site.");
+    Console.WriteLine($"Signed {manifestFile}: {(release is null ? "no release" : "release " + release.Version)}, staff program {(desk is null ? "none" : desk.Version)}. Upload the folder's contents to /mazesta/ on the site.");
     return 0;
 }
 
@@ -121,6 +124,7 @@ static async Task<int> Upload(string[] args)
     var files = new List<string>();
     // Always sent, so a damaged or stale copy on the site is replaced.
     if (manifest.App is { } app) files.Add(app.File);
+    if (manifest.Desk is { } desk) files.Add(desk.File);
     files.AddRange(manifest.Data.Select(d => d.File));
     files.Add(UpdateManifest.FileName); files.Add(UpdateManifest.SignatureName);
 
@@ -172,7 +176,7 @@ static async Task<int> Upload(string[] args)
 
 static string? Opt(string[] args, string name) => Opts(args, name).LastOrDefault();
 static IEnumerable<string> Opts(string[] args, string name) { for (int i = 0; i < args.Length - 1; i++) if (args[i] == name) yield return args[i + 1]; }
-static ArgumentException Usage() => new("usage: mazesta-release keygen --out <folder> | site --key <pem> --out <folder> [--app <folder>] [--notes-fa <file>] [--notes-en <file>] [--runs <folder>]... [--archive <folder>] | upload --dir <site folder> --key-file <release key file> [--site <api address>] [--archive <folder>]");
+static ArgumentException Usage() => new("usage: mazesta-release keygen --out <folder> | site --key <pem> --out <folder> [--app <folder>] [--notes-fa <file>] [--notes-en <file>] [--desk <folder>] [--desk-notes-fa <file>] [--runs <folder>]... [--archive <folder>] | upload --dir <site folder> --key-file <release key file> [--site <api address>] [--archive <folder>]");
 
 internal static partial class Program
 {

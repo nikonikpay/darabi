@@ -11,11 +11,11 @@ public static class UpdateInstaller
     public const string ExeName = "Mazesta.exe";
 
     /// <summary>Unpacks a downloaded release into an empty <paramref name="staging"/> folder and checks it is one (the app's exe at its top, no Data).</summary>
-    public static void Extract(string zip, string staging)
+    public static void Extract(string zip, string staging, string exeName = ExeName)
     {
         if (Directory.Exists(staging)) Directory.Delete(staging, true);
         ZipFile.ExtractToDirectory(zip, staging);   // refuses entries that would land outside the folder
-        if (!File.Exists(Path.Combine(staging, ExeName))) throw new InvalidDataException($"The package has no {ExeName} at its top.");
+        if (!File.Exists(Path.Combine(staging, exeName))) throw new InvalidDataException($"The package has no {exeName} at its top.");
         if (Directory.Exists(Path.Combine(staging, AppPaths.DataFolderName))) throw new InvalidDataException("The package must not contain a Data folder.");
     }
 

@@ -12,6 +12,8 @@
 # copy's Data folder is cleaned. The private key never leaves this machine; the site only ever gets signed files.
 param(
     [switch]$App,
+    [switch]$Desk,     # also publish the staff program (MazestaDesk.exe) and offer it as its new release (the app's own copy of it updates itself from here)
+    [string]$DeskNotesFa,
     [switch]$Upload,   # send the folder to the site through the Mazesta Connect plugin when it is built
     [string]$SiteKey = "artifacts/Mazesta-Update/Keys/site-release-key.txt",
     [string[]]$Runs = @("artifacts/Mazesta-Admin/Data"),
@@ -36,6 +38,17 @@ if ($App) {
     $toolArgs += @("--app", "artifacts/Mazesta-Release")
     if ($NotesFa) { $toolArgs += @("--notes-fa", $NotesFa) }
     if ($NotesEn) { $toolArgs += @("--notes-en", $NotesEn) }
+}
+if ($Desk) {
+    if ($DeskNotesFa -and -not (Test-Path $DeskNotesFa)) { throw "The notes file $DeskNotesFa is missing." }
+    # Its own folder (no Data, no sign-in of anyone): the zip is exactly what a copy needs, one self-contained exe and its pages.
+    $deskDir = Join-Path $repo "artifacts/Mazesta-DeskRelease"
+    if (Test-Path $deskDir) { Remove-Item $deskDir -Recurse -Force -Confirm:$false }
+    dotnet publish src/Mazesta.Desk -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -p:DebugSymbols=false -p:GenerateDocumentationFile=false -o $deskDir
+    if ($LASTEXITCODE -ne 0) { throw "publishing the staff program failed ($LASTEXITCODE)." }
+    Get-ChildItem $deskDir -File | Where-Object { $_.Extension -in ".xml", ".json", ".pdb" } | Remove-Item -Force
+    $toolArgs += @("--desk", $deskDir)
+    if ($DeskNotesFa) { $toolArgs += @("--desk-notes-fa", $DeskNotesFa) }
 }
 dotnet run --project tools/Mazesta.Release -c Release -- @toolArgs
 if ($LASTEXITCODE -ne 0) { throw "mazesta-release failed ($LASTEXITCODE)." }
