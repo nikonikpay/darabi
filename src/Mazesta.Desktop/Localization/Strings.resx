@@ -2186,6 +2186,9 @@ Next: run DISM /RestoreHealth on the Windows Tools page, then sfc again; test th
   <data name="Soft_Purpose_Onimusha" xml:space="preserve"><value>Sword-fighting action.</value></data>
   <data name="Soft_Purpose_Mw4" xml:space="preserve"><value>Shooter: campaign and multiplayer.</value></data>
   <data name="Soft_Purpose_PhantomBlade" xml:space="preserve"><value>Martial-arts action RPG.</value></data>
+  <data name="Soft_Purpose_Dow4" xml:space="preserve"><value>A real-time strategy game of the Warhammer 40,000 universe: large armies on screen at once, so it asks for a strong processor and 125 GB of disk; an SSD is advised.</value></data>
+  <data name="Soft_Purpose_Cronos" xml:space="preserve"><value>A survival-horror game: close, dark scenes with many lights and effects, where the graphics card sets the frame rate.</value></data>
+  <data name="Soft_Purpose_Fm27" xml:space="preserve"><value>A football management game: it asks little of the graphics card, and its speed is set by the processor and the RAM when a season is simulated.</value></data>
   <data name="Soft_Category_Visualization" xml:space="preserve"><value>Real-time rendering</value></data>
   <data name="Soft_Category_Rendering" xml:space="preserve"><value>Render engines</value></data>
   <data name="Soft_Category_Architecture" xml:space="preserve"><value>Architecture and CAD</value></data>

@@ -261,6 +261,16 @@ public static class SoftwareCatalog
             [Min(16, 6, gpu: "GTX 1660 6GB · RX 5500 XT 8GB · DirectX 12", cpu: "Core i7-8700K · Ryzen 5 3600", target: "1080p (upscaled) · 30 FPS"),
              Rec(16, 8, gpu: "RTX 3060 Ti 8GB · RX 6700 XT 12GB · DirectX 12", cpu: "Core i5-10600K · Ryzen 5 5600X", target: "1440p (upscaled) · 60 FPS")],
             "store.steampowered.com/app/4115450", null, "PB", "#b3202a", ["phantom blade", "phantom blade zero", "فانتوم بلید", "فانتوم بلید زیرو"], "Soft_Purpose_PhantomBlade", "Soft_Note_Upscaled"),
+        // Released in November and December 2026; their Steam pages, checked on 2026-12-06.
+        new("dow4", "Warhammer 40,000: Dawn of War IV", "Relic Entertainment", SoftCategory.Game, SoftGpu.Any,
+            [Min(16, 6, gpu: "GTX 1660 · RX 5700 · DirectX 12", cpu: "Core i5-10600K · Ryzen 5 2600X"), Rec(32, 8, gpu: "RTX 3060 Ti · RX 9060", cpu: "Core i7-12700 · Ryzen 5 7600X")],
+            "store.steampowered.com/app/2272360", null, "DW", "#8a6d1f", ["dawn of war", "dawn of war 4", "dawn of war iv", "داون آف وار", "داون اف وار"], "Soft_Purpose_Dow4", "Soft_Note_Ssd"),
+        new("cronos", "Cronos: Lazarus", "Bloober Team", SoftCategory.Game, SoftGpu.Any,
+            [Min(16, gpu: "GTX 1080 · RX 5700 XT · Arc A770 · DirectX 12", cpu: "Core i5-8400F · Ryzen 5 3600")],
+            "store.steampowered.com/app/4768180", null, "CL", "#6b7a8f", ["cronos", "cronos lazarus", "کرونوس", "کرونوس لازاروس"], "Soft_Purpose_Cronos"),
+        new("fm27", "Football Manager 27", "Sports Interactive", SoftCategory.Game, SoftGpu.Any,
+            [Min(6, gpu: "GTX 960 · R9 380 · Intel HD 530 · DirectX 11 · Shader Model 5.0", cpu: "Core i3-530 · FX-4100 · SSE4.2"), Rec(12, gpu: "RTX 2060 · RX 5600 XT · DirectX 11", cpu: "Core i5-9600 · Ryzen 5 2600")],
+            "store.steampowered.com/app/4530370", null, "FM", "#1f6f3d", ["football manager", "football manager 27", "fm27", "fm 27", "فوتبال منیجر", "اف ام"], "Soft_Purpose_Fm27"),
     ];
 
     public static SoftApp? Find(string id) => Apps.FirstOrDefault(a => a.Id == id);

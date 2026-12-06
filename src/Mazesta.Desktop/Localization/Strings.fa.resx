@@ -2186,6 +2186,9 @@
   <data name="Soft_Purpose_Onimusha" xml:space="preserve"><value>اکشن شمشیرزنی.</value></data>
   <data name="Soft_Purpose_Mw4" xml:space="preserve"><value>تیراندازی: داستانی و چندنفره.</value></data>
   <data name="Soft_Purpose_PhantomBlade" xml:space="preserve"><value>نقش‌آفرینی اکشن رزمی.</value></data>
+  <data name="Soft_Purpose_Dow4" xml:space="preserve"><value>بازی استراتژی زمان‌واقعی دنیای Warhammer 40,000: ارتش‌های بزرگ هم‌زمان روی صفحه‌اند، پس پردازندهٔ قوی و ۱۲۵ گیگابایت فضا می‌خواهد؛ SSD توصیه شده است.</value></data>
+  <data name="Soft_Purpose_Cronos" xml:space="preserve"><value>بازی ترس و بقا: صحنه‌های تاریک و نزدیک با نورها و جلوه‌های فراوان که سرعت تصویر را کارت گرافیک تعیین می‌کند.</value></data>
+  <data name="Soft_Purpose_Fm27" xml:space="preserve"><value>بازی مدیریت فوتبال: از کارت گرافیک کم می‌خواهد و سرعتش هنگام شبیه‌سازی فصل را پردازنده و RAM تعیین می‌کنند.</value></data>
   <data name="Soft_Category_Visualization" xml:space="preserve"><value>رندر بلادرنگ و ویژوالایز</value></data>
   <data name="Soft_Category_Rendering" xml:space="preserve"><value>موتورهای رندر</value></data>
   <data name="Soft_Category_Architecture" xml:space="preserve"><value>معماری و طراحی</value></data>
