@@ -85,7 +85,7 @@ public sealed partial class WebBridge
                             ceiling = fit.CeilingTokensPerSecond is { } c ? Rate(c) : null, maxContext = fit.MaxContext,
                         },
                         cpuFits = cpu.Mode == AiFitMode.Cpu,
-                        downloaded = files.HasModel(m), partial = files.PartialBytes(m) is > 0 and var part ? Size(part) : null, transfer = Transfer(m.Id),
+                        path = files.ModelPath(m), customPath = files.IsCustomPath(m), downloaded = files.HasModel(m), partial = files.PartialBytes(m) is > 0 and var part ? Size(part) : null, transfer = Transfer(m.Id),
                         gpu = Measured(m, "gpu"), cpu = Measured(m, "cpu"),
                     };
                 }),
@@ -176,6 +176,27 @@ public sealed partial class WebBridge
                     if (active is not null) throw new InvalidOperationException("Another download is in progress.");
                     _ = EnableAssistant(AiAssistantPolicy.Decide(Machine()).Model ?? throw new InvalidOperationException(Loc.Get("Assist_Unavailable"))); break;
                 case "cancel": if (running is not null) runner.Cancel(); break;
+                case "setPath":
+                {
+                    if (active == id || running?.Model == id) throw new InvalidOperationException("The model is in use.");
+                    var model = AiCatalog.Find(id) ?? throw new ArgumentException("unknown model"); string current = files.ModelPath(model);
+                    using var d = new System.Windows.Forms.SaveFileDialog
+                    {
+                        Title = Loc.Format("Ai_PathPick", model.Name), Filter = "GGUF|*.gguf|*.*|*.*", DefaultExt = "gguf", AddExtension = true, OverwritePrompt = false, CheckFileExists = false,
+                        InitialDirectory = Directory.Exists(Path.GetDirectoryName(current)) ? Path.GetDirectoryName(current) : files.Root, FileName = Path.GetFileName(current),
+                    };
+                    if (d.ShowDialog(Desktop.Composition.UiDispatcher.Owner) != System.Windows.Forms.DialogResult.OK) break;
+                    try { files.SetModelPath(model, d.FileName); } catch (InvalidDataException e) { throw new InvalidOperationException(Loc.Format("Ai_PathWrong", e.Message)); }
+                    break;
+                }
+                case "showFile":
+                {
+                    string file = files.ModelPath(AiCatalog.Find(id) ?? throw new ArgumentException("unknown model"));
+                    if (File.Exists(file)) System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", $"/select,\"{file}\"") { UseShellExecute = true })?.Dispose();
+                    else if (Path.GetDirectoryName(file) is { } dir && Directory.Exists(dir)) Open(dir);
+                    else throw new InvalidOperationException(Loc.Get("Ai_PathNoFile"));
+                    break;
+                }
                 case "openFolder": Directory.CreateDirectory(files.Root); Open(files.Root); break;
                 default: throw new ArgumentException("unknown command");
             }

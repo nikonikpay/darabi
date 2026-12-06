@@ -93,4 +93,21 @@ public class AiTests
         }
         finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
     }
+
+    [Fact] public void A_model_can_be_pointed_at_a_file_the_user_already_has_and_the_choice_is_kept()
+    {
+        string dir = Path.Combine(Path.GetTempPath(), "mazesta-ai-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            Directory.CreateDirectory(dir); var body = new byte[1000]; var model = Model(body);
+            string mine = Path.Combine(dir, "mine.gguf"), other = Path.Combine(dir, "other.gguf");
+            File.WriteAllBytes(mine, body); File.WriteAllBytes(other, new byte[999]);
+            var files = new AiFiles(dir, new HttpClient());
+            Assert.False(files.HasModel(model)); Assert.False(files.IsCustomPath(model));
+            Assert.Throws<InvalidDataException>(() => files.SetModelPath(model, other));   // another file is never taken for the model
+            files.SetModelPath(model, mine);
+            Assert.True(new AiFiles(dir, new HttpClient()).HasModel(model)); Assert.Equal(mine, new AiFiles(dir, new HttpClient()).ModelPath(model));
+        }
+        finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
+    }
 }

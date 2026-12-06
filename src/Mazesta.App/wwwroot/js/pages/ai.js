@@ -76,10 +76,13 @@ export function mount(el) {
       m.downloaded && !run ? h("button", { class: "btn", disabled: busy || !s.runtime.ready || !m.cpuFits, onclick: () => exec("run", { id: m.id, device: "cpu" }) }, icon("cpu"), t("Ai_RunCpu")) : null,
       run ? h("button", { class: "btn stop", onclick: () => exec("cancel") }, icon("stop"), t("Ai_Cancel")) : null,
       h("span", { class: "grow" }),
+      h("button", { class: "btn tint t-dark", disabled: !!run || s.downloading === m.id, onclick: () => exec("setPath", { id: m.id }) }, icon("swap"), t("Ai_ChangePath")),
+      h("button", { class: "btn tint t-scan", onclick: () => exec("showFile", { id: m.id }) }, icon("folder"), t("Ai_ShowFile")),
       m.downloaded || m.partial ? h("button", { class: "btn quiet", disabled: !!run || s.downloading === m.id, onclick: () => { if (confirm(t("Ai_ConfirmDelete", m.name))) exec("delete", { id: m.id }); } }, icon("x"), t("Ai_Delete")) : null);
     const facts = h("dl", { class: "kv" },
       h("div", {}, h("dt", {}, t("Ai_File")), h("dd", { class: "num" }, m.size)),
       h("div", {}, h("dt", {}, t("Ai_Need")), h("dd", { class: "num" }, m.fit.need)),
+      h("div", { class: "ai-path" }, h("dt", {}, t("Ai_Path")), h("dd", { class: "lat", dir: "ltr" }, m.path)),
       m.fit.ceiling ? h("div", {}, h("dt", { title: t("Ai_Ceiling_Hint") }, t("Ai_Ceiling")), h("dd", { class: "num" }, m.fit.ceiling)) : null,
       m.fit.maxContext ? h("div", {}, h("dt", { title: t("Ai_MaxContext_Hint") }, t("Ai_MaxContext")), h("dd", { class: "num" }, lat(m.fit.maxContext.toLocaleString("en-US")))) : null);
     const el = h("section", { class: `panel ai-model ${s.recommended === m.id ? "suggested" : ""}`, style: { "--i": i } },

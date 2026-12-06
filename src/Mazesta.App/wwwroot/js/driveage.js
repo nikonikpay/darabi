@@ -14,7 +14,7 @@ export function driveAgePanel() {
     run.disabled = false;
   } }, icon("check"), t("DriveAge_Run"));
   const show = (r) => body.replaceChildren(...(r.drives.length ? r.drives.map((d) => h("div", { class: "age-drive" },
-    h("div", { class: "age-head" }, h("strong", { class: "lat" }, d.name), h("span", { class: `pill ${PILL[d.verdict]}` }, t("DriveAge_Verdict_" + d.verdict))),
+    h("div", { class: "age-head" }, h("strong", { class: "lat" }, d.name), d.added ? h("span", { class: "pill run" }, icon("star"), t("DriveAge_Added") + " ", h("bdi", { class: "lat" }, d.added)) : null, h("span", { class: `pill ${PILL[d.verdict]}` }, t("DriveAge_Verdict_" + d.verdict))),
     h("p", { class: `age-lead ${PILL[d.verdict]}` }, t("DriveAge_Lead_" + d.verdict)),
     d.health === "Fail" ? h("p", { class: "bl-bad" }, t("DriveAge_Faulty")) : null,
     ...d.signals.map((s) => h("div", { class: "age-row" }, h("span", { class: "age-name" }, t("DriveAge_" + s.key)), h("span", { class: "num lat" }, s.value),

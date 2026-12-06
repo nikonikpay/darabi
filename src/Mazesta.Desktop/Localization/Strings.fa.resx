@@ -2633,6 +2633,12 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Ai_Download" xml:space="preserve"><value>دانلود</value></data>
   <data name="Ai_Resume" xml:space="preserve"><value>ادامهٔ دانلود ({0} از {1})</value></data>
   <data name="Ai_CancelDownload" xml:space="preserve"><value>توقف دانلود</value></data>
+  <data name="Ai_ChangePath" xml:space="preserve"><value>تغییر آدرس مدل</value></data>
+  <data name="Ai_ShowFile" xml:space="preserve"><value>نمایش فایل در Explorer</value></data>
+  <data name="Ai_Path" xml:space="preserve"><value>آدرس فایل</value></data>
+  <data name="Ai_PathPick" xml:space="preserve"><value>آدرس {0} را انتخاب کنید (فایلی که قبلاً گرفته‌اید، یا جایی که ذخیره شود)</value></data>
+  <data name="Ai_PathWrong" xml:space="preserve"><value>این فایل همین مدل نیست: {0}</value></data>
+  <data name="Ai_PathNoFile" xml:space="preserve"><value>فایل و پوشه‌ی آن هنوز وجود ندارد.</value></data>
   <data name="Ai_Delete" xml:space="preserve"><value>حذف</value></data>
   <data name="Ai_ConfirmDelete" xml:space="preserve"><value>فایل دانلودشدهٔ {0} حذف شود؟ نتایج اندازه‌گیری‌شده‌اش باقی می‌ماند.</value></data>
   <data name="Ai_RunGpu" xml:space="preserve"><value>سنجش روی کارت گرافیک</value></data>
@@ -4627,6 +4633,7 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="DriveAge_Run" xml:space="preserve"><value>بررسی درایوها</value></data>
   <data name="DriveAge_Running" xml:space="preserve"><value>در حال خواندن شمارنده‌ها...</value></data>
   <data name="DriveAge_Note" xml:space="preserve"><value>فقط می‌خواند و چیزی روی درایو نمی‌نویسد. این بررسی را پیش از هر تست دیگری انجام دهید، چون تست‌ها خودشان روی درایو می‌نویسند. «نو» یعنی شمارنده‌ها مثل درایو نو هستند؛ شمارنده‌ی SMART را با ابزار مخصوص سازنده می‌شود صفر کرد، پس اگر قیمت یا فروشنده مشکوک است گارانتی و شماره‌ی سریال را هم از سازنده بپرسید.</value></data>
+  <data name="DriveAge_Added" xml:space="preserve"><value>تازه به این سیستم اضافه شده:</value></data>
   <data name="DriveAge_Verdict_New" xml:space="preserve"><value>نو</value></data>
   <data name="DriveAge_Verdict_Healthy" xml:space="preserve"><value>سالم</value></data>
   <data name="DriveAge_Verdict_Doubtful" xml:space="preserve"><value>مشکوک (استفاده‌ی کم)</value></data>

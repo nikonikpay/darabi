@@ -11,24 +11,24 @@ public sealed record DriveAgeReport(DriveAge Verdict, IReadOnlyList<AgeSignal> S
 /// <summary>
 /// Whether a drive is new or second-hand, from what its own counters say: power-on hours, power cycles, data written and read, the life used and the
 /// unsafe shutdowns. A new drive has only its factory test behind it, so each counter is held to what a factory test leaves (the first limit); over
-/// the second it is use, between the two it is doubtful. One counter over its limit makes the drive Used; with none over but the hours missing it is
+/// the second it is use (the owner set both to one value, so a counter is New or Used; Doubtful stays for a limit pair that differs). One counter over its limit makes the drive Used; with none over but the hours missing it is
 /// Unknown, never New. SMART counters can be reset with the makers' tools, so "New" means "reads like new", and the page says so.
 /// </summary>
 public static class DriveAgeCheck
 {
-    private const double GB = 1e9, TB = 1e12;
+    private const double MB = 1e6, GB = 1e9, TB = 1e12;
 
     public static DriveAgeReport Of(DriveHealth d)
     {
         var s = new List<AgeSignal>(); var nv = d.Nvme;
         double? hours = nv is null ? d.PowerOnHours : nv.PowerOnHours, cycles = nv is null ? Attr(d, 12) : nv.PowerCycles;
-        Add(s, "Hours", hours, 24, 72, h => $"{N(h)} h");
-        Add(s, "Cycles", cycles, 30, 100, N);
+        Add(s, "Hours", hours, 1, 1, h => $"{N(h)} h");
+        Add(s, "Cycles", cycles, 5, 5, N);
         if (nv is not null)
         {
-            Add(s, "Written", nv.BytesWritten, 50 * GB, 500 * GB, Size);
-            Add(s, "Read", nv.BytesRead, 100 * GB, TB, Size);
-            Add(s, "Unsafe", nv.UnsafeShutdowns, 5, 20, N);
+            Add(s, "Written", nv.BytesWritten, 500 * MB, 500 * MB, Size);
+            Add(s, "Read", nv.BytesRead, GB, GB, Size);
+            Add(s, "Unsafe", nv.UnsafeShutdowns, 5, 5, N);
         }
         if ((nv is null ? (d.Media == "HDD" ? null : d.WearPercent) : nv.PercentageUsed) is { } used) Add(s, "Life", used, 0, 0, v => $"{N(v)} %");
         var verdict = s.Any(x => x.Verdict == DriveAge.Used) ? DriveAge.Used : hours is null ? DriveAge.Unknown : s.Any(x => x.Verdict == DriveAge.Doubtful) ? DriveAge.Doubtful : DriveAge.New;
@@ -45,5 +45,5 @@ public static class DriveAgeCheck
     }
 
     private static string N(double v) => v.ToString("N0", CultureInfo.InvariantCulture);
-    private static string Size(double b) => b >= TB ? $"{(b / TB).ToString("0.##", CultureInfo.InvariantCulture)} TB" : $"{(b / GB).ToString("0.#", CultureInfo.InvariantCulture)} GB";
+    private static string Size(double b) => b < GB ? $"{(b / MB).ToString("0.#", CultureInfo.InvariantCulture)} MB" : b >= TB ? $"{(b / TB).ToString("0.##", CultureInfo.InvariantCulture)} TB" : $"{(b / GB).ToString("0.#", CultureInfo.InvariantCulture)} GB";
 }

@@ -2633,6 +2633,12 @@ Nothing is downloaded until you press Download. Every model is checked after it 
   <data name="Ai_Download" xml:space="preserve"><value>Download</value></data>
   <data name="Ai_Resume" xml:space="preserve"><value>Continue download ({0} of {1})</value></data>
   <data name="Ai_CancelDownload" xml:space="preserve"><value>Stop download</value></data>
+  <data name="Ai_ChangePath" xml:space="preserve"><value>Change path</value></data>
+  <data name="Ai_ShowFile" xml:space="preserve"><value>Show file in Explorer</value></data>
+  <data name="Ai_Path" xml:space="preserve"><value>File path</value></data>
+  <data name="Ai_PathPick" xml:space="preserve"><value>Where is {0}? (or where to save it)</value></data>
+  <data name="Ai_PathWrong" xml:space="preserve"><value>That file is not this model: {0}</value></data>
+  <data name="Ai_PathNoFile" xml:space="preserve"><value>The file and its folder do not exist yet.</value></data>
   <data name="Ai_Delete" xml:space="preserve"><value>Delete</value></data>
   <data name="Ai_ConfirmDelete" xml:space="preserve"><value>Delete the downloaded file of {0}? Its measured results are kept.</value></data>
   <data name="Ai_RunGpu" xml:space="preserve"><value>Measure on the GPU</value></data>
@@ -4627,6 +4633,7 @@ Cancel: stop.</value></data>
   <data name="DriveAge_Run" xml:space="preserve"><value>Check the drives</value></data>
   <data name="DriveAge_Running" xml:space="preserve"><value>Reading the counters...</value></data>
   <data name="DriveAge_Note" xml:space="preserve"><value>It only reads; nothing is written to the drive. Run it before any other test, because the tests write to the drive themselves. "New" means the counters read like a new drive; SMART counters can be reset with the maker's tools, so if the price or the seller is doubtful, also ask the maker about the serial number and warranty.</value></data>
+  <data name="DriveAge_Added" xml:space="preserve"><value>Newly added to this PC:</value></data>
   <data name="DriveAge_Verdict_New" xml:space="preserve"><value>New</value></data>
   <data name="DriveAge_Verdict_Healthy" xml:space="preserve"><value>Healthy</value></data>
   <data name="DriveAge_Verdict_Doubtful" xml:space="preserve"><value>Doubtful (light use)</value></data>

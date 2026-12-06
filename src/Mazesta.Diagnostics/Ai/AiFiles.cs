@@ -17,7 +17,28 @@ public sealed class AiFiles(string dataRoot, HttpClient http)
     public string RuntimeDir => Path.Combine(Root, "runtime", AiCatalog.Runtime.Build);
     public string BenchExe => Path.Combine(RuntimeDir, "llama-bench.exe");
 
-    public string ModelPath(AiModel m) => Path.Combine(ModelsDir, m.File);
+    // Where the user pointed a model (a file fetched earlier, or a folder of their choice), kept beside the downloads.
+    private readonly string _pathsFile = Path.Combine(dataRoot, "ai", "model-paths.json");
+    private Dictionary<string, string>? _custom;
+    private Dictionary<string, string> Custom => _custom ??= ReadPaths();
+    private Dictionary<string, string> ReadPaths()
+    {
+        try { return File.Exists(_pathsFile) ? System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(_pathsFile)) ?? [] : []; }
+        catch (Exception e) when (e is IOException or System.Text.Json.JsonException or UnauthorizedAccessException) { return []; }
+    }
+    public string DefaultModelPath(AiModel m) => Path.Combine(ModelsDir, m.File);
+    public string ModelPath(AiModel m) => Custom.TryGetValue(m.Id, out var p) ? p : DefaultModelPath(m);
+    public bool IsCustomPath(AiModel m) => Custom.ContainsKey(m.Id);
+    /// <summary>Points a model at <paramref name="path"/>. A file already there must be this model (its size), so a download never overwrites some other file;
+    /// a file the user introduces is trusted by its size alone (a checksum of tens of gigabytes would take minutes), unlike one the app fetched itself.</summary>
+    public void SetModelPath(AiModel m, string path)
+    {
+        path = Path.GetFullPath(path);
+        if (new FileInfo(path) is { Exists: true } f && f.Length != m.Bytes) throw new InvalidDataException($"{Path.GetFileName(path)} is {f.Length} bytes; {m.Name} is {m.Bytes}.");
+        if (Directory.Exists(path)) throw new InvalidDataException("That is a folder, not a file.");
+        var next = new Dictionary<string, string>(Custom) { [m.Id] = path };
+        Directory.CreateDirectory(Path.GetDirectoryName(_pathsFile)!); File.WriteAllText(_pathsFile, System.Text.Json.JsonSerializer.Serialize(next)); _custom = next;
+    }
     public bool HasModel(AiModel m) => new FileInfo(ModelPath(m)) is { Exists: true } f && f.Length == m.Bytes;
     public string ServerExe => Path.Combine(RuntimeDir, "llama-server.exe");
     public bool HasRuntime => File.Exists(BenchExe) && File.Exists(ServerExe);
