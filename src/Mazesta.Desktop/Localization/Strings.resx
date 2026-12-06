@@ -4628,6 +4628,7 @@ Cancel: stop.</value></data>
   <data name="DriveAge_Running" xml:space="preserve"><value>Reading the counters...</value></data>
   <data name="DriveAge_Note" xml:space="preserve"><value>It only reads; nothing is written to the drive. Run it before any other test, because the tests write to the drive themselves. "New" means the counters read like a new drive; SMART counters can be reset with the maker's tools, so if the price or the seller is doubtful, also ask the maker about the serial number and warranty.</value></data>
   <data name="DriveAge_Verdict_New" xml:space="preserve"><value>New</value></data>
+  <data name="DriveAge_Verdict_Healthy" xml:space="preserve"><value>Healthy</value></data>
   <data name="DriveAge_Verdict_Doubtful" xml:space="preserve"><value>Doubtful (light use)</value></data>
   <data name="DriveAge_Verdict_Used" xml:space="preserve"><value>Used</value></data>
   <data name="DriveAge_Verdict_Unknown" xml:space="preserve"><value>Cannot tell</value></data>
