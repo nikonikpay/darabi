@@ -44,7 +44,7 @@ export function mount(el, kind) {
   const specs = h("div", { class: "cols spec", style: { marginTop: "4px" } });
   const sensorBox = h("div", {}), runSlot = h("div", {});
   const lan = kind === "Network" ? lanPanel() : null;
-  el.append(runSlot, band, lan?.el ?? "", kind === "Storage" ? [driveAgePanel(), bitlockerPanel()] : "",
+  el.append(runSlot, band, lan?.el ?? "", ...(kind === "Storage" ? [driveAgePanel(), bitlockerPanel()] : []),
     h("div", { class: "section" }, h("div", { class: "section-head" }, h("h2", { class: "h2" }, t("Web_Spec"))), specs),
     h("div", { class: "section" }, h("div", { class: "section-head" }, h("h2", { class: "h2" }, t("Nav_Monitoring"))), sensorBox));
   const offSensors = sensors(sensorBox, null, { kinds: [kind], page: PAGE[kind], runSlot });

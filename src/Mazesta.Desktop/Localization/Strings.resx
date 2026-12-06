@@ -4633,7 +4633,7 @@ Cancel: stop.</value></data>
   <data name="DriveAge_Verdict_Unknown" xml:space="preserve"><value>Cannot tell</value></data>
   <data name="DriveAge_Lead_New" xml:space="preserve"><value>This drive is new: every counter is at the level of a factory test.</value></data>
   <data name="DriveAge_Lead_Doubtful" xml:space="preserve"><value>This drive is doubtful: it has run a little more than a factory test. It may have been opened, tested or used briefly.</value></data>
-  <data name="DriveAge_Lead_Used" xml:space="preserve"><value>This drive is used: at least one counter is past what a new drive shows (red rows in the table).</value></data>
+  <data name="DriveAge_Lead_Used" xml:space="preserve"><value>This drive is used: at least one counter is past what a new drive shows; see the red rows.</value></data>
   <data name="DriveAge_Lead_Unknown" xml:space="preserve"><value>Cannot decide: the drive or Windows does not report the power-on hours.</value></data>
   <data name="DriveAge_Hours" xml:space="preserve"><value>Power-on time</value></data>
   <data name="DriveAge_Cycles" xml:space="preserve"><value>Power cycles</value></data>
@@ -4641,7 +4641,7 @@ Cancel: stop.</value></data>
   <data name="DriveAge_Read" xml:space="preserve"><value>Data read</value></data>
   <data name="DriveAge_Unsafe" xml:space="preserve"><value>Unsafe shutdowns</value></data>
   <data name="DriveAge_Life" xml:space="preserve"><value>Life used</value></data>
-  <data name="DriveAge_Limit" xml:space="preserve"><value>New up to / used over: {0}</value></data>
+  <data name="DriveAge_Limit" xml:space="preserve"><value>New up to / used over:</value></data>
   <data name="DriveAge_Faulty" xml:space="preserve"><value>Apart from new or used, this drive has a health problem; see its card under Specifications.</value></data>
   <data name="DriveAge_Empty" xml:space="preserve"><value>No drive was found whose status Windows reports.</value></data>
   <data name="Help_DriveAge_Title" xml:space="preserve"><value>Reads the drive's own counters (power-on hours, power cycles, data read and written, life used, unsafe shutdowns) and tells you for each hard disk or SSD whether it is new, doubtful or used, with the reason for each counter and the limit for new.</value></data>

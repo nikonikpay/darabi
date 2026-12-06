@@ -16,9 +16,9 @@ export function driveAgePanel() {
   const show = (r) => body.replaceChildren(...(r.drives.length ? r.drives.map((d) => h("div", { class: "age-drive" },
     h("div", { class: "age-head" }, h("strong", { class: "lat" }, d.name), h("span", { class: `pill ${PILL[d.verdict]}` }, t("DriveAge_Verdict_" + d.verdict))),
     h("p", { class: `age-lead ${PILL[d.verdict]}` }, t("DriveAge_Lead_" + d.verdict)),
-    d.health !== "Good" ? h("p", { class: "bl-bad" }, t("DriveAge_Faulty")) : null,
+    d.health === "Fail" ? h("p", { class: "bl-bad" }, t("DriveAge_Faulty")) : null,
     ...d.signals.map((s) => h("div", { class: "age-row" }, h("span", { class: "age-name" }, t("DriveAge_" + s.key)), h("span", { class: "num lat" }, s.value),
-      h("span", { class: `pill ${PILL[s.verdict]}` }, t("DriveAge_Verdict_" + s.verdict)), h("span", { class: "caption" }, t("DriveAge_Limit", s.limit)))))) : [h("p", { class: "chk-text" }, t("DriveAge_Empty"))]));
+      h("span", { class: `pill ${PILL[s.verdict]}` }, t("DriveAge_Verdict_" + s.verdict)), h("span", { class: "caption" }, t("DriveAge_Limit") + " ", h("bdi", { class: "lat" }, s.limit)))))) : [h("p", { class: "chk-text" }, t("DriveAge_Empty"))]));
   return h("section", { class: "panel bl-panel", "data-a": "driveage" },
     h("header", { class: "panel-head" }, h("span", { class: "ico" }, icon("drive")),
       h("div", { class: "ttl" }, h("h2", { class: "panel-title" }, t("DriveAge_Title")), h("div", { class: "panel-sub fa" }, t("DriveAge_Sub")))),

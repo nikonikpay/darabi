@@ -4633,7 +4633,7 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="DriveAge_Verdict_Unknown" xml:space="preserve"><value>قابل تشخیص نیست</value></data>
   <data name="DriveAge_Lead_New" xml:space="preserve"><value>این درایو نو است: همه‌ی شمارنده‌هایش در حد تست کارخانه است.</value></data>
   <data name="DriveAge_Lead_Doubtful" xml:space="preserve"><value>این درایو مشکوک است: کمی بیشتر از تست کارخانه کار کرده. ممکن است باز شده، تست شده یا کوتاه استفاده شده باشد.</value></data>
-  <data name="DriveAge_Lead_Used" xml:space="preserve"><value>این درایو دست‌دوم است: دست‌کم یکی از شمارنده‌هایش از حد یک درایو نو گذشته (علامت قرمز در جدول).</value></data>
+  <data name="DriveAge_Lead_Used" xml:space="preserve"><value>این درایو دست‌دوم است: دست‌کم یکی از شمارنده‌هایش از حد یک درایو نو گذشته؛ ردیف‌های قرمز را ببینید.</value></data>
   <data name="DriveAge_Lead_Unknown" xml:space="preserve"><value>نمی‌شود تصمیم گرفت: این درایو یا ویندوز ساعت روشن بودن را گزارش نمی‌کند.</value></data>
   <data name="DriveAge_Hours" xml:space="preserve"><value>ساعت روشن بودن</value></data>
   <data name="DriveAge_Cycles" xml:space="preserve"><value>دفعات روشن و خاموش شدن</value></data>
@@ -4641,7 +4641,7 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="DriveAge_Read" xml:space="preserve"><value>حجم خوانده‌شده</value></data>
   <data name="DriveAge_Unsafe" xml:space="preserve"><value>خاموشی ناگهانی</value></data>
   <data name="DriveAge_Life" xml:space="preserve"><value>عمر مصرف‌شده</value></data>
-  <data name="DriveAge_Limit" xml:space="preserve"><value>حد نو / حد دست‌دوم: {0}</value></data>
+  <data name="DriveAge_Limit" xml:space="preserve"><value>حد نو / حد دست‌دوم:</value></data>
   <data name="DriveAge_Faulty" xml:space="preserve"><value>جدا از نو یا دست‌دوم بودن، این درایو مشکل سلامت دارد؛ جزئیاتش در کارت همین درایو در بخش مشخصات آمده.</value></data>
   <data name="DriveAge_Empty" xml:space="preserve"><value>درایوی پیدا نشد که ویندوز وضعیتش را گزارش کند.</value></data>
   <data name="Help_DriveAge_Title" xml:space="preserve"><value>شمارنده‌های خود درایو را می‌خواند (ساعت روشن بودن، دفعات روشن شدن، حجم خواندن و نوشتن، عمر مصرف‌شده، خاموشی ناگهانی) و برای هر هارد یا SSD روشن می‌گوید نو است، مشکوک است یا دست‌دوم، با دلیل هر شمارنده و حدی که برای نو بودن در نظر گرفته شده.</value></data>
