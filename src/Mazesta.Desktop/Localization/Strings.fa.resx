@@ -4622,18 +4622,18 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Test_Option_CfdThreads" xml:space="preserve"><value>رشته‌های پردازنده</value></data>
   <data name="Test_Cfd_PerCore" xml:space="preserve"><value>هر هسته‌ی فیزیکی یک رشته</value></data>
   <data name="Test_Cfd_AllThreads" xml:space="preserve"><value>همه‌ی رشته‌ها (پیش‌فرض)</value></data>
-  <data name="DriveAge_Title" xml:space="preserve"><value>بررسی نو یا دست‌دوم بودن هارد و SSD</value></data>
-  <data name="DriveAge_Sub" xml:space="preserve"><value>شمارنده‌های خود درایو (ساعت روشن بودن، حجم خواندن و نوشتن و ...) را می‌خواند و می‌گوید نو است یا دست‌دوم</value></data>
+  <data name="DriveAge_Title" xml:space="preserve"><value>بررسی نو یا کارکرده بودن هارد و SSD</value></data>
+  <data name="DriveAge_Sub" xml:space="preserve"><value>شمارنده‌های خود درایو (ساعت روشن بودن، حجم خواندن و نوشتن و ...) را می‌خواند و می‌گوید نو است یا کارکرده</value></data>
   <data name="DriveAge_Run" xml:space="preserve"><value>بررسی درایوها</value></data>
   <data name="DriveAge_Running" xml:space="preserve"><value>در حال خواندن شمارنده‌ها...</value></data>
   <data name="DriveAge_Note" xml:space="preserve"><value>فقط می‌خواند و چیزی روی درایو نمی‌نویسد. این بررسی را پیش از هر تست دیگری انجام دهید، چون تست‌ها خودشان روی درایو می‌نویسند. «نو» یعنی شمارنده‌ها مثل درایو نو هستند؛ شمارنده‌ی SMART را با ابزار مخصوص سازنده می‌شود صفر کرد، پس اگر قیمت یا فروشنده مشکوک است گارانتی و شماره‌ی سریال را هم از سازنده بپرسید.</value></data>
   <data name="DriveAge_Verdict_New" xml:space="preserve"><value>نو</value></data>
   <data name="DriveAge_Verdict_Doubtful" xml:space="preserve"><value>مشکوک (استفاده‌ی کم)</value></data>
-  <data name="DriveAge_Verdict_Used" xml:space="preserve"><value>دست‌دوم</value></data>
+  <data name="DriveAge_Verdict_Used" xml:space="preserve"><value>کارکرده</value></data>
   <data name="DriveAge_Verdict_Unknown" xml:space="preserve"><value>قابل تشخیص نیست</value></data>
   <data name="DriveAge_Lead_New" xml:space="preserve"><value>این درایو نو است: همه‌ی شمارنده‌هایش در حد تست کارخانه است.</value></data>
   <data name="DriveAge_Lead_Doubtful" xml:space="preserve"><value>این درایو مشکوک است: کمی بیشتر از تست کارخانه کار کرده. ممکن است باز شده، تست شده یا کوتاه استفاده شده باشد.</value></data>
-  <data name="DriveAge_Lead_Used" xml:space="preserve"><value>این درایو دست‌دوم است: دست‌کم یکی از شمارنده‌هایش از حد یک درایو نو گذشته؛ ردیف‌های قرمز را ببینید.</value></data>
+  <data name="DriveAge_Lead_Used" xml:space="preserve"><value>این درایو کارکرده است: دست‌کم یکی از شمارنده‌هایش از حد یک درایو نو گذشته؛ ردیف‌های قرمز را ببینید.</value></data>
   <data name="DriveAge_Lead_Unknown" xml:space="preserve"><value>نمی‌شود تصمیم گرفت: این درایو یا ویندوز ساعت روشن بودن را گزارش نمی‌کند.</value></data>
   <data name="DriveAge_Hours" xml:space="preserve"><value>ساعت روشن بودن</value></data>
   <data name="DriveAge_Cycles" xml:space="preserve"><value>دفعات روشن و خاموش شدن</value></data>
@@ -4641,9 +4641,9 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="DriveAge_Read" xml:space="preserve"><value>حجم خوانده‌شده</value></data>
   <data name="DriveAge_Unsafe" xml:space="preserve"><value>خاموشی ناگهانی</value></data>
   <data name="DriveAge_Life" xml:space="preserve"><value>عمر مصرف‌شده</value></data>
-  <data name="DriveAge_Limit" xml:space="preserve"><value>حد نو / حد دست‌دوم:</value></data>
-  <data name="DriveAge_Faulty" xml:space="preserve"><value>جدا از نو یا دست‌دوم بودن، این درایو مشکل سلامت دارد؛ جزئیاتش در کارت همین درایو در بخش مشخصات آمده.</value></data>
+  <data name="DriveAge_Limit" xml:space="preserve"><value>حد نو / حد کارکرده:</value></data>
+  <data name="DriveAge_Faulty" xml:space="preserve"><value>جدا از نو یا کارکرده بودن، این درایو مشکل سلامت دارد؛ جزئیاتش در کارت همین درایو در بخش مشخصات آمده.</value></data>
   <data name="DriveAge_Empty" xml:space="preserve"><value>درایوی پیدا نشد که ویندوز وضعیتش را گزارش کند.</value></data>
-  <data name="Help_DriveAge_Title" xml:space="preserve"><value>شمارنده‌های خود درایو را می‌خواند (ساعت روشن بودن، دفعات روشن شدن، حجم خواندن و نوشتن، عمر مصرف‌شده، خاموشی ناگهانی) و برای هر هارد یا SSD روشن می‌گوید نو است، مشکوک است یا دست‌دوم، با دلیل هر شمارنده و حدی که برای نو بودن در نظر گرفته شده.</value></data>
-  <data name="HelpHow_DriveAge_Title" xml:space="preserve"><value>درایو را وصل کنید، صفحه‌ی ذخیره‌سازی را باز کنید و پیش از هر تستی دکمه‌ی بررسی درایوها را بزنید.|نتیجه‌ی هر درایو را با دلیلش بخوانید؛ ردیف قرمز همان شمارنده‌ای است که دست‌دوم بودن را نشان می‌دهد.</value></data>
+  <data name="Help_DriveAge_Title" xml:space="preserve"><value>شمارنده‌های خود درایو را می‌خواند (ساعت روشن بودن، دفعات روشن شدن، حجم خواندن و نوشتن، عمر مصرف‌شده، خاموشی ناگهانی) و برای هر هارد یا SSD روشن می‌گوید نو است، مشکوک است یا کارکرده، با دلیل هر شمارنده و حدی که برای نو بودن در نظر گرفته شده.</value></data>
+  <data name="HelpHow_DriveAge_Title" xml:space="preserve"><value>درایو را وصل کنید، صفحه‌ی ذخیره‌سازی را باز کنید و پیش از هر تستی دکمه‌ی بررسی درایوها را بزنید.|نتیجه‌ی هر درایو را با دلیلش بخوانید؛ ردیف قرمز همان شمارنده‌ای است که کارکرده بودن را نشان می‌دهد.</value></data>
 </root>
