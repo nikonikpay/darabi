@@ -53,6 +53,11 @@ internal static class SelfTest
                 foreach (var c in PartSpecs.For(Mazesta.Core.Hardware.HardwareKind.Storage, inv, d, health)) { Say($"== {c.Title}"); foreach (var a in c.Alerts ?? []) Say($"   ! [{a.Level}] {a.Text}"); foreach (var r in c.Rows) Say($"   {r.Label}: {r.Value}{(r.Level is { } l ? $"  [{l}{(r.Bar is { } b ? $" bar {b:0.00}" : "")}]" : "")}{(r.More ? "  (more)" : "")}"); }
                 Say("DONE"); return;
             }
+            if (kind == "driveage")   // the used-drive box's verdicts, drive by drive, from the real drives
+            {
+                foreach (var d in await Task.Run(() => services.GetRequiredService<Mazesta.Core.Providers.IDriveHealthProvider>().Read())) { var r = Mazesta.Core.Health.DriveAgeCheck.Of(d); Say($"== {d.Label}: {r.Verdict} (health {r.Health})"); foreach (var g in r.Signals) Say($"   {g.Key}: {g.Value} [new/used limits {g.Limit}] -> {g.Verdict}"); }
+                Say("DONE"); return;
+            }
             if (kind == "lights") { await SelfTestLights.RunAsync(paths, Say); Say("DONE"); return; }
             if (kind == "makers") { await SelfTestLights.RunMakersAsync(paths, Say); Say("DONE"); return; }
             if (kind == "report")
