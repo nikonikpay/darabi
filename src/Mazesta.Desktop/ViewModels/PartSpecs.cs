@@ -272,7 +272,7 @@ public static class PartSpecs
         foreach (var p in r.Params.Where(p => !shown.Contains(p.Name)))
         {
             string label = p.Id is null ? Loc.Get(p.Name) : $"{p.Id} · {(p.Name == "DriveAttr_Vendor" ? Loc.Format(p.Name, p.Id) : Loc.Get(p.Name))}";
-            string value = p.Current is null ? p.Value : $"{p.Value} ({p.Current} / {p.Worst} / {p.Threshold?.ToString(CultureInfo.InvariantCulture) ?? "-"})";
+            string value = p.Current is null ? p.Value : Loc.Format("Spec_AttrNorm", p.Value, p.Current?.ToString(CultureInfo.InvariantCulture) ?? "-", p.Worst?.ToString(CultureInfo.InvariantCulture) ?? "-", p.Threshold?.ToString(CultureInfo.InvariantCulture) ?? "-");
             var row = new SpecRow(label, value, p.Level == Core.Health.DriveLevel.Good, L(p.Level), p.Why is { } w ? Loc.Get(w) : null);
             if (row.More) rows.Add(row); else rows.Insert(at++, row);   // a faulty one is shown, not folded away
         }

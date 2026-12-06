@@ -1494,6 +1494,9 @@ body.popout .chart { height: 100%; min-height: 120px; }
 .bl-vol { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .bl-vol code { background: var(--well); padding: 2px 8px; border-radius: 4px; font-size: 12.5px; }
 .bl-bad { color: var(--fail); font-weight: 700; }
+.age-drive { margin: 12px 0; padding-top: 10px; border-top: 1px solid var(--line, #2a2f3a); }
+.age-head, .age-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.age-row { padding: 4px 0; } .age-name { min-width: 11em; } .age-lead { font-weight: 700; margin: 6px 0; }
 .bl-warn { border-inline-start: 3px solid var(--warn); padding-inline-start: 10px; margin: 10px 0; line-height: 1.8; }
 .bl-more { margin-top: 8px; }
 .bl-more summary { cursor: pointer; font-weight: 700; padding: 4px 0; }

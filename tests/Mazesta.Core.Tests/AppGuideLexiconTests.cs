@@ -13,7 +13,7 @@ public class AppGuideLexiconTests
      InlineData("ویندوز آپدیت رو خاموش کن", "updates"), InlineData("برنامه رو آپدیت کن", "appupdate"), InlineData("رنگ رم ها رو قرمز کن", "lights"), InlineData("نور سیستم رو خاموش کن", "lights"),
      InlineData("نمودار فن گرافیک رو میخوام", "tuning"), InlineData("فن رو روی سایلنت بذار", "fans"), InlineData("حالت بازی رو روشن کن", "play"), InlineData("ایکس ام پی رو فعال کنم", "tuning"), InlineData("تاریخچه دما", "monitoring"), InlineData("نتیجه بررسی دستی رو بفرست به فرم سرویس", "checks"), InlineData("پورت usb ها رو تست کن", "checks"), InlineData("نمایشگر کولر دیپ کول کار نمیکنه", "lights"), InlineData("صفحه کولر رو بچرخون", "lights"), InlineData("میخوام گیف روی کولر بزارم", "lights"), InlineData("عکس کولر رو عوض کن", "lights"),
      InlineData("خروجی pdf از مشخصات بگیر", "system"), InlineData("مشخصات سیستم رو pdf کن", "system"),
-     InlineData("سیستمم از اسلیپ خودش روشن میشه", "wake"), InlineData("wake on lan رو خاموش کن", "wake"), InlineData("کلید بازیابی درایو", "storage"),
+     InlineData("سیستمم از اسلیپ خودش روشن میشه", "wake"), InlineData("wake on lan رو خاموش کن", "wake"), InlineData("کلید بازیابی درایو", "storage"), InlineData("هارد نو یا دست دوم", "storage"), InlineData("is this a used drive", "storage"),
      InlineData("فایل پاک نمیشه میگه در برنامه دیگری باز است", "tools"), InlineData("unlock a locked file", "tools"),
      InlineData("درایو سی پر شده", "tools"), InlineData("حجم پوشه ها رو ببینم", "tools"), InlineData("show me the folder size", "tools"),
      InlineData("حجم عکس ها رو کم کن", "tools"), InlineData("resize photo", "tools"),

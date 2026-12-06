@@ -4544,6 +4544,7 @@ Cancel: stop.</value></data>
   <data name="DriveIssue_CableErrorsDated" xml:space="preserve"><value>It has counted {0} transfer errors on its cable or port (not the drive itself); the last one came on {1}. Reseat or replace the SATA cable; if you already did, choose "I replaced the disk cable" in the tray menu beside the clock.</value></data>
   <data name="DriveIssue_CableErrorsSeen" xml:space="preserve"><value>It has counted {0} transfer errors on its cable or port (not the drive itself); Mazesta first saw them on {1}. With no new error this notice goes away after two weeks; if you replaced the cable, choose "I replaced the disk cable" in the tray menu beside the clock.</value></data>
   <data name="DriveIssue_WarningTempTime" xml:space="preserve"><value>It has run {0} minutes above its own warning temperature.</value></data>
+  <data name="Spec_AttrNorm" xml:space="preserve"><value>raw {0} · now {1} · worst {2} · fail at {3}</value></data>
   <data name="Spec_DriveBackup" xml:space="preserve"><value>Back up its data now to prevent data loss.</value></data>
   <data name="Spec_Smart" xml:space="preserve"><value>SMART parameter</value></data>
   <data name="Cooler_Test_Title" xml:space="preserve"><value>Cooler screen</value></data>
@@ -4621,4 +4622,28 @@ Cancel: stop.</value></data>
   <data name="Test_Option_CfdThreads" xml:space="preserve"><value>Threads</value></data>
   <data name="Test_Cfd_PerCore" xml:space="preserve"><value>One a physical core</value></data>
   <data name="Test_Cfd_AllThreads" xml:space="preserve"><value>All threads (default)</value></data>
+  <data name="DriveAge_Title" xml:space="preserve"><value>New or used drive check</value></data>
+  <data name="DriveAge_Sub" xml:space="preserve"><value>Reads the drive's own counters (power-on hours, data read and written, ...) and says whether it is new or second-hand</value></data>
+  <data name="DriveAge_Run" xml:space="preserve"><value>Check the drives</value></data>
+  <data name="DriveAge_Running" xml:space="preserve"><value>Reading the counters...</value></data>
+  <data name="DriveAge_Note" xml:space="preserve"><value>It only reads; nothing is written to the drive. Run it before any other test, because the tests write to the drive themselves. "New" means the counters read like a new drive; SMART counters can be reset with the maker's tools, so if the price or the seller is doubtful, also ask the maker about the serial number and warranty.</value></data>
+  <data name="DriveAge_Verdict_New" xml:space="preserve"><value>New</value></data>
+  <data name="DriveAge_Verdict_Doubtful" xml:space="preserve"><value>Doubtful (light use)</value></data>
+  <data name="DriveAge_Verdict_Used" xml:space="preserve"><value>Used</value></data>
+  <data name="DriveAge_Verdict_Unknown" xml:space="preserve"><value>Cannot tell</value></data>
+  <data name="DriveAge_Lead_New" xml:space="preserve"><value>This drive is new: every counter is at the level of a factory test.</value></data>
+  <data name="DriveAge_Lead_Doubtful" xml:space="preserve"><value>This drive is doubtful: it has run a little more than a factory test. It may have been opened, tested or used briefly.</value></data>
+  <data name="DriveAge_Lead_Used" xml:space="preserve"><value>This drive is used: at least one counter is past what a new drive shows (red rows in the table).</value></data>
+  <data name="DriveAge_Lead_Unknown" xml:space="preserve"><value>Cannot decide: the drive or Windows does not report the power-on hours.</value></data>
+  <data name="DriveAge_Hours" xml:space="preserve"><value>Power-on time</value></data>
+  <data name="DriveAge_Cycles" xml:space="preserve"><value>Power cycles</value></data>
+  <data name="DriveAge_Written" xml:space="preserve"><value>Data written</value></data>
+  <data name="DriveAge_Read" xml:space="preserve"><value>Data read</value></data>
+  <data name="DriveAge_Unsafe" xml:space="preserve"><value>Unsafe shutdowns</value></data>
+  <data name="DriveAge_Life" xml:space="preserve"><value>Life used</value></data>
+  <data name="DriveAge_Limit" xml:space="preserve"><value>New up to / used over: {0}</value></data>
+  <data name="DriveAge_Faulty" xml:space="preserve"><value>Apart from new or used, this drive has a health problem; see its card under Specifications.</value></data>
+  <data name="DriveAge_Empty" xml:space="preserve"><value>No drive was found whose status Windows reports.</value></data>
+  <data name="Help_DriveAge_Title" xml:space="preserve"><value>Reads the drive's own counters (power-on hours, power cycles, data read and written, life used, unsafe shutdowns) and tells you for each hard disk or SSD whether it is new, doubtful or used, with the reason for each counter and the limit for new.</value></data>
+  <data name="HelpHow_DriveAge_Title" xml:space="preserve"><value>Connect the drive, open the Storage page and press Check the drives before any test.|Read each drive's result with its reasons; a red row is the counter that shows it is used.</value></data>
 </root>
