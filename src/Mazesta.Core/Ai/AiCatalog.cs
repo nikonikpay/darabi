@@ -38,6 +38,9 @@ public static class AiCatalog
             3013027808, "13c16f426047e2de38cd075bdade4a7bcbc8c774384876f677740cda65f8a983", "Apache-2.0", 33, 32768, 3002058752, 262144, false, "Ai_Tier_Small", "Ai_Purpose_Qwen35_4"),
         new("gemma-4-e4b", "Gemma 4 E4B", "8B (4.5B)", "Q4_0", "gemma-4-E4B-it-Q4_0.gguf", Hf + "gemma-4-E4B-it-GGUF/resolve/main/gemma-4-E4B-it-Q4_0.gguf",
             4590807392, "a555b900214b477d8880e7832e0b8925e139b0159640036b09fe472b6f2097f2", "Apache-2.0", 42, 16384, 2989537600, 131072, false, "Ai_Tier_Small", "Ai_Purpose_Gemma4_E4"),
+        // Google's own quantisation-aware Q4_0 of the dense 12B; 8 of its 48 layers keep a full cache (one KV head, 512 + 512 wide).
+        new("gemma-4-12b", "Gemma 4 12B", "12B", "Q4_0", "gemma-4-12b-it-qat-q4_0.gguf", "https://huggingface.co/google/gemma-4-12B-it-qat-q4_0-gguf/resolve/main/gemma-4-12b-it-qat-q4_0.gguf",
+            6975879296, "93567e57a8fe10b23569b9d9ec38cd005deedf71e29477c421a4b83f418a538b", "Apache-2.0", 48, 16384, 6960055808, 262144, false, "Ai_Tier_Medium", "Ai_Purpose_Gemma4_12"),
         new("qwen3-14b", "Qwen3 14B", "14B", "Q4_K_M", "Qwen3-14B-Q4_K_M.gguf", Hf + "Qwen3-14B-GGUF/resolve/main/Qwen3-14B-Q4_K_M.gguf",
             9001753376, "5ff1fe7a07aebc8d090682d01b17cf268a1b4680c6477050ce75a600aecb9efb", "Apache-2.0", 40, 163840, 8995793920, 40960, false, "Ai_Tier_Medium", "Ai_Purpose_Qwen3_14"),
         new("gpt-oss-20b", "gpt-oss 20B", "21B (3.6B)", "MXFP4", "gpt-oss-20b-MXFP4.gguf", Hf + "gpt-oss-20b-GGUF/resolve/main/gpt-oss-20b-MXFP4.gguf",
@@ -46,6 +49,10 @@ public static class AiCatalog
             18973870528, "c600de0300ae8a0eb3a6c0b8b5561b8b96f16bd2c863c2a66c42de29d391a747", "Apache-2.0", 64, 65536, 18962876416, 262144, false, "Ai_Tier_Large", "Ai_Purpose_Qwen38_27"),
         new("qwen3.6-35b-a3b", "Qwen3.6 35B-A3B", "35B (3B)", "Q4_K_M", "Qwen3.6-35B-A3B-Q4_K_M.gguf", Hf + "Qwen3.6-35B-A3B-GGUF/resolve/main/Qwen3.6-35B-A3B-Q4_K_M.gguf",
             20419565568, "671e47e0ec53c665d048b98c3ecbfd5236b5ca9c3e02ed19fc8f81f7b85140c7", "Apache-2.0", 40, 20480, 2855414272, 262144, true, "Ai_Tier_Moe", "Ai_Purpose_Qwen36_35"),
+        // ggml-org's single-file Q4_K_M (its newer upload is split in three, which the downloader does not take). The 14 GB of per-layer lookup
+        // tables are looked up, not read whole: ActiveBytes is the shared part plus 8 of 256 experts (read from the file's tensor table).
+        new("qwen4-35b-a3b", "Qwen4 35B-A3B", "35B (3B)", "Q4_K_M", "Qwen4-35B-A3B-Q4_K_M.gguf", Hf + "Qwen4-35B-A3B-GGUF-old/resolve/main/Qwen4-35B-A3B-Q4_K_M.gguf",
+            36007915136, "064e8f1ca0dd253ca8e6ee0120824aec43c005163654e69f7f770bf640197dea", "Apache-2.0", 40, 20480, 2724540928, 1048576, true, "Ai_Tier_Moe", "Ai_Purpose_Qwen4_35"),
     ];
 
     public static AiModel? Find(string id) => Models.FirstOrDefault(m => m.Id == id);
