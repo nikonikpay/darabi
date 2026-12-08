@@ -505,9 +505,8 @@ internal sealed class RenderScene
             {
                 float pick = Rand(ref seed) * total; int k = 0; while (k < _lamps.Length - 1 && reach[k] <= pick) k++;
                 ref readonly var lamp = ref _lamps[k];
-                var q = lamp.At + OnSphere(ref seed) * (lamp.Radius * MathF.Cbrt(Rand(ref seed))) - p; float far = q.Length();
-                rays++;
-                if (far > 0.06f && !Trace(p, q / far, far - 0.05f, LampShadow, out var shade))
+                var q = lamp.At + OnSphere(ref seed) * (lamp.Radius * MathF.Cbrt(Rand(ref seed))) - p;
+                if (LampSeen(p, q, ref rays, out var shade))
                 {
                     var lit = through * Brdf(s, v, Vector3.Normalize(lamp.At - p), lamp.Colour * (total / lamp.Power)) * shade.Tint;
                     light += soft ? Vector3.Min(lit, new(4)) : lit;
@@ -546,6 +545,18 @@ internal sealed class RenderScene
         }
         light = Vector3.Min(Vector3.Lerp(light, _haze, haze), new(60));
         return float.IsFinite(light.X + light.Y + light.Z) ? light : Vector3.Zero;
+    }
+
+    /// <summary>Lamp points too near to be asked (no ray is sent for one); counted for tools/CpuRenderMeasure, which rebuilds the old figure from it.</summary>
+    internal long LampSkipped;
+
+    /// <summary>The shadow ray from <paramref name="p"/> to a point of a lamp's bulb, <paramref name="q"/> away: true when nothing stops its light.</summary>
+    internal bool LampSeen(Vector3 p, Vector3 q, ref long rays, out RayHit shade)
+    {
+        float far = q.Length(); shade = default;
+        if (!(far > 0.06f)) { Interlocked.Increment(ref LampSkipped); return false; }
+        rays++;
+        return !Trace(p, q / far, far - 0.05f, LampShadow, out shade);
     }
 
     private static Vector3 Refract(Vector3 dir, Vector3 n, float eta)

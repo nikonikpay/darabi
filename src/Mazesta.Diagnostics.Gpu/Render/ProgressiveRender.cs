@@ -21,6 +21,8 @@ internal sealed class ProgressiveRender
     private long _next, _rays, _samples, _wrong, _checked;
     /// <summary>For the unit test of the check itself: the turn whose result is spoiled by one bit (a healthy processor never gets one wrong).</summary>
     internal long SpoiledTurn = -1;
+    /// <summary>For measuring a fixed work (tools/CpuRenderMeasure) and for the counting test: the tiles to draw, whatever the clock says.</summary>
+    internal long Limit = long.MaxValue;
 
     public ProgressiveRender(RenderScene scene, int width, int height, bool twice = false)
     {
@@ -50,7 +52,8 @@ internal sealed class ProgressiveRender
         {
             while (!ct.IsCancellationRequested && sw.Elapsed < length)
             {
-                long n = Interlocked.Increment(ref _next) - 1, turn = n / _tiles; int tile = (int)(n % _tiles), pass = (int)(_twice ? turn / 2 : turn);
+                long n = Interlocked.Increment(ref _next) - 1; if (n >= Limit) break;
+                long turn = n / _tiles; int tile = (int)(n % _tiles), pass = (int)(_twice ? turn / 2 : turn);
                 int x0 = tile % _across * Tile, y0 = tile / _across * Tile, x1 = Math.Min(x0 + Tile, _width), y1 = Math.Min(y0 + Tile, _height); long rays = 0; ulong bits = 1469598103934665603UL;
                 lock (_locks[tile])   // a tile is one thread's at a time (two passes of it never meet unless a thread was held up for a whole pass)
                 {

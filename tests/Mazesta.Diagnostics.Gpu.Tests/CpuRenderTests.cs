@@ -39,6 +39,24 @@ public class CpuRenderTests
         Assert.Contains(pixels, p => (p & 0xFFFFFF) != 0);
     }
 
+    [Fact] public void A_lamp_point_too_near_to_be_asked_is_not_counted_as_a_ray()
+    {
+        var s = Scene.Value; var from = new Vector3(0, 50, 0); long rays = 0;
+        Assert.False(s.LampSeen(from, new(0, 0.05f, 0), ref rays, out _)); Assert.Equal(0, rays);
+        Assert.True(s.LampSeen(from, new(0, 1, 0), ref rays, out _)); Assert.Equal(1, rays);   // open sky: sent once, nothing in its way
+    }
+
+    [Fact] public void Every_sample_drawn_is_counted_once_with_the_rays_it_sent()
+    {
+        var s = Scene.Value; var r = new ProgressiveRender(s, 80, 80) { Limit = 6 };   // four tiles a pass: one pass and half of the next
+        r.Run(3, TimeSpan.FromMinutes(5), CancellationToken.None);
+        long rays = 0, samples = 0; const int tile = ProgressiveRender.Tile;
+        for (int n = 0; n < 6; n++)
+            for (int y = n % 4 / 2 * tile; y < n % 4 / 2 * tile + tile; y++)
+                for (int x = n % 4 % 2 * tile; x < n % 4 % 2 * tile + tile; x++, samples++) { uint seed = RenderScene.Seed(y * 80 + x, n / 4); s.Sample(x, y, 80, 80, ref seed, ref rays); }
+        Assert.Equal(samples, r.Samples); Assert.Equal(rays, r.Rays);
+    }
+
     [Fact] public void As_a_test_every_tile_is_drawn_twice_and_a_wrong_one_is_caught()
     {
         var sound = new ProgressiveRender(Scene.Value, 80, 80, twice: true);
