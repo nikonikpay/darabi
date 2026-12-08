@@ -22,5 +22,9 @@ public static class RgbScanLog
     /// <summary>Whether the search for devices has finished.</summary>
     public static bool Completed(IEnumerable<string> lines) => lines.Any(l => l.Contains("Detection completed", StringComparison.Ordinal));
 
+    /// <summary>The server's first line saying it could not open the sensor driver (its memory-bus lights are then missing, and it carries on), or null. A bus module
+    /// that merely does not fit this board says "module initialization aborted" and is not that.</summary>
+    public static string? DriverRefused(IEnumerable<string> lines) => lines.FirstOrDefault(l => l.Contains(", PawnIO initialization aborted", StringComparison.Ordinal))?.Trim();
+
     private static bool IsSection(string line) => line.Contains("Detecting ", StringComparison.Ordinal) || line.Contains("Detection completed", StringComparison.Ordinal);
 }

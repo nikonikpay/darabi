@@ -74,13 +74,14 @@ public sealed class RgbSession : IDisposable
                     _server?.Dispose(); _server = null;
                     foreach (int port in OpenRgbHost.Ports.Where(OpenRgbHost.CanBind).Take(3))
                     {
-                        _server = await OpenRgbHost.StartAsync(exe, port, _configDir, ct).ConfigureAwait(false);
-                        if (_server is null) { _log.LogWarning("The lights' server did not come up on port {Port}", port); continue; }
+                        string state = "";
+                        _server = await OpenRgbHost.StartAsync(exe, port, _configDir, ct, s => state = s).ConfigureAwait(false);
+                        if (_server is null) { _log.LogWarning("The lights' server did not come up on port {Port} ({State})", port, state); continue; }
                         Port = port; fresh = true; break;
                     }
-                    if (_server is null) { _log.LogWarning("Lights: the server could not be started on any free port ({Ports}); OpenRGB's own log: {Tail}", string.Join(", ", OpenRgbHost.Ports), ServerLogTail()); Conflicts.RestoreAll(); return RgbConnect.NoServer; }
+                    if (_server is null) { NoteDriver(); _log.LogWarning("Lights: the server could not be started on any free port ({Ports}); OpenRGB's own log: {Tail}", string.Join(", ", OpenRgbHost.Ports), ServerLogTail()); Conflicts.RestoreAll(); return RgbConnect.NoServer; }
                 }
-                if (fresh) await ScanDoneAsync(ct).ConfigureAwait(false);
+                if (fresh) { await ScanDoneAsync(ct).ConfigureAwait(false); NoteDriver(); }
                 await Client.ConnectAsync(Port, ct).ConfigureAwait(false);
             }
             await WaitForDevicesAsync(fresh, ct).ConfigureAwait(false);
@@ -142,6 +143,12 @@ public sealed class RgbSession : IDisposable
         catch (Exception e) { return "unknown: " + e.Message; }
     }
     private static bool IsElevated() { try { using var id = System.Security.Principal.WindowsIdentity.GetCurrent(); return new System.Security.Principal.WindowsPrincipal(id).IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator); } catch (Exception e) when (e is System.Security.SecurityException or InvalidOperationException) { return false; } }
+
+    /// <summary>A server that could not open the sensor driver goes on without the memory's lights: the driver's state at that moment goes in the log, beside the server's line.</summary>
+    private void NoteDriver()
+    {
+        if (RgbScanLog.DriverRefused(_quarantine.NewestLogLines()) is { } line) _log.LogWarning("Lights: the server could not open the sensor driver ({Line}); {Driver}", line, Lhm.PawnIoDriver.Describe());
+    }
 
     /// <summary>The last lines of the newest log OpenRGB wrote in its config folder (what it found on SMBus, I2C and USB, and what failed), for the app's own log.</summary>
     private string ServerLogTail()

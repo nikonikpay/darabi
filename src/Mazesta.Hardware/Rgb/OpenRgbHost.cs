@@ -47,7 +47,7 @@ public static class OpenRgbHost
     /// <summary>Starts OpenRGB as a server and nothing else: no window and no tray icon (its window is what asks the questions, like how long a strip is, and
     /// what the user would have to close). Its settings go in <paramref name="configDir"/>, not in the user's own OpenRGB. Waits for the port (its device
     /// scan goes on after that). Null if it did not come up in time; the process is returned so that whoever started it can close it again.</summary>
-    public static async Task<Process?> StartAsync(string exe, int port, string configDir, CancellationToken ct)
+    public static async Task<Process?> StartAsync(string exe, int port, string configDir, CancellationToken ct, Action<string>? gaveUp = null)
     {
         Directory.CreateDirectory(configDir);
         var info = new ProcessStartInfo(exe) { UseShellExecute = false, CreateNoWindow = true, WindowStyle = ProcessWindowStyle.Hidden, WorkingDirectory = Path.GetDirectoryName(exe)! };
@@ -62,7 +62,20 @@ public static class OpenRgbHost
             if (process is { HasExited: true }) { if (process.ExitCode != -1 && (uint)process.ExitCode >= 0xC0000000) return process; break; }
             await Task.Delay(500, ct).ConfigureAwait(false);
         }
+        gaveUp?.Invoke(State(process, port));   // before it is ended: afterwards there is nothing left to see
         try { if (process is { HasExited: false }) process.Kill(true); } catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { }
         process?.Dispose(); return null;
+    }
+
+    /// <summary>For the log, when a server did not come up: whether its process still runs and what listens on the port, on any address (a field PC whose server
+    /// started but was never seen listening).</summary>
+    private static string State(Process? process, int port)
+    {
+        string run, listeners;
+        try { run = process is null ? "no process" : process.HasExited ? $"ended with 0x{process.ExitCode:X8}" : "still running"; }
+        catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { run = "unknown"; }
+        try { listeners = string.Join(", ", System.Net.NetworkInformation.IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners().Where(e => e.Port == port)); }
+        catch (System.Net.NetworkInformation.NetworkInformationException e) { listeners = "unreadable: " + e.Message; }
+        return $"process {run}; listening on the port: {(listeners.Length > 0 ? listeners : "nothing")}";
     }
 }
