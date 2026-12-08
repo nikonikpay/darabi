@@ -24,4 +24,6 @@ on an AVX-512 processor it repeats with the JIT's AVX-512 switched off.
 ## Not verified
 No run on the 270K Plus, 9950X or 7900X: the P/E and AVX-512 parts of the tool have never run. Hypotheses to test with it: thread placement on
 Intel; the code the JIT makes with AVX-512 on AMD; memory latency on the trees and textures (the tool does not measure this one).
-The benchmark was not run inside the app after the change.
+In the published app only the render *test* was run after the change (`--selftest=tests20:cpu.render`: passed, 7488 tiles compared, 0 differing,
+6.67 Mrays/s); the benchmark itself and its v4 record were not run there. If the AVX-512-off section's header still says `AVX-512 True`, the switch
+did not take and that section proves nothing.
