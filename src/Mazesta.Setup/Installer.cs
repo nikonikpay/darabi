@@ -45,14 +45,19 @@ internal static class Installer
     public static bool IsRunning() => Process.GetProcessesByName("Mazesta").Length + Process.GetProcessesByName("MazestaTray").Length > 0;
 
     /// <summary>Closes the app, its tray and the OpenRGB it started (their files are what the setup replaces); false if one would not close. Setup runs elevated, so the app's own elevated copy can be ended too.</summary>
-    public static bool CloseRunning()
+    public static bool CloseRunning(string folder)
     {
+        // The lights' server of the copy being replaced is ended whatever its folder is called: left running it holds its files, and the new app would talk to it
+        // instead of its own. Only a folder that holds our app counts, so an OpenRGB beside some other chosen folder (the user's own) stays.
+        var ours = new[] { folder, InstalledFolder(out _) }.Where(d => !string.IsNullOrWhiteSpace(d) && File.Exists(Path.Combine(d, AppExe)))
+            .Select(d => Path.Combine(Path.GetFullPath(d), "OpenRGB") + Path.DirectorySeparatorChar).ToArray();
         foreach (var name in new[] { "Mazesta", "MazestaTray", "OpenRGB" })
             foreach (var p in Process.GetProcessesByName(name))
                 using (p)
                     try
                     {
-                        if (name == "OpenRGB" && (p.MainModule?.FileName ?? "").IndexOf("Mazesta", StringComparison.OrdinalIgnoreCase) < 0) continue;   // a user's own OpenRGB stays
+                        string file = name == "OpenRGB" ? p.MainModule?.FileName ?? "" : "";
+                        if (name == "OpenRGB" && file.IndexOf("Mazesta", StringComparison.OrdinalIgnoreCase) < 0 && !ours.Any(d => file.StartsWith(d, StringComparison.OrdinalIgnoreCase))) continue;   // a user's own OpenRGB stays
                         if (!p.CloseMainWindow() || !p.WaitForExit(4000)) { p.Kill(); p.WaitForExit(5000); }
                     }
                     catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException) { }
