@@ -26,15 +26,16 @@ public readonly record struct RgbColor(byte R, byte G, byte B)
 
 /// <summary>One output of a device (a header on a board, a stick's LED strip...). OpenRGB lets a zone with <see cref="LedsMin"/> below <see cref="LedsMax"/> be resized:
 /// an addressable header is described with no LEDs until it is told how many the strip plugged into it has.</summary>
-public sealed record RgbZone(int Index, string Name, uint Type, uint LedsMin, uint LedsMax, uint LedsCount)
+public sealed record RgbZone(int Index, string Name, uint Type, uint LedsMin, uint LedsMax, uint LedsCount, int MatrixWidth = 0, IReadOnlyList<int>? Matrix = null)
 {
+    // Matrix: a keyboard's (or any panel's) places, row by row, MatrixWidth to a row: the zone's own LED number there, or -1 for none.
     public bool Resizable => LedsMax > LedsMin;
 }
 
 /// <summary>Lights of a board that its controller does not count, written to the controller by the app itself (see <see cref="AsusAuraOnboard"/>): they are the device's last <see cref="Leds"/> LEDs.</summary>
 public sealed record RgbOnboard(string Path, IReadOnlyList<byte> Channels, int Leds);
 
-public sealed record RgbDevice(int Index, RgbKind Kind, string Name, string Vendor, string Description, string Location, IReadOnlyList<RgbMode> Modes, int ActiveMode, int LedCount, IReadOnlyList<RgbColor> Colors, IReadOnlyList<RgbZone> Zones, RgbOnboard? Onboard = null)
+public sealed record RgbDevice(int Index, RgbKind Kind, string Name, string Vendor, string Description, string Location, IReadOnlyList<RgbMode> Modes, int ActiveMode, int LedCount, IReadOnlyList<RgbColor> Colors, IReadOnlyList<RgbZone> Zones, RgbOnboard? Onboard = null, IReadOnlyList<string>? LedNames = null)
 {
     /// <summary>The lengths of the device's separate lines of lights, in LED order, for a gradient or a moving effect to run along each by itself: an output that takes a
     /// strip (a header) is a line of its own; fixed zones that follow one another are one line.</summary>

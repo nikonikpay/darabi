@@ -8,15 +8,20 @@ import { t } from "../i18n.js";
 import { h, icon } from "../ui.js";
 import { box } from "../groups.js";
 import { coolerScreen } from "../cooler-screen.js";
+import { schematic, play, halt } from "../schematic.js";
 
 const ICON = { Motherboard: "board", Memory: "ram", Graphics: "gpu", Cooler: "fan", Strip: "strip", Keyboard: "keyboard", Mouse: "mouse", Storage: "drive", Case: "case", Other: "bolt" };
 const HUE = { Motherboard: "p-board", Memory: "p-ram", Graphics: "p-gpu", Cooler: "p-cpu", Storage: "p-storage", Strip: "p-net" };
 const PALETTE = ["#ff0000", "#ff5a00", "#ffa000", "#ffd400", "#a8ff00", "#00e676", "#00e5ff", "#2979ff", "#3d2bff", "#8e44ff", "#ff2bd6", "#ffffff"];
 const LOOKS = { solid: "drop", gradient: "duo", preset: "layers" };
-const FX_ICON = { Static: "bulb", Breathing: "pulse", Rainbow: "rainbow", Cycle: "refresh", Flash: "bolt" };
+const FX_ICON = { Static: "bulb", Breathing: "pulse", Rainbow: "rainbow", Cycle: "refresh", Flash: "bolt", Music: "volume", Screen: "win" };
+// These two follow the PC (the app runs them): no speed to choose.
+const LIVE = ["Music", "Screen"];
+// What the user says is plugged into a header, for its drawing only (nothing is sent to the board).
+const plugKey = (d, z) => `rgb.plug.${d.key}|${z.name}`;
 const SPECTRUM = ["#ff0000", "#ffd400", "#00e676", "#00e5ff", "#2979ff", "#ff2bd6", "#ff0000"];
 // Which way the colours run matters for an effect that travels, and for a still one of two or more colours (a gradient laid one way or the other).
-const MOVES = ["Flow", "Rainbow", "Chase"];
+const MOVES = ["Flow", "Rainbow", "Chase", "Music", "Screen"];
 const directed = (st, several) => !st.own && (MOVES.includes(st.fx) || (st.fx === "Static" && several));
 const back = (dir) => dir === "rtl" || dir === "btt";
 
@@ -51,7 +56,7 @@ function seed(st, lk, modes = []) {
   if (!lk) return false;
   const mode = pick(lk, "mode"), palette = pick(lk, "palette"), color = pick(lk, "color"), leds = pick(lk, "leds");
   if (pick(lk, "off") || leds?.length) return false;   // a dark or a per-LED look is shown by the strip itself
-  if (mode) { const univ = ["Static", "Flow", "Breathing", "Rainbow", "Cycle", "Flash", "Random", "Chase"].includes(mode); st.fx = univ ? mode : "Static"; st.own = univ ? "" : String(modes.find((m) => m.name === mode)?.index ?? ""); }
+  if (mode) { const univ = ["Static", "Flow", "Breathing", "Rainbow", "Cycle", "Flash", "Random", "Chase", ...LIVE].includes(mode); st.fx = univ ? mode : "Static"; st.own = univ ? "" : String(modes.find((m) => m.name === mode)?.index ?? ""); }
   if (palette?.startsWith("custom:")) { const cs = palette.slice(7).split(",").slice(0, MAX_STOPS); if (cs.length > 1) { st.kind = "gradient"; st.g = cs; st.edit = 0; st.a = cs[0]; st.touched = true; } }
   else if (palette) { st.kind = "preset"; st.preset = palette; st.touched = true; }
   else if (color) { st.a = color; st.touched = true; }
@@ -150,7 +155,7 @@ export function mount(el) {
     draw();
     return {
       el: h("div", { class: "rgb-studio" }, h("div", { class: "rgb-tabs", role: "radiogroup", "aria-label": t("Rgb_ColorKind") }, tabs), preview, body),
-      update, draw,
+      update, draw, colors,
       // What the bridge is sent: the colour, and the spectrum it runs through when there is one.
       payload: () => st.kind === "gradient" ? { color: st.g[0], palette: `custom:${st.g.join(",")}` } : st.kind === "preset" && st.preset ? { color: colors()[0], palette: st.preset } : { color: st.a },
       direction: () => directed(st, colors().length > 1) ? { direction: st.dir } : {},
@@ -168,9 +173,10 @@ export function mount(el) {
     dirSel.value = st.dir || "ltr";
     const dirRow = h("label", { class: "rgb-field" }, h("span", {}, t("Rgb_Dir")), dirSel);
     let several = false;
-    const mark = () => { tiles.forEach((b) => b.setAttribute("aria-checked", String(!st.own && b.dataset.fx === st.fx))); dirRow.hidden = oneLight || !directed(st, several); };
+    const live = h("p", { class: "note" }, t("Rgb_Live_Note"));
+    const mark = () => { tiles.forEach((b) => b.setAttribute("aria-checked", String(!st.own && b.dataset.fx === st.fx))); dirRow.hidden = oneLight || !directed(st, several); live.hidden = !!st.own || !LIVE.includes(st.fx); };
     mark();
-    return { el: h("div", { class: "rgb-fxbox" }, h("div", { class: "rgb-fxs", role: "radiogroup", "aria-label": t("Rgb_Effect") }, tiles), h("div", { class: "rgb-opts" }, dirRow, own.length ? h("label", { class: "rgb-field" }, h("span", {}, t("Rgb_OwnMode")), sel) : null)),
+    return { el: h("div", { class: "rgb-fxbox" }, h("div", { class: "rgb-fxs", role: "radiogroup", "aria-label": t("Rgb_Effect") }, tiles), live, h("div", { class: "rgb-opts" }, dirRow, own.length ? h("label", { class: "rgb-field" }, h("span", {}, t("Rgb_OwnMode")), sel) : null)),
       colours(many) { several = many; mark(); } };
   }
 
@@ -182,7 +188,7 @@ export function mount(el) {
   let allSeeded = false;
   function drawAll(s) {
     if (!allSeeded) { allSeeded = true; seed(allSt, pick(s.scene, "all"), []); allSpeed.set(allSt.speed); allBright.set(allSt.bright); }
-    const sync = () => { allSpeed.el.hidden = allBright.el.hidden = !allSt.own && allSt.fx === "Static"; allStudio.update(); };
+    const sync = () => { allBright.el.hidden = !allSt.own && allSt.fx === "Static"; allSpeed.el.hidden = allBright.el.hidden || (!allSt.own && LIVE.includes(allSt.fx)); allStudio.update(); };
     const fxs = effects(allSt, s.modeNames.map((n) => h("option", { value: n }, n)), sync);
     allStudio = studio(allSt, fxs.colours); paced(allStudio, allSpeed);
     allBody.replaceChildren(h("p", { class: "rgb-sub" }, t("Rgb_Effect")), fxs.el, allStudio.el,
@@ -238,7 +244,7 @@ export function mount(el) {
     const studioC = studio(mine, (several) => { many = several; fxs?.colours(several); if (single && !mine.own && mine.fx === "Static") speed.el.hidden = bright.el.hidden = !turns(); }); paced(studioC, speed);
     const ownMode = () => mine.own === "" ? null : d.modes.find((m) => String(m.index) === mine.own);
     // What the chosen look can be given: an effect of ours takes all three; a device's own mode what it says it takes.
-    const takes = () => ownMode() ?? { color: true, speed: mine.fx !== "Static" || turns(), brightness: mine.fx !== "Static" || turns() };
+    const takes = () => ownMode() ?? { color: true, speed: (mine.fx !== "Static" || turns()) && !LIVE.includes(mine.fx), brightness: mine.fx !== "Static" || turns() };
     function sync() { const m = takes(); studioC.disabled = !m.color; speed.el.hidden = !m.speed; bright.el.hidden = !m.brightness; studioC.update(); }
     fxs = effects(mine, d.modes.map((m) => h("option", { value: String(m.index) }, m.name)), sync, single);
     sync();
@@ -247,15 +253,32 @@ export function mount(el) {
     const one = h("input", { type: "color", class: "rgb-one", tabindex: "-1", "aria-hidden": "true" }); let oneLed = -1;
     one.addEventListener("change", () => { if (oneLed >= 0) run("rgb.led", { device: d.index, led: oneLed, color: one.value }); });
     const pickable = d.perLed && !single;
-    const strip = pickable
-      ? h("div", { class: "rgb-strip pick", role: "group", "aria-label": t("Rgb_Led_Hint") }, d.colors.map((c, i) => h("button", { type: "button", class: "rgb-led", style: { background: c, color: c }, title: t("Rgb_Led", i + 1), "aria-label": t("Rgb_Led", i + 1),
-          onclick: () => { oneLed = i; one.value = /^#[0-9a-f]{6}$/i.test(c) ? c : "#ffffff"; if (one.showPicker) one.showPicker(); else one.click(); } })), one)
-      : h("div", { class: "rgb-strip", "aria-hidden": "true" }, d.colors.slice(0, 40).map((c) => h("i", { style: { background: c } })));
+    const onPick = pickable ? (i) => { const c = d.colors[i]; oneLed = i; one.value = /^#[0-9a-f]{6}$/i.test(c) ? c : "#ffffff"; if (one.showPicker) one.showPicker(); else one.click(); } : null;
+    // The drawing shows the lights as the device reports them; once the user changes a choice here, or when a moving effect is set, it plays that choice.
+    const screen = h("div", { class: "sc-screen" }); let drawing = null, preview = false;
+    const paint = () => {
+      if (mine.own !== "" || (!preview && mine.fx === "Static")) { halt(drawing); drawing.set(d.colors); return; }
+      play(drawing, { fx: mine.fx, colors: studioC.colors(), speed: speed.value(), bright: mine.fx === "Static" && !turns() ? 100 : bright.value(), back: directed(mine, many) && back(mine.dir) });
+    };
+    const redraw = () => {
+      if (drawing) halt(drawing);
+      drawing = schematic(d, { fans: new Set(d.zones.filter((z) => z.resizable && localStorage.getItem(plugKey(d, z)) === "fan").map((z) => z.name)), onPick });
+      screen.replaceChildren(drawing.el, one); paint();
+    };
+    const plugs = d.zones.filter((z) => z.resizable && z.leds > 0).map((z) => {
+      const sel = h("select", { class: "field", "aria-label": `${z.name}: ${t("Rgb_Plug")}`, onchange: () => { localStorage.setItem(plugKey(d, z), sel.value); redraw(); } }, ...["strip", "fan"].map((v) => h("option", { value: v }, t("Rgb_Plug_" + v))));
+      sel.value = localStorage.getItem(plugKey(d, z)) === "fan" ? "fan" : "strip";
+      return h("label", { class: "rgb-field" }, h("span", { class: "lat" }, z.name), sel);
+    });
+    redraw();
+    // After the controls' own handlers have run (the events bubble up to here).
+    const touched = () => { preview = true; paint(); };
+    const controls = h("div", { onclick: touched, oninput: touched, onchange: touched }, h("p", { class: "rgb-sub" }, t("Rgb_Effect")), fxs.el, studioC.el, h("div", { class: "rgb-row" }, speed.el, bright.el));
     const zones = d.zones.filter((z) => !z.resizable && z.leds > 0);   // the headers that take a length are in the top box
     const zoneRows = zones.length ? h("div", { class: "rgb-zones" }, h("h3", { class: "h3" }, t("Rgb_Zones")), zones.map((z) => zoneRow(d, z)),
 ) : null;
     return box({ cls: HUE[d.kind] || "p-tool", ico: ICON[d.kind] || "bolt", title: d.name, sub: [t(`Rgb_Kind_${d.kind}`), d.vendor, d.leds ? ledsText(d.leds) : ""].filter(Boolean).join(" · "), extra: "rgb-card", a: "rgb",
-      body: [strip, pickable ? h("p", { class: "note rgb-led-hint" }, t("Rgb_Led_Hint")) : null, h("p", { class: "rgb-sub" }, t("Rgb_Effect")), fxs.el, studioC.el, h("div", { class: "rgb-row" }, speed.el, bright.el),
+      body: [screen, h("p", { class: "note rgb-led-hint" }, [pickable ? t("Rgb_Led_Hint") : "", t("Rgb_Drawing_Note")].filter(Boolean).join(" ")), plugs.length ? h("div", { class: "rgb-row sc-plugs" }, h("b", {}, t("Rgb_Plug")), plugs) : null, controls,
         single && d.perLed ? h("p", { class: "note" }, t("Rgb_OneLight")) : null,
         h("div", { class: "btn-row" }, h("button", { class: "btn primary", type: "button", onclick: go }, icon("check"), t("Rgb_Apply")), h("button", { class: "btn", type: "button", onclick: () => run("rgb.set", { device: d.index, color: "" }) }, t("Rgb_Off"))), zoneRows] });
   }

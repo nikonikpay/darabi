@@ -6,6 +6,7 @@ import { call } from "../bridge.js";
 import { t } from "../i18n.js";
 import { h, icon } from "../ui.js";
 import { box } from "../groups.js";
+import { fanIcon } from "../schematic.js";
 
 const NS = "http://www.w3.org/2000/svg";
 const s = (tag, attrs = {}, ...kids) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); e.append(...kids.map((k) => (k instanceof Node ? k : document.createTextNode(String(k))))); return e; };
@@ -98,7 +99,7 @@ export function mount(el) {
     const mine = { mode: c.mode };
     const name = h("b", { class: "lat" }, c.name), live = h("span", { class: "fan-live" });
     const duty = h("span", { class: "fan-duty num" }), rpm = h("span", { class: "fan-rpm num" });
-    const gauge = h("i"), bar = h("div", { class: "progress fan-bar" }, gauge);
+    const gauge = h("i"), bar = h("div", { class: "progress fan-bar" }, gauge), wheel = fanIcon();
     const modes = h("div", { class: "seg", role: "group", "aria-label": t("Fans_Mode") }, ["auto", "manual", "curve"].map((m) =>
       h("button", { type: "button", "data-mode": m, "aria-pressed": String(c.mode === m), onclick: () => choose(m) }, t(`Fans_Mode_${m}`))));
     const editor = curveEditor({ onChange: (points, final) => { clearTimeout(saveTimer); if (final) send(); else saveTimer = setTimeout(send, 400); } });
@@ -140,8 +141,8 @@ export function mount(el) {
     function sync() { modes.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === mine.mode))); curveBox.hidden = mine.mode !== "curve"; fixedBox.hidden = mine.mode !== "manual"; }
     sync();
     const el = box({ cls: "p-cpu", ico: "fan", title: c.name, sub: c.part, extra: "fan-card", a: "fans",
-      body: [h("div", { class: "fan-top" }, h("div", { class: "fan-read" }, duty, rpm), bar), modes, fixedBox, curveBox, held, details] });
-    return { el, name, duty, rpm, gauge, held, editor, mine, source, sync, modes, sig: `${c.name}|${c.kind}` };
+      body: [h("div", { class: "fan-head" }, wheel, h("div", { class: "fan-top" }, h("div", { class: "fan-read" }, duty, rpm), bar)), modes, fixedBox, curveBox, held, details] });
+    return { el, wheel, name, duty, rpm, gauge, held, editor, mine, source, sync, modes, sig: `${c.name}|${c.kind}` };
   }
 
   function render(s) {
@@ -160,6 +161,9 @@ export function mount(el) {
       else if (card.mine.mode !== ch.mode) { card.mine.mode = ch.mode; card.sync(); }
       card.el.hidden = !ch.wired && !showUnwired;
       card.duty.textContent = ch.percent != null ? `${Math.round(ch.percent)}%` : "—"; card.rpm.textContent = ch.rpm != null ? `${Math.round(ch.rpm)} ${t("Fans_Rpm")}` : "";
+      // The drawing turns with the measured speed (slowed so the eye can follow it), and stands still when there is none.
+      const turn = ch.rpm > 0 ? Math.round(Math.min(6, Math.max(0.35, 1500 / ch.rpm)) * 4) / 4 || 0.35 : 0;
+      if (card.turn !== turn) { card.turn = turn; card.wheel.style.setProperty("--spin", turn ? `${turn}s` : "0s"); }
       card.gauge.style.width = `${Math.min(100, ch.percent ?? 0)}%`; card.held.textContent = ch.held ? t("Fans_Held") : "";
       const temp = ch.source === "gpu" ? s.gpu : ch.source === "max" ? (s.cpu != null ? Math.max(s.cpu, s.gpu ?? s.cpu) : s.gpu) : s.cpu;
       card.editor.live(ch.mode === "curve" ? temp : null);

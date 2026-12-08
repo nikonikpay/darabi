@@ -67,11 +67,21 @@ internal static class OpenRgbProtocol
         int modeCount = r.U16(); int active = (int)r.U32(); var modes = new List<RgbMode>(modeCount);
         for (int i = 0; i < modeCount; i++) modes.Add(ReadMode(r, version));
         int zoneCount = r.U16(); var zones = new List<RgbZone>(zoneCount);
-        for (int i = 0; i < zoneCount; i++) { string zoneName = r.Str(); uint type = r.U32(), min = r.U32(), max = r.U32(), count = r.U32(); r.Skip(r.U16()); zones.Add(new RgbZone(i, zoneName, type, min, max, count)); }
-        int leds = r.U16(); for (int i = 0; i < leds; i++) { r.Str(); r.U32(); }
+        for (int i = 0; i < zoneCount; i++) { string zoneName = r.Str(); uint type = r.U32(), min = r.U32(), max = r.U32(), count = r.U32(); var (width, matrix) = Matrix(r, r.U16()); zones.Add(new RgbZone(i, zoneName, type, min, max, count, width, matrix)); }
+        int leds = r.U16(); var names = new List<string>(leds); for (int i = 0; i < leds; i++) { names.Add(r.Str()); r.U32(); }
         int colorCount = r.U16(); var colors = new List<RgbColor>(colorCount);
         for (int i = 0; i < colorCount; i++) colors.Add(r.Color());
-        return new RgbDevice(index, kind, name, vendor, description, location, modes, active, leds, colors, zones);
+        return new RgbDevice(index, kind, name, vendor, description, location, modes, active, leds, colors, zones, LedNames: names);
+    }
+
+    /// <summary>A zone's map of places: height, width, then width×height LED numbers (all ones for an empty place). One whose size does not add up is left unread.</summary>
+    private static (int Width, IReadOnlyList<int>? Cells) Matrix(Reader r, int length)
+    {
+        if (length < 8) { r.Skip(length); return (0, null); }
+        uint height = r.U32(), width = r.U32();
+        if (width == 0 || (long)height * width * 4 != length - 8) { r.Skip(length - 8); return (0, null); }
+        var cells = new int[height * width]; for (int i = 0; i < cells.Length; i++) { uint v = r.U32(); cells[i] = v == uint.MaxValue ? -1 : (int)v; }
+        return ((int)width, cells);
     }
 
     private static RgbMode ReadMode(Reader r, uint version)

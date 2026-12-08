@@ -12,7 +12,7 @@ public sealed partial class WebBridge
     /// put back when the page lets go (the button, or the app closing without the tray to hold the scene).
     /// </summary>
     /// <summary>The most LEDs a device's card draws one by one (and lets be coloured one by one): a long strip is still a strip on the card.</summary>
-    private const int MostLedsShown = 160;
+    private const int MostLedsShown = 512;   // a full keyboard with its underglow is some 200
 
     private void RegisterRgb()
     {
@@ -43,7 +43,8 @@ public sealed partial class WebBridge
             {
                 index = d.Index, key = RgbScene.DeviceKey(d.Vendor, d.Name, d.Location), kind = d.Kind.ToString(), name = d.Name, vendor = d.Vendor, location = d.Location, leds = d.LedCount, active = d.ActiveMode,
                 color = d.Colors.Count > 0 ? d.Colors[0].Hex : null, colors = d.Colors.Take(MostLedsShown).Select(c => c.Hex), perLed = d.LedCount > 0 && d.LedCount <= MostLedsShown && d.Modes.Any(m => m.PerLed),
-                zones = d.Zones.Select(z => new { index = z.Index, name = z.Name, leds = z.LedsCount, min = z.LedsMin, max = z.LedsMax, resizable = z.Resizable }),
+                zones = d.Zones.Select(z => new { index = z.Index, name = z.Name, leds = z.LedsCount, min = z.LedsMin, max = z.LedsMax, resizable = z.Resizable, width = z.MatrixWidth, matrix = z.Matrix }),
+                ledNames = d.Kind == RgbKind.Keyboard ? d.LedNames : null,   // the keys' legends for the drawing
                 modes = d.Modes.Select((m, i) => new
                 {
                     index = i, name = m.Name, color = m.PerLed || m.ModeColors, speed = m.Flags.HasFlag(RgbModeFlags.Speed), brightness = m.Flags.HasFlag(RgbModeFlags.Brightness),
