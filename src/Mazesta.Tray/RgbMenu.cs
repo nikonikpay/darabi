@@ -1,4 +1,4 @@
-using Mazesta.Core.Rgb; using Mazesta.Hardware.Rgb; using Mazesta.Persistence; using Microsoft.Extensions.Logging.Abstractions; using Microsoft.Win32;
+using Mazesta.Core.Rgb; using Mazesta.Hardware.Rgb; using Mazesta.Persistence; using Microsoft.Extensions.Logging; using Microsoft.Win32;
 namespace Mazesta.Tray;
 
 /// <summary>
@@ -19,7 +19,7 @@ internal sealed class RgbMenu : IDisposable
     public RgbMenu(AppPaths paths, Action<string, ToolTipIcon> notify)
     {
         _paths = paths; _notify = notify;
-        _session = new RgbSession(AppContext.BaseDirectory, Path.Combine(paths.DataRoot, "openrgb"), NullLogger.Instance);
+        _session = new RgbSession(AppContext.BaseDirectory, Path.Combine(paths.DataRoot, "openrgb"), new Warnings(Log));
         _session.Runner.Yield = AppRuns;   // while the app is open the effects it runs are the ones shown
         _dark = new ToolStripMenuItem(TrayText.LightsOff, null, async (_, _) => await ToggleDarkAsync());
         Menu = new ToolStripMenuItem(TrayText.Lights);
@@ -49,6 +49,15 @@ internal sealed class RgbMenu : IDisposable
     }
     private bool AppRuns() => AppAlive() && !File.Exists(TrayFlag);
     private void TakeFromApp() { if (AppAlive()) try { File.WriteAllText(TrayFlag, "1"); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } }
+
+    /// <summary>The lights' own warnings (a server that did not come up, a driver it could not open) go beside what the tray did: the diagnostics zip carries this file.</summary>
+    private sealed class Warnings(Action<string> write) : ILogger
+    {
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(LogLevel level) => level >= LogLevel.Warning;
+        public void Log<TState>(LogLevel level, EventId id, TState state, Exception? error, Func<TState, Exception?, string> format)
+        { if (IsEnabled(level)) write(format(state, error) + (error is null ? "" : $" | {error.GetType().Name} {error.Message}")); }
+    }
 
     private void Log(string line)
     {
