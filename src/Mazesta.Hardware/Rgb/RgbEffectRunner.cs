@@ -1,4 +1,4 @@
-using System.Diagnostics; using Microsoft.Extensions.Logging;
+using System.Diagnostics; using Mazesta.Core.Rgb; using Microsoft.Extensions.Logging;
 namespace Mazesta.Hardware.Rgb;
 
 /// <summary>One device driven by the app: the effect, its colours and the lengths of its lines of lights (<see cref="RgbDevice.Runs"/>).</summary>
@@ -39,6 +39,7 @@ public sealed class RgbEffectRunner(OpenRgbClient client, ILogger log) : IDispos
 
     private async Task Loop(CancellationToken ct)
     {
+        using var live = new RgbLive();
         var clock = Stopwatch.StartNew(); long checkedAt = -1000; bool away = false; var due = new Dictionary<int, long>(); var last = new Dictionary<int, RgbColor[]>();
         try
         {
@@ -57,7 +58,12 @@ public sealed class RgbEffectRunner(OpenRgbClient client, ILogger log) : IDispos
                     bool first; lock (_gate) first = _begun.Add(j.Device);
                     if (first) last.Remove(j.Device);
                     if (first && !await client.EnterDirectAsync(j.Device, ct).ConfigureAwait(false)) { Remove(j.Device); continue; }
-                    var frame = RgbFrames.Frame(j.Effect, clock.Elapsed.TotalSeconds, j.Runs, j.Color, j.Palette, j.Speed, j.Brightness, j.Direction);
+                    var frame = j.Effect switch
+                    {
+                        RgbEffects.Music => RgbFrames.Meter(live.Level(), j.Runs, j.Color, j.Palette, j.Brightness, j.Direction),
+                        RgbEffects.Screen => RgbFrames.Across(live.Columns(), j.Runs, j.Brightness, j.Direction),
+                        _ => RgbFrames.Frame(j.Effect, clock.Elapsed.TotalSeconds, j.Runs, j.Color, j.Palette, j.Speed, j.Brightness, j.Direction),
+                    };
                     if (last.TryGetValue(j.Device, out var was) && was.AsSpan().SequenceEqual(frame)) continue;   // the same colours again: nothing to write
                     last[j.Device] = frame; sent = true;
                     await client.PushLedsAsync(j.Device, frame, ct).ConfigureAwait(false);

@@ -37,6 +37,17 @@ public class RgbEffectTests
         Assert.All(RgbFrames.Frame(RgbEffects.Random, 7, 30, pal[0], pal, 50, 100), c => Assert.Equal(0, c.G));   // only the chosen colours and what lies between them
     }
 
+    [Fact] public void Sound_fills_each_line_as_far_as_it_is_loud_and_the_screen_lies_across_it()
+    {
+        RgbColor red = new(200, 0, 0), blue = new(0, 0, 200), dark = new(0, 0, 0);
+        Assert.Equal([red, red, dark, dark, red, red, dark, dark], RgbFrames.Meter(0.5, [4, 4], red, null, 100));
+        Assert.Equal([dark, dark, red, red], RgbFrames.Meter(0.5, [4], red, null, 100, "rtl"));
+        Assert.Equal([red, blue], RgbFrames.Across([red, red, blue, blue], [2], 100));
+        Assert.Equal([blue, red], RgbFrames.Across([red, red, blue, blue], [2], 100, "rtl"));
+        Assert.Equal([new RgbColor(100, 0, 100)], RgbFrames.Across([red, red, blue, blue], [1], 100));
+        Assert.Equal([dark, dark], RgbFrames.Across([], [2], 100));
+    }
+
     [Fact] public void Chase_is_a_lit_band_with_dark_ends_that_moves_along_the_strip()
     {
         var red = new RgbColor(255, 0, 0); var f0 = RgbFrames.Frame(RgbEffects.Chase, 0, 40, red, null, 50, 100);

@@ -60,6 +60,22 @@ internal static class SelfTestLights
             say($"{fx}: {string.Join(" ", how)} | by the app: {session.Runner.Count} | colours changed within 0.45 s on: {(moved.Count == 0 ? "none" : string.Join(",", moved))}");
         }
 
+        // 3b. The two effects that follow the PC: the colours with no sound and with a Windows sound playing, and the colours taken from the screen.
+        string Lights() => string.Join(" | ", session.Client.Devices.Select(d => $"[{d.Index}] {string.Join(" ", d.Colors.Take(4).Select(c => c.Hex))}"));
+        foreach (var fx in new[] { RgbEffects.Music, RgbEffects.Screen })
+        {
+            var how = new List<string>();
+            foreach (var d in session.Client.Devices.ToList()) how.Add($"[{d.Index}]{await session.ApplyLookAsync(d.Index, new RgbLook("#ff3300", fx, null, 100), CancellationToken.None)}");
+            session.Runner.Start(); await Task.Delay(1500); await session.Client.RefreshAsync(CancellationToken.None);
+            say($"{fx}: {string.Join(" ", how)} | by the app: {session.Runner.Count} | {Lights()}");
+            if (fx != RgbEffects.Music) continue;
+            string wav = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Media", "Alarm01.wav");
+            if (!File.Exists(wav)) { say("  no Windows sound to play"); continue; }
+            using var player = new System.Media.SoundPlayer(wav); player.PlayLooping();
+            for (int i = 0; i < 3; i++) { await Task.Delay(700); await session.Client.RefreshAsync(CancellationToken.None); say($"  with a sound playing: {Lights()}"); }
+            player.Stop();
+        }
+
         // 4. A colour spectrum as a still gradient.
         foreach (var d in session.Client.Devices.ToList()) say($"palette 'sunset' on [{d.Index}]: {await session.ApplyLookAsync(d.Index, new RgbLook(Palette: "sunset"), CancellationToken.None)}");
         await Task.Delay(500); await session.Client.RefreshAsync(CancellationToken.None);

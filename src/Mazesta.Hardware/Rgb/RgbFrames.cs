@@ -39,6 +39,32 @@ public static class RgbFrames
             ? [.. runs.SelectMany(n => Frame(effect, seconds, n, color, palette, speedPercent, brightnessPercent, direction))]
             : Frame(effect, seconds, runs.Sum(), color, palette, speedPercent, brightnessPercent, direction);
 
+    /// <summary>"Music": each line is lit from its start as far as the sound is loud (<paramref name="loud"/>, 0 to 1), the last LED reached partly; one light alone dims and brightens.</summary>
+    public static RgbColor[] Meter(double loud, IReadOnlyList<int> runs, RgbColor color, IReadOnlyList<RgbColor>? palette, int brightnessPercent, string? direction = null)
+    {
+        loud = Math.Clamp(loud, 0, 1); double level = Math.Clamp(brightnessPercent, 0, 100) / 100.0;
+        return [.. runs.SelectMany(n =>
+        {
+            var line = Enumerable.Range(0, n).Select(i => Scale(palette is { Count: > 1 } ? Sample(palette, n <= 1 ? loud : (double)i / (n - 1), loop: false) : color, level * Math.Clamp(loud * n - i, 0, 1)));
+            return RgbEffects.Reverse(direction) ? line.Reverse() : line;
+        })];
+    }
+
+    /// <summary>"Screen": the colours across the screen (<paramref name="columns"/>, left to right) laid along each line; dark when the screen could not be read.</summary>
+    public static RgbColor[] Across(IReadOnlyList<RgbColor> columns, IReadOnlyList<int> runs, int brightnessPercent, string? direction = null)
+    {
+        double level = Math.Clamp(brightnessPercent, 0, 100) / 100.0;
+        return [.. runs.SelectMany(n => Enumerable.Range(0, n).Select(i =>
+        {
+            if (columns.Count == 0) return new RgbColor(0, 0, 0);
+            // The slices this LED stands for, averaged: one light alone shows the whole screen's colour, not its middle's.
+            int from = i * columns.Count / n, to = Math.Max(from + 1, (i + 1) * columns.Count / n);
+            if (RgbEffects.Reverse(direction)) (from, to) = (columns.Count - to, columns.Count - from);
+            var part = columns.Skip(from).Take(to - from).ToList();
+            return Scale(new RgbColor((byte)part.Average(c => c.R), (byte)part.Average(c => c.G), (byte)part.Average(c => c.B)), level);
+        }))];
+    }
+
     /// <summary>A still gradient along each line of a device, from the first colour to the last; the other way round when <paramref name="direction"/> says so.</summary>
     public static RgbColor[] Gradient(IReadOnlyList<RgbColor> palette, IReadOnlyList<int> runs, string? direction = null)
     {
