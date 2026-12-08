@@ -43,6 +43,16 @@ if (-not (Test-Path (Join-Path $cache "OpenRGB.exe"))) {
 $rgb = Join-Path $target "OpenRGB"
 Copy-Item $cache $rgb -Recurse -Force
 Set-Content (Join-Path $rgb "NOTICE.txt") "OpenRGB pipeline build 5239a531 (development version of 1.1), GPL-2.0-only, https://openrgb.org - source code: https://gitlab.com/CalcProgrammer1/OpenRGB (commit 5239a531). Run as a separate program by Mazesta Test; not modified."
+# OpenRGB and its Qt need Microsoft's C++ runtime, which a freshly installed Windows does not have: its server then does not start and no light is found.
+# The redistributable files go beside it (app-local), from Visual Studio's redist folder, else from this machine's System32; only Microsoft-signed ones.
+$redist = Get-ChildItem "$env:ProgramFiles\Microsoft Visual Studio\*\*\VC\Redist\MSVC\*\x64\Microsoft.VC*.CRT" -Directory -ErrorAction SilentlyContinue | Sort-Object FullName | Select-Object -Last 1
+$crtFrom = if ($redist) { $redist.FullName } else { [Environment]::SystemDirectory }
+foreach ($dll in "msvcp140.dll", "msvcp140_1.dll", "msvcp140_2.dll", "msvcp140_codecvt_ids.dll", "vcruntime140.dll", "vcruntime140_1.dll") {
+    $from = Join-Path $crtFrom $dll
+    $sig = Get-AuthenticodeSignature $from
+    if ($sig.Status -ne "Valid" -or $sig.SignerCertificate.Subject -notlike "*O=Microsoft Corporation*") { throw "$from is not signed by Microsoft." }
+    Copy-Item $from $rgb -Force
+}
 Get-ChildItem $target -File | Where-Object { $_.Extension -in ".xml", ".json", ".pdb" } | Remove-Item -Force
 Remove-Item $tray -Recurse -Force
 $exe = if ($Edition -eq "Client") { "Mazesta.exe" } else { "Mazesta-Admin.exe" }
