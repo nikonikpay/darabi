@@ -67,6 +67,7 @@ function seed(st, lk, modes = []) {
 // What is chosen on each card and on the whole set, kept for the app's run: going to another page and back shows the last choice, not a fresh one.
 const ui = new Map();
 const allSt = { ...look("#ff0000"), speed: 60, bright: 100 };
+let chosen = "all";   // the part on the stage: a device's key, or the whole set
 
 export function mount(el) {
   let state = null;
@@ -191,13 +192,51 @@ export function mount(el) {
     const sync = () => { allBright.el.hidden = !allSt.own && allSt.fx === "Static"; allSpeed.el.hidden = allBright.el.hidden || (!allSt.own && LIVE.includes(allSt.fx)); allStudio.update(); };
     const fxs = effects(allSt, s.modeNames.map((n) => h("option", { value: n }, n)), sync);
     allStudio = studio(allSt, fxs.colours); paced(allStudio, allSpeed);
-    allBody.replaceChildren(h("p", { class: "rgb-sub" }, t("Rgb_Effect")), fxs.el, allStudio.el,
-      h("div", { class: "rgb-row" }, allSpeed.el, allBright.el),
+    const touched = () => { allPreview = true; paintOverview(); };
+    const controls = h("div", { onclick: touched, oninput: touched, onchange: touched }, h("p", { class: "rgb-sub" }, t("Rgb_Effect")), fxs.el, allStudio.el, h("div", { class: "rgb-row" }, allSpeed.el, allBright.el));
+    allBody.replaceChildren(h("div", { class: "rgb-split" }, h("div", { class: "rgb-side" }, controls,
       h("div", { class: "btn-row" },
-        h("button", { class: "btn primary", type: "button", onclick: () => run("rgb.set", { device: -1, ...allStudio.payload(), modeName: allSt.own || allSt.fx, ...allStudio.direction(), ...(allSt.own || allSt.fx !== "Static" ? { speed: allSpeed.value(), brightness: allBright.value() } : {}) }) }, icon("check"), t("Rgb_ApplyAll")),
-        h("button", { class: "btn", type: "button", onclick: () => run("rgb.set", { device: -1, color: "" }) }, t("Rgb_OffAll"))),
-      h("p", { class: "note" }, t("Rgb_Effect_Note")));
-    sync();
+        h("button", { class: "btn primary", type: "button", onclick: () => { allPreview = false; run("rgb.set", { device: -1, ...allStudio.payload(), modeName: allSt.own || allSt.fx, ...allStudio.direction(), ...(allSt.own || allSt.fx !== "Static" ? { speed: allSpeed.value(), brightness: allBright.value() } : {}) }); } }, icon("check"), t("Rgb_ApplyAll")),
+        h("button", { class: "btn", type: "button", onclick: () => { allPreview = false; run("rgb.set", { device: -1, color: "" }); } }, t("Rgb_OffAll"))),
+      h("p", { class: "note" }, t("Rgb_Effect_Note"))),
+      h("div", { class: "rgb-stage" }, overview, h("p", { class: "note rgb-led-hint" }, t("Rgb_Drawing_Note")))));
+    sync(); paintOverview();
+  }
+
+  // The whole set on one stage: every part drawn small, a click opens it. A change in the set's controls plays on all of them before it is applied.
+  const overview = h("div", { class: "rgb-overview" });
+  let minis = [], allPreview = false;
+  function drawOverview(s) {
+    for (const m of minis) halt(m.drawing);
+    minis = s.devices.map((d) => ({ d, drawing: schematic(d, { fans: fansOf(d) }) }));
+    overview.replaceChildren(...minis.map(({ d, drawing }, i) => h("button", { type: "button", class: "rgb-mini", onclick: () => select(d.key) }, drawing.el, h("span", {}, partName(s.devices, i)))));
+    paintOverview();
+  }
+  function paintOverview() {
+    const moving = allSt.own === "" && (allPreview || allSt.fx !== "Static");
+    for (const { d, drawing } of minis) {
+      if (!moving || !allStudio) { halt(drawing); drawing.set(d.colors); }
+      else play(drawing, { fx: allSt.fx, colors: allStudio.colors(), speed: allSpeed.value(), bright: allSt.fx === "Static" ? 100 : allBright.value(), back: back(allSt.dir) });
+    }
+  }
+
+  // The row of parts: the one chosen is on the stage below. Each carries its lights' colours as they are.
+  const fansOf = (d) => new Set(d.zones.filter((z) => z.resizable && localStorage.getItem(plugKey(d, z)) === "fan").map((z) => z.name));
+  const partName = (all, i) => { const same = all.filter((x) => x.name === all[i].name); return same.length > 1 ? `${all[i].name} (${same.indexOf(all[i]) + 1})` : all[i].name; };
+  const rail = h("div", { class: "rgb-rail", role: "group", "aria-label": t("Rgb_All"), hidden: true });
+  const glow = (colors) => { const step = Math.max(1, Math.floor(colors.length / 8)), cs = colors.filter((_, i) => i % step === 0); return cs.length > 1 ? `linear-gradient(90deg, ${cs.join(", ")})` : cs[0] || "#000000"; };
+  function drawRail(s) {
+    if (chosen !== "all" && !s.devices.some((d) => d.key === chosen)) chosen = "all";
+    const part = (key, ico, name, colors, cls) => h("button", { type: "button", class: `rgb-part ${cls}`, "data-key": key, title: name, onclick: () => select(key) }, icon(ico), h("span", { dir: "auto" }, name), h("i", { style: { background: glow(colors) } }));
+    rail.hidden = !s.devices.length;
+    rail.replaceChildren(part("all", "sliders", t("Rgb_All"), s.devices.map((d) => d.colors[0] || "#000000"), "p-lights-all"),
+      ...s.devices.map((d, i) => part(d.key, ICON[d.kind] || "bolt", partName(s.devices, i), d.colors, HUE[d.kind] || "p-tool")));
+  }
+  function select(key) {
+    chosen = key;
+    for (const b of rail.children) b.setAttribute("aria-pressed", String(b.dataset.key === chosen));
+    allBox.hidden = chosen !== "all" || !state?.devices.length;
+    for (const c of list.children) c.hidden = c.dataset.key !== chosen;
   }
   // The preview runs at the speed chosen (the devices' own speeds differ, so it is only a likeness).
   function paced(s, sp) { const set = () => s.el.style.setProperty("--rgb-dur", `${(6 - sp.value() / 22).toFixed(2)}s`); sp.el.querySelector("input").addEventListener("input", set); set(); }
@@ -218,7 +257,7 @@ export function mount(el) {
     if (s.scan) drawScan(s.scan);
     const had = !allBody.hidden; allBody.hidden = !s.devices.length;
     if (first || !had) drawAll(s);   // drawn once the devices are there, then kept (so a slider in use is not taken away)
-    list.replaceChildren(...s.devices.map(card)); drawHdrs(s);
+    list.replaceChildren(...s.devices.map(card)); drawRail(s); drawOverview(s); select(chosen);
     if (!s.error && s.report) msg.textContent = reportText(s.report);
     if (!s.error && s.note) msg.textContent = [msg.textContent, s.note].filter(Boolean).join(" ");
   }
@@ -262,11 +301,11 @@ export function mount(el) {
     };
     const redraw = () => {
       if (drawing) halt(drawing);
-      drawing = schematic(d, { fans: new Set(d.zones.filter((z) => z.resizable && localStorage.getItem(plugKey(d, z)) === "fan").map((z) => z.name)), onPick });
+      drawing = schematic(d, { fans: fansOf(d), onPick });
       screen.replaceChildren(drawing.el, one); paint();
     };
     const plugs = d.zones.filter((z) => z.resizable && z.leds > 0).map((z) => {
-      const sel = h("select", { class: "field", "aria-label": `${z.name}: ${t("Rgb_Plug")}`, onchange: () => { localStorage.setItem(plugKey(d, z), sel.value); redraw(); } }, ...["strip", "fan"].map((v) => h("option", { value: v }, t("Rgb_Plug_" + v))));
+      const sel = h("select", { class: "field", "aria-label": `${z.name}: ${t("Rgb_Plug")}`, onchange: () => { localStorage.setItem(plugKey(d, z), sel.value); redraw(); drawOverview(state); } }, ...["strip", "fan"].map((v) => h("option", { value: v }, t("Rgb_Plug_" + v))));
       sel.value = localStorage.getItem(plugKey(d, z)) === "fan" ? "fan" : "strip";
       return h("label", { class: "rgb-field" }, h("span", { class: "lat" }, z.name), sel);
     });
@@ -277,10 +316,14 @@ export function mount(el) {
     const zones = d.zones.filter((z) => !z.resizable && z.leds > 0);   // the headers that take a length are in the top box
     const zoneRows = zones.length ? h("div", { class: "rgb-zones" }, h("h3", { class: "h3" }, t("Rgb_Zones")), zones.map((z) => zoneRow(d, z)),
 ) : null;
-    return box({ cls: HUE[d.kind] || "p-tool", ico: ICON[d.kind] || "bolt", title: d.name, sub: [t(`Rgb_Kind_${d.kind}`), d.vendor, d.leds ? ledsText(d.leds) : ""].filter(Boolean).join(" · "), extra: "rgb-card", a: "rgb",
-      body: [screen, h("p", { class: "note rgb-led-hint" }, [pickable ? t("Rgb_Led_Hint") : "", t("Rgb_Drawing_Note")].filter(Boolean).join(" ")), plugs.length ? h("div", { class: "rgb-row sc-plugs" }, h("b", {}, t("Rgb_Plug")), plugs) : null, controls,
-        single && d.perLed ? h("p", { class: "note" }, t("Rgb_OneLight")) : null,
-        h("div", { class: "btn-row" }, h("button", { class: "btn primary", type: "button", onclick: go }, icon("check"), t("Rgb_Apply")), h("button", { class: "btn", type: "button", onclick: () => run("rgb.set", { device: d.index, color: "" }) }, t("Rgb_Off"))), zoneRows] });
+    const el = box({ cls: HUE[d.kind] || "p-tool", ico: ICON[d.kind] || "bolt", title: d.name, sub: [t(`Rgb_Kind_${d.kind}`), d.vendor, d.leds ? ledsText(d.leds) : ""].filter(Boolean).join(" · "), extra: "rgb-card", a: "rgb",
+      body: [h("div", { class: "rgb-split" },
+        h("div", { class: "rgb-side" }, controls, single && d.perLed ? h("p", { class: "note" }, t("Rgb_OneLight")) : null,
+          h("div", { class: "btn-row" }, h("button", { class: "btn primary", type: "button", onclick: go }, icon("check"), t("Rgb_Apply")), h("button", { class: "btn", type: "button", onclick: () => run("rgb.set", { device: d.index, color: "" }) }, t("Rgb_Off"))),
+          headers(d), plugs.length ? h("div", { class: "rgb-row sc-plugs" }, h("b", {}, t("Rgb_Plug")), plugs) : null, zoneRows),
+        h("div", { class: "rgb-stage" }, screen, h("p", { class: "note rgb-led-hint" }, [pickable ? t("Rgb_Led_Hint") : "", t("Rgb_Drawing_Note")].filter(Boolean).join(" "))))] });
+    el.dataset.key = d.key;
+    return el;
   }
 
   function zoneRow(d, z) {
@@ -304,11 +347,10 @@ export function mount(el) {
     return h("div", { class: "rgb-hdr" }, name, n, h("small", {}, t("Rgb_Zone_Max", z.max)),
       h("div", { class: "btn-row" }, h("button", { class: "btn primary", type: "button", onclick: () => run("rgb.zone", { device: d.index, zone: z.index, leds: Number(n.value) }) }, t("Rgb_Zone_Set")), h("button", { class: "btn", type: "button", onclick: detect }, t("Rgb_Detect"))));
   }
-  const hdrs = h("section", { class: "rgb-hdrs", hidden: true });
-  function drawHdrs(s) {
-    const rows = s.devices.flatMap((d) => d.zones.filter((z) => z.resizable).map((z) => headerRow(d, z)));
-    hdrs.hidden = !rows.length; bar.classList.toggle("solo", !rows.length);
-    hdrs.replaceChildren(...(rows.length ? [h("h3", { class: "h3" }, t("Rgb_Hdrs")), h("p", { class: "caption" }, t("Rgb_Hdrs_Sub")), ...rows] : []));
+  // The header lengths are the board's own setting: they sit in its panel, under its controls.
+  function headers(d) {
+    const rows = d.zones.filter((z) => z.resizable).map((z) => headerRow(d, z));
+    return rows.length ? h("section", { class: "rgb-hdrs" }, h("h3", { class: "h3" }, t("Rgb_Hdrs")), h("p", { class: "caption" }, t("Rgb_Hdrs_Sub")), ...rows, h("div", { class: "rgb-tip" }, icon("bulb"), h("span", {}, t("Rgb_LedTip")))) : null;
   }
 
   async function run(method, params) {
@@ -318,19 +360,16 @@ export function mount(el) {
 
   const allBox = box({ cls: "p-lights-all", ico: "sliders", title: t("Rgb_All"), sub: t("Rgb_All_Sub"), i: 1, body: [allBody] });
   // The controls as one bar across the top; the set's panel, the hint and the devices' cards follow in columns, so no panel leaves a hole beside it.
-  const bar = h("section", { class: "rgb-bar" },
-    h("div", { class: "rgb-tip" }, icon("bulb"), h("span", {}, t("Rgb_LedTip"))),
+  const bar = h("section", { class: "rgb-bar solo" },
     h("div", { class: "rgb-bar-main" },
-      h("div", { class: "rgb-bar-head" }, icon("bolt"), h("div", {}, h("h2", {}, t("Rgb_Title")), h("p", { class: "caption" }, t("Rgb_Sub")))),
-      h("div", { class: "rgb-bar-ctl" }, h("label", { class: "rgb-keep" }, keep, t("Rgb_Keep")), h("label", { class: "rgb-field inline" }, h("span", {}, t("Rgb_PowerEnd")), powerEnd), h("div", { class: "btn-row" }, start, rescan, dark, release)),
+      h("div", { class: "rgb-bar-ctl" }, h("div", { class: "btn-row" }, start, rescan, dark, release), h("label", { class: "rgb-keep" }, keep, t("Rgb_Keep")), h("label", { class: "rgb-field inline" }, h("span", {}, t("Rgb_PowerEnd")), powerEnd)),
       makers, msg, scanBox,
-      h("details", { class: "rgb-more" }, h("summary", {}, t("Rgb_More")), h("p", { class: "note" }, t("Rgb_Note")), h("p", { class: "note" }, t("Rgb_PowerEnd_Note")))),
-    hdrs);
+      h("details", { class: "rgb-more" }, h("summary", {}, t("Rgb_More")), h("p", { class: "note" }, t("Rgb_Note")), h("p", { class: "note" }, t("Rgb_PowerEnd_Note")))));
   const grid = h("div", { class: "rgb-grid" }, allBox, list);
-  // With a cooler screen, the set's panel and the cooler's stand side by side in a row of their own, and the devices' cards start under them.
+  // A cooler with a screen of its own has its panel under the stage.
   const top = h("div", { class: "rgb-top", hidden: true });
-  const cooler = coolerScreen(() => { top.append(allBox, cooler.el); top.hidden = false; });
-  el.append(h("header", { class: "page-head" }, h("div", {}, h("h1", { class: "page-title" }, t("Nav_Lights")), h("p", { class: "page-lede" }, t("Rgb_Page_Lede")))), bar, top, grid);
+  const cooler = coolerScreen(() => { top.append(cooler.el); top.hidden = false; });
+  el.append(h("header", { class: "page-head" }, h("div", {}, h("h1", { class: "page-title" }, t("Nav_Lights")), h("p", { class: "page-lede" }, t("Rgb_Page_Lede")))), bar, rail, grid, top);
   run("rgb.state");
   return () => { alive = false; clearTimeout(poll); cooler.stop(); /* the connection is the host's: it is let go by the button or when the app closes */ };
 }

@@ -56,7 +56,11 @@ export function schematic(d, { fans = new Set(), onPick = null } = {}) {
       [0, 1, 2, 3].map((i) => rect(206 + i * 13, 18, 7, 100, "sc-slot", 1.5)), rect(272, 40, 18, 60, "sc-slot", 2),
       rect(76, 112, 150, 9, "sc-slot", 1.5), rect(76, 134, 150, 6, "sc-slot", 1.5), rect(76, 154, 150, 9, "sc-slot", 1.5),
       rect(232, 128, 52, 52, "sc-body", 8), [0, 1, 2, 3, 4].map((i) => rect(112 + i * 15, 14, 11, 9, "sc-chip", 1)),
-      [0, 1, 2, 3].map((i) => circle(68 + (i % 2) * 224, 14 + Math.floor(i / 2) * 174, 3, "sc-hole")));
+      [0, 1, 2, 3].map((i) => circle(68 + (i % 2) * 224, 14 + Math.floor(i / 2) * 174, 3, "sc-hole")),
+      // The small things that make a board read as a board: the socket's contacts, the power plugs, the cell, the drive ports and a few traces.
+      Array.from({ length: 49 }, (_, i) => circle(138 + (i % 7) * 5.7, 46 + Math.floor(i / 7) * 5.7, 0.9, "sc-pin")),
+      rect(268, 104, 20, 8, "sc-slot", 1), circle(104, 176, 9, "sc-chip"), circle(104, 176, 5, "sc-hub"),
+      [0, 1, 2, 3].map((i) => rect(286, 128 + i * 12, 12, 9, "sc-slot", 1)), path("M 102 60 H 114 V 104 H 196 M 188 58 H 200 M 188 70 H 196 V 126 H 232 M 126 170 H 190 V 182 H 250", "sc-trace"));
     // The board's own lights sit on its covers; each header runs out below the board to what is plugged into it.
     const spots = [[74, 20, 22, 58], [238, 134, 40, 40], [292, 14, 4, 170], [64, 100, 4, 80]];
     zones.filter((z) => !z.resizable && z.leds > 0).forEach((z, zi) => {
@@ -80,10 +84,12 @@ export function schematic(d, { fans = new Set(), onPick = null } = {}) {
     H = 124;
     parts.push(path("M 14 34 H 346 V 100 H 192 V 94 H 184 V 100 H 14 Z", "sc-pcb"), path("M 24 34 H 336 L 346 46 V 84 L 334 92 H 26 L 14 84 V 46 Z", "sc-body"),
       path("M 40 84 L 96 44 H 118 L 62 84 Z M 240 84 L 296 44 H 318 L 262 84 Z", "sc-chip"), Array.from({ length: 52 }, (_, i) => rect(20 + i * 6.1 + (i >= 27 ? 6 : 0), 101, 3.4, 9, "sc-gold", 0.6)),
+      path(Array.from({ length: 22 }, (_, i) => `M ${126 + i * 5} 52 v 24`).join(" "), "sc-trace"), [22, 338].map((x) => circle(x, 66, 3, "sc-hole")),
       rect(22, 14, 316, 22, "sc-hollow", 6), row(0, n, 28, 18, 304, 14));
   } else if (d.kind === "Graphics") {
     H = 168;
     parts.push(rect(8, 12, 9, 140, "sc-slot", 1), rect(18, 22, 334, 116, "sc-body", 12), rect(70, 139, 150, 12, "sc-pcb", 1), Array.from({ length: 30 }, (_, i) => rect(76 + i * 4.7, 142, 2.6, 8, "sc-gold", 0.5)),
+      path(Array.from({ length: 52 }, (_, i) => `M ${28 + i * 6.1} 46 v 84`).join(" "), "sc-trace"), path("M 24 130 H 346 M 24 46 H 346", "sc-wire"), [4, 40, 76, 112].map((y) => rect(10, y + 20, 5, 18, "sc-chip", 1)),
       [0, 1, 2].map((i) => svg("g", {}, circle(78 + i * 108, 88, 44, "sc-hollow"), rotor(78 + i * 108, 88, 40), circle(78 + i * 108, 88, 11, "sc-hub"))),
       rect(300, 14, 34, 9, "sc-chip", 1), rect(54, 26, 252, 12, "sc-hollow", 6), row(0, n, 58, 28.5, 244, 7));
   } else if (d.kind === "Cooler") {

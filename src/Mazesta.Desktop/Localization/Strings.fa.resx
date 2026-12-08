@@ -4230,7 +4230,7 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Rgb_Stop" xml:space="preserve"><value>رنگ {0}</value></data>
   <data name="Rgb_AddStop" xml:space="preserve"><value>افزودن رنگ (تا ۴ رنگ)</value></data>
   <data name="Rgb_DropStop" xml:space="preserve"><value>حذف رنگ انتخاب‌شده</value></data>
-  <data name="Rgb_LedTip" xml:space="preserve"><value>اگر بخشی از نوار یا فن‌ها روشن نمی‌شود، تعداد LED آن خروجی کمتر از تعداد واقعی است. در «خروجی‌های ARGB مادربرد» همین بالا «تشخیص خودکار» را بزنید یا عدد را خودتان بنویسید.</value></data>
+  <data name="Rgb_LedTip" xml:space="preserve"><value>اگر بخشی از نوار یا فن‌ها روشن نمی‌شود، تعداد LED آن خروجی کمتر از تعداد واقعی است. در «خروجی‌های ARGB مادربرد» همین بخش «تشخیص خودکار» را بزنید یا عدد را خودتان بنویسید.</value></data>
   <data name="Rgb_More" xml:space="preserve"><value>توضیحات</value></data>
   <data name="Rgb_Dir" xml:space="preserve"><value>جهت حرکت</value></data>
   <data name="Rgb_Dir_ltr" xml:space="preserve"><value>چپ به راست</value></data>

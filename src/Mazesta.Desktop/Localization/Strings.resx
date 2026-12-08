@@ -4230,7 +4230,7 @@ Cancel: stop.</value></data>
   <data name="Rgb_Stop" xml:space="preserve"><value>Colour {0}</value></data>
   <data name="Rgb_AddStop" xml:space="preserve"><value>Add a colour (up to 4)</value></data>
   <data name="Rgb_DropStop" xml:space="preserve"><value>Remove the selected colour</value></data>
-  <data name="Rgb_LedTip" xml:space="preserve"><value>If part of a strip or fans stays dark, the LED count of that header is lower than the real one. Press "Detect" in the motherboard headers box above, or type the number yourself.</value></data>
+  <data name="Rgb_LedTip" xml:space="preserve"><value>If part of a strip or fans stays dark, the LED count of that header is lower than the real one. Press "Detect" in the motherboard's header list on this panel, or type the number yourself.</value></data>
   <data name="Rgb_More" xml:space="preserve"><value>Details</value></data>
   <data name="Rgb_Dir" xml:space="preserve"><value>Direction</value></data>
   <data name="Rgb_Dir_ltr" xml:space="preserve"><value>Left to right</value></data>
