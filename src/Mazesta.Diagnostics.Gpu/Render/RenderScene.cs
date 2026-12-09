@@ -19,7 +19,7 @@ internal struct RayHit { public float T, U, V; public int Instance, Prim, Slot; 
 /// <para>Left out, and said so where the result is shown: the garden's small life (butterflies, fireflies), the wind and the weather; a
 /// glowing pane lights nothing by itself (the lamp inside it does). The same pixel and pass draw the same path on every thread.</para>
 /// </summary>
-internal sealed class RenderScene
+internal sealed partial class RenderScene : IDisposable
 {
     public const int MaxDepth = 8;
     private const float TMin = 0.002f;
@@ -33,7 +33,7 @@ internal sealed class RenderScene
     private struct Placed { public int Mesh; public bool Fitting; public Vector3 I0, I1, I2, At, C0, C1, C2; }
     private struct Lamp { public Vector3 At, Aim, Colour; public float Power, Radius, CosOuter, CosInner; }
     private struct Surface { public Vector3 Albedo, Emission, N; public float Roughness, Metallic, Sheen; }
-    private sealed class Mesh { public BvhNode[] Nodes = []; public Tri[] Tris = []; public int[] Prim = []; public byte[] Flags = []; public ushort[] Material = []; public Vector3[] Normals = []; public Vector2[] Uvs = []; public uint[] Indices = []; }
+    private sealed class Mesh { public BvhNode[] Nodes = []; public Tri[] Tris = []; public int[] Prim = []; public byte[] Flags = []; public ushort[] Material = []; public Vector3[] Normals = []; public Vector2[] Uvs = []; public uint[] Indices = []; public Vector3[] Positions = []; }
     private sealed class Texture(int width, int height, byte[] rgba) { public readonly int Width = width, Height = height; public readonly byte[] Rgba = rgba; }
 
     private readonly Mesh?[] _meshes; private readonly Placed[] _placed; private readonly BvhNode[] _top;
@@ -49,7 +49,8 @@ internal sealed class RenderScene
     public float Exposure { get; }
     public int Lamps => _lamps.Length;
 
-    public RenderScene(GardenScene scene)
+    /// <param name="embree">Send the rays through Embree (Render/Embree.cs) instead of this class's own trees; the pictures are the same, the speed is Embree's.</param>
+    public RenderScene(GardenScene scene, bool embree = false)
     {
         const uint day = (uint)GardenScene.Mode.Raster;
         var materials = scene.Materials.ToList(); var sources = scene.Meshes.ToList();
@@ -101,6 +102,7 @@ internal sealed class RenderScene
         (_top, var order) = Bvh.Build([.. min], [.. max], 1);
         _placed = [.. order.Select(k => placed[k])];
         UniqueTriangles = _meshes.Sum(m => (long)(m?.Tris.Length ?? 0));
+        if (embree) BuildEmbree();
 
         // the light of a moment of the garden's own day (GardenDay), under the scene's own sun
         var own = scene.Lights.First(l => l.Kind == GardenLightKind.Sun && (l.Mask & day) != 0);
@@ -150,7 +152,7 @@ internal sealed class RenderScene
             int p = order[k]; Vector3 a = positions[source.Indices[p * 3]];
             tris[k] = new Tri { V0 = a, E1 = positions[source.Indices[p * 3 + 1]] - a, E2 = positions[source.Indices[p * 3 + 2]] - a }; flags[k] = _materialFlags[material[p]];
         }
-        return new Mesh { Nodes = nodes, Tris = tris, Prim = order, Flags = flags, Material = material, Normals = normals, Uvs = uvs, Indices = source.Indices };
+        return new Mesh { Nodes = nodes, Tris = tris, Prim = order, Flags = flags, Material = material, Normals = normals, Uvs = uvs, Indices = source.Indices, Positions = positions };
     }
 
     /// <summary>A picture from its BC3 blocks: four bytes a texel, the rows as the file has them.</summary>
@@ -183,6 +185,7 @@ internal sealed class RenderScene
     /// does not shade it), whether anything that stops light is in the way at all.</summary>
     private bool Trace(Vector3 origin, Vector3 dir, float tMax, int kind, out RayHit hit)
     {
+        if (_world is not null) return TraceEmbree(origin, dir, tMax, kind, out hit);
         hit = new RayHit { T = tMax, Instance = -1, Tint = Vector3.One };
         Vector3 inv = Bvh.Inverse(dir); Span<int> stack = stackalloc int[64]; int sp = 0, at = 0;
         if (!Bvh.Enters(_top[0], origin, inv, hit.T, out _)) return false;

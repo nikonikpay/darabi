@@ -29,6 +29,21 @@ public class CpuRenderTests
         Assert.True(rays >= 1); Assert.True(float.IsFinite(light.X) && light.X >= 0);
     }
 
+    [Fact] public void Embree_draws_the_same_garden_as_the_own_trees()
+    {
+        Assert.True(Embree.TryLoad(out var why), why);
+        using var other = new RenderScene(GardenScene.Embedded, embree: true);
+        Assert.True(other.UsesEmbree);
+        double[] Mean(RenderScene s)
+        {
+            var r = new ProgressiveRender(s, 160, 80) { Limit = 4L * 8 }; r.Run(Environment.ProcessorCount, TimeSpan.FromMinutes(5), CancellationToken.None);
+            var px = new uint[160 * 80]; r.Show(px);
+            return [px.Average(p => (double)(p >> 16 & 255)), px.Average(p => (double)(p >> 8 & 255)), px.Average(p => (double)(p & 255))];
+        }
+        var a = Mean(Scene.Value); var b = Mean(other);
+        for (int c = 0; c < 3; c++) Assert.InRange(b[c] / a[c], 0.97, 1.03);   // the same light on the same surfaces, up to the chance each path took
+    }
+
     [Fact] public void A_run_counts_whole_tiles_and_ends_by_the_clock()
     {
         var r = new ProgressiveRender(Scene.Value, 160, 80);

@@ -35,6 +35,24 @@
     <!-- The light bounced round that garden, worked out for the Direct3D test by the ray tracer (Scene/GardenLightVolume.cs). -->
     <EmbeddedResource Include="Scene/garden.light" LogicalName="Mazesta.Diagnostics.Gpu.Scene.garden.light" Condition="Exists('Scene/garden.light')" />
   </ItemGroup>
+  <!-- Intel's Embree 4.5.0 (Apache-2.0), the ray tracing kernels Corona, Cycles and others use: the reference engine of the CPU render measurement
+       (Render/Embree.cs). The official release is fetched once (not kept in git), must match its hash, and only its two libraries and licence are
+       unpacked with Windows' own tar. They reach the build folder's Redist\ but are NOT added to a publish until the engine is used by the app. -->
+  <PropertyGroup>
+    <EmbreeCache>$(MSBuildThisFileDirectory)obj\redist\embree-4.5.0\</EmbreeCache>
+  </PropertyGroup>
+  <Target Name="FetchEmbree" BeforeTargets="AssignTargetPaths" Condition="!Exists('$(EmbreeCache)bin\embree4.dll')">
+    <DownloadFile SourceUrl="https://github.com/RenderKit/embree/releases/download/v4.5.0/embree-4.5.0.x64.windows.zip" DestinationFolder="$(EmbreeCache)" Retries="2" />
+    <VerifyFileHash File="$(EmbreeCache)embree-4.5.0.x64.windows.zip" Hash="06771C1463008E2FAC2C9AE165902DE302946F70B1B0FD21F91C55A4C88683F6" Algorithm="SHA256" />
+    <Exec Command="&quot;$(SystemRoot)\System32\tar.exe&quot; -xf &quot;$(EmbreeCache)embree-4.5.0.x64.windows.zip&quot; -C &quot;$(EmbreeCache).&quot; bin/embree4.dll bin/tbb12.dll share/doc/Embree_superbuild/LICENSE.txt" />
+    <VerifyFileHash File="$(EmbreeCache)bin\embree4.dll" Hash="9E6A217557A17161B3DC31CDF93E80681F72B4F0DB2961D785C57D94B620E5A9" Algorithm="SHA256" />
+    <VerifyFileHash File="$(EmbreeCache)bin\tbb12.dll" Hash="B24E99B40ADD5CE3132793C10F7325B8E9FDFB4DB03465F5103CFB43146A5A9F" Algorithm="SHA256" />
+  </Target>
+  <ItemGroup>
+    <Content Include="$(EmbreeCache)bin\embree4.dll" Link="Redist\embree4.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <Content Include="$(EmbreeCache)bin\tbb12.dll" Link="Redist\tbb12.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <Content Include="$(EmbreeCache)share\doc\Embree_superbuild\LICENSE.txt" Link="Redist\Embree-License.txt" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Mazesta.Diagnostics.Gpu.Tests" />
     <InternalsVisibleTo Include="CpuRenderMeasure" />

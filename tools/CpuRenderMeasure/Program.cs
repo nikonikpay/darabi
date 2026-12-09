@@ -17,6 +17,9 @@ int top = classes.Count == 0 ? 0 : classes.Values.Max();
 var p = classes.Where(c => c.Value == top).Select(c => c.Key).ToArray();
 var e = classes.Where(c => c.Value < top).Select(c => c.Key).ToArray();
 var scene = new RenderScene(GardenScene.Embedded);
+// the same scene through Embree (Intel's ray tracing library, what Corona and Cycles use), when its libraries are there: the reference the own trees are compared with
+RenderScene? embreeScene = Embree.TryLoad(out var embreeError) ? new RenderScene(GardenScene.Embedded, embree: true) : null;
+var engines = new List<(string Name, RenderScene Scene)> { ("own", scene) }; if (embreeScene is not null) engines.Add(("embree", embreeScene));
 var process = Process.GetCurrentProcess(); nint everywhere = process.ProcessorAffinity;
 static nint Mask(IEnumerable<int> cpus) => (nint)cpus.Aggregate(0L, (m, i) => m | 1L << i);
 
@@ -28,23 +31,25 @@ if (!child)
     configs.Insert(1, ("all threads + preview", all, everywhere, true));
     if (e.Length > 0 && all <= 64) configs.AddRange([("P only", p.Length, Mask(p), false), ("E only", e.Length, Mask(e), false), ("1 thread on a P core", 1, Mask(p.Take(1)), false), ("1 thread on an E core", 1, Mask(e.Take(1)), false)]);
 }
-var results = configs.ToDictionary(c => c.Name, _ => new List<(double Seconds, long Samples, long Rays, long Skipped, string Load)>());
+var results = engines.SelectMany(g => configs.Select(c => $"{g.Name}: {c.Name}")).ToDictionary(k => k, _ => new List<(double Seconds, long Samples, long Rays, long Skipped, string Load)>());
+if (embreeScene is null) Say($"Embree not available: {embreeError}");
 
 for (int run = 0; run < runs; run++)
     foreach (var c in configs)   // one of each in turn, so heat and background work fall on all alike
-    {
-        process.ProcessorAffinity = c.Affinity;
-        new ProgressiveRender(scene, W, H).Run(c.Threads, TimeSpan.FromSeconds(3), CancellationToken.None);   // warm-up: the JIT's last tier and the clocks
-        var render = new ProgressiveRender(scene, W, H) { Limit = (long)TilesAPass * (c.Threads == 1 ? Math.Max(1, passes / 20) : passes) };
-        long skippedBefore = Interlocked.Read(ref scene.LampSkipped);
-        using var counters = new Counters(all);
-        if (c.Preview) { if (!CpuRenderBenchmark.OwnThread(() => CpuRenderBenchmark.Watch(render, c.Threads, TimeSpan.FromHours(1), _ => { }, CancellationToken.None)).Result) throw new OperationCanceledException("The window was closed."); }
-        else render.Run(c.Threads, TimeSpan.FromHours(1), CancellationToken.None);
-        string load = counters.Read(("P", p), ("E", e));
-        results[c.Name].Add((render.Elapsed.TotalSeconds, render.Samples, render.Rays, Interlocked.Read(ref scene.LampSkipped) - skippedBefore, load));
-        process.ProcessorAffinity = everywhere;
-        Console.Error.WriteLine($"  run {run + 1}: {c.Name} {render.Elapsed.TotalSeconds:F2} s");
-    }
+        foreach (var (engine, sc) in engines)
+        {
+            process.ProcessorAffinity = c.Affinity;
+            new ProgressiveRender(sc, W, H).Run(c.Threads, TimeSpan.FromSeconds(3), CancellationToken.None);   // warm-up: the JIT's last tier and the clocks
+            var render = new ProgressiveRender(sc, W, H) { Limit = (long)TilesAPass * (c.Threads == 1 ? Math.Max(1, passes / 20) : passes) };
+            long skippedBefore = Interlocked.Read(ref sc.LampSkipped);
+            using var counters = new Counters(all);
+            if (c.Preview) { if (!CpuRenderBenchmark.OwnThread(() => CpuRenderBenchmark.Watch(render, c.Threads, TimeSpan.FromHours(1), _ => { }, CancellationToken.None)).Result) throw new OperationCanceledException("The window was closed."); }
+            else render.Run(c.Threads, TimeSpan.FromHours(1), CancellationToken.None);
+            string load = counters.Read(("P", p), ("E", e));
+            results[$"{engine}: {c.Name}"].Add((render.Elapsed.TotalSeconds, render.Samples, render.Rays, Interlocked.Read(ref sc.LampSkipped) - skippedBefore, load));
+            process.ProcessorAffinity = everywhere;
+            Console.Error.WriteLine($"  run {run + 1}: {engine}: {c.Name} {render.Elapsed.TotalSeconds:F2} s");
+        }
 
 static string Spread(IEnumerable<double> values, string format)
 {
@@ -52,10 +57,10 @@ static string Spread(IEnumerable<double> values, string format)
     return $"{median.ToString(format)} [{v[0].ToString(format)}–{v[^1].ToString(format)}]";
 }
 Say($"{runs} runs each; median [min–max]. Mrays/s \"as counted\" is this build's counter; \"with skipped\" adds the lamp points no ray was sent for.");
-foreach (var c in configs)
+foreach (var c in configs) foreach (var (engine, _) in engines)
 {
-    var r = results[c.Name];
-    Say($"{c.Name} ({c.Threads} thr, {r[0].Samples} samples): time {Spread(r.Select(x => x.Seconds), "F2")} s | {Spread(r.Select(x => x.Samples / x.Seconds / 1e6), "F4")} MS/s | " +
+    var r = results[$"{engine}: {c.Name}"];
+    Say($"{engine}: {c.Name} ({c.Threads} thr, {r[0].Samples} samples): time {Spread(r.Select(x => x.Seconds), "F2")} s | {Spread(r.Select(x => x.Samples / x.Seconds / 1e6), "F4")} MS/s | " +
         $"as counted {Spread(r.Select(x => x.Rays / x.Seconds / 1e6), "F3")} Mrays/s | with skipped {Spread(r.Select(x => (x.Rays + x.Skipped) / x.Seconds / 1e6), "F3")} | rays {r[0].Rays}, skipped {r[0].Skipped}, {(double)r[0].Rays / r[0].Samples:F5} rays/sample");
     foreach (var x in r) if (x.Load.Length > 0) Say("    " + x.Load);
 }

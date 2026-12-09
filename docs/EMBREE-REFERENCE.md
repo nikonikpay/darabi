@@ -1,0 +1,35 @@
+# Embree as the reference for the CPU render
+
+**Status: measured on one machine (Core Ultra 7 270K Plus). The benchmark itself is unchanged (still v3, still its own trees).**
+
+## What was built
+- `Render/Embree.cs`: Intel's Embree 4.5.0 (Apache-2.0, the kernels Corona and Cycles use) through its C interface, loaded by full path from `Redist\`
+  (`embree4.dll`, `tbb12.dll`; fetched at build time, SHA-256 checked, see `Mazesta.Diagnostics.Gpu.csproj`). Not in the app's publish yet.
+- `RenderScene(scene, embree: true)` sends the same scene through Embree: every mesh once (triangles in its own tree's order), every placed mesh an instance with
+  its own matrix. `Sample`, shading, lamps, sky, seeds are the same code; only `Trace` differs. Where a ray must go on (cut-out leaf where its picture is clear,
+  stained pane or water for a shadow ray, a lamp's own fitting) it starts again just beyond the hit.
+- `tools/CpuRenderMeasure` now runs **both** engines on every configuration in turn (`own:` and `embree:` lines).
+- Test `Embree_draws_the_same_garden_as_the_own_trees`: mean colour of a small picture within 3 % of the own engine's.
+
+## Same work in both engines
+Rays/sample 5.52747 (Embree) against 5.52748 (own); 101,882,260 against 101,882,516 rays: the paths are the same, so Mrays/s are comparable and the
+samples/s ratio is the speed ratio.
+
+## Core Ultra 7 270K Plus (24 threads, P 8 + E 16), 1 run, `docs/cpu-render-runs/cpu-render-270K-Plus-own-and-embree.txt`
+| | own Mrays/s | Embree Mrays/s | Embree / own |
+|---|---|---|---|
+| all threads | 8.93 | 21.08 | 2.36 |
+| P only (8) | 3.67 | 8.54 | 2.33 |
+| E only (16) | 5.49 | 14.12 | 2.57 |
+| 1 thread on a P core | 0.456 | 1.047 | 2.30 |
+| 1 thread on an E core | 0.336 | 0.856 | 2.55 |
+
+## Not known yet (the point of the next run)
+How the **own** engine compares with Embree on an **AMD** processor. If the ratio there is also about 2.3, the own engine is merely slower everywhere and the
+AMD-over-Intel gap is not its fault; if it is much lower on AMD, the own engine favours AMD and the difference is the correction to apply to carried results.
+One run of the tool on an AMD machine answers it (no other number is needed): `CpuRenderMeasure.exe 3 20` on an idle machine, then send the
+`cpu-render-<machine>.txt` beside the exe. Embree chooses its own instruction set (AVX2 / AVX-512 where the processor has it).
+
+## Not verified
+One run on one processor; not run in the app; no AMD machine; Embree's instruction set per processor is not logged; shadow rays use the nearest-hit query
+(not `rtcOccluded1`) because their tint needs the panes in order, which a real renderer with an any-hit query would do faster on those rays.
