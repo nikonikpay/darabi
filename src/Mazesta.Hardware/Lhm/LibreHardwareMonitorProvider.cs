@@ -4,11 +4,12 @@ namespace Mazesta.Hardware.Lhm;
 public sealed class LibreHardwareMonitorProvider : ISensorProvider, IFanControlSource
 {
     public const string ReasonPawnIoMissing = "Provider.PawnIoMissing", ReasonNotElevated = "Provider.NotElevated", ReasonOpenFailed = "Provider.OpenFailed", ReasonNoHardware = "Provider.NoHardware", ReasonCpuSensorsUnread = "Provider.CpuSensorsUnread";
-    private sealed class NodeState(MappedNode mapped) { public MappedNode Mapped = mapped; public DateTimeOffset? LastOk; public string? Failure; public DateTimeOffset? FailingSince; public int ConsecutiveFailures; }
+    private sealed class NodeState(MappedNode mapped) { public MappedNode Mapped = mapped; public DateTimeOffset? LastOk; public DateTimeOffset LastSlowLog; public string? Failure; public DateTimeOffset? FailingSince; public int ConsecutiveFailures; }
     private readonly ILhmComputer _computer; private readonly Func<bool> _pawnIo, _elevated; private readonly IClock _clock; private readonly ILogger _log;
     private readonly Action? _beforeOpen; private readonly Func<string>? _describe; private readonly Func<bool>? _restart;
     private readonly LhmHardwareMapper _mapper; private readonly List<NodeState> _nodes = [];
     private ProviderStatus _status = ProviderStatus.NotStarted; private bool _historyWarned, _retried;
+    private const int SlowNodeMs = 1000;
     public string Name => "LibreHardwareMonitor";
     public ProviderStatus Status { get => _status; private set { _status = value; StatusChanged?.Invoke(value); } }
     public event Action<ProviderStatus>? StatusChanged;
@@ -210,7 +211,14 @@ public sealed class LibreHardwareMonitorProvider : ISensorProvider, IFanControlS
         foreach (var n in _nodes)
         {
             if (!request.NodesToUpdate.Contains(n.Mapped.Node.Id)) continue;
-            try { n.Mapped.Source.Update(); n.LastOk = request.Now; n.Failure = null; n.FailingSince = null; n.ConsecutiveFailures = 0; }
+            var took = System.Diagnostics.Stopwatch.StartNew();
+            try
+            {
+                n.Mapped.Source.Update();
+                // Stamped when it was read, not when the poll began: one slow node must not make the ones read just now look old.
+                n.LastOk = _clock.UtcNow; n.Failure = null; n.FailingSince = null; n.ConsecutiveFailures = 0;
+                if (took.ElapsedMilliseconds > SlowNodeMs && n.LastSlowLog + TimeSpan.FromMinutes(1) < n.LastOk) { n.LastSlowLog = n.LastOk.Value; _log.LogWarning("Sensor node {Node} took {Ms} ms to update", n.Mapped.Node.Id, took.ElapsedMilliseconds); }
+            }
             catch (Exception ex)
             {
                 n.Failure = ex.Message; n.FailingSince ??= request.Now; n.ConsecutiveFailures++;

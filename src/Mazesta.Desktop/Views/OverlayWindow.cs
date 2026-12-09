@@ -109,9 +109,17 @@ public sealed class OverlayWindow : Form
     {
         if (!IsHandleCreated) return;
         float dpi = DeviceDpi / 96f;
-        using var bmp = OverlayRenderer.Render(_vm, _rtl && !_vm.English, dpi * (float)_vm.Scale);
         var area = Screen.PrimaryScreen?.WorkingArea ?? Screen.GetWorkingArea(Point.Empty);
         int margin = (int)Math.Round(14 * dpi);
+        // A profile that shows every figure is taller than the screen at the chosen size: it is drawn smaller until it fits, never cut off below.
+        float size = dpi * (float)_vm.Scale; int room = Math.Max(100, area.Height - 2 * margin);
+        var bmp = OverlayRenderer.Render(_vm, _rtl && !_vm.English, size);
+        for (int pass = 0; pass < 3 && bmp.Height > room && size > dpi * 0.3f; pass++)
+        {
+            size = Math.Max(dpi * 0.3f, size * room / bmp.Height * 0.99f); bmp.Dispose();
+            bmp = OverlayRenderer.Render(_vm, _rtl && !_vm.English, size);
+        }
+        using var shown = bmp;
         int x = _corner.EndsWith("Right", StringComparison.Ordinal) ? area.Right - bmp.Width - margin : area.Left + margin;
         int y = _corner.StartsWith("Bottom", StringComparison.Ordinal) ? area.Bottom - bmp.Height - margin : area.Top + margin;
         if (_x is { } px && _y is { } py)
