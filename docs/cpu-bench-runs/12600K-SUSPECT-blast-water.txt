@@ -1,0 +1,44 @@
+17:39:11  2 benchmarks: bench.cpu.blast, bench.cpu.water
+17:55:12  === bench.cpu.blast | انجام شد، ساعت 17:46
+17:55:12      سرعت حل (خانه‌های به‌روزشده در ثانیه) = 7.14 MCUPS
+17:55:12      زمان حل همه‌ی کار = 362 s
+17:55:12      گام‌های زمانی حل‌شده = 240
+17:55:12      تعداد رشته‌های استفاده‌شده = 16.00
+17:55:12      میانگین کلاک هسته‌های P حین اجرا = 4468 MHz
+17:55:12      میانگین کلاک هسته‌های E حین اجرا = 3393 MHz
+17:55:12      میانگین توان مصرفی پکیج پردازنده = 82.39 W
+17:55:12      میانگین ولتاژ هسته (Vcore) = 1.12 V
+17:55:12      میانگین دمای پردازنده حین اجرا = 59.01 °C
+17:55:12      بیشینه‌ی دمای پکیج پردازنده = 68.00 °C
+17:55:12      مصرف پردازنده‌ی خود برنامه، میانگین (هسته‌ی مشغول) = 14.31 cores
+17:55:12      بیشترین مصرف پردازنده‌ی خود برنامه (هسته‌ی مشغول) = 15.98 cores
+17:55:12      سهم برنامه از کل پردازنده، میانگین = 89.42 %
+17:55:12      رمی که خود برنامه گرفته، میانگین = 2042 MB
+17:55:12      بیشترین رمی که خود برنامه گرفته = 2073 MB
+17:55:12      مدت اجرا = 1 round(s)
+17:55:12      نسخهٔ بار کاری = 7
+17:55:12      رشته‌های پردازنده = all
+17:55:12      DETAIL explosion as combustion in an incompressible gas (after Houdini's pyro solver and Feldman et al. 2003: fuel burning to heat, soot and gas; buoyancy, radiative cooling, vorticity confinement, four octaves of noise, burning debris trails), the logo a solid body above the charge that the gas strikes and flows round (it does not move), 40 burning rocks thrown out of each charge's fireball from step 28 on (rigid spheres drawn as rough stones, bouncing off the ground, the logo and one another; the gas in and round each is drawn along with it before the pressure solve, and the gas carries them a little; 117 ground, 1 logo and 9 rock-to-rock collisions in the steps solved), 256x240x176 staggered grid, MacCormack advection of fuel, heat, soot and dust along paths traced by third-order Runge-Kutta, 60 Jacobi pressure iterations a step, soot and dust weighing the gas down, dust taken up from the ground by the wind and by the blast front, one charge every 240 steps; the blast wave itself is not solved (its front follows Sedov and Taylor and pushes the gas on the ground); single precision, 256-bit vectors in the pressure solve, advection unvectorised, 16 threads, one pinned to each logical processor (16 pinned), ran on 16 of 16 logical processors (P-cores 12/12 threads; E-cores 4/4 threads); time solving: advection 63 %, pressure 28 %, forces, burning and the rest 9 %; a fixed work, the same on every machine: 1 round(s) of 240 steps from the same start; the speed is all of it over all the time spent solving, from step 2 on (361.82 s; median block 7.441 MCUPS); check case equal on all threads and on one before and after (9EFD199DDB6BC1FB); the picture is drawn between blocks and is not timed.
+17:55:12  === bench.cpu.water | انجام شد، ساعت 17:55
+17:55:12      سرعت حل (میلیارد جفت ذره‌ی همسایه در ثانیه) = 0.76 Gpairs/s
+17:55:12      زمان حل همه‌ی کار = 467 s
+17:55:12      گام‌های زمانی حل‌شده = 7500
+17:55:12      لوگو تا این اندازه پر شد = 65.68 %
+17:55:12      تعداد ذره‌های آب در پایان = 815493
+17:55:12      تعداد رشته‌های استفاده‌شده = 16.00
+17:55:12      میانگین کلاک هسته‌های P حین اجرا = 4474 MHz
+17:55:12      میانگین کلاک هسته‌های E حین اجرا = 3386 MHz
+17:55:12      میانگین توان مصرفی پکیج پردازنده = 98.06 W
+17:55:12      میانگین ولتاژ هسته (Vcore) = 1.13 V
+17:55:12      میانگین دمای پردازنده حین اجرا = 63.85 °C
+17:55:12      بیشینه‌ی دمای پکیج پردازنده = 72.00 °C
+17:55:12      مصرف پردازنده‌ی خود برنامه، میانگین (هسته‌ی مشغول) = 14.18 cores
+17:55:12      بیشترین مصرف پردازنده‌ی خود برنامه (هسته‌ی مشغول) = 16.11 cores
+17:55:12      سهم برنامه از کل پردازنده، میانگین = 88.59 %
+17:55:12      رمی که خود برنامه گرفته، میانگین = 527 MB
+17:55:12      بیشترین رمی که خود برنامه گرفته = 569 MB
+17:55:12      مدت اجرا = 1 round(s)
+17:55:12      نسخهٔ بار کاری = 6
+17:55:12      رشته‌های پردازنده = all
+17:55:12      DETAIL weakly compressible SPH water in the hollow logo (5 separate parts, 45 % full at the start; each but the 2 dots with an inlet pouring a sheet from its upper left corner up to 85 %), the logo rocking 10 degrees each way once every 5000 steps (the water feels gravity turned the other way, not the rocking's own accelerations), 1,241,578 particles if every part were full, 68 neighbours a particle, single precision, 256-bit vectors, 16 threads, one pinned to each logical processor (16 pinned), ran on 16 of 16 logical processors (P-cores 12/12 threads; E-cores 4/4 threads); time solving: sorting particles 8 %, density and forces 89 %, moving and the rest 3 %; a fixed work, the same on every machine: 1 round(s) of 7500 steps from the same start; the speed is all of it over all the time spent solving, from step 2 on (466.83 s; median block 0.794 Gpairs/s); check case equal on all threads and on one before and after (79ACBB081B4C38DA); the picture is drawn between blocks and is not timed.
+17:55:12  DONE

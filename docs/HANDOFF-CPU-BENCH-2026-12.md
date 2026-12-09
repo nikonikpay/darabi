@@ -1,0 +1,112 @@
+# Handoff 2026-12: CPU benchmark accuracy across CPUs (render, explosion, the rest)
+
+Branch `slice-16/crm-acc-offline`. The user (replies in Persian, rules in `AGENTS.md`/`CLAUDE.md`) is moving the work between machines with
+different CPUs. This file says what is known, what is untrusted, what is not done, and how to continue on the next machine.
+
+## Goal
+
+Make the CPU benchmarks agree with real renderers across Intel and AMD, and then fix whatever else is skewed.
+Reference ratios 9950X / 270K Plus measured by the user in real programs: Corona 10 = 1.08, V-Ray = 1.17 (49700 / 42600).
+Our own render engine says 1.67 (1.19 with AVX-512 off); Embree 4.5.0 says 1.28.
+
+## What is established (the render)
+
+Cause of the AMD over-rating in our own engine: the .NET JIT emits AVX-512 code on Zen 4/5 (none on Intel desktop 12th–15th gen,
+Zen 2/3), which our scalar BVH tracer benefits from far more than a real renderer would. Embree is the reference. Full story and the
+Embree integration: `docs/EMBREE-REFERENCE.md`, run files in `docs/cpu-render-runs/`.
+
+Embree / own-engine ratio, all threads, same scene, same work:
+
+| CPU | AVX-512 | own (Mrays/s) | Embree (Mrays/s) | Embree / own |
+|---|---|---|---|---|
+| Core Ultra 7 270K Plus | no | see file | see file | 2.36 |
+| i9-13900K (32 thr) | no | 7.79 | 19.47 | 2.50 (1 thread: 0.408 vs 1.024 = 2.51) |
+| i5-12600K (16 thr) | no | 32.48 s run | 12.54 s run | 2.59 (partial, 1 run, see below) |
+| Ryzen 9 9950X | yes | see file | see file | see file |
+
+So for CPUs without AVX-512 one factor of about 2.4–2.6 (±6 %) turns the own-engine number into the Embree-like number. On a CPU
+without AVX-512 the own-engine number already *is* the "AVX-512 off" number.
+
+## Other CPU benchmarks on the 13900K (valid; the log files were overwritten, so only these values survive)
+
+cpu.single 2.00 GFLOPS, cpu.multi 31.44 GFLOPS, render 0.41 (1 thread) / 8.01 Mrays/s (all), 7-Zip 210,368 MIPS,
+STREAM Triad 77.36 GB/s (DDR5-6000, 2 channels). Water: 32 threads, median block 1.766 Gpairs/s (205 s). Explosion on the 13900K was
+never read back. None of these were yet compared with the published lists (they live on the shop site, not in the repo).
+
+## The 12600K session: what is NOT trustworthy
+
+The i5-12600K (12 P + 4 E, 16 logical) was measured in an elevated PowerShell window started with `Start-Process -Verb RunAs`.
+After the first render run Windows put the work on the E cores only (P cores at 3–4 % load, E cores at 100 %), so everything from that
+session is far too low. Evidence: 7-Zip 18,777 MIPS (13900K 210,368), 16-thread FP64 2.07 GFLOPS (13900K 31.44), render 0.59 Mrays/s on
+16 threads while "P only" alone gives 2.64.
+
+* `docs/cpu-render-runs/cpu-render-12600K-THROTTLED-do-not-use.txt` – the throttled render run (old tool build, no Embree).
+* `docs/cpu-bench-runs/12600K-SUSPECT-quick-benchmarks.txt`, `12600K-SUSPECT-blast-water.txt` – 7-Zip, GFLOPS, memory, render, explosion
+  (7.14 MCUPS, 16 threads, 362 s) and water (0.76 Gpairs/s, 467 s). **Do not use these numbers.** The only trustworthy bits: the P-only
+  render (2.640 Mrays/s at 4500 MHz) and STREAM Triad 26.3 GB/s (memory bound, not clock bound).
+* `docs/cpu-render-runs/cpu-render-12600K-partial-own-and-embree.txt` – valid but cut after one run: own 32.48 s, Embree 12.54 s.
+  Launched **non-elevated from a background shell with no window**, all 16 logical processors at 100 %.
+
+Untested theory: Windows efficiency mode / power throttling for a process whose window is hidden or minimized. A background launch
+with no window worked. Still to confirm on a machine where it happens: is it EcoQoS, and does `SetProcessInformation(ProcessPowerThrottling)`
+with the throttling disabled (or `Process.PriorityClass = High`) in the self-test fix it. If it is the app's own `--selftest` run that
+gets throttled, users who start a test and minimize the window would see wrong scores: worth fixing in the app itself, not only in the
+test script.
+
+## Harness pitfalls found this session
+
+* `Start-Process ... -Wait` on `Mazesta-Admin.exe --selftest=...` does not return while `MazestaTray.exe` (which the app starts again)
+  is alive, so the script hangs after the log says DONE. Kill `MazestaTray` after DONE, or wait for the log and not the process.
+* The self-test log is written only at the end of the whole list, so a monitor must watch for `DONE` in the log.
+* Non-elevated shells cannot kill the elevated app; use an elevated hidden helper script.
+* Bash on Windows turns `/getactivescheme` into a path; use PowerShell for `powercfg`.
+* Run the render tool as `CpuRenderMeasure.exe 3 20` from `tools/CpuRenderMeasure/bin/Release/net10.0-windows/` (the build with Embree, with
+  `Redist\embree4.dll`). The copy in `artifacts/CpuRenderMeasure/` is an old build without Embree.
+* The 12600K machine had **no .NET SDK installed**, so nothing could be built or tested there.
+
+## Uncommitted-looking work that is in this commit but NOT built or tested
+
+The checkup's power-limit finding was rewritten at the user's request (screenshot of «محدودیت توان فعال»):
+
+* Power above Intel's Maximum Turbo Power is good, especially when the test temperature stays under 95 °C (`PowerAboveSpec`; hot case `PowerAboveSpecHot`).
+* Power at Intel's default range on Core i7/i9 (and Ultra 7/9) says the CPU can take more power when the temperature is controlled
+  (13900K: default 253 W gives P-cores about 4.9 GHz, more power about 5.5 GHz): `PowerAtTurboSpecRoom`, `PowerAtBaseSpecRoom`.
+* i5/i3: the default is enough (`PowerAtTurboSpecEnough`).
+* Code: `src/Mazesta.Core/Health/Checkup/CpuCheck.cs` (`PowerLimit`), hints in `Finding.cs`, strings in both resx and `demo-strings.json`,
+  tests in `tests/Mazesta.Core.Tests/CheckupTests.cs`.
+
+**First thing on a machine with the SDK:** `dotnet test tests/Mazesta.Core.Tests -c Release --filter FullyQualifiedName~Checkup`, then the
+other test projects (search them for `FindingHint`), and fix whatever breaks. It was written and read through, never compiled.
+
+## Still to do (in this order, separate commits)
+
+1. **Check the explosion** (user's suspicion: on the site's list the 270K is far above the 9950X and close to the 9985WX, while water
+   looks right). Facts so far: the pressure solve is deliberately memory-bandwidth-bound (owner's choice); the 9985WX on the site had only
+   4 of 8 memory channels filled and was measured on version 4 only; `PinnedCrew.OnePerCore()` gives one thread per physical core, the
+   default is all logical processors. Measure on a clean machine: explosion at 1, 8 P, all-P, all threads; compute MCUPS per thread and
+   per GB/s, then decide. Do not change anything before that.
+2. Check the other CPU benchmarks against real programs: 7-Zip against `7zr b`, GFLOPS against a Linpack-type reference, and against
+   the published lists (look the list values up; do not recall them).
+3. **Three render modes** the user asked for: Embree, own engine with AVX on, own engine with AVX off. A run measures all three and
+   records all three; the user can pick one; the default is all three; the comparison list gets three columns. Design (from review):
+   an `engine` option whose default (own, AVX on) stays out of the record key via `Unchanged` so v3 lists survive; Embree and own-AVX-off
+   get lists of their own; "all" fans out to three records; the UI joins the three tables on part name in
+   `src/Mazesta.App/wwwroot/js/pages/benchmarks.js`; "AVX off" needs a child process with `DOTNET_EnableAVX512F=0` and a check that
+   `Avx512F.IsSupported` is false in the child; Embree DLLs must be added to publish (`CopyToPublishDirectory`, `tools/publish-single.ps1`);
+   Embree not loadable shows an "unavailable" column. Tell the user "all three" takes about 3 minutes per render benchmark.
+4. **Estimates** for CPUs that have no AVX-512 and no tests: own-off = own; Zen 4/5 own-off ≈ own ÷ 1.40; Embree ≈ own × 2.4–2.6 (state ±6 %).
+   Stored apart from real runs, tagged "estimated" in both resx and `demo-strings.json`, dropped automatically once a real run exists.
+5. Rebuild the installer. The installed app (0.15.24+131ab80) lacks the overlay fix.
+6. More CPUs from the user (3950X, others): run the render tool and the quick benchmarks, **non-elevated and windowless**, and add the files here.
+
+## How to continue on the next machine
+
+1. `git pull` this branch. Install the .NET 10 SDK if `dotnet --list-sdks` is empty (`global.json` asks for 10.0.400).
+2. Build, run the Checkup tests (above), fix, commit.
+3. Close `Mazesta`, `MazestaTray`, `OpenRGB` before measuring; the machine must be idle.
+4. Render: `tools\CpuRenderMeasure\bin\Release\net10.0-windows\CpuRenderMeasure.exe 3 20 > out.txt` started with no window and not minimized;
+   while it runs, check that every logical processor shows ~100 % (if P cores sit idle, the run is throttled: discard it).
+5. Other benchmarks: `Mazesta-Admin.exe --selftest=bench:bench.cpu.single,bench.cpu.multi,bench.cpu.7zip,bench.memory,bench.cpu.render.single,bench.cpu.render.multi`,
+   then `--selftest=bench:bench.cpu.blast,bench.cpu.water` (about 12 minutes on a 13900K, 15 on a 12600K). Logs:
+   `src/Mazesta.App/bin/Release/net10.0-windows/Data/logs/selftest-bench-*.txt`; copy them into `docs/cpu-bench-runs/<CPU>-*.txt` at once because the next run overwrites them.
+6. Never press «اشتراک» or «ارسال به سایت»; release notes never name OpenRGB or LibreHardwareMonitor; commit and push after each change, never to `main`.

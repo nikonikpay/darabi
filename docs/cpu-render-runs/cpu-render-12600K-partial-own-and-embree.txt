@@ -1,0 +1,6 @@
+PARTIAL, VALID (killed after run 1 of 2 by the user's request). i5-12600K, Embree-capable CpuRenderMeasure build, launched non-elevated from a background shell with no window; all 16 logical processors were at 100%.
+Seconds, all threads, 18432000 samples: own 32.48 s, embree 12.54 s  => Embree/own = 2.59 (13900K 2.50, 270K Plus 2.36).
+
+12th Gen Intel(R) Core(TM) i5-12600K | 16 logical (P 12, E 4) | AVX2 True AVX-512 False | check 0E92CEBFA5335670
+  run 1: own: all threads 32.48 s
+  run 1: embree: all threads 12.54 s

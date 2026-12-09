@@ -1,0 +1,58 @@
+13th Gen Intel(R) Core(TM) i9-13900K | 32 logical (P 16, E 16) | AVX2 True AVX-512 False | check 0E92CEBFA5335670
+3 runs each; median [min–max]. Mrays/s "as counted" is this build's counter; "with skipped" adds the lamp points no ray was sent for.
+own: all threads (32 thr, 18432000 samples): time 13.08 [12.72–13.10] s | 1.4094 [1.4074–1.4491] MS/s | as counted 7.790 [7.779–8.010] Mrays/s | with skipped 7.790 [7.779–8.010] | rays 101882516, skipped 148, 5.52748 rays/sample
+    P: load 100%, effective 5499 MHz | E: load 100%, effective 4300 MHz
+    P: load 100%, effective 5500 MHz | E: load 100%, effective 4300 MHz
+    P: load 100%, effective 5500 MHz | E: load 100%, effective 4300 MHz
+embree: all threads (32 thr, 18432000 samples): time 5.23 [5.22–5.28] s | 3.5227 [3.4898–3.5334] MS/s | as counted 19.472 [19.290–19.531] Mrays/s | with skipped 19.472 [19.290–19.531] | rays 101882260, skipped 149, 5.52747 rays/sample
+    P: load 100%, effective 5500 MHz | E: load 100%, effective 4300 MHz
+    P: load 100%, effective 5500 MHz | E: load 100%, effective 4300 MHz
+    P: load 100%, effective 5500 MHz | E: load 100%, effective 4300 MHz
+own: all threads + preview (32 thr, 18432000 samples): time 13.12 [13.11–13.12] s | 1.4049 [1.4044–1.4060] MS/s | as counted 7.766 [7.763–7.772] Mrays/s | with skipped 7.766 [7.763–7.772] | rays 101882516, skipped 148, 5.52748 rays/sample
+    P: load 100%, effective 5499 MHz | E: load 99%, effective 4300 MHz
+    P: load 100%, effective 5500 MHz | E: load 100%, effective 4300 MHz
+    P: load 100%, effective 5500 MHz | E: load 100%, effective 4300 MHz
+embree: all threads + preview (32 thr, 18432000 samples): time 5.25 [5.24–13.30] s | 3.5130 [1.3862–3.5160] MS/s | as counted 19.418 [7.662–19.435] Mrays/s | with skipped 19.418 [7.662–19.435] | rays 101882260, skipped 149, 5.52747 rays/sample
+    P: load 4%, effective 4534 MHz | E: load 100%, effective 4300 MHz
+    P: load 99%, effective 5500 MHz | E: load 99%, effective 4300 MHz
+    P: load 99%, effective 5500 MHz | E: load 99%, effective 4300 MHz
+own: 1 thread (1 thr, 921600 samples): time 12.47 [12.44–12.64] s | 0.0739 [0.0729–0.0741] MS/s | as counted 0.408 [0.403–0.409] Mrays/s | with skipped 0.408 [0.403–0.409] | rays 5092668, skipped 10, 5.52590 rays/sample
+    P: load 11%, effective 4909 MHz | E: load 3%, effective 3794 MHz
+    P: load 8%, effective 4751 MHz | E: load 2%, effective 3545 MHz
+    P: load 8%, effective 4688 MHz | E: load 2%, effective 3549 MHz
+embree: 1 thread (1 thr, 921600 samples): time 4.98 [4.97–5.21] s | 0.1852 [0.1768–0.1853] MS/s | as counted 1.024 [0.977–1.024] Mrays/s | with skipped 1.024 [0.977–1.024] | rays 5092629, skipped 10, 5.52586 rays/sample
+    P: load 8%, effective 4610 MHz | E: load 3%, effective 3544 MHz
+    P: load 7%, effective 4665 MHz | E: load 1%, effective 3627 MHz
+    P: load 10%, effective 5093 MHz | E: load 2%, effective 3822 MHz
+own: P only (16 thr, 18432000 samples): time 23.54 [23.53–23.58] s | 0.7830 [0.7817–0.7834] MS/s | as counted 4.328 [4.321–4.330] Mrays/s | with skipped 4.328 [4.321–4.330] | rays 101882516, skipped 148, 5.52748 rays/sample
+    P: load 100%, effective 5500 MHz | E: load 7%, effective 4042 MHz
+    P: load 100%, effective 5500 MHz | E: load 5%, effective 3910 MHz
+    P: load 100%, effective 5500 MHz | E: load 5%, effective 3957 MHz
+embree: P only (16 thr, 18432000 samples): time 8.62 [8.62–8.64] s | 2.1372 [2.1339–2.1376] MS/s | as counted 11.813 [11.795–11.815] Mrays/s | with skipped 11.813 [11.795–11.815] | rays 101882260, skipped 149, 5.52747 rays/sample
+    P: load 100%, effective 5500 MHz | E: load 4%, effective 3814 MHz
+    P: load 100%, effective 5500 MHz | E: load 4%, effective 3687 MHz
+    P: load 100%, effective 5500 MHz | E: load 4%, effective 3762 MHz
+own: E only (16 thr, 18432000 samples): time 29.39 [29.17–29.50] s | 0.6271 [0.6248–0.6318] MS/s | as counted 3.466 [3.454–3.492] Mrays/s | with skipped 3.466 [3.454–3.492] | rays 101882516, skipped 148, 5.52748 rays/sample
+    P: load 4%, effective 4620 MHz | E: load 100%, effective 4300 MHz
+    P: load 3%, effective 4424 MHz | E: load 100%, effective 4300 MHz
+    P: load 2%, effective 4246 MHz | E: load 100%, effective 4300 MHz
+embree: E only (16 thr, 18432000 samples): time 13.07 [13.05–13.26] s | 1.4102 [1.3900–1.4123] MS/s | as counted 7.795 [7.683–7.806] Mrays/s | with skipped 7.795 [7.683–7.806] | rays 101882260, skipped 149, 5.52747 rays/sample
+    P: load 3%, effective 4569 MHz | E: load 100%, effective 4300 MHz
+    P: load 2%, effective 4332 MHz | E: load 100%, effective 4300 MHz
+    P: load 2%, effective 4286 MHz | E: load 100%, effective 4300 MHz
+own: 1 thread on a P core (1 thr, 921600 samples): time 12.91 [12.89–13.20] s | 0.0714 [0.0698–0.0715] MS/s | as counted 0.394 [0.386–0.395] Mrays/s | with skipped 0.394 [0.386–0.395] | rays 5092668, skipped 10, 5.52590 rays/sample
+    P: load 8%, effective 4694 MHz | E: load 2%, effective 3573 MHz
+    P: load 8%, effective 4729 MHz | E: load 4%, effective 3972 MHz
+    P: load 8%, effective 4638 MHz | E: load 2%, effective 4033 MHz
+embree: 1 thread on a P core (1 thr, 921600 samples): time 5.18 [5.15–5.23] s | 0.1779 [0.1762–0.1789] MS/s | as counted 0.983 [0.974–0.989] Mrays/s | with skipped 0.983 [0.974–0.989] | rays 5092629, skipped 10, 5.52586 rays/sample
+    P: load 8%, effective 4673 MHz | E: load 3%, effective 3573 MHz
+    P: load 9%, effective 4753 MHz | E: load 3%, effective 3724 MHz
+    P: load 9%, effective 4604 MHz | E: load 2%, effective 4043 MHz
+own: 1 thread on an E core (1 thr, 921600 samples): time 22.91 [22.90–22.95] s | 0.0402 [0.0402–0.0402] MS/s | as counted 0.222 [0.222–0.222] Mrays/s | with skipped 0.222 [0.222–0.222] | rays 5092668, skipped 10, 5.52590 rays/sample
+    P: load 3%, effective 4848 MHz | E: load 8%, effective 4068 MHz
+    P: load 2%, effective 4373 MHz | E: load 8%, effective 4090 MHz
+    P: load 3%, effective 4534 MHz | E: load 8%, effective 4147 MHz
+embree: 1 thread on an E core (1 thr, 921600 samples): time 9.97 [9.91–10.00] s | 0.0924 [0.0922–0.0930] MS/s | as counted 0.511 [0.509–0.514] Mrays/s | with skipped 0.511 [0.509–0.514] | rays 5092629, skipped 10, 5.52586 rays/sample
+    P: load 2%, effective 4597 MHz | E: load 9%, effective 4088 MHz
+    P: load 2%, effective 4424 MHz | E: load 9%, effective 4059 MHz
+    P: load 2%, effective 4443 MHz | E: load 8%, effective 4142 MHz
