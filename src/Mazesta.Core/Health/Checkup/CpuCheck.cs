@@ -137,22 +137,36 @@ public static class CpuCheck
             [M("Check_M_PowerShort", high, Watt), M("Check_M_PowerLong", low, Watt), M("Check_M_StepAfter", at, Seconds), M("Check_M_ClockLoad", lateClock, MHz)]));
     }
 
+    /// <summary>The hottest a run may get and still leave room for a higher power limit: above it, more power only adds heat.</summary>
+    private const double RoomCelsius = 95;
+
+    /// <summary>A Core i7 or i9, or a Core Ultra 7 or 9: the models whose clocks grow a good deal when the power limit is raised. An i5 or i3 gets
+    /// close to its best at Intel's default limit, so the default is all it needs.</summary>
+    private static bool UpperRange(string model) => model.StartsWith("I7-", StringComparison.Ordinal) || model.StartsWith("I9-", StringComparison.Ordinal)
+        || model.StartsWith("ULTRA 7 ", StringComparison.Ordinal) || model.StartsWith("ULTRA 9 ", StringComparison.Ordinal);
+
     /// <summary>The power an all-core run settled at, against Intel's published Processor Base Power and Maximum Turbo Power: it names the setting in
-    /// use (a base-power limit, Intel's turbo-power limit, or a board past Intel's figures). AMD publishes only a TDP, which is not the limit its
-    /// processors run to, so AMD runs are not judged this way.</summary>
+    /// use. Intel's limits are there to hold the heat down, not because the processor cannot take more: a power above them with the
+    /// temperature under <see cref="RoomCelsius"/> is a good setting (more clock in the multi-thread work), and one at Intel's default on an
+    /// i7 or i9 leaves that speed unused, which is worth saying. On an i5 or i3 the default is enough. AMD publishes only a TDP, which is not the
+    /// limit its processors run to, so AMD runs are not judged this way.</summary>
     private static void PowerLimit(CpuRunTrace run, double lateFrom, List<Finding> found)
     {
         if (run.Spec is not { Vendor: HardwareVendor.Intel, BasePowerW: int pbp, TurboPowerW: int mtp } spec) return;
         if (run.Power?.Between(lateFrom, double.MaxValue) is not { Count: >= 3 } late) return;
         double w = late.Median();
-        Measure[] m = [M("Check_M_PowerLong", w, Watt), M("Check_M_BasePowerSpec", pbp, Watt), M("Check_M_TurboPowerSpec", mtp, Watt)];
-        if (w > mtp * 1.08)
+        double? hottest = run.Temp?.Between(WarmupSeconds, double.MaxValue) is { Count: >= MinSamples } temp ? temp.Max() : null;
+        bool room = hottest is not { } h || h < RoomCelsius, upper = UpperRange(spec.Model);
+        Measure[] m = [M("Check_M_PowerLong", w, Watt), M("Check_M_BasePowerSpec", pbp, Watt), M("Check_M_TurboPowerSpec", mtp, Watt), .. hottest is { } t ? [M("Check_M_TempMax", t, Celsius)] : Array.Empty<Measure>()];
+        void Add(FindingLevel level, FindingHint hint) => found.Add(new(FindingCode.CpuPowerLimit, level, HardwareKind.Cpu, m, null, hint, spec.Source));
+        if (w > mtp * 1.08) { if (room) Add(FindingLevel.Good, FindingHint.PowerAboveSpec); else Add(FindingLevel.Attention, FindingHint.PowerAboveSpecHot); }
+        else if (late.Variation() <= 0.04 && Math.Abs(w - mtp) <= mtp * 0.08)
         {
-            // Intel's 2024 guidance for Core 13th/14th gen desktop processors is to run them at its default power settings.
-            bool raptor = spec.Model.StartsWith("I", StringComparison.Ordinal) && (spec.Model.Contains("-13", StringComparison.Ordinal) || spec.Model.Contains("-14", StringComparison.Ordinal)) && spec.Segment == "Desktop";
-            found.Add(new(FindingCode.CpuPowerLimit, raptor ? FindingLevel.Attention : FindingLevel.Note, HardwareKind.Cpu, m, null, FindingHint.PowerAboveSpec, spec.Source));
+            if (!upper) Add(FindingLevel.Good, FindingHint.PowerAtTurboSpecEnough);
+            else if (room) Add(FindingLevel.Attention, FindingHint.PowerAtTurboSpecRoom);
+            else Add(FindingLevel.Note, FindingHint.PowerAtTurboSpec);
         }
-        else if (late.Variation() <= 0.04 && Math.Abs(w - mtp) <= mtp * 0.08) found.Add(new(FindingCode.CpuPowerLimit, FindingLevel.Note, HardwareKind.Cpu, m, null, FindingHint.PowerAtTurboSpec, spec.Source));
-        else if (late.Variation() <= 0.04 && Math.Abs(w - pbp) <= pbp * 0.12) found.Add(new(FindingCode.CpuPowerLimit, FindingLevel.Note, HardwareKind.Cpu, m, null, FindingHint.PowerAtBaseSpec, spec.Source));
+        else if (late.Variation() <= 0.04 && Math.Abs(w - pbp) <= pbp * 0.12)
+            Add(FindingLevel.Note, upper && room ? FindingHint.PowerAtBaseSpecRoom : FindingHint.PowerAtBaseSpec);
     }
 }

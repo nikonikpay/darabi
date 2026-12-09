@@ -27,7 +27,7 @@ public enum FindingCode
 }
 
 /// <summary>A second sentence a finding may carry: what the measurements beside it point to.</summary>
-public enum FindingHint { None, OnBattery, PowerSteady, LessPowerThanPeers, HotterThanPeers, LowerClockThanPeers, PowerAtBaseSpec, PowerAtTurboSpec, PowerAboveSpec }
+public enum FindingHint { None, OnBattery, PowerSteady, LessPowerThanPeers, HotterThanPeers, LowerClockThanPeers, PowerAtBaseSpec, PowerAtTurboSpec, PowerAboveSpec, PowerAboveSpecHot, PowerAtTurboSpecRoom, PowerAtTurboSpecEnough, PowerAtBaseSpecRoom }
 
 /// <summary>One measured number a finding stands on. <see cref="Key"/> names it (a localisation key), <see cref="Unit"/> is its symbol, "" for a count.</summary>
 public sealed record Measure(string Key, double Value, string Unit);

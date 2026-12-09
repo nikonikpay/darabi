@@ -207,14 +207,23 @@ public class CpuSpecTests
         Assert.Equal(FindingLevel.Attention, x.Level);
         Assert.DoesNotContain(CpuCheck.Evaluate(Run(Ryzen, _ => 5550, all: false)), f => f.Code == FindingCode.CpuBelowBoost);
     }
+    // Intel's limits hold the heat down: more power with the temperature under 95 °C is good, the default on an i7 or i9 leaves speed unused.
     [Theory]
-    [InlineData(125, FindingHint.PowerAtBaseSpec, FindingLevel.Note)]
-    [InlineData(253, FindingHint.PowerAtTurboSpec, FindingLevel.Note)]
-    [InlineData(320, FindingHint.PowerAboveSpec, FindingLevel.Attention)]
-    public void The_power_an_intel_run_settles_at_names_the_setting(double watts, FindingHint hint, FindingLevel level)
+    [InlineData(125, 80, FindingHint.PowerAtBaseSpecRoom, FindingLevel.Note)]
+    [InlineData(253, 80, FindingHint.PowerAtTurboSpecRoom, FindingLevel.Attention)]
+    [InlineData(253, 96, FindingHint.PowerAtTurboSpec, FindingLevel.Note)]
+    [InlineData(320, 80, FindingHint.PowerAboveSpec, FindingLevel.Good)]
+    [InlineData(320, 96, FindingHint.PowerAboveSpecHot, FindingLevel.Attention)]
+    public void The_power_an_intel_run_settles_at_names_the_setting(double watts, double celsius, FindingHint hint, FindingLevel level)
     {
-        var x = Assert.Single(CpuCheck.Evaluate(Run(Raptor, _ => 4900, temp: _ => 80, power: _ => watts)), f => f.Code == FindingCode.CpuPowerLimit);
+        var x = Assert.Single(CpuCheck.Evaluate(Run(Raptor, _ => 4900, temp: _ => celsius, power: _ => watts)), f => f.Code == FindingCode.CpuPowerLimit);
         Assert.Equal((hint, level), (x.Hint, x.Level));
+    }
+    [Fact] public void An_i5_at_intels_default_power_is_told_it_is_enough()
+    {
+        var i5 = new CpuSpec("I5-13600K", HardwareVendor.Intel, "Desktop", 14, 20, 3500, 5100, 125, 181, 100, "https://www.intel.com/x");
+        var x = Assert.Single(CpuCheck.Evaluate(Run(i5, _ => 4900, temp: _ => 80, power: _ => 181)), f => f.Code == FindingCode.CpuPowerLimit);
+        Assert.Equal((FindingHint.PowerAtTurboSpecEnough, FindingLevel.Good), (x.Hint, x.Level));
     }
     [Fact] public void Amd_power_is_not_judged_against_its_tdp() => Assert.DoesNotContain(CpuCheck.Evaluate(Run(Ryzen, _ => 5000, temp: _ => 80, power: _ => 230)), f => f.Code == FindingCode.CpuPowerLimit);
     // The owner's RTX 3090 after a day's use: 52 receiver errors and 2 bad TLPs since start-up, as HWiNFO showed them, is a clean link.
