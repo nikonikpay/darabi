@@ -39,6 +39,9 @@ public sealed record PeerEntry(string Part, double Median, double Best, int Syst
     /// <summary>How many reference runs Mazesta chose for this model: when there are any, <see cref="Median"/> is their median and not the
     /// median of every system (set while ranking, never written to a list file).</summary>
     [JsonIgnore] public int References { get; init; }
+    /// <summary>Not a measured run: worked out from the processor's own-engine score by <see cref="RenderEstimates"/> (the site's list may carry such entries too,
+    /// tagged the same way). Left out of the file when false, so the lists written before it read as before.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Estimated { get; init; }
 }
 
 /// <summary>The comparison list of one benchmark, workload version and settings: one entry per part model, best first, and the shop's featured
@@ -204,7 +207,9 @@ public static partial class BenchmarkPeers
     /// its reference runs where <paramref name="featured"/> has any for it, the median of its systems otherwise.</summary>
     public static PeerRanking Rank(PeerTable? table, IReadOnlyList<PeerEntry> local, double mine, string? myPart, bool higherIsBetter, IEnumerable<FeaturedRun>? featured = null)
     {
-        var published = table?.Entries ?? [];
+        // an estimate gives way to this copy's own real run of the same part, as it does to a published one
+        var localKeys = local.Select(e => e.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var published = (table?.Entries ?? []).Where(e => !(e.Estimated && localKeys.Contains(e.Key))).ToList();
         var names = new HashSet<string>(published.Select(e => e.Key), StringComparer.OrdinalIgnoreCase);
         var merged = WithReferences(published.Concat(local.Where(e => !names.Contains(e.Key))), featured);
         string me = PartName(myPart);
@@ -357,6 +362,8 @@ public sealed class PeerDatabase(string folder, string? preferred = null)
             if (_tables.TryGetValue(tableKey, out var t)) return t;
             // The site's own list (built from every uploaded run) where there is one, the signed update folder's otherwise.
             t = (preferred is null ? null : Load(preferred, tableKey)) ?? Load(folder, tableKey);
+            // The render benchmark's AVX-off and Embree lists show an estimate for every processor of the own engine's list they have no real run of.
+            if (RenderEstimates.Source(tableKey, out string ownKey, out _)) t = RenderEstimates.Merge(tableKey, t, Table(ownKey));
             return _tables[tableKey] = t;
         }
     }

@@ -174,7 +174,7 @@ public sealed partial class WebBridge
         object PeerJson(PeerRow p, string unit) => new
         {
             part = p.Entry.Part, oc = p.Entry.Overclocked, value = Units.FormatMeasured(p.Entry.Median, unit), best = Units.FormatMeasured(p.Entry.Best, unit),
-            systems = p.Entry.Systems, runs = p.Entry.Runs, references = p.Entry.References, name = p.Entry.Members is [var only] ? only.Name : null, diff = double.IsFinite(p.DiffPercent) ? p.DiffPercent : (double?)null, gap = GapJson(p.Gap), local = p.Local, same = p.Same,
+            systems = p.Entry.Systems, runs = p.Entry.Runs, references = p.Entry.References, estimated = p.Entry.Estimated, name = p.Entry.Members is [var only] ? only.Name : null, diff = double.IsFinite(p.DiffPercent) ? p.DiffPercent : (double?)null, gap = GapJson(p.Gap), local = p.Local, same = p.Same,
         };
         string UnitOf(string table) => PeerDb.Table(table)?.Unit ?? runs.Of(table).FirstOrDefault()?.Unit ?? "";
         // Mazesta's reference runs of a list: the published ones, and ones marked on this copy and not yet published. They are not listed

@@ -290,9 +290,11 @@ function membersBox(d) {
 function addPeer(list, r, e, rank) {
   const li = h("li", { class: `peer ${e.same ? "same" : ""}` }, h("span", { class: "rk num" }, rank),
     h("span", { class: "pn" }, h("span", { class: "lat" }, e.part), nickTag(e.name), e.oc ? ocTag() : null, e.references ? h("span", { class: "tag ref", title: t("Web_Peers_ReferenceMedian", fa(e.references)) }, icon("star"), t("Web_Peers_Reference")) : null,
-      e.same ? h("span", { class: "tag" }, t("Web_Peers_Same")) : null, e.local ? h("span", { class: "tag" }, t("Web_Peers_Local")) : null),
-    h("span", { class: "pv num", title: e.references ? t("Web_Peers_ReferenceMedian", fa(e.references)) : t("Web_Peers_Median") }, e.value), h("span", { class: "ps caption" }, t("Web_Peers_Systems", fa(e.systems), fa(e.runs))), gapCell(e.gap));
-  openable(li, list, () => call("bench.detail", { id: r.id, part: e.part, oc: !!e.oc }));
+      e.same ? h("span", { class: "tag" }, t("Web_Peers_Same")) : null, e.local ? h("span", { class: "tag" }, t("Web_Peers_Local")) : null,
+      e.estimated ? h("span", { class: "tag est", title: t("Bench_Render_EstimatedNote") }, t("Bench_Render_Estimated")) : null),
+    h("span", { class: "pv num", title: e.estimated ? t("Bench_Render_EstimatedNote") : e.references ? t("Web_Peers_ReferenceMedian", fa(e.references)) : t("Web_Peers_Median") }, (e.estimated ? "≈ " : "") + e.value),
+    h("span", { class: "ps caption" }, e.estimated ? t("Bench_Render_Estimated") : t("Web_Peers_Systems", fa(e.systems), fa(e.runs))), gapCell(e.gap));
+  if (!e.estimated) openable(li, list, () => call("bench.detail", { id: r.id, part: e.part, oc: !!e.oc }));   // an estimate has no run to open
 }
 
 function youRow(p, rank) {
