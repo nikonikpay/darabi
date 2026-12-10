@@ -363,7 +363,7 @@ public sealed class PeerDatabase(string folder, string? preferred = null)
             // The site's own list (built from every uploaded run) where there is one, the signed update folder's otherwise.
             t = (preferred is null ? null : Load(preferred, tableKey)) ?? Load(folder, tableKey);
             // The render benchmark's AVX-off and Embree lists show an estimate for every processor of the own engine's list they have no real run of.
-            if (RenderEstimates.Source(tableKey, out string ownKey, out _)) t = RenderEstimates.Merge(tableKey, t, Table(ownKey));
+            if (RenderEstimates.Source(tableKey, out string ownKey, out _)) { var own = Table(ownKey); t = RenderEstimates.Merge(tableKey, RenderMeasured.Merge(tableKey, t, own), own); }
             return _tables[tableKey] = t;
         }
     }

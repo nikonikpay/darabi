@@ -58,6 +58,7 @@ const ICONS = {
   chat: "M4 5h16v11H9l-5 4z",
   send: "M21 3 3 10.5l7 3 3 7.5zM10 13.5 21 3",
   mail: "M3 6h18v12H3zM3 6l9 7 9-7",
+  rows: "M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01",
   clock: "M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 7v5l3 3",
   hourglass: "M6 3h12M6 21h12M7 3v3a5 5 0 0 0 10 0V3M7 21v-3a5 5 0 0 1 10 0v3",
   stopwatch: "M12 8a7 7 0 1 0 0 14 7 7 0 1 0 0-14M12 12v3l2 1M9 2h6M12 2v4",

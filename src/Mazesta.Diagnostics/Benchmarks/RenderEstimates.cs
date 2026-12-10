@@ -34,6 +34,9 @@ public static class RenderEstimates
     /// <summary>Embree's score, from the own engine's: its factor over the own engine without AVX-512, on the score without it.</summary>
     public static double? Embree(string benchmark, double own, Avx512 c) => OwnOff(benchmark, own, c) is { } off ? off * (Multi(benchmark) ? 2.50 : 2.37) : null;
 
+    /// <summary>The "AVX-512 off" engine exists only on a processor that has AVX-512: elsewhere it is the same code as the own engine, so it gets no list entry at all.</summary>
+    private static double? Off(string benchmark, double own, Avx512 c) => c == Avx512.Yes ? OwnOff(benchmark, own, c) : null;
+
     /// <summary>For a list key of the render benchmark with another engine ("bench.cpu.render.multi@3|engine=embree"): the own engine's list it is estimated from
     /// and the engine; false for any other key.</summary>
     public static bool Source(string tableKey, out string ownKey, out string engine)
@@ -59,7 +62,7 @@ public static class RenderEstimates
         {
             if (e.Overclocked || e.Estimated || have.Contains(e.Key)) continue;
             var c = Classify(e.Part);
-            double? Make(double v) => engine == "embree" ? Embree(own.Benchmark, v, c) : OwnOff(own.Benchmark, v, c);
+            double? Make(double v) => engine == "embree" ? Embree(own.Benchmark, v, c) : Off(own.Benchmark, v, c);
             if (Make(e.Median) is not { } median || Make(e.Best) is not { } best) continue;
             added.Add(new PeerEntry(e.Part, median, best, 0, 0, e.Last) { Estimated = true });
         }

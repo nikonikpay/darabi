@@ -50,9 +50,10 @@ public class RenderEstimatesTests
     [Fact]
     public void With_no_real_list_the_estimates_make_the_list_and_an_own_list_alone_makes_nothing()
     {
-        var own = OwnTable(Own("Intel Core i9-13900K", 7.79));
+        var own = OwnTable(Own("AMD Ryzen 9 9950X", 14.883));
         var made = RenderEstimates.Merge("bench.cpu.render.multi@3|engine=own-off", null, own)!;
-        Assert.Equal("engine=own-off", made.Settings); Assert.Equal(7.79, made.Entries[0].Median); Assert.True(made.Entries[0].Estimated);   // no AVX-512: own = own-off
+        Assert.Equal("engine=own-off", made.Settings); Assert.Equal(14.883 / 1.396, made.Entries[0].Median, 6); Assert.True(made.Entries[0].Estimated);
+        Assert.Null(RenderEstimates.Merge("bench.cpu.render.multi@3|engine=own-off", null, OwnTable(Own("Intel Core i9-13900K", 7.79))));   // no AVX-512: no such engine, no entry
         Assert.Null(RenderEstimates.Merge("bench.cpu.render.multi@3|engine=own-off", null, null));
         Assert.Null(RenderEstimates.Merge("bench.cpu.render.multi@3|engine=own-off", null, OwnTable(Own("Apple M2", 3))));
     }

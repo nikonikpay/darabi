@@ -1992,6 +1992,11 @@ div.findings { max-height: none; overflow: visible; }
 .peers { --cmp: #9aa7ff; margin-top: 14px; padding: 12px 14px; border: 1px dashed color-mix(in oklab, var(--cmp) 50%, transparent); border-inline-start: 3px solid var(--cmp);
   background: color-mix(in oklab, var(--cmp) 6%, var(--ink)); }
 .peers-head svg, .peers-sub svg { stroke: var(--cmp); }
+/* The three buttons of a list's head: each its own colour and icon, so they read as buttons and not as plain words. */
+.peers-head .btn.tint { --c: #7fb0ff; color: var(--c); background: color-mix(in oklab, var(--c) 12%, transparent); border-color: color-mix(in oklab, var(--c) 45%, transparent); font-weight: 700; }
+.peers-head .btn.tint.engines { --c: #c79bff; } .peers-head .btn.tint.history { --c: #5fd8a4; }
+.peers-head .btn.tint:hover:not(:disabled) { background: color-mix(in oklab, var(--c) 24%, transparent); border-color: var(--c); color: var(--c); }
+.peers-head .btn.tint svg { stroke: currentColor; }
 .peers .peers-sum .pct { color: var(--cmp); }
 
 /* File tools (Windows tools page, files.js): picked paths and a list of results, each with its own action at the end */

@@ -237,9 +237,9 @@ function standing(r) {
   const p = r.peers;
   const head = h("div", { class: "peers-head" }, icon("chart"), h("b", {}, t("Web_Peers_Title")), durTag(r),
     p.total ? h("span", { class: "caption" }, t("Web_Peers_Count", fa(p.total))) : null, h("span", { class: "grow" }),
-    p.total ? h("button", { class: "btn quiet", onclick: () => allPeers(r) }, t("Web_Peers_All")) : null,
-    r.id.startsWith("bench.cpu.render") ? h("button", { class: "btn quiet", onclick: () => engines(r) }, t("Bench_Render_Engines")) : null,
-    h("button", { class: "btn quiet", onclick: () => history(r) }, t("Web_Peers_History")));
+    p.total ? h("button", { class: "btn tint all", onclick: () => allPeers(r) }, icon("rows"), t("Web_Peers_All")) : null,
+    r.id.startsWith("bench.cpu.render") ? h("button", { class: "btn tint engines", onclick: () => engines(r) }, icon("layers"), t("Bench_Render_Engines")) : null,
+    h("button", { class: "btn tint history", onclick: () => history(r) }, icon("clock"), t("Web_Peers_History")));
   if (!p.total) return [head, h("p", { class: "rec-none" }, t("Web_Peers_None"))];
   const out = [head];
   if (p.mineIndex !== null) out.push(standingLine(p.beaten, p.total, p.around[p.mineIndex - 1 - p.from]));

@@ -102,12 +102,15 @@ public sealed class BenchmarkRunner(IEnumerable<IBenchmark> benchmarks, IClock c
 
     /// <summary>A render benchmark asked for the default engine ("all", or none chosen) is one job per engine, in the order of
     /// <see cref="BenchmarkRecords.RenderEngines"/>; any other job is itself. A chosen engine runs alone.</summary>
-    internal static IReadOnlyList<BenchmarkJob> Split(BenchmarkJob job)
+    internal static IReadOnlyList<BenchmarkJob> Split(BenchmarkJob job) => Split(job, System.Runtime.Intrinsics.X86.Avx512F.IsSupported);
+
+    /// <summary>"AVX-512 off" is only run where there is AVX-512 to switch off; elsewhere it would repeat the own engine's run.</summary>
+    internal static IReadOnlyList<BenchmarkJob> Split(BenchmarkJob job, bool avx512)
     {
         if (!BenchmarkRecords.IsRender(job.Benchmark.Definition.Id.Value)) return [job];
         string engine = job.Options.GetValueOrDefault(BenchmarkRecords.RenderEngineOption) ?? BenchmarkRecords.RenderEngineAll;
         if (engine != BenchmarkRecords.RenderEngineAll) return [job];
-        return [.. BenchmarkRecords.RenderEngines.Select(e => job with { Options = new Dictionary<string, string>(job.Options) { [BenchmarkRecords.RenderEngineOption] = e } })];
+        return [.. BenchmarkRecords.RenderEngines.Where(e => avx512 || e != "own-off").Select(e => job with { Options = new Dictionary<string, string>(job.Options) { [BenchmarkRecords.RenderEngineOption] = e } })];
     }
 
     private async Task<RecordedBenchmark> RunOneAsync(IBenchmark benchmark, int seconds, IReadOnlyDictionary<string, string> options, CancellationTokenSource cts)
