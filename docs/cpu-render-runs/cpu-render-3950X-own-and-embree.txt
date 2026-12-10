@@ -1,0 +1,26 @@
+AMD Ryzen 9 3950X 16-Core Processor             | 32 logical (P 32, E 0) | AVX2 True AVX-512 False | check 0E92CEBFA5335670
+3 runs each; median [min–max]. Mrays/s "as counted" is this build's counter; "with skipped" adds the lamp points no ray was sent for.
+own: all threads (32 thr, 18432000 samples): time 15.85 [15.66–17.16] s | 1.1630 [1.0738–1.1774] MS/s | as counted 6.428 [5.936–6.508] Mrays/s | with skipped 6.428 [5.936–6.508] | rays 101882516, skipped 148, 5.52748 rays/sample
+    all: load 100%, effective 4012 MHz
+    all: load 100%, effective 4005 MHz
+    all: load 100%, effective 4004 MHz
+embree: all threads (32 thr, 18432000 samples): time 6.83 [6.64–6.89] s | 2.6974 [2.6770–2.7772] MS/s | as counted 14.910 [14.797–15.351] Mrays/s | with skipped 14.910 [14.797–15.351] | rays 101882281, skipped 149, 5.52747 rays/sample
+    all: load 100%, effective 3948 MHz
+    all: load 100%, effective 3956 MHz
+    all: load 100%, effective 3943 MHz
+own: all threads + preview (32 thr, 18432000 samples): time 16.50 [15.41–18.24] s | 1.1168 [1.0105–1.1964] MS/s | as counted 6.173 [5.586–6.613] Mrays/s | with skipped 6.173 [5.586–6.613] | rays 101882516, skipped 148, 5.52748 rays/sample
+    all: load 100%, effective 3990 MHz
+    all: load 100%, effective 4003 MHz
+    all: load 100%, effective 3996 MHz
+embree: all threads + preview (32 thr, 18432000 samples): time 6.61 [6.59–7.16] s | 2.7896 [2.5752–2.7976] MS/s | as counted 15.420 [14.234–15.464] Mrays/s | with skipped 15.420 [14.234–15.464] | rays 101882281, skipped 149, 5.52747 rays/sample
+    all: load 99%, effective 3931 MHz
+    all: load 100%, effective 3948 MHz
+    all: load 99%, effective 3935 MHz
+own: 1 thread (1 thr, 921600 samples): time 16.35 [15.34–16.94] s | 0.0564 [0.0544–0.0601] MS/s | as counted 0.311 [0.301–0.332] Mrays/s | with skipped 0.311 [0.301–0.332] | rays 5092668, skipped 10, 5.52590 rays/sample
+    all: load 10%, effective 4114 MHz
+    all: load 11%, effective 4125 MHz
+    all: load 5%, effective 4024 MHz
+embree: 1 thread (1 thr, 921600 samples): time 7.35 [6.96–7.61] s | 0.1254 [0.1211–0.1324] MS/s | as counted 0.693 [0.669–0.732] Mrays/s | with skipped 0.693 [0.669–0.732] | rays 5092666, skipped 10, 5.52590 rays/sample
+    all: load 16%, effective 4119 MHz
+    all: load 11%, effective 4151 MHz
+    all: load 6%, effective 3998 MHz
