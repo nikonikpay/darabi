@@ -1,0 +1,45 @@
+AMD Ryzen 9 9950X 16-Core Processor             | 32 logical (P 32, E 0) | AVX2 True AVX-512 True | check 0E92CEBFA5335670
+3 runs each; median [min–max]. Mrays/s "as counted" is this build's counter; "with skipped" adds the lamp points no ray was sent for.
+own: all threads (32 thr, 18432000 samples): time 6.85 [6.82–6.97] s | 2.6925 [2.6463–2.7016] MS/s | as counted 14.883 [14.627–14.933] Mrays/s | with skipped 14.883 [14.627–14.933] | rays 101882516, skipped 148, 5.52748 rays/sample
+    all: load 100%, effective 4924 MHz
+    all: load 100%, effective 4957 MHz
+    all: load 100%, effective 4961 MHz
+embree: all threads (32 thr, 18432000 samples): time 3.78 [3.77–3.84] s | 4.8741 [4.7965–4.8836] MS/s | as counted 26.941 [26.512–26.994] Mrays/s | with skipped 26.941 [26.512–26.994] | rays 101881480, skipped 149, 5.52742 rays/sample
+    all: load 100%, effective 4903 MHz
+    all: load 100%, effective 4903 MHz
+    all: load 100%, effective 4907 MHz
+own: all threads + preview (32 thr, 18432000 samples): time 6.89 [6.83–6.93] s | 2.6766 [2.6599–2.6987] MS/s | as counted 14.795 [14.702–14.917] Mrays/s | with skipped 14.795 [14.702–14.917] | rays 101882516, skipped 148, 5.52748 rays/sample
+    all: load 99%, effective 4950 MHz
+    all: load 99%, effective 4961 MHz
+    all: load 100%, effective 4964 MHz
+embree: all threads + preview (32 thr, 18432000 samples): time 3.80 [3.80–3.82] s | 4.8482 [4.8242–4.8514] MS/s | as counted 26.798 [26.665–26.816] Mrays/s | with skipped 26.798 [26.666–26.816] | rays 101881480, skipped 149, 5.52742 rays/sample
+    all: load 99%, effective 4903 MHz
+    all: load 99%, effective 4906 MHz
+    all: load 99%, effective 4909 MHz
+own: 1 thread (1 thr, 921600 samples): time 7.07 [7.07–7.18] s | 0.1304 [0.1283–0.1304] MS/s | as counted 0.720 [0.709–0.720] Mrays/s | with skipped 0.720 [0.709–0.720] | rays 5092668, skipped 10, 5.52590 rays/sample
+    all: load 9%, effective 5248 MHz
+    all: load 4%, effective 3977 MHz
+    all: load 4%, effective 3894 MHz
+embree: 1 thread (1 thr, 921600 samples): time 4.07 [4.06–4.09] s | 0.2262 [0.2254–0.2272] MS/s | as counted 1.250 [1.246–1.255] Mrays/s | with skipped 1.250 [1.246–1.255] | rays 5092666, skipped 10, 5.52590 rays/sample
+    all: load 6%, effective 3975 MHz
+    all: load 5%, effective 4041 MHz
+    all: load 5%, effective 3966 MHz
+--- the same with AVX-512 switched off in the JIT ---
+AMD Ryzen 9 9950X 16-Core Processor             | 32 logical (P 32, E 0) | AVX2 True AVX-512 False | check 0E92CEBFA5335670
+3 runs each; median [min-max]. Mrays/s "as counted" is this build's counter; "with skipped" adds the lamp points no ray was sent for.
+own: all threads (32 thr, 18432000 samples): time 9.56 [9.56-9.58] s | 1.9284 [1.9232-1.9285] MS/s | as counted 10.659 [10.630-10.660] Mrays/s | with skipped 10.659 [10.630-10.660] | rays 101882516, skipped 148, 5.52748 rays/sample
+    all: load 100%, effective 5074 MHz
+    all: load 100%, effective 5076 MHz
+    all: load 100%, effective 5075 MHz
+embree: all threads (32 thr, 18432000 samples): time 3.77 [3.76-3.79] s | 4.8830 [4.8683-4.9064] MS/s | as counted 26.990 [26.909-27.120] Mrays/s | with skipped 26.990 [26.909-27.120] | rays 101881480, skipped 149, 5.52742 rays/sample
+    all: load 100%, effective 4902 MHz
+    all: load 100%, effective 4903 MHz
+    all: load 100%, effective 4900 MHz
+own: 1 thread (1 thr, 921600 samples): time 9.91 [9.88-10.10] s | 0.0930 [0.0913-0.0933] MS/s | as counted 0.514 [0.504-0.515] Mrays/s | with skipped 0.514 [0.504-0.515] | rays 5092668, skipped 10, 5.52590 rays/sample
+    all: load 9%, effective 4381 MHz
+    all: load 5%, effective 3772 MHz
+    all: load 4%, effective 3607 MHz
+embree: 1 thread (1 thr, 921600 samples): time 4.08 [4.06-4.14] s | 0.2262 [0.2223-0.2268] MS/s | as counted 1.250 [1.229-1.253] Mrays/s | with skipped 1.250 [1.229-1.253] | rays 5092666, skipped 10, 5.52590 rays/sample
+    all: load 9%, effective 4419 MHz
+    all: load 4%, effective 3621 MHz
+    all: load 5%, effective 3598 MHz

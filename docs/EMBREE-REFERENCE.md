@@ -33,3 +33,21 @@ One run of the tool on an AMD machine answers it (no other number is needed): `C
 ## Not verified
 One run on one processor; not run in the app; no AMD machine; Embree's instruction set per processor is not logged; shadow rays use the nearest-hit query
 (not `rtcOccluded1`) because their tint needs the panes in order, which a real renderer with an any-hit query would do faster on those rays.
+
+## Ryzen 9 9950X (32 threads, AVX-512), 3 runs, `docs/cpu-render-runs/cpu-render-9950X-own-and-embree.txt`
+| Mrays/s | 270K Plus | 9950X | 9950X / 270K |
+|---|---|---|---|
+| own, all threads | 8.93 | 14.88 | **1.67** |
+| own, all threads, AVX-512 off in the JIT | (none on this CPU) | 10.66 | 1.19 |
+| Embree, all threads | 21.08 | 26.94 | **1.28** |
+| own, 1 thread | 0.456 (P) | 0.720 | 1.58 |
+| own, 1 thread, AVX-512 off | | 0.514 | 1.13 |
+| Embree, 1 thread | 1.047 (P) | 1.250 | 1.19 |
+
+**What it shows.** The own engine is 2.36x slower than Embree on the 270K but only 1.81x on the 9950X, and the whole difference is the .NET JIT using AVX-512
+encodings on the 9950X: switch AVX-512 off and the own engine drops 28 % on the 9950X (14.88 -> 10.66) while Embree does not change. With it off the
+own engine's 9950X/270K ratio is 1.19 (one thread 1.13), near the 1.28 (1.19) Embree gives. So the AMD-over-Intel gap of the own engine is mostly a
+code-generation effect of AVX-512 hardware (Zen 4/5; Intel desktop parts since Alder Lake have none), not a real difference in how fast the processors
+trace rays. The own engine overrates a 9950X against a 270K by about 1.67 / 1.28 = 1.30.
+Consequences for the old lists (not applied): processors with AVX-512 (Zen 4/5) are about 30 % high against those without (Intel 12th-15th gen, Zen 2/3);
+Zen 2/3 vs Intel is a separate question that needs an Embree run on such a machine (the 3950X: 6.66 own).
