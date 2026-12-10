@@ -51,3 +51,9 @@ code-generation effect of AVX-512 hardware (Zen 4/5; Intel desktop parts since A
 trace rays. The own engine overrates a 9950X against a 270K by about 1.67 / 1.28 = 1.30.
 Consequences for the old lists (not applied): processors with AVX-512 (Zen 4/5) are about 30 % high against those without (Intel 12th-15th gen, Zen 2/3);
 Zen 2/3 vs Intel is a separate question that needs an Embree run on such a machine (the 3950X: 6.66 own).
+
+## Against Corona 10's own benchmark (owner's screenshots, 2026-12-09/10)
+Corona 10: 270K Plus 13,719,315 rays/s (machine DFM-PC, Windows 26300), 9950X 14,829,568 rays/s (DESKTOP-I6PMFVC): ratio **1.08**. Its rays/s are Corona's own count and not comparable
+with ours in size, only in ratio. Ours, 9950X / 270K: own engine 1.67, own with AVX-512 off 1.19, Embree 1.28 (1.25 with Embree held to `isa=avx2`, 1.24 with `isa=avx512`:
+Embree's instruction set does not matter here; `MAZESTA_EMBREE_CONFIG` passes such options to Embree). Embree is much nearer Corona than the own engine, yet still about 18 % kinder to the 9950X.
+Open: whether that remainder is the scene (Corona's is far larger, memory-bound), SMT, or that the two Corona runs were on different Windows installs.
