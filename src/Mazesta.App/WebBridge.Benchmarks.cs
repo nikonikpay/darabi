@@ -258,6 +258,22 @@ public sealed partial class WebBridge
                 rows = k.Rows.Select(x => PeerJson(x, unit)),
             };
         });
+        // The render benchmark's three lists side by side, joined on the part's name: the own engine, the own engine with AVX-512 off and Embree. A part with no entry
+        // in a list (no real run and no estimate to be made) has no cell there; an estimate is a cell tagged as one.
+        Method("bench.engines", p =>
+        {
+            var r = Row(p); string id = r.Benchmark.Definition.Id.Value;
+            if (!BenchmarkRecords.IsRender(id) || Headline(r) is not { } h) return null;
+            var opts = r.KeyOptions().ToDictionary(o => o.Key, o => o.Value);
+            var lists = BenchmarkRecords.RenderEngines.Select(e => { opts[BenchmarkRecords.RenderEngineOption] = e; return PeerDb.Table(BenchmarkPeers.TableKey(id, h.Version, BenchmarkPeers.Settings(id, opts))); }).ToList();
+            string unit = lists.Select(x => x?.Unit).FirstOrDefault(u => u is not null) ?? "";
+            static PeerEntry? Find(PeerTable? t, string part) => t?.Entries.FirstOrDefault(e => !e.Overclocked && string.Equals(e.Part, part, StringComparison.OrdinalIgnoreCase));
+            object? Cell(PeerEntry? e) => e is null ? null : new { value = Units.FormatMeasured(e.Median, unit), estimated = e.Estimated };
+            var parts = lists.Where(x => x is not null).SelectMany(x => x!.Entries).Where(e => !e.Overclocked).Select(e => e.Part).Distinct(StringComparer.OrdinalIgnoreCase);
+            var rows = parts.Select(x => (Part: x, E: lists.Select(l => Find(l, x)).ToList())).OrderByDescending(x => x.E.Select(e => e?.Median ?? 0).Max())
+                .Take(1000).Select(x => new { part = x.Part, own = Cell(x.E[0]), off = Cell(x.E[1]), embree = Cell(x.E[2]) });
+            return new { name = r.Name, unit, rows };
+        });
         // One entry beside this system: what was measured during each run and the specifications of each part and machine.
         Method("bench.detail", p =>
         {

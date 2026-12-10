@@ -238,6 +238,7 @@ function standing(r) {
   const head = h("div", { class: "peers-head" }, icon("chart"), h("b", {}, t("Web_Peers_Title")), durTag(r),
     p.total ? h("span", { class: "caption" }, t("Web_Peers_Count", fa(p.total))) : null, h("span", { class: "grow" }),
     p.total ? h("button", { class: "btn quiet", onclick: () => allPeers(r) }, t("Web_Peers_All")) : null,
+    r.id.startsWith("bench.cpu.render") ? h("button", { class: "btn quiet", onclick: () => engines(r) }, t("Bench_Render_Engines")) : null,
     h("button", { class: "btn quiet", onclick: () => history(r) }, t("Web_Peers_History")));
   if (!p.total) return [head, h("p", { class: "rec-none" }, t("Web_Peers_None"))];
   const out = [head];
@@ -353,6 +354,16 @@ function sheet(title, sub, body) {
   d.addEventListener("close", () => d.remove());
   document.body.append(d); d.showModal();
   return d;
+}
+
+// The render benchmark's three lists side by side: one line a processor, a column an engine; "≈" and the estimated tag mark a number that is worked out, not measured.
+async function engines(r) {
+  const d = await call("bench.engines", { id: r.id });
+  if (!d) return;
+  const cell = (c) => h("td", { class: "num" }, c ? [c.estimated ? "≈ " : "", c.value, c.estimated ? h("span", { class: "tag est", title: t("Bench_Render_EstimatedNote") }, t("Bench_Render_Estimated")) : null] : "—");
+  const body = h("tbody", {}, d.rows.map((x) => h("tr", {}, h("th", { class: "lat" }, x.part), cell(x.own), cell(x.off), cell(x.embree))));
+  sheet(d.name, d.unit, [h("p", { class: "note" }, t("Bench_Render_EnginesNote")),
+    h("table", { class: "cmp" }, h("thead", {}, h("tr", {}, h("th", {}), h("th", {}, t("Bench_Render_Engine_Own")), h("th", {}, t("Bench_Render_Engine_OwnOff")), h("th", {}, t("Bench_Render_Engine_Embree")))), body)]);
 }
 
 // The whole list: searchable, filtered (every model, the models with a reference result only, or no overclocked entries), a hundred at a time.
