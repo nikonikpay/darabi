@@ -15,7 +15,7 @@ public sealed class CpuRenderBenchmark(bool allThreads) : IBenchmark
     /// <summary>Which renderer measures: "all" (the default) runs the three below one after another, each its own record and list (the runner
     /// splits it, see <see cref="BenchmarkRecords.RenderEngines"/>); "own" is the list that has always been (AVX-512 as the processor has it).</summary>
     public const string EngineOption = BenchmarkRecords.RenderEngineOption;
-    private static TestOption Engine() => new(EngineOption, "Bench_Render_Engine", TestOptionKind.Choice, BenchmarkRecords.RenderEngineAll, () =>
+    internal static TestOption Engine() => new(EngineOption, "Bench_Render_Engine", TestOptionKind.Choice, BenchmarkRecords.RenderEngineAll, () =>
     [
         new(BenchmarkRecords.RenderEngineAll, "Bench_Render_Engine_All", true, "own engine with AVX-512 on and off, and Embree"),
         new("own", "Bench_Render_Engine_Own", true, "own engine, AVX-512 as the processor has it"),
@@ -101,31 +101,42 @@ public sealed class CpuRenderBenchmark(bool allThreads) : IBenchmark
     /// really off: a run in which it was not is a failure, never a result of the "off" list.</summary>
     private BenchmarkResult RunWithoutAvx512(TestExecutionRequest request, DateTimeOffset started, int threads, CancellationToken ct)
     {
+        var from = request.Clock.UtcNow;
+        var (answer, error, cancelled) = RunChild(request, threads, request.DurationSeconds, ct, request.Report);
+        var to = request.Clock.UtcNow;
+        if (cancelled) return BenchmarkResult.Cancelled(Definition.Id, started, to);
+        if (answer is null) return BenchmarkResult.Failed(Definition.Id, started, to, error!);
+        string detail = string.Create(CultureInfo.InvariantCulture, $"path tracing, {Width}x{Height} progressive, on {threads} thread(s) for {request.DurationSeconds} s, in a process started with AVX-512 off (its own report: AVX-512 {(answer.Avx512 ? "on" : "off")}); check picture {answer.Check:X16}");
+        return Finish(request, started, from, to, threads, answer.Seconds, answer.Rays, answer.Samples, answer.Passes, detail);
+    }
+
+    /// <summary>The "AVX-512 off" run itself, for the benchmark and the test alike: the child's answer, or why there is none (a failure, never a result
+    /// of the "off" list), or that it was cancelled.</summary>
+    internal static (CpuRenderChild.Answer? Answer, string? Error, bool Cancelled) RunChild(TestExecutionRequest request, int threads, double seconds, CancellationToken ct, Action<double> report)
+    {
         var info = new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true };
-        info.ArgumentList.Add(CpuRenderChild.Argument); info.ArgumentList.Add(threads.ToString(CultureInfo.InvariantCulture)); info.ArgumentList.Add(request.DurationSeconds.ToString(CultureInfo.InvariantCulture));
+        info.ArgumentList.Add(CpuRenderChild.Argument); info.ArgumentList.Add(threads.ToString(CultureInfo.InvariantCulture)); info.ArgumentList.Add(seconds.ToString("R", CultureInfo.InvariantCulture));
         info.Environment["DOTNET_EnableAVX512F"] = "0"; info.Environment["DOTNET_EnableAVX512"] = "0";   // .NET 10's name and the older one
-        var from = request.Clock.UtcNow; var watch = System.Diagnostics.Stopwatch.StartNew();
+        var watch = System.Diagnostics.Stopwatch.StartNew();
         using var child = System.Diagnostics.Process.Start(info) ?? throw new InvalidOperationException("The render process did not start.");
         var text = child.StandardOutput.ReadToEndAsync();
         // The scene is built before the clock of the run starts (a few seconds), so the wait allows for it and for the check pictures.
-        var limit = TimeSpan.FromSeconds(request.DurationSeconds + 120);
+        var limit = TimeSpan.FromSeconds(seconds + 120);
         while (!child.WaitForExit(500))
         {
-            request.Report(Math.Min(0.99, watch.Elapsed.TotalSeconds / request.DurationSeconds));
+            report(Math.Min(0.99, watch.Elapsed.TotalSeconds / seconds));
             if (ct.IsCancellationRequested || watch.Elapsed > limit)
             {
                 try { child.Kill(entireProcessTree: true); child.WaitForExit(10000); } catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { }
-                if (ct.IsCancellationRequested) return BenchmarkResult.Cancelled(Definition.Id, started, request.Clock.UtcNow);
-                return BenchmarkResult.Failed(Definition.Id, started, request.Clock.UtcNow, "The render process with AVX-512 off gave no answer in time and was ended.");
+                if (ct.IsCancellationRequested) return (null, null, true);
+                return (null, "The render process with AVX-512 off gave no answer in time and was ended.", false);
             }
         }
-        var to = request.Clock.UtcNow;
         var answer = CpuRenderChild.Parse(text.GetAwaiter().GetResult());
-        if (answer is null) return BenchmarkResult.Failed(Definition.Id, started, to, $"The render process with AVX-512 off gave no usable answer (exit code {child.ExitCode}).");
-        if (answer.Avx512) return BenchmarkResult.Failed(Definition.Id, started, to, "AVX-512 was still on in the render process that was meant to run without it: the run is not counted in the AVX-512 off list.");
-        if (!answer.CheckSame) return BenchmarkResult.Failed(Definition.Id, started, to, "The check picture drawn after the run is not the one drawn before it: the processor computed wrongly during the run.");
-        string detail = string.Create(CultureInfo.InvariantCulture, $"path tracing, {Width}x{Height} progressive, on {threads} thread(s) for {request.DurationSeconds} s, in a process started with AVX-512 off (its own report: AVX-512 {(answer.Avx512 ? "on" : "off")}); check picture {answer.Check:X16}");
-        return Finish(request, started, from, to, threads, answer.Seconds, answer.Rays, answer.Samples, answer.Passes, detail);
+        if (answer is null) return (null, $"The render process with AVX-512 off gave no usable answer (exit code {child.ExitCode}).", false);
+        if (answer.Avx512) return (null, "AVX-512 was still on in the render process that was meant to run without it: the run is not counted in the AVX-512 off list.", false);
+        if (!answer.CheckSame) return (null, "The check picture drawn after the run is not the one drawn before it: the processor computed wrongly during the run.", false);
+        return (answer, null, false);
     }
 
     /// <summary>A picture of <paramref name="width"/> x <paramref name="height"/> (top row first) stretched over the window.</summary>

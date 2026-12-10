@@ -1869,9 +1869,9 @@ The update services stopped and disabled</value></data>
   <data name="Nav_Search_None" xml:space="preserve"><value>Nothing found</value></data>
   <data name="Profile_Title" xml:space="preserve"><value>Profiles:</value></data>
   <data name="Profile_Quick" xml:space="preserve"><value>Quick check</value></data>
-  <data name="Profile_Quick_Note" xml:space="preserve"><value>About 14 minutes: two minutes each of CPU, RAM, graphics load, video memory, graphics temperature and the power test, one walk of the 3D scene (2:42), one minute of drive read and write, then the SMART check. A first look only - intermittent faults are not covered, and on a lot of RAM two minutes may not reach every pattern.</value></data>
+  <data name="Profile_Quick_Note" xml:space="preserve"><value>About 16 minutes: two minutes each of CPU, two minutes of CPU render with all three engines (Mazesta engine, Mazesta engine with AVX-512 off - only on processors that have AVX-512 - and Embree), RAM, graphics load, video memory, graphics temperature and the power test, one walk of the 3D scene (2:42), one minute of drive read and write, then the SMART check. A first look only - intermittent faults are not covered, and on a lot of RAM two minutes may not reach every pattern.</value></data>
   <data name="Profile_Standard" xml:space="preserve"><value>Mazesta default</value></data>
-  <data name="Profile_Standard_Note" xml:space="preserve"><value>About an hour: every part under a real load once, with enough RAM time for every pattern on most machines, every core in turn, the graphics temperature test and the combined power test.</value></data>
+  <data name="Profile_Standard_Note" xml:space="preserve"><value>About an hour and seven minutes: every part under a real load once, with enough RAM time for every pattern on most machines, every core in turn, the graphics temperature test and the combined power test.</value></data>
   <data name="Profile_Transient" xml:space="preserve"><value>Transient instability</value></data>
   <data name="Profile_Transient_Note" xml:space="preserve"><value>Load that keeps changing: single cores in and out of boost, GPU steps and pulses, the graphics temperature test, CPU and GPU together. For crashes at light load, in games, or at idle.</value></data>
   <data name="Profile_OsStorage" xml:space="preserve"><value>Windows drive</value></data>

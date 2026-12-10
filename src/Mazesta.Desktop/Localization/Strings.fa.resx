@@ -1869,9 +1869,9 @@
   <data name="Nav_Search_None" xml:space="preserve"><value>چیزی پیدا نشد</value></data>
   <data name="Profile_Title" xml:space="preserve"><value>پروفایل‌ها:</value></data>
   <data name="Profile_Quick" xml:space="preserve"><value>بررسی سریع</value></data>
-  <data name="Profile_Quick_Note" xml:space="preserve"><value>حدود ۱۴ دقیقه: هر کدام دو دقیقه CPU، RAM، بار گرافیک، حافظهٔ تصویر، دمای گرافیک و آزمون توان، یک دور صحنهٔ سه‌بعدی (۲:۴۲)، یک دقیقه خواندن و نوشتن درایو و سپس بررسی SMART. فقط نگاه اول است؛ خطاهای گاه‌به‌گاه پوشش داده نمی‌شوند و روی رم زیاد دو دقیقه ممکن است به همهٔ الگوها نرسد.</value></data>
+  <data name="Profile_Quick_Note" xml:space="preserve"><value>حدود ۱۶ دقیقه: هر کدام دو دقیقه CPU، دو دقیقهٔ رندر CPU با هر سه موتور (موتور مازستا، موتور مازستا با AVX-512 خاموش که فقط روی پردازندهٔ دارای AVX-512 اجرا می‌شود، و Embree)، RAM، بار گرافیک، حافظهٔ تصویر، دمای گرافیک و آزمون توان، یک دور صحنهٔ سه‌بعدی (۲:۴۲)، یک دقیقه خواندن و نوشتن درایو و سپس بررسی SMART. فقط نگاه اول است؛ خطاهای گاه‌به‌گاه پوشش داده نمی‌شوند و روی رم زیاد دو دقیقه ممکن است به همهٔ الگوها نرسد.</value></data>
   <data name="Profile_Standard" xml:space="preserve"><value>پیش‌فرض مازستا</value></data>
-  <data name="Profile_Standard_Note" xml:space="preserve"><value>حدود یک ساعت: هر قطعه یک بار زیر بار واقعی، با زمان کافی برای همهٔ الگوهای RAM در بیشتر سیستم‌ها، همهٔ هسته‌ها به نوبت، آزمون دمای گرافیک و آزمون توان ترکیبی.</value></data>
+  <data name="Profile_Standard_Note" xml:space="preserve"><value>حدود ۱ ساعت و ۷ دقیقه: هر قطعه یک بار زیر بار واقعی، با زمان کافی برای همهٔ الگوهای RAM در بیشتر سیستم‌ها، همهٔ هسته‌ها به نوبت، آزمون دمای گرافیک و آزمون توان ترکیبی.</value></data>
   <data name="Profile_Transient" xml:space="preserve"><value>ناپایداری گذرا</value></data>
   <data name="Profile_Transient_Note" xml:space="preserve"><value>باری که مدام تغییر می‌کند: هسته‌ها تک‌تک داخل و خارج از بوست، پله و پالس روی GPU، آزمون دمای گرافیک، CPU و GPU با هم. برای کرش در بار سبک، هنگام بازی یا در حالت بیکار.</value></data>
   <data name="Profile_OsStorage" xml:space="preserve"><value>درایو ویندوز</value></data>
