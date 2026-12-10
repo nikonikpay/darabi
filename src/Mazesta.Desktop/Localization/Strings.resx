@@ -3720,6 +3720,7 @@ Cancel: stop.</value></data>
   <data name="Web_Runs_Compare" xml:space="preserve"><value>Compare selected runs</value></data>
   <data name="Web_Runs_CompareHint" xml:space="preserve"><value>Tick two to four runs (from any machine this copy has recorded) to see them side by side.</value></data>
   <data name="Web_Runs_CompareMax" xml:space="preserve"><value>At most four runs can be compared.</value></data>
+  <data name="Web_Peers_CompareHint" xml:space="preserve"><value>Tick two to four entries and press Compare to see them side by side: two other processors or graphics cards, none of them yours.</value></data>
   <data name="Trace_Gpu_Load" xml:space="preserve"><value>GPU load</value></data>
   <data name="Trace_Gpu_Clock" xml:space="preserve"><value>GPU clock</value></data>
   <data name="Trace_Gpu_Temp" xml:space="preserve"><value>GPU temperature</value></data>

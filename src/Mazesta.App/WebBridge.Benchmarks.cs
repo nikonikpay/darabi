@@ -285,6 +285,7 @@ public sealed partial class WebBridge
             string name = Str(p, "part"); bool oc = Bool(p, "oc");
             var row = Ranking(r, h, table, mine, part).Rows.FirstOrDefault(x => x.Entry.Overclocked == oc && string.Equals(x.Entry.Part, name, StringComparison.OrdinalIgnoreCase));
             if (row?.Entry.Sample is { } s) theirs = Detail(s.Value, unit, s.Overclocked, s.At, s.Metrics, s.Details);
+            else if (row is not null) theirs = Detail(row.Entry.Median, unit, row.Entry.Overclocked, null, null, null);   // no stored run (a published median): the figure alone, so two entries can still be set side by side
             members = row?.Entry.Members?.Select(m => new { name = m.Name, value = Units.FormatMeasured(m.Value, unit), at = m.At.ToLocalTime().ToString("yyyy/MM/dd", Loc.Culture), gap = GapJson(mine is { } my ? BenchmarkPeers.Gap(my, m.Value, h.HigherIsBetter) : null) });
             median = row is null ? null : Units.FormatMeasured(row.Entry.Median, unit);
             int references = row?.Entry.References ?? 0;

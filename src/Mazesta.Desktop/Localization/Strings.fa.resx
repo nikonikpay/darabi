@@ -3720,6 +3720,7 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Web_Runs_Compare" xml:space="preserve"><value>مقایسهٔ اجراهای انتخاب‌شده</value></data>
   <data name="Web_Runs_CompareHint" xml:space="preserve"><value>دو تا چهار اجرا را (از هر سیستمی که این نسخه ثبت کرده) علامت بزنید تا کنار هم دیده شوند.</value></data>
   <data name="Web_Runs_CompareMax" xml:space="preserve"><value>حداکثر چهار اجرا را می‌شود مقایسه کرد.</value></data>
+  <data name="Web_Peers_CompareHint" xml:space="preserve"><value>دو تا چهار مورد را از فهرست علامت بزنید و دکمهٔ مقایسه را بزنید تا کنار هم دیده شوند؛ دو پردازندهٔ دیگر یا دو کارت گرافیکی که مال خودتان نیست هم همین‌طور.</value></data>
   <data name="Trace_Gpu_Load" xml:space="preserve"><value>بار GPU</value></data>
   <data name="Trace_Gpu_Clock" xml:space="preserve"><value>کلاک GPU</value></data>
   <data name="Trace_Gpu_Temp" xml:space="preserve"><value>دمای GPU</value></data>

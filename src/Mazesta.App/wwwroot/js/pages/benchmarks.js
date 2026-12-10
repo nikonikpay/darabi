@@ -288,8 +288,8 @@ function membersBox(d) {
       h("span", { class: "pv num" }, m.value), h("span", { class: "ps" }), gapCell(m.gap)))));
 }
 
-function addPeer(list, r, e, rank) {
-  const li = h("li", { class: `peer ${e.same ? "same" : ""}` }, h("span", { class: "rk num" }, rank),
+function addPeer(list, r, e, rank, pick = null) {
+  const li = h("li", { class: `peer ${e.same ? "same" : ""} ${pick ? "pickable" : ""}` }, pick, h("span", { class: "rk num" }, rank),
     h("span", { class: "pn" }, h("span", { class: "lat" }, e.part), nickTag(e.name), e.oc ? ocTag() : null, e.references ? h("span", { class: "tag ref", title: t("Web_Peers_ReferenceMedian", fa(e.references)) }, icon("star"), t("Web_Peers_Reference")) : null,
       e.same ? h("span", { class: "tag" }, t("Web_Peers_Same")) : null, e.local ? h("span", { class: "tag" }, t("Web_Peers_Local")) : null,
       e.estimated ? h("span", { class: "tag est", title: t("Bench_Render_EstimatedNote") }, t("Bench_Render_Estimated")) : null),
@@ -374,8 +374,18 @@ async function allPeers(r) {
   d.rows.forEach((e, idx) => { if (d.mineIndex === idx) items.push({ you: true }); items.push({ e }); });
   if (d.mineIndex !== null && d.mineIndex >= d.rows.length) items.push({ you: true });
   items.forEach((it, k) => { it.rank = k + 1; });
-  const PAGE = 100;
+  const PAGE = 100, picked = new Map();   // entries ticked to be set side by side: any two to four, none of them this system's
   let shown = PAGE, filter = "all";
+  const cmpBtn = h("button", { class: "btn", type: "button", disabled: true, onclick: () => compareEntries(r, [...picked.values()]) }, icon("chart"), t("Web_Runs_Compare"));
+  const pickBox = (e) => {
+    const k = `${e.part}|${!!e.oc}`;
+    const box = h("input", { type: "checkbox", class: "check", "aria-label": t("Web_Runs_Pick"), onclick: (ev) => ev.stopPropagation(), onchange: (ev) => {
+      if (ev.target.checked) picked.set(k, e); else picked.delete(k);
+      if (picked.size > 4) { picked.delete(k); ev.target.checked = false; toast(t("Web_Runs_CompareMax"), "fail"); }
+      cmpBtn.disabled = picked.size < 2; } });
+    box.checked = picked.has(k);
+    return box;
+  };
   const refs = d.rows.filter((e) => e.references).length;
   const search = h("input", { class: "field", type: "search", placeholder: t("Web_Peers_Search"), "aria-label": t("Web_Peers_Search") });
   const chips = h("div", { class: "chips", role: "group" }, [["all", "Web_Peers_FilterAll"], ["featured", "Web_Peers_FilterFeatured"], ["stock", "Web_Peers_FilterStock"]]
@@ -387,7 +397,7 @@ async function allPeers(r) {
     const q = search.value.trim().toLowerCase(), match = (s) => !q || s.toLowerCase().includes(q);
     list.replaceChildren();
     const hits = items.filter((it) => it.you || ((match(it.e.part) || (!!it.e.name && match(it.e.name))) && (filter !== "stock" || !it.e.oc) && (filter !== "featured" || it.e.references)));
-    for (const it of hits.slice(0, shown)) { if (it.you) list.append(youRow(d, it.rank)); else addPeer(list, r, it.e, it.rank); }
+    for (const it of hits.slice(0, shown)) { if (it.you) list.append(youRow(d, it.rank)); else addPeer(list, r, it.e, it.rank, pickBox(it.e)); }
     found.textContent = t("Web_Peers_Found", fa(hits.filter((it) => !it.you).length));
     more.hidden = hits.length <= shown; more.textContent = t("Web_Peers_More", fa(Math.min(PAGE, hits.length - shown)));
   }
@@ -396,9 +406,18 @@ async function allPeers(r) {
   const sub = [d.metric, d.built ? t("Web_Peers_Built", d.built) : ""].filter(Boolean).join(" · ");
   sheet(d.name, sub, [h("p", { class: "note" }, t("Web_Peers_Note")),
     d.mineIndex !== null ? standingLine(d.beaten, d.rows.length, d.rows[d.mineIndex - 1]) : null,
-    h("div", { class: "sheet-tools" }, search, chips, found), list, more]);
+    h("p", { class: "note" }, t("Web_Peers_CompareHint")), h("div", { class: "sheet-tools" }, search, chips, found, cmpBtn), list, more]);
   paint();
   list.querySelector(".you")?.scrollIntoView({ block: "center" });
+}
+
+// Two to four entries of the list set side by side (other people's processors or cards, none of them this system's): each one's stored run in
+// full where the list has one, its median alone where it has not.
+async function compareEntries(r, es) {
+  const ds = await Promise.all(es.map((e) => call("bench.detail", { id: r.id, part: e.part, oc: !!e.oc })));
+  const sides = ds.map((d, i) => d?.theirs && { ...d.theirs, label: (es[i].estimated ? "≈ " : "") + es[i].part });
+  if (!sides.every(Boolean)) { toast(t("Web_Detail_None"), "fail"); return; }
+  sheet(r.name, es.map((e) => e.part).join(" · "), compare(sides[0], sides[1], true, sides.slice(2)));
 }
 
 // This copy's own recorded runs of a benchmark, on every machine it has been used on. Each opens to its full record. In Mazesta's edition
