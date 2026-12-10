@@ -1,4 +1,4 @@
-using System.Globalization; using System.Runtime.InteropServices; using Mazesta.Core.Hardware; using Mazesta.Diagnostics.Benchmarks; using Mazesta.Diagnostics.Gpu.Render; using Mazesta.Diagnostics.Gpu.Scene;
+using System.Globalization; using System.Runtime.InteropServices; using System.Runtime.Intrinsics.X86; using Mazesta.Core.Hardware; using Mazesta.Diagnostics.Benchmarks; using Mazesta.Diagnostics.Gpu.Render; using Mazesta.Diagnostics.Gpu.Scene;
 namespace Mazesta.Diagnostics.Gpu.Benchmarks;
 
 /// <summary>
@@ -12,8 +12,18 @@ namespace Mazesta.Diagnostics.Gpu.Benchmarks;
 /// </summary>
 public sealed class CpuRenderBenchmark(bool allThreads) : IBenchmark
 {
-    public static readonly TestDefinition Single = new(new TestId("bench.cpu.render.single"), "Bench_Render_Single", 60);
-    public static readonly TestDefinition Multi = new(new TestId("bench.cpu.render.multi"), "Bench_Render_Multi", 60);
+    /// <summary>Which renderer measures: "all" (the default) runs the three below one after another, each its own record and list (the runner
+    /// splits it, see <see cref="BenchmarkRecords.RenderEngines"/>); "own" is the list that has always been (AVX-512 as the processor has it).</summary>
+    public const string EngineOption = BenchmarkRecords.RenderEngineOption;
+    private static TestOption Engine() => new(EngineOption, "Bench_Render_Engine", TestOptionKind.Choice, BenchmarkRecords.RenderEngineAll, () =>
+    [
+        new(BenchmarkRecords.RenderEngineAll, "Bench_Render_Engine_All", true, "own engine with AVX-512 on and off, and Embree"),
+        new("own", "Bench_Render_Engine_Own", true, "own engine, AVX-512 as the processor has it"),
+        new("own-off", "Bench_Render_Engine_OwnOff", true, "own engine, AVX-512 off"),
+        new("embree", "Bench_Render_Engine_Embree", true, "Embree 4.5.0"),
+    ]);
+    public static readonly TestDefinition Single = new(new TestId("bench.cpu.render.single"), "Bench_Render_Single", 60, [Engine()]);
+    public static readonly TestDefinition Multi = new(new TestId("bench.cpu.render.multi"), "Bench_Render_Multi", 60, [Engine()]);
     public TestDefinition Definition => allThreads ? Multi : Single;
     public HardwareKind Component => HardwareKind.Cpu;
     public const int Width = 1280, Height = 720;
@@ -59,7 +69,11 @@ public sealed class CpuRenderBenchmark(bool allThreads) : IBenchmark
     private BenchmarkResult Run(TestExecutionRequest request, DateTimeOffset started, CancellationToken ct)
     {
         int threads = allThreads ? Environment.ProcessorCount : 1;
-        var scene = new RenderScene(GardenScene.Embedded);
+        string engine = (request.Options ?? TestOptions.None(Definition)).Get(EngineOption);   // "all" only reaches here when the runner was bypassed: the plain run
+        if (engine == "embree" && !Embree.TryLoad(out string why)) return BenchmarkResult.Unsupported(Definition.Id, started, "Embree is not available on this machine: " + why);
+        // AVX-512 can only be switched off for a process of its own. A processor without it already runs the code AVX-512 off would, so there the run is the plain one.
+        if (engine == "own-off" && Avx512F.IsSupported) return RunWithoutAvx512(request, started, threads, ct);
+        var scene = new RenderScene(GardenScene.Embedded, embree: engine == "embree");
         ct.ThrowIfCancellationRequested();
         ulong before = ProgressiveRender.Check(scene, threads);
         var render = new ProgressiveRender(scene, Width, Height);
@@ -69,13 +83,49 @@ public sealed class CpuRenderBenchmark(bool allThreads) : IBenchmark
         if (!done) return BenchmarkResult.Cancelled(Definition.Id, started, to);
         ulong after = ProgressiveRender.Check(scene, threads);
         if (after != before) return BenchmarkResult.Failed(Definition.Id, started, request.Clock.UtcNow, "The check picture drawn after the run is not the one drawn before it: the processor computed wrongly during the run.");
+        string detail = string.Create(CultureInfo.InvariantCulture, $"path tracing, {Width}x{Height} progressive, sun and {scene.Lamps} lamps asked directly, up to {RenderScene.MaxDepth} surfaces a path, {scene.Triangles / 1e6:F1} M triangles ({scene.UniqueTriangles / 1e6:F1} M held once) on {threads} thread(s) for {request.DurationSeconds} s; ")
+            + (engine == "embree" ? "rays sent through Embree 4.5.0; " : engine == "own-off" ? "this processor has no AVX-512, so the code is the one AVX-512 off would run; " : "") + string.Create(CultureInfo.InvariantCulture, $"check picture {before:X16}");
+        return Finish(request, started, from, to, threads, render.Elapsed.TotalSeconds, render.Rays, render.Samples, render.Passes, detail);
+    }
 
-        double seconds = Math.Max(0.001, render.Elapsed.TotalSeconds), mrays = render.Rays / seconds / 1e6;
-        List<BenchmarkMetric> metrics = [new("Bench_Render_Rays", mrays, "Mrays/s"), new("Bench_Render_Samples", render.Samples / seconds / 1e3, "kS/s"), new("Bench_Render_Passes", render.Passes, "")];
+    private BenchmarkResult Finish(TestExecutionRequest request, DateTimeOffset started, DateTimeOffset from, DateTimeOffset to, int threads, double elapsed, long rays, long samples, double passes, string detail)
+    {
+        double seconds = Math.Max(0.001, elapsed), mrays = rays / seconds / 1e6;
+        List<BenchmarkMetric> metrics = [new("Bench_Render_Rays", mrays, "Mrays/s"), new("Bench_Render_Samples", samples / seconds / 1e3, "kS/s"), new("Bench_Render_Passes", passes, "")];
         if (allThreads) metrics.AddRange([new("Bench_Cpu_PerThread", mrays / threads, "Mrays/s"), new("Bench_Threads", threads, "")]);
         CpuBenchmark.AddConditions(metrics, request, allThreads, from, to);
-        string detail = string.Create(CultureInfo.InvariantCulture, $"path tracing, {Width}x{Height} progressive, sun and {scene.Lamps} lamps asked directly, up to {RenderScene.MaxDepth} surfaces a path, {scene.Triangles / 1e6:F1} M triangles ({scene.UniqueTriangles / 1e6:F1} M held once) on {threads} thread(s) for {request.DurationSeconds} s; check picture {before:X16}");
         return new(Definition.Id, BenchmarkStatus.Completed, started, to, metrics, detail);
+    }
+
+    /// <summary>The own engine in a copy of this program started with AVX-512 off in the JIT (DOTNET_EnableAVX512F=0). Its answer says whether AVX-512 was
+    /// really off: a run in which it was not is a failure, never a result of the "off" list.</summary>
+    private BenchmarkResult RunWithoutAvx512(TestExecutionRequest request, DateTimeOffset started, int threads, CancellationToken ct)
+    {
+        var info = new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true };
+        info.ArgumentList.Add(CpuRenderChild.Argument); info.ArgumentList.Add(threads.ToString(CultureInfo.InvariantCulture)); info.ArgumentList.Add(request.DurationSeconds.ToString(CultureInfo.InvariantCulture));
+        info.Environment["DOTNET_EnableAVX512F"] = "0"; info.Environment["DOTNET_EnableAVX512"] = "0";   // .NET 10's name and the older one
+        var from = request.Clock.UtcNow; var watch = System.Diagnostics.Stopwatch.StartNew();
+        using var child = System.Diagnostics.Process.Start(info) ?? throw new InvalidOperationException("The render process did not start.");
+        var text = child.StandardOutput.ReadToEndAsync();
+        // The scene is built before the clock of the run starts (a few seconds), so the wait allows for it and for the check pictures.
+        var limit = TimeSpan.FromSeconds(request.DurationSeconds + 120);
+        while (!child.WaitForExit(500))
+        {
+            request.Report(Math.Min(0.99, watch.Elapsed.TotalSeconds / request.DurationSeconds));
+            if (ct.IsCancellationRequested || watch.Elapsed > limit)
+            {
+                try { child.Kill(entireProcessTree: true); child.WaitForExit(10000); } catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { }
+                if (ct.IsCancellationRequested) return BenchmarkResult.Cancelled(Definition.Id, started, request.Clock.UtcNow);
+                return BenchmarkResult.Failed(Definition.Id, started, request.Clock.UtcNow, "The render process with AVX-512 off gave no answer in time and was ended.");
+            }
+        }
+        var to = request.Clock.UtcNow;
+        var answer = CpuRenderChild.Parse(text.GetAwaiter().GetResult());
+        if (answer is null) return BenchmarkResult.Failed(Definition.Id, started, to, $"The render process with AVX-512 off gave no usable answer (exit code {child.ExitCode}).");
+        if (answer.Avx512) return BenchmarkResult.Failed(Definition.Id, started, to, "AVX-512 was still on in the render process that was meant to run without it: the run is not counted in the AVX-512 off list.");
+        if (!answer.CheckSame) return BenchmarkResult.Failed(Definition.Id, started, to, "The check picture drawn after the run is not the one drawn before it: the processor computed wrongly during the run.");
+        string detail = string.Create(CultureInfo.InvariantCulture, $"path tracing, {Width}x{Height} progressive, on {threads} thread(s) for {request.DurationSeconds} s, in a process started with AVX-512 off (its own report: AVX-512 {(answer.Avx512 ? "on" : "off")}); check picture {answer.Check:X16}");
+        return Finish(request, started, from, to, threads, answer.Seconds, answer.Rays, answer.Samples, answer.Passes, detail);
     }
 
     /// <summary>A picture of <paramref name="width"/> x <paramref name="height"/> (top row first) stretched over the window.</summary>

@@ -68,6 +68,8 @@ public sealed class BenchmarkRunner(IEnumerable<IBenchmark> benchmarks, IClock c
     /// <summary>Runs <paramref name="benchmark"/> unless something is already running (then null).</summary>
     public async Task<BenchmarkResult?> RunAsync(IBenchmark benchmark, int seconds, IReadOnlyDictionary<string, string> options)
     {
+        // The render benchmark's default is all three engines: a queue of three, each its own run, record and list; the answer is the first one's.
+        if (Split(new(benchmark, seconds, options)) is { Count: > 1 } three) return (await RunQueueAsync(three).ConfigureAwait(false)).FirstOrDefault()?.Result;
         CancellationTokenSource cts;
         lock (_lock) { if (Running is not null || _queueActive || !Enter()) return null; Running = benchmark.Definition.Id; _cts = cts = new CancellationTokenSource(); }
         NotifyBusy();
@@ -79,6 +81,7 @@ public sealed class BenchmarkRunner(IEnumerable<IBenchmark> benchmarks, IClock c
     /// running benchmark and skips the ones after it; the list holds what did run.</summary>
     public async Task<IReadOnlyList<RecordedBenchmark>> RunQueueAsync(IReadOnlyList<BenchmarkJob> jobs)
     {
+        jobs = [.. jobs.SelectMany(Split)];
         lock (_lock) { if (Running is not null || _queueActive || jobs.Count == 0 || !Enter()) return []; _queueActive = true; _queueCancelled = false; }
         NotifyBusy();
         var runs = new List<RecordedBenchmark>();
@@ -95,6 +98,16 @@ public sealed class BenchmarkRunner(IEnumerable<IBenchmark> benchmarks, IClock c
         finally { lock (_lock) _queueActive = false; Leave(); NotifyBusy(); }
         QueueFinished?.Invoke(runs);
         return runs;
+    }
+
+    /// <summary>A render benchmark asked for the default engine ("all", or none chosen) is one job per engine, in the order of
+    /// <see cref="BenchmarkRecords.RenderEngines"/>; any other job is itself. A chosen engine runs alone.</summary>
+    internal static IReadOnlyList<BenchmarkJob> Split(BenchmarkJob job)
+    {
+        if (!BenchmarkRecords.IsRender(job.Benchmark.Definition.Id.Value)) return [job];
+        string engine = job.Options.GetValueOrDefault(BenchmarkRecords.RenderEngineOption) ?? BenchmarkRecords.RenderEngineAll;
+        if (engine != BenchmarkRecords.RenderEngineAll) return [job];
+        return [.. BenchmarkRecords.RenderEngines.Select(e => job with { Options = new Dictionary<string, string>(job.Options) { [BenchmarkRecords.RenderEngineOption] = e } })];
     }
 
     private async Task<RecordedBenchmark> RunOneAsync(IBenchmark benchmark, int seconds, IReadOnlyDictionary<string, string> options, CancellationTokenSource cts)

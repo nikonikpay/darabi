@@ -1,5 +1,5 @@
 using System.Numerics; using Xunit;
-using Mazesta.Diagnostics.Gpu.Render; using Mazesta.Diagnostics.Gpu.Scene;
+using Mazesta.Diagnostics.Gpu.Benchmarks; using Mazesta.Diagnostics.Gpu.Render; using Mazesta.Diagnostics.Gpu.Scene;
 namespace Mazesta.Diagnostics.Gpu.Tests;
 
 public class CpuRenderTests
@@ -42,6 +42,14 @@ public class CpuRenderTests
         }
         var a = Mean(Scene.Value); var b = Mean(other);
         for (int c = 0; c < 3; c++) Assert.InRange(b[c] / a[c], 0.97, 1.03);   // the same light on the same surfaces, up to the chance each path took
+    }
+
+    [Fact] public void The_process_with_AVX512_off_is_read_back_and_its_own_word_on_AVX512_is_kept()
+    {
+        var a = CpuRenderChild.Parse("avx512=False\nseconds=60.5\nrays=101882516\nsamples=18432000\npasses=80.5\ncheck=0E92CEBFA5335670\nsame=True\n");
+        Assert.NotNull(a); Assert.False(a.Avx512); Assert.Equal(101882516, a.Rays); Assert.Equal(0x0E92CEBFA5335670UL, a.Check); Assert.True(a.CheckSame);
+        Assert.True(CpuRenderChild.Parse("avx512=True\nseconds=1\nrays=1\nsamples=1\npasses=1\ncheck=0\nsame=True")!.Avx512);
+        Assert.Null(CpuRenderChild.Parse("")); Assert.Null(CpuRenderChild.Parse("avx512=nope"));
     }
 
     [Fact] public void A_run_counts_whole_tiles_and_ends_by_the_clock()

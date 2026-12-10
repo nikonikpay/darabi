@@ -3975,6 +3975,14 @@ Cancel: stop.</value></data>
   <data name="Help_Bench_Gpu_Fur" xml:space="preserve"><value>The GPU temperature test as a benchmark: the Gate of All Nations (a scan of about two million triangles, swinging a little) drawn with no v-sync holds the graphics card at its power limit. It gives the average, highest and lowest frame rate (half seconds, after the first five) and their spread, the GPU, hot spot and VRAM temperatures (average and peak), the clock and the power. A card that slows down as it heats shows a wider spread.</value></data>
   <data name="HelpHow_Bench_Gpu_Fur" xml:space="preserve"><value>Close games and other heavy programs.|Tick the GPU temperature benchmark; pick the resolution if you want another than 1920x1080.|Run it: the large readout shows temperatures, power and FPS while it runs.|Compare the frame rate and its spread with other cards of the same model.</value></data>
   <data name="Bench_Render_Single" xml:space="preserve"><value>CPU render — single thread</value></data>
+  <data name="Bench_Render_Engine" xml:space="preserve"><value>Renderer</value></data>
+  <data name="Bench_Render_Engine_All" xml:space="preserve"><value>All three (own engine with AVX-512 on and off, and Embree)</value></data>
+  <data name="Bench_Render_Engine_Own" xml:space="preserve"><value>Own engine (AVX-512 as the processor has it)</value></data>
+  <data name="Bench_Render_Engine_OwnOff" xml:space="preserve"><value>Own engine, AVX-512 off</value></data>
+  <data name="Bench_Render_Engine_Embree" xml:space="preserve"><value>Embree (Intel's library, as in Corona and Cycles)</value></data>
+  <data name="Bench_Render_Unavailable" xml:space="preserve"><value>unavailable</value></data>
+  <data name="Bench_Render_Estimated" xml:space="preserve"><value>estimated</value></data>
+  <data name="Bench_Render_EstimatedNote" xml:space="preserve"><value>Estimated from this processor's measured own-engine score with the factors measured on other processors (±6 %); replaced by a real run as soon as one is uploaded</value></data>
   <data name="Bench_Render_Multi" xml:space="preserve"><value>CPU render — all threads</value></data>
   <data name="Bench_Render_Rays" xml:space="preserve"><value>Render speed (rays a second)</value></data>
   <data name="Bench_Render_Samples" xml:space="preserve"><value>Samples a second</value></data>

@@ -79,7 +79,15 @@ public sealed class BenchmarkRecords
     private static readonly Dictionary<string, Dictionary<string, string>> Unchanged = new()
     {
         ["bench.gpu.scene.d3d"] = new() { ["resolution"] = "2560x1440", ["quality"] = "3", ["raytracing"] = "off", ["weather"] = "off", ["frames"] = "2" },
+        // the render benchmark's own engine with AVX-512 as the processor has it is the workload every kept record and list was made with
+        ["bench.cpu.render.single"] = new() { [RenderEngineOption] = "own" }, ["bench.cpu.render.multi"] = new() { [RenderEngineOption] = "own" },
     };
+    /// <summary>The render benchmark's renderer: "all" runs the three engines one after another (the runner splits it), each kept and listed on its own.
+    /// "own" (its own engine, AVX-512 as the processor has it) is the list that existed before the option and is out of the key; "own-off" (AVX-512 off) and
+    /// "embree" (Intel's library, what Corona and Cycles use) have lists of their own.</summary>
+    public const string RenderEngineOption = "engine", RenderEngineAll = "all";
+    public static readonly IReadOnlyList<string> RenderEngines = ["own", "own-off", "embree"];
+    public static bool IsRender(string benchmarkId) => benchmarkId is "bench.cpu.render.single" or "bench.cpu.render.multi";
     /// <summary>Options that do not change what is measured (the readout over the garden): they are in no key, so a run with it hidden is the same record and the same list.
     /// The frames in flight are in the key (one frame is its own list, two - the default - the old one), so a result says which it was run with.</summary>
     private static readonly HashSet<string> NotTheWork = new(StringComparer.Ordinal) { "overlay", "fullscreen", "sound" };
@@ -100,6 +108,8 @@ public sealed class BenchmarkRecords
     public static IReadOnlyDictionary<string, string>? Effective(string benchmarkId, IReadOnlyDictionary<string, string>? options)
     {
         if (options is null) return null;
+        // "all" is three runs, never a key: the row's own figure is the engine that has always been measured.
+        if (IsRender(benchmarkId) && options.GetValueOrDefault(RenderEngineOption) == RenderEngineAll) options = options.ToDictionary(o => o.Key, o => o.Key == RenderEngineOption ? "own" : o.Value);
         // The quality does not apply with ray tracing (it is not offered): whatever it was left at, a ray-traced run is the default quality's.
         if (benchmarkId == "bench.gpu.scene.d3d" && options.GetValueOrDefault("raytracing") == "on" && options.TryGetValue("quality", out var qv) && qv != "3")
             options = options.ToDictionary(o => o.Key, o => o.Key == "quality" ? "3" : o.Value);

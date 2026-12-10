@@ -23,6 +23,11 @@ Copy-Item $pawn.FullName (Join-Path $target "Redist")
 $sevenZip = "src/Mazesta.Diagnostics/obj/redist/7zip-26.04"
 Copy-Item "$sevenZip/x64/7za.exe" (Join-Path $target "Redist")
 Copy-Item "$sevenZip/License.txt" (Join-Path $target "Redist/7-Zip-License.txt")
+# Intel's Embree 4.5.0 (Apache-2.0) and its threading library: the reference engine of the CPU render benchmark, loaded from Redist (Render/Embree.cs);
+# fetched and checked by Mazesta.Diagnostics.Gpu's build. Without them the Embree column only says "unavailable".
+$embree = "src/Mazesta.Diagnostics.Gpu/obj/redist/embree-4.5.0"
+foreach ($f in @("bin/embree4.dll", "bin/tbb12.dll")) { if (-not (Test-Path "$embree/$f")) { throw "$embree/$f is missing: build src/Mazesta.Diagnostics.Gpu first." }; Copy-Item "$embree/$f" (Join-Path $target "Redist") }
+Copy-Item "$embree/share/doc/Embree_superbuild/LICENSE.txt" (Join-Path $target "Redist/Embree-License.txt")
 # OpenRGB (GPL-2.0, a separate program the app only talks to over a socket) rides along as its own folder. It is fetched once from the project's
 # release page into a cache outside the repository and checked against a pinned hash; its source is at the address in the NOTICE file.
 # The pipeline build (OpenRGB's own development build of master, commit 5239a531, 2026-12-01) rather than release 1.1: it lists the newest boards and lighting controllers.
