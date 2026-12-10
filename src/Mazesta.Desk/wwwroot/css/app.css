@@ -131,3 +131,5 @@ header.top { flex-wrap: wrap; } .quick { flex-wrap: wrap; }
 .flowcard .whos { display: flex; flex-wrap: wrap; gap: 5px; min-height: 26px; } .flowadd { flex: 0 0 120px; border: 2px dashed #b9c0ee; border-radius: 10px; background: none; color: #2c3592; font: inherit; font-weight: 600; cursor: pointer; }
 .timeline { display: flex; flex-direction: column; } .call { display: grid; grid-template-columns: 150px 1fr; gap: 12px; padding: 8px 0; border-top: 1px solid #edf0f3; } .call .when { display: flex; flex-direction: column; } .call p { margin: 2px 0; }
 .results.busy { opacity: .5; pointer-events: none; }
+
+input.price{width:7.5em;text-align:end}

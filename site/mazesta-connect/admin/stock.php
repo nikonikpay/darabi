@@ -22,6 +22,10 @@ if ($add || $edit) {
         . '<label>قیمت خرید (تومان)<input type="text" name="buy_price" value="' . $v('buy_price') . '" dir="ltr" inputmode="numeric"><small>با هر فاکتور خرید به آخرین قیمت خرید عوض می‌شود.</small></label>'
         . '<label>قیمت فروش (تومان)<input type="text" name="sell_price" value="' . $v('sell_price') . '" dir="ltr" inputmode="numeric"><small>در فرم‌ها خودکار پر می‌شود.</small></label>'
         . '<label>گارانتی (ماه)<input type="number" name="warranty_months" value="' . $v('warranty_months') . '" min="0" max="120"></label>'
+        . '<label>نوع گارانتی<input type="text" name="warranty_type" value="' . $v('warranty_type') . '" maxlength="80" placeholder="مثلاً گارانتی شرکتی - آواژنگ"><small>همراه با ماه‌ها در صفحهٔ محصول سایت دیده می‌شود.</small></label>'
+        . '<label class="chk wide"><input type="checkbox" name="shop_on" value="1"' . checked($p && !empty($p['shop_on']), true, false) . '> در فروشگاه آنلاین باشد (قیمت، تخفیف، موجودی و گارانتی با محصول سایت هماهنگ شود)</label>'
+        . '<label>قیمت فروشگاه آنلاین (تومان)<input type="text" name="shop_price" value="' . $v('shop_price') . '" dir="ltr" inputmode="numeric"><small>خالی = همان قیمت فروش.</small></label>'
+        . '<label>قیمت با تخفیف در سایت (تومان)<input type="text" name="shop_sale_price" value="' . $v('shop_sale_price') . '" dir="ltr" inputmode="numeric"><small>خالی = بدون تخفیف؛ باید از قیمت فروشگاه کمتر باشد.</small></label>'
         . '<label class="wide">یادداشت<input type="text" name="notes" value="' . $v('notes') . '" maxlength="255"></label>'
         . (class_exists('WooCommerce') ? '<label>شناسهٔ محصول سایت (ووکامرس)<input type="text" name="wc_id" value="' . ($p && $p['wc_id'] ? (int) $p['wc_id'] : '') . '" dir="ltr" inputmode="numeric"><small>شمارهٔ محصول در فهرست محصولات سایت؛ قیمت و موجودی با آن همگام می‌شود. خالی: وصل نیست.</small></label>' : '') . '</div>'
         . '<p class="muted">موجودی را دستی وارد نکنید: از فاکتورهای خرید و قطعه‌های به‌کاررفته در سیستم‌ها و سرویس‌ها حساب می‌شود.</p>'
@@ -68,8 +72,10 @@ $defs = array(
     'name' => array('کالا', 1, function ($p) use ($linkOf) { return '<a dir="auto" href="' . esc_url($linkOf($p)) . '"><strong>' . esc_html($p['name']) . '</strong></a>'; }),
     'category' => array('دسته', 1, function ($p) { return esc_html(isset(MZC_Crm::$categories[$p['category']]) ? MZC_Crm::$categories[$p['category']] : $p['category']); }),
     'stock' => array('موجودی', 1, function ($p) use ($stockPill) { return $stockPill($p['stock']); }),
-    'buy' => array('قیمت خرید', 1, function ($p) { return MZC_Admin::num($p['buy_price']); }, 'n'),
+    'avg' => array('میانگین خرید', 1, function ($p) { return MZC_Admin::num($p['avg_cost'] === null ? null : round((float) $p['avg_cost'])); }, 'n'),
+    'buy' => array('آخرین خرید', 1, function ($p) { return MZC_Admin::num($p['last_cost']); }, 'n'),
     'sell' => array('قیمت فروش', 1, function ($p) { return MZC_Admin::num($p['sell_price']); }, 'n'),
+    'shop' => array('قیمت سایت', 1, function ($p) { return !$p['shop_on'] ? '—' : MZC_Admin::num($p['shop_sale_price'] !== null ? $p['shop_sale_price'] : ($p['shop_price'] !== null ? $p['shop_price'] : $p['sell_price'])); }, 'n'),
     'brand' => array('برند', 0, function ($p) { return '<span dir="auto">' . esc_html($p['brand'] ?: '—') . '</span>'; }),
     'sku' => array('پارت‌نامبر', 0, function ($p) { return '<span class="num">' . esc_html($p['sku'] ?: '—') . '</span>'; }),
     'warranty' => array('گارانتی (ماه)', 0, function ($p) { return MZC_Admin::num($p['warranty_months']); }, 'n'),

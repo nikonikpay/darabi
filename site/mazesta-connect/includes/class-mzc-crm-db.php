@@ -8,7 +8,7 @@ if (!defined('ABSPATH')) { exit; }
  */
 final class MZC_Crm_Db
 {
-    const SCHEMA = 26;
+    const SCHEMA = 27;
     private static $db = false;     // false: not tried yet; null: no connection
     private static $error = '';
     private static $cfg = null;
@@ -245,6 +245,8 @@ final class MZC_Crm_Db
         $cols['customers'] += array('grps' => 'VARCHAR(80) NULL', 'accounts' => 'TEXT NULL');
         $cols['vendors'] = array('customer_id' => 'BIGINT UNSIGNED NULL');
         $cols['payments'] += array('via_account' => 'VARCHAR(120) NULL', 'confirmed' => 'TINYINT NOT NULL DEFAULT 1', 'confirmed_at' => 'DATE NULL', 'confirmed_by' => 'VARCHAR(120) NULL');
+        // schema 27: a product's place in the online shop: shown there or not, its own shop price, its discounted price, and the kind of warranty (the months stay in warranty_months)
+        $cols['products'] += array('shop_on' => 'TINYINT NOT NULL DEFAULT 0', 'shop_price' => 'BIGINT NULL', 'shop_sale_price' => 'BIGINT NULL', 'warranty_type' => 'VARCHAR(80) NULL');
         foreach ($cols as $tb => $list) {
             $have = (array) $db->get_col('SHOW COLUMNS FROM `' . $t($tb) . '`', 0);
             foreach ($list as $c => $def) {
@@ -255,6 +257,7 @@ final class MZC_Crm_Db
         }
         $db->query('ALTER TABLE `' . $t('customers') . '` MODIFY mobile VARCHAR(20) NULL');
         if ($before < 26) { MZC_Parties::migrate($db); }
+        if ($before < 27) { $db->query('UPDATE `' . $t('products') . '` SET shop_on = 1 WHERE wc_id IS NOT NULL'); }   // what was kept in step with the site until now stays so
         MZC_Tasks::seed();
         $db->query($db->prepare("REPLACE INTO `{$t('meta')}` (k, v) VALUES ('schema', %s)", (string) self::SCHEMA));
         return '';

@@ -472,8 +472,12 @@ final class MZC_Api
     public static function product_out($p, $a)
     {
         $o = array('id' => (int) $p['id'], 'name' => $p['name'], 'category' => $p['category'], 'categoryText' => isset(MZC_Crm::$categories[$p['category']]) ? MZC_Crm::$categories[$p['category']] : '', 'brand' => (string) $p['brand'], 'sku' => (string) $p['sku'],
-            'sell_price' => $p['sell_price'] === null ? null : (int) $p['sell_price'], 'warranty_months' => $p['warranty_months'] === null ? null : (int) $p['warranty_months'], 'notes' => (string) $p['notes'], 'stock' => isset($p['stock']) ? (int) $p['stock'] : null, 'wc_id' => isset($p['wc_id']) ? (int) $p['wc_id'] : 0, 'updated' => $p['updated']);
-        if (self::cost_seen($a)) { $o['buy_price'] = $p['buy_price'] === null ? null : (int) $p['buy_price']; }
+            'sell_price' => $p['sell_price'] === null ? null : (int) $p['sell_price'], 'warranty_months' => $p['warranty_months'] === null ? null : (int) $p['warranty_months'], 'notes' => (string) $p['notes'], 'stock' => isset($p['stock']) ? (int) $p['stock'] : null, 'wc_id' => isset($p['wc_id']) ? (int) $p['wc_id'] : 0, 'updated' => $p['updated'],
+            'warranty_type' => (string) $p['warranty_type'], 'shop_on' => (int) $p['shop_on'], 'shop_price' => $p['shop_price'] === null ? null : (int) $p['shop_price'], 'shop_sale_price' => $p['shop_sale_price'] === null ? null : (int) $p['shop_sale_price']);
+        if (self::cost_seen($a)) {
+            $o['buy_price'] = $p['buy_price'] === null ? null : (int) $p['buy_price'];
+            $o['avg_cost'] = isset($p['avg_cost']) && $p['avg_cost'] !== null ? (int) round((float) $p['avg_cost']) : null; $o['last_cost'] = isset($p['last_cost']) && $p['last_cost'] !== null ? (int) $p['last_cost'] : null;
+        }
         return $o;
     }
 
@@ -512,7 +516,7 @@ final class MZC_Api
             $old = MZC_Stock::product($id); if (!$old) { return self::fail('کالا پیدا نشد.', 404); }
             if (MZC_Rev::stale('product', $id, $p, $old['updated'])) { return self::fail('این کالا در همین فاصله را کس دیگری ذخیره کرده است؛ دوباره بازش کنید.', 409, array('current' => self::product_out($old, $a))); }
         }
-        foreach (array('name', 'category', 'brand', 'sku', 'notes', 'warranty_months', 'sell_price', 'wc_id') as $k) { if (array_key_exists($k, $p)) { $d[$k] = is_scalar($p[$k]) || $p[$k] === null ? (string) $p[$k] : ''; } }
+        foreach (array('name', 'category', 'brand', 'sku', 'notes', 'warranty_months', 'warranty_type', 'sell_price', 'shop_on', 'shop_price', 'shop_sale_price', 'wc_id') as $k) { if (array_key_exists($k, $p)) { $d[$k] = is_scalar($p[$k]) || $p[$k] === null ? (string) $p[$k] : ''; } }
         if (array_key_exists('buy_price', $p) && self::cost_edit($a)) { $d['buy_price'] = is_scalar($p['buy_price']) ? (string) $p['buy_price'] : ''; }
         $r = MZC_Stock::save_product($id, $d);
         if (!is_int($r)) { return self::fail($r, 422); }

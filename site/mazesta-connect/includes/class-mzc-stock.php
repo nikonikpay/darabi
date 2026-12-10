@@ -27,12 +27,20 @@ final class MZC_Stock
             . " - COALESCE((SELECT SUM(CASE v.kind WHEN 'return' THEN -s.qty ELSE s.qty END) FROM `" . self::t('invoice_items') . '` s JOIN `' . self::t('invoices') . "` v ON v.id = s.invoice_id WHERE s.product_id = p.id AND v.status = 'final' AND v.kind IN ('sale','return') AND v.build_id IS NULL), 0))";
     }
 
+    /** The weighted average of every purchase line's cost, and the cost of the newest line, of the product row aliased `p`, as SQL columns (null when it was never bought). */
+    public static function cost_sql()
+    {
+        $i = self::t('purchase_items'); $u = self::t('purchases');
+        return "(SELECT SUM(i.qty * i.unit_cost) / NULLIF(SUM(i.qty), 0) FROM `$i` i WHERE i.product_id = p.id) AS avg_cost, "
+            . "(SELECT i.unit_cost FROM `$i` i JOIN `$u` u ON u.id = i.purchase_id WHERE i.product_id = p.id ORDER BY u.bought_at DESC, u.id DESC LIMIT 1) AS last_cost";
+    }
+
     /* ---------- products ---------- */
 
     public static function product($id)
     {
         $db = MZC_Crm_Db::db(); if (!$db) { return null; }
-        return $db->get_row($db->prepare('SELECT p.*, ' . self::stock_sql() . ' AS stock FROM `' . self::t('products') . '` p WHERE p.id = %d', (int) $id), ARRAY_A);
+        return $db->get_row($db->prepare('SELECT p.*, ' . self::stock_sql() . ' AS stock, ' . self::cost_sql() . ' FROM `' . self::t('products') . '` p WHERE p.id = %d', (int) $id), ARRAY_A);
     }
 
     /** A page of products (name, brand, part number), with the stock of each; $instock keeps only those with at least one. */
@@ -45,7 +53,7 @@ final class MZC_Stock
         if ($instock) { $where[] = self::stock_sql() . ' > 0'; }
         $from = 'FROM `' . self::t('products') . '` p WHERE ' . implode(' AND ', $where);
         $total = (int) $db->get_var($args ? $db->prepare("SELECT COUNT(*) $from", $args) : "SELECT COUNT(*) $from");
-        $rows = $db->get_results($db->prepare('SELECT p.*, ' . self::stock_sql() . " AS stock $from ORDER BY p.name LIMIT %d OFFSET %d", array_merge($args, array((int) $per, (int) (($page - 1) * $per)))), ARRAY_A);
+        $rows = $db->get_results($db->prepare('SELECT p.*, ' . self::stock_sql() . ' AS stock, ' . self::cost_sql() . " $from ORDER BY p.name LIMIT %d OFFSET %d", array_merge($args, array((int) $per, (int) (($page - 1) * $per)))), ARRAY_A);
         return array($rows ?: array(), $total);
     }
 
@@ -67,8 +75,12 @@ final class MZC_Stock
         if ($dup) { return 'کالای دیگری با همین نام هست (شمارهٔ ' . $dup . ').'; }
         $row = array('name' => $name, 'updated' => self::now());
         if (array_key_exists('category', $d) || !$old) { $row['category'] = isset($d['category'], MZC_Crm::$categories[$d['category']]) ? $d['category'] : ($old ? $old['category'] : 'other'); }
-        foreach (array('brand' => 80, 'sku' => 120, 'notes' => 255) as $k => $max) { if (array_key_exists($k, $d)) { $row[$k] = Mazesta_Connect::clip((string) $d[$k], $max) ?: null; } }
-        foreach (array('buy_price', 'sell_price', 'warranty_months') as $k) { if (array_key_exists($k, $d)) { $row[$k] = self::money_in($d[$k]); } }
+        foreach (array('brand' => 80, 'sku' => 120, 'notes' => 255, 'warranty_type' => 80) as $k => $max) { if (array_key_exists($k, $d)) { $row[$k] = Mazesta_Connect::clip((string) $d[$k], $max) ?: null; } }
+        foreach (array('buy_price', 'sell_price', 'warranty_months', 'shop_price', 'shop_sale_price') as $k) { if (array_key_exists($k, $d)) { $row[$k] = self::money_in($d[$k]); } }
+        if (array_key_exists('shop_on', $d)) { $row['shop_on'] = empty($d['shop_on']) || $d['shop_on'] === '0' ? 0 : 1; }
+        $reg = array_key_exists('shop_price', $row) ? $row['shop_price'] : ($old ? $old['shop_price'] : null); if ($reg === null) { $reg = array_key_exists('sell_price', $row) ? $row['sell_price'] : ($old ? $old['sell_price'] : null); }
+        $sale = array_key_exists('shop_sale_price', $row) ? $row['shop_sale_price'] : ($old ? $old['shop_sale_price'] : null);
+        if ($sale !== null && $reg !== null && $sale >= $reg) { return 'قیمت با تخفیف باید از قیمت فروشگاه کمتر باشد.'; }
         if (array_key_exists('wc_id', $d)) {   // the site (WooCommerce) product this one is kept in step with
             $w = (int) self::money_in($d['wc_id']);
             if ($w && $db->get_var($db->prepare('SELECT id FROM `' . self::t('products') . '` WHERE wc_id = %d AND id <> %d', $w, (int) $id))) { return 'این محصول سایت به کالای دیگری وصل است.'; }
@@ -265,7 +277,8 @@ final class MZC_Stock
     {
         MZC_Admin::guard('product_save');
         $id = isset($_POST['id']) ? (int) $_POST['id'] : 0; $d = array();
-        foreach (array('name', 'category', 'brand', 'sku', 'buy_price', 'sell_price', 'warranty_months', 'notes', 'wc_id') as $k) { if (isset($_POST[$k])) { $d[$k] = wp_unslash($_POST[$k]); } }
+        foreach (array('name', 'category', 'brand', 'sku', 'buy_price', 'sell_price', 'warranty_months', 'warranty_type', 'shop_price', 'shop_sale_price', 'notes', 'wc_id') as $k) { if (isset($_POST[$k])) { $d[$k] = wp_unslash($_POST[$k]); } }
+        $d['shop_on'] = !empty($_POST['shop_on']) ? 1 : 0;
         $r = self::save_product($id, $d);
         if (!is_int($r)) { MZC_Admin::back('mzc-stock', 'err:' . $r, $id ? array('edit' => $id) : array('add' => 1)); }
         MZC_Admin::back('mzc-stock', 'ok:کالا ذخیره شد.', array('view' => $r));

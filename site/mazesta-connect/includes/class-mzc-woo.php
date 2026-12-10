@@ -72,15 +72,19 @@ final class MZC_Woo
     public static function push($ids = null)
     {
         if (!self::on()) { return 0; }
-        $db = MZC_Crm_Db::db(); $where = 'p.wc_id IS NOT NULL';
+        $db = MZC_Crm_Db::db(); $where = 'p.wc_id IS NOT NULL AND p.shop_on = 1';   // only what is switched on for the online shop is sent
         if ($ids !== null) { $ids = array_values(array_filter(array_map('intval', (array) $ids))); if (!$ids) { return 0; } $where .= ' AND p.id IN (' . implode(',', $ids) . ')'; }
-        $rows = $db->get_results('SELECT p.id, p.wc_id, p.sell_price, ' . MZC_Stock::stock_sql() . ' AS stock FROM `' . MZC_Crm_Db::t('products') . "` p WHERE $where", ARRAY_A) ?: array();
+        $rows = $db->get_results('SELECT p.id, p.wc_id, p.sell_price, p.shop_price, p.shop_sale_price, p.warranty_months, p.warranty_type, ' . MZC_Stock::stock_sql() . ' AS stock FROM `' . MZC_Crm_Db::t('products') . "` p WHERE $where", ARRAY_A) ?: array();
         $f = self::factor(); $n = 0; self::$busy = true;
         try {
             foreach ($rows as $r) {
                 $w = wc_get_product((int) $r['wc_id']); if (!$w) { continue; }
                 $ch = false;
-                if ($r['sell_price'] !== null) { $price = (string) round((int) $r['sell_price'] * $f); if ((string) $w->get_regular_price() !== $price) { $w->set_regular_price($price); $ch = true; } }
+                $reg = $r['shop_price'] !== null ? $r['shop_price'] : $r['sell_price'];   // the shop's own price when one is set, else the selling price
+                if ($reg !== null) { $price = (string) round((int) $reg * $f); if ((string) $w->get_regular_price() !== $price) { $w->set_regular_price($price); $ch = true; } }
+                $sale = $r['shop_sale_price'] !== null && $reg !== null && (int) $r['shop_sale_price'] < (int) $reg ? (string) round((int) $r['shop_sale_price'] * $f) : '';
+                if ((string) $w->get_sale_price() !== $sale) { $w->set_sale_price($sale); $ch = true; }
+                if (self::set_warranty($w, $r)) { $ch = true; }
                 $st = max(0, (int) $r['stock']);   // the site cannot show a negative count; the stock page still does
                 if (!$w->get_manage_stock()) { $w->set_manage_stock(true); $ch = true; }
                 if ((int) $w->get_stock_quantity() !== $st) { $w->set_stock_quantity($st); $ch = true; }
@@ -88,6 +92,20 @@ final class MZC_Woo
             }
         } finally { self::$busy = false; }
         return $n;
+    }
+
+    /** Shows the warranty on the site product as a visible attribute "گارانتی" (kind and months); returns whether it changed. */
+    private static function set_warranty($w, $r)
+    {
+        $txt = trim((string) $r['warranty_type'] . ($r['warranty_months'] ? ' ' . (int) $r['warranty_months'] . ' ماهه' : '')); $attrs = $w->get_attributes(); $key = 'گارانتی'; $have = false;
+        foreach ($attrs as $k => $a) { if (is_object($a) && $a->get_name() === $key) { $have = $k; } }
+        $cur = $have !== false ? implode(' | ', $attrs[$have]->get_options()) : '';
+        if ($cur === $txt) { return false; }
+        if ($txt === '') { unset($attrs[$have]); } else {
+            $a = $have !== false ? $attrs[$have] : new WC_Product_Attribute(); $a->set_id(0); $a->set_name($key); $a->set_options(array($txt)); $a->set_visible(true); $a->set_variation(false);
+            if ($have === false) { $attrs[] = $a; }
+        }
+        $w->set_attributes($attrs); return true;
     }
 
     /** Every 15 minutes: the counts and prices again (a part taken out of a computer moves no hook), and any paid order the site saved while the CRM was out of reach. */
@@ -105,13 +123,16 @@ final class MZC_Woo
     {
         if (self::$busy || !self::on()) { return; }
         $db = MZC_Crm_Db::db();
-        $p = $db->get_row($db->prepare('SELECT id, sell_price FROM `' . MZC_Crm_Db::t('products') . '` WHERE wc_id = %d LIMIT 1', (int) $wcId), ARRAY_A);
-        $w = $p ? wc_get_product((int) $wcId) : null; if (!$w) { return; }
-        $site = $w->get_regular_price();
+        $p = $db->get_row($db->prepare('SELECT id, sell_price, shop_price, shop_sale_price, shop_on FROM `' . MZC_Crm_Db::t('products') . '` WHERE wc_id = %d LIMIT 1', (int) $wcId), ARRAY_A);
+        $w = $p ? wc_get_product((int) $wcId) : null; if (!$w || !(int) $p['shop_on']) { return; }
+        $site = $w->get_regular_price(); $f = self::factor(); $d = array();
         if ($site !== '' && is_numeric($site)) {
-            $toman = (int) round((float) $site / self::factor());
-            if ($p['sell_price'] === null || (int) $p['sell_price'] !== $toman) { MZC_Stock::save_product((int) $p['id'], array('sell_price' => (string) $toman)); }
+            $toman = (int) round((float) $site / $f); $k = $p['shop_price'] !== null ? 'shop_price' : 'sell_price';   // a price typed on the site lands where the shop price lives
+            if ($p[$k] === null || (int) $p[$k] !== $toman) { $d[$k] = (string) $toman; }
         }
+        $sale = $w->get_sale_price(); $stm = $sale !== '' && is_numeric($sale) ? (int) round((float) $sale / $f) : null;
+        if ($stm !== ($p['shop_sale_price'] === null ? null : (int) $p['shop_sale_price'])) { $d['shop_sale_price'] = $stm === null ? '' : (string) $stm; }
+        if ($d) { MZC_Stock::save_product((int) $p['id'], $d); }
         self::touch(array((int) $p['id']));
     }
 
@@ -206,7 +227,7 @@ final class MZC_Woo
             if (in_array((int) $w->get_id(), $have, true)) { continue; }
             $sku = (string) $w->get_sku(); $price = $w->get_regular_price();
             $p = $sku !== '' ? $db->get_row($db->prepare('SELECT id FROM `' . MZC_Crm_Db::t('products') . '` WHERE sku = %s AND wc_id IS NULL LIMIT 1', $sku), ARRAY_A) : null;
-            $id = $p ? (int) $p['id'] : MZC_Stock::save_product(0, array('name' => wp_strip_all_tags($w->get_name()), 'sku' => $sku, 'sell_price' => is_numeric($price) ? (string) round((float) $price / $f) : ''));
+            $id = $p ? (int) $p['id'] : MZC_Stock::save_product(0, array('name' => wp_strip_all_tags($w->get_name()), 'sku' => $sku, 'sell_price' => is_numeric($price) ? (string) round((float) $price / $f) : '', 'shop_on' => 1));
             if (is_int($id)) { $db->update(MZC_Crm_Db::t('products'), array('wc_id' => (int) $w->get_id()), array('id' => $id)); $n++; }
         }
         return $n;

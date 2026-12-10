@@ -622,33 +622,56 @@ async function viewReports(q) {
 
 /* ---------- stock: products, their history, purchase invoices ---------- */
 const stockPill = n => pill(n + ' عدد', n > 0 ? 'ok' : n < 0 ? 'bad' : '');
+/** A price typed straight into the list: saved on leaving the cell; a shop price left empty means "same as the selling price" (shown as the placeholder). */
+function priceCell(p, key, fallback) {
+  if (!can('stock', 2)) return money(p[key]);
+  const inp = h('input', { class: 'lat price', dir: 'ltr', inputmode: 'numeric', value: p[key] == null ? '' : Number(p[key]).toLocaleString('en-US'), placeholder: fallback == null ? '' : Number(fallback).toLocaleString('en-US') });
+  inp.onchange = async () => {
+    const v = digits(inp.value).replace(/[^\d]/g, ''), was = p[key] == null ? '' : String(p[key]); if (v === was) return;
+    try { const s = await POST('staff/products', { id: p.id, updated: p.updated, [key]: v }); p.updated = s.updated; p[key] = s[key]; inp.value = s[key] == null ? '' : Number(s[key]).toLocaleString('en-US'); toast('قیمت ذخیره شد.'); }
+    catch (e) { inp.value = was === '' ? '' : Number(was).toLocaleString('en-US'); fail(e); }
+  };
+  return inp;
+}
+
 async function viewStock(q) {
   const page = Math.max(1, +q.get('page') || 1), r = await GET('staff/products' + qs({ q: q.get('q'), instock: q.get('instock'), page }));
   const hrefOf = p => { const x = new URLSearchParams(q); x.set('page', p); return '#/stock?' + x; };
   const only = h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: q.get('instock') === '1', onchange: e => { const x = new URLSearchParams(q); if (e.target.checked) x.set('instock', '1'); else x.delete('instock'); x.delete('page'); location.hash = '#/stock?' + x; } }), 'فقط موجودها');
   return h('div', {}, title('انبار و کالاها', can('stock', 2) ? h('a', { class: 'btn', href: '#/purchase/new' }, '+ فاکتور خرید') : null, can('stock', 2) ? h('a', { class: 'btn primary', href: '#/product/new' }, '+ کالا') : null),
     h('div', { class: 'row' }, filterBar(q, '#/stock', null, 'نام، برند، پارت‌نامبر…'), only),
-    table(['کالا', 'دسته', 'موجودی', 'قیمت فروش'].concat(S.cfg.costSeen ? ['قیمت خرید'] : []), r.items.map(p => clickRow('#/product/' + p.id, [p.name, p.categoryText, stockPill(p.stock), money(p.sell_price)].concat(S.cfg.costSeen ? [money(p.buy_price)] : [])))),
+    table(['کالا', 'دسته', 'موجودی'].concat(S.cfg.costSeen ? ['میانگین خرید', 'آخرین خرید'] : [], ['قیمت فروش', 'قیمت سایت', 'تخفیف سایت']), r.items.map(p => h('tr', {},
+      h('td', {}, h('a', { href: '#/product/' + p.id }, p.name)), h('td', {}, p.categoryText), h('td', {}, stockPill(p.stock)),
+      ...(S.cfg.costSeen ? [h('td', {}, money(p.avg_cost)), h('td', {}, money(p.last_cost))] : []),
+      h('td', {}, priceCell(p, 'sell_price')), h('td', {}, p.shop_on ? priceCell(p, 'shop_price', p.sell_price) : h('span', { class: 'muted' }, 'خارج از فروشگاه')), h('td', {}, p.shop_on ? priceCell(p, 'shop_sale_price') : '')))),
     pager(r.total, r.per, page, hrefOf));
 }
 
 async function viewProduct(id) {
-  const isNew = id === 'new'; let r = { product: { name: '', category: 'other', brand: '', sku: '', sell_price: null, buy_price: null, warranty_months: null, notes: '' }, bought: [], used: [], totals: null };
+  const isNew = id === 'new'; let r = { product: { name: '', category: 'other', brand: '', sku: '', sell_price: null, buy_price: null, warranty_months: null, warranty_type: '', shop_on: 0, shop_price: null, shop_sale_price: null, notes: '' }, bought: [], used: [], totals: null };
   if (!isNew) r = await GET('staff/products/' + id);
   const p = r.product, ro = !can('stock', 2), f = {
     name: text('name', p.name, { readOnly: ro, required: true }), category: select('category', S.cfg.categories, p.category, { disabled: ro }), brand: text('brand', p.brand, { readOnly: ro }), sku: text('sku', p.sku, { readOnly: ro, dir: 'ltr' }),
-    sell: text('sell_price', p.sell_price, { readOnly: ro, dir: 'ltr' }), buy: S.cfg.costSeen ? text('buy_price', p.buy_price, { readOnly: ro || !S.cfg.costEdit, dir: 'ltr' }) : null, w: text('warranty_months', p.warranty_months, { readOnly: ro, dir: 'ltr' }), notes: text('notes', p.notes, { readOnly: ro }) };
+    sell: text('sell_price', p.sell_price, { readOnly: ro, dir: 'ltr' }), buy: S.cfg.costSeen ? text('buy_price', p.buy_price, { readOnly: ro || !S.cfg.costEdit, dir: 'ltr' }) : null, w: text('warranty_months', p.warranty_months, { readOnly: ro, dir: 'ltr' }), wt: text('warranty_type', p.warranty_type, { readOnly: ro, placeholder: 'مثلاً گارانتی شرکتی - آواژنگ' }),
+    shopOn: h('input', { type: 'checkbox', checked: !!p.shop_on, disabled: ro }), shopPrice: text('shop_price', p.shop_price, { readOnly: ro, dir: 'ltr' }), sale: text('shop_sale_price', p.shop_sale_price, { readOnly: ro, dir: 'ltr' }), pct: text('pct', '', { readOnly: ro, dir: 'ltr' }), notes: text('notes', p.notes, { readOnly: ro }) };
   const save = async e => {
     e.preventDefault();
-    const body = { id: isNew ? 0 : p.id, updated: p.updated, name: f.name.value, category: f.category.value, brand: f.brand.value, sku: f.sku.value, sell_price: digits(f.sell.value), warranty_months: digits(f.w.value), notes: f.notes.value };
+    const body = { id: isNew ? 0 : p.id, updated: p.updated, name: f.name.value, category: f.category.value, brand: f.brand.value, sku: f.sku.value, sell_price: digits(f.sell.value), warranty_months: digits(f.w.value), warranty_type: f.wt.value, shop_on: f.shopOn.checked ? 1 : 0, shop_price: digits(f.shopPrice.value), shop_sale_price: digits(f.sale.value), notes: f.notes.value };
     if (f.buy && S.cfg.costEdit) body.buy_price = digits(f.buy.value);
     try { const s = await POST('staff/products', body); toast('ذخیره شد.'); if (isNew) location.hash = '#/product/' + s.id; else route(); } catch (err) { fail(err); }
   };
+  const regular = () => +digits(f.shopPrice.value).replace(/\D/g, '') || +digits(f.sell.value).replace(/\D/g, '') || 0;   // the discount is taken off the shop price, else the selling price
+  f.pct.oninput = () => { const x = +digits(f.pct.value), r = regular(); if (x > 0 && x < 100 && r) f.sale.value = String(Math.round(r * (100 - x) / 100)); };
+  f.sale.oninput = () => { const s = +digits(f.sale.value).replace(/\D/g, ''), r = regular(); f.pct.value = s && r && s < r ? String(Math.round((1 - s / r) * 1000) / 10) : ''; };
+  f.sale.oninput();
   const out = h('div', {}, title(isNew ? 'کالای تازه' : p.name, !isNew && can('stock', 2) ? h('a', { class: 'btn', href: '#/purchase/new?pid=' + p.id }, '+ خرید این کالا') : null, !isNew ? h('button', { type: 'button', class: 'btn', onclick: () => historyDialog('product', p.id, 'stock') }, 'تاریخچه') : null),
     r.totals ? h('div', { class: 'cards' }, [['موجودی', stockPill(r.totals.stock)], ['خریده‌شده', r.totals.bought], ['به‌کاررفته', r.totals.used]].concat(r.totals.spent != null ? [['جمع خرید', money(r.totals.spent)]] : []).concat(r.totals.sold != null ? [['جمع فروش', money(r.totals.sold)]] : [])
       .map(([l, v]) => h('div', { class: 'card' }, h('b', {}, v), h('span', {}, l)))) : null,
     h('form', { class: 'panel grid', onsubmit: save }, field('نام کالا', f.name, '', 'wide'), field('دسته', f.category), field('برند', f.brand), field('پارت‌نامبر / بارکد', f.sku), field('قیمت فروش', f.sell), f.buy ? field('قیمت خرید', f.buy, 'با هر فاکتور خرید به‌روز می‌شود') : null,
-      field('گارانتی (ماه)', f.w), field('یادداشت', f.notes, '', 'wide'), h('p', { class: 'muted wide' }, 'موجودی دستی وارد نمی‌شود: از فاکتورهای خرید و قطعه‌های به‌کاررفته حساب می‌شود.'), ro ? null : h('div', { class: 'row wide' }, h('button', { class: 'btn primary' }, 'ذخیره'))));
+      field('گارانتی (ماه)', f.w), field('نوع گارانتی', f.wt, 'همراه ماه‌ها در صفحهٔ محصول سایت دیده می‌شود'),
+      h('label', { class: 'check wide' }, f.shopOn, 'در فروشگاه آنلاین باشد (قیمت، تخفیف، موجودی و گارانتی با سایت هماهنگ می‌شود)'),
+      field('قیمت فروشگاه آنلاین', f.shopPrice, 'خالی = همان قیمت فروش'), field('قیمت با تخفیف در سایت', f.sale, 'خالی = بدون تخفیف'), field('درصد تخفیف', f.pct, 'با نوشتن درصد، قیمت با تخفیف حساب می‌شود'),
+      field('یادداشت', f.notes, '', 'wide'), h('p', { class: 'muted wide' }, 'موجودی دستی وارد نمی‌شود: از فاکتورهای خرید و قطعه‌های به‌کاررفته حساب می‌شود.'), ro ? null : h('div', { class: 'row wide' }, h('button', { class: 'btn primary' }, 'ذخیره'))));
   if (r.bought.length) out.append(h('section', { class: 'panel' }, h('h3', {}, 'از کجا خریده‌ایم'), table(['تاریخ', 'فروشنده', 'فاکتور', 'تعداد', 'قیمت واحد', 'سریال‌ها'],
     r.bought.map(x => clickRow('#/purchase/' + x.purchase_id, [h('span', { class: 'lat' }, x.bought_at_j), x.vendor_name, h('span', { class: 'lat' }, x.invoice_no), x.qty, x.unit_cost != null ? money(x.unit_cost) : '—', h('span', { class: 'lat' }, x.serials.join(', '))])))));
   if (!isNew) out.append(h('section', { class: 'panel' }, h('h3', {}, 'به چه کسی رفته'), table(['تاریخ', 'مشتری', 'پرونده', 'تعداد', 'قیمت', 'سریال'],
