@@ -940,7 +940,8 @@ final class Mazesta_Connect
     {
         $multi = $benchmark === 'bench.cpu.render.multi';
         if ($class === 'no') { $off = (float) $own; } elseif ($class === 'yes') { $off = (float) $own / ($multi ? 1.396 : 1.40); } else { return null; }
-        return $engine === 'embree' ? $off * ($multi ? 2.50 : 2.37) : $off;
+        if ($engine !== 'embree') { return $class === 'yes' ? $off : null; }   // AVX-512 off exists only where there is AVX-512
+        return $off * ($multi ? 2.50 : 2.37);
     }
 
     /**
@@ -948,6 +949,19 @@ final class Mazesta_Connect
      * 'estimated' for every processor they have no entry of (a real run, or an estimate already there, stays as it is); a list that does not exist yet is made.
      * Computed from the real own-engine entries every time the lists are rebuilt, so an estimate is gone the moment a real run of that processor is uploaded.
      */
+    /** Runs the shop measured with the render tool (docs/cpu-render-runs): [list, engine] => [processor => [median, best, runs, date]]. Same as the app's RenderMeasured. */
+    private static function render_measured()
+    {
+        $m = 'bench.cpu.render.multi'; $s = 'bench.cpu.render.single';
+        return array(
+            array($m, 'embree', 'AMD Ryzen 9 9950X 16-Core Processor', 26.941, 26.994, 3, '2026-12-10'), array($m, 'own-off', 'AMD Ryzen 9 9950X 16-Core Processor', 10.659, 10.660, 3, '2026-12-10'),
+            array($s, 'embree', 'AMD Ryzen 9 9950X 16-Core Processor', 1.250, 1.255, 3, '2026-12-10'), array($s, 'own-off', 'AMD Ryzen 9 9950X 16-Core Processor', 0.514, 0.515, 3, '2026-12-10'),
+            array($m, 'embree', 'Intel(R) Core(TM) Ultra 7 270K Plus', 21.076, 21.076, 1, '2026-12-09'), array($s, 'embree', 'Intel(R) Core(TM) Ultra 7 270K Plus', 1.056, 1.056, 1, '2026-12-09'),
+            array($m, 'embree', '13th Gen Intel(R) Core(TM) i9-13900K', 19.472, 19.531, 3, '2026-12-09'), array($s, 'embree', '13th Gen Intel(R) Core(TM) i9-13900K', 1.024, 1.024, 3, '2026-12-09'),
+            array($m, 'embree', 'AMD Ryzen 9 3950X 16-Core Processor', 14.910, 14.910, 3, '2026-12-10'), array($s, 'embree', 'AMD Ryzen 9 3950X 16-Core Processor', 0.693, 0.693, 3, '2026-12-10'),
+        );
+    }
+
     private static function add_render_estimates($payloads, $built)
     {
         foreach ($payloads as $key => $own) {
@@ -957,6 +971,21 @@ final class Mazesta_Connect
                 $have = array();
                 if (isset($payloads[$target])) { foreach ($payloads[$target]['entries'] as $e) { $have[mb_strtoupper($e['part']) . "\x01" . (!empty($e['overclocked']) ? '1' : '0')] = true; } }
                 $added = array();
+                $touched = false;
+                foreach (self::render_measured() as $r) {
+                    if ($r[0] !== $m[1] || $r[1] !== $engine) { continue; }
+                    $part = self::part_name($r[2]); $up = mb_strtoupper($part);
+                    $real = false; $rest = array();
+                    if (isset($payloads[$target])) { foreach ($payloads[$target]['entries'] as $e) { if (mb_strtoupper($e['part']) === $up && empty($e['overclocked'])) { if (empty($e['estimated'])) { $real = true; } continue; } $rest[] = $e; } }
+                    if ($real) { continue; }
+                    if (!isset($payloads[$target])) {
+                        $payloads[$target] = array('key' => $target, 'benchmark' => $own['benchmark'], 'version' => $own['version'], 'settings' => 'engine=' . $engine, 'latestVersion' => $own['latestVersion'],
+                            'outdated' => $own['outdated'], 'unit' => $own['unit'], 'higherIsBetter' => $own['higherIsBetter'], 'built' => $built, 'entries' => array(), 'featured' => array());
+                    }
+                    $rest[] = array('part' => $part, 'median' => $r[3], 'best' => $r[4], 'systems' => 1, 'runs' => $r[5], 'last' => $r[6] . 'T00:00:00Z', 'overclocked' => false);
+                    $payloads[$target]['entries'] = $rest; $touched = true;
+                    $have[$up . "\x010"] = true;
+                }
                 foreach ($own['entries'] as $e) {
                     if (!empty($e['overclocked']) || !empty($e['estimated']) || isset($have[mb_strtoupper($e['part']) . "\x010"])) { continue; }
                     $class = self::avx512_class($e['part']);
@@ -964,7 +993,7 @@ final class Mazesta_Connect
                     if ($median === null || $best === null) { continue; }
                     $added[] = array('part' => $e['part'], 'median' => $median, 'best' => $best, 'systems' => 0, 'runs' => 0, 'last' => $e['last'], 'overclocked' => false, 'estimated' => true);
                 }
-                if (!$added) { continue; }
+                if (!$added && !$touched) { continue; }
                 if (!isset($payloads[$target])) {
                     $payloads[$target] = array('key' => $target, 'benchmark' => $own['benchmark'], 'version' => $own['version'], 'settings' => 'engine=' . $engine, 'latestVersion' => $own['latestVersion'],
                         'outdated' => $own['outdated'], 'unit' => $own['unit'], 'higherIsBetter' => $own['higherIsBetter'], 'built' => $built, 'entries' => array(), 'featured' => array());
