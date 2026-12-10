@@ -110,3 +110,15 @@ other test projects (search them for `FindingHint`), and fix whatever breaks. It
    then `--selftest=bench:bench.cpu.blast,bench.cpu.water` (about 12 minutes on a 13900K, 15 on a 12600K). Logs:
    `src/Mazesta.App/bin/Release/net10.0-windows/Data/logs/selftest-bench-*.txt`; copy them into `docs/cpu-bench-runs/<CPU>-*.txt` at once because the next run overwrites them.
 6. Never press «اشتراک» or «ارسال به سایت»; release notes never name OpenRGB or LibreHardwareMonitor; commit and push after each change, never to `main`.
+
+## Update 2026-12-10 (3950X session): items 3 and 4 above are built
+
+* **Three render modes** (`CpuRenderBenchmark`, option `engine`: `all` default, `own`, `own-off`, `embree`). The runner (`BenchmarkRunner.Split`) turns the default into three jobs, so each
+  engine has its own run, record and list. `own` is left out of the record key (`BenchmarkRecords.Unchanged`), so every v3 record and list is still its own. `own-off` on a processor
+  with AVX-512 starts this exe again as `--cpu-render-child` with `DOTNET_EnableAVX512F=0` and fails the run unless the child says `avx512=False`; on a processor without AVX-512
+  it is the plain run (that is the code AVX-512 off would run). Embree not loadable: the run is `Unsupported` ("unavailable"). Embree DLLs are copied to `Redist` by `tools/publish-single.ps1`.
+* **Estimates** (`RenderEstimates`): only for families whose AVX-512 state is known (Zen 4/5: own-off = own / 1.396 (all threads) or 1.40 (one); Zen 1-3, Intel 12th-14th gen, Core Ultra: own-off = own),
+  Embree = own-off x 2.50 (all threads) or 2.37 (one), about 6 % either side. Built in memory when a list is read, tagged `Estimated`, never stored, dropped when a real entry exists. The site plugin
+  (2.21.2, `add_render_estimates`) does the same when it rebuilds the lists. Zen 4 is assumed to behave like the measured Zen 5 (not verified).
+* **Checked here (Ryzen 9 3950X, no AVX-512):** the published app's render benchmark ran all three and filed three records (own 0.250, own-off 0.261, Embree 0.610 Mrays/s, one thread);
+  the child mode printed `avx512=False` and the reference check picture. **Not checked:** the child on a processor that really has AVX-512 (9950X), the "three engines" dialog by eye, the plugin on the live site.

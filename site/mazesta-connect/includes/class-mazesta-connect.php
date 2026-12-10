@@ -923,6 +923,64 @@ final class Mazesta_Connect
     }
 
     /** Builds every list from the approved runs and writes them, with index.json (name, size, SHA-256 of each). Returns how many lists there are. */
+    /**
+     * Whether a processor's name says it runs AVX-512 code in .NET: 'yes' for Zen 4/5 (Ryzen and Threadripper 7000 to 9000, EPYC 9004/9005), 'no' for the
+     * families known to have none (Core i3 to i9 of the 12th to 14th generation, Core Ultra, Zen 1 to 3), '' otherwise: nothing is guessed. The app has the same rule
+     * (Mazesta.Diagnostics RenderEstimates), measured on the processors in docs/cpu-render-runs.
+     */
+    public static function avx512_class($part)
+    {
+        if (preg_match('/Ryzen\s+(?:Threadripper\s+)?(?:PRO\s+)?(?:[3579]\s+)?(?:PRO\s+)?[789]\d{3}(?:X3D|X|G|GE|F)?\b|EPYC\s+9\d{3}/i', $part)) { return 'yes'; }
+        if (preg_match('/Core\W*(?:\(TM\)\W*)?i[3579]-1[234]\d{3}[A-Z]*\b|Core\W*(?:\(TM\)\W*)?Ultra\s+[3579]\s+\d{3}|Ryzen\s+(?:Threadripper\s+)?(?:PRO\s+)?(?:[3579]\s+)?(?:PRO\s+)?[1235]\d{3}(?:X3D|XT|X|G|GE)?\b|Threadripper\s+(?:PRO\s+)?[1235]\d{3}[A-Z]*\b/i', $part)) { return 'no'; }
+        return '';
+    }
+
+    /** The own engine's score as another engine would score it ('own-off' or 'embree'), or null where the family is not known. Factors measured, all threads / one thread. */
+    public static function render_estimate($benchmark, $engine, $own, $class)
+    {
+        $multi = $benchmark === 'bench.cpu.render.multi';
+        if ($class === 'no') { $off = (float) $own; } elseif ($class === 'yes') { $off = (float) $own / ($multi ? 1.396 : 1.40); } else { return null; }
+        return $engine === 'embree' ? $off * ($multi ? 2.50 : 2.37) : $off;
+    }
+
+    /**
+     * For each own-engine list of the render benchmark ("bench.cpu.render.multi@3"), the lists with "|engine=own-off" and "|engine=embree" get an entry marked
+     * 'estimated' for every processor they have no entry of (a real run, or an estimate already there, stays as it is); a list that does not exist yet is made.
+     * Computed from the real own-engine entries every time the lists are rebuilt, so an estimate is gone the moment a real run of that processor is uploaded.
+     */
+    private static function add_render_estimates($payloads, $built)
+    {
+        foreach ($payloads as $key => $own) {
+            if (!preg_match('/^(bench\.cpu\.render\.(?:single|multi))@(\d+)$/', (string) $key, $m)) { continue; }
+            foreach (array('own-off', 'embree') as $engine) {
+                $target = $key . '|engine=' . $engine;
+                $have = array();
+                if (isset($payloads[$target])) { foreach ($payloads[$target]['entries'] as $e) { $have[mb_strtoupper($e['part']) . "\x01" . (!empty($e['overclocked']) ? '1' : '0')] = true; } }
+                $added = array();
+                foreach ($own['entries'] as $e) {
+                    if (!empty($e['overclocked']) || !empty($e['estimated']) || isset($have[mb_strtoupper($e['part']) . "\x010"])) { continue; }
+                    $class = self::avx512_class($e['part']);
+                    $median = self::render_estimate($m[1], $engine, $e['median'], $class); $best = self::render_estimate($m[1], $engine, $e['best'], $class);
+                    if ($median === null || $best === null) { continue; }
+                    $added[] = array('part' => $e['part'], 'median' => $median, 'best' => $best, 'systems' => 0, 'runs' => 0, 'last' => $e['last'], 'overclocked' => false, 'estimated' => true);
+                }
+                if (!$added) { continue; }
+                if (!isset($payloads[$target])) {
+                    $payloads[$target] = array('key' => $target, 'benchmark' => $own['benchmark'], 'version' => $own['version'], 'settings' => 'engine=' . $engine, 'latestVersion' => $own['latestVersion'],
+                        'outdated' => $own['outdated'], 'unit' => $own['unit'], 'higherIsBetter' => $own['higherIsBetter'], 'built' => $built, 'entries' => array(), 'featured' => array());
+                }
+                $entries = array_merge($payloads[$target]['entries'], $added);
+                $higher = $own['higherIsBetter'];
+                usort($entries, function ($a, $b) use ($higher) {
+                    if ($a['median'] != $b['median']) { return $higher ? $b['median'] <=> $a['median'] : $a['median'] <=> $b['median']; }
+                    return strcasecmp($a['part'], $b['part']);
+                });
+                $payloads[$target]['entries'] = $entries;
+            }
+        }
+        return $payloads;
+    }
+
     public static function rebuild()
     {
         if (!self::ensure()) { return 0; }
@@ -941,7 +999,7 @@ final class Mazesta_Connect
             if (preg_match('/^([A-Za-z0-9._-]+)@(\d+)/', (string) $key, $mm)) { $latest[$mm[1]] = max(isset($latest[$mm[1]]) ? $latest[$mm[1]] : 0, (int) $mm[2]); }
         }
         $flags = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES;
-        $files = array(); $built = gmdate('Y-m-d\TH:i:s\Z');
+        $files = array(); $built = gmdate('Y-m-d\TH:i:s\Z'); $payloads = array();
         foreach ($tables as $key => $list) {
             $first = $list[0]; $higher = $first['higher'];
             $units = array();
@@ -998,11 +1056,17 @@ final class Mazesta_Connect
             usort($featured, function ($a, $b) use ($higher) { return $higher ? $b['value'] <=> $a['value'] : $a['value'] <=> $b['value']; });
             $r = $first['run'];
             $version = isset($r->version) ? (int) $r->version : 1; $newest = isset($latest[$r->benchmark]) ? $latest[$r->benchmark] : $version;
-            $json = wp_json_encode(array(
+            $payloads[$key] = array(
                 'key' => $key, 'benchmark' => $r->benchmark, 'version' => $version, 'settings' => isset($r->settings) ? (string) $r->settings : '',
                 'latestVersion' => $newest, 'outdated' => $version < $newest,
                 'unit' => $unit, 'higherIsBetter' => $higher, 'built' => $built, 'entries' => $entries, 'featured' => $featured,
-            ), $flags);
+            );
+        }
+        // The render benchmark's AVX-512 off and Embree lists also carry an estimate for every processor of the own engine's list they have no real run of
+        $payloads = self::add_render_estimates($payloads, $built);
+        foreach ($payloads as $key => $payload) {
+            $r = (object) array('benchmark' => $payload['benchmark']); $version = $payload['version']; $newest = $payload['latestVersion'];
+            $json = wp_json_encode($payload, $flags);
             $name = self::file_name($key);
             if ($json === false || !preg_match('/^[A-Za-z0-9][A-Za-z0-9._@=-]*\.json$/', $name)) { continue; }
             if (file_put_contents($dir . '/' . $name . '.tmp', $json) === false || !rename($dir . '/' . $name . '.tmp', $dir . '/' . $name)) { continue; }
