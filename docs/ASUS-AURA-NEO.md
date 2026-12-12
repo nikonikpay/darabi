@@ -31,12 +31,11 @@ Checked 2026-12-12 on a TUF GAMING X870-PRO WIFI7 W NEO (Ryzen 9 9950X). The lig
 
 ## What the app does now
 
-The board is listed on the lights page as found, with its controller named, and **nothing is sent to it** (`RgbUnlisted`, `RgbSession.AsusUsbIds`, the `unsupported` list of
-the lights state). A search from the beginning no longer calls the board "not found". When OpenRGB (or a driver of ours) lists the controller, the note goes by itself.
-
-## To make the lights work
-
-1. Wait for OpenRGB to merge a controller for `1CD2` (check !3726, !3810, #5656) and update the bundled build; or
-2. drive it natively: write the report on HID interface 1 with `HidD_SetOutputReport` (a control transfer, not `WriteFile`), after stopping ASUS `LightingService` / ROG Live Service.
-   That needs the report layout confirmed **on this board** (which outputs the TUF board has, ARGB headers included): capture Armoury Crate's USB traffic (the captures attached to #6046 are
-   a starting point) and send only reports seen in a capture, with the owner's say-so, as AGENTS.md asks for hardware without verified support.
+* **The three ARGB headers are driven by the app itself** (`src/Mazesta.Hardware/Rgb/AsusAuraNeo.cs`, wired into `OpenRgbClient` with the index `AsusAuraNeo.Base`, which the server never uses). The board shows on the
+  lights page with three zones, `ADD_GEN2_1` to `ADD_GEN2_3`, one per-LED "Direct" mode; colours, the app's effects, the length of each strip and the scene all work through the code that already
+  serves the other parts. Only the one report above is sent, to zones 0-2, and only when HID interface 1 reports usage page FF0A and 64-byte reports. Colours go out green-red-blue.
+* A header has 60 LEDs until the user says otherwise (the "Detect" button of the page, or the number): with a strip shorter than that a rainbow shows as one colour, because the part of the
+  spectrum that reaches the LEDs there is narrow. Headers with nothing plugged in are written to and nothing happens.
+* If a driver of OpenRGB's lists the controller one day, its device wins and ours is left out. If the HID interface is not what was seen, the lights page says "found, not supported yet" (`RgbUnlisted`).
+* Verified on a TUF GAMING X870-PRO WIFI7 W NEO with one fan on header 1, 2 or 3: colours, the rainbow, and `--selftest=lights` (the headers device lights, the effects and a spectrum run on it, it is put back).
+  **Not verified:** the board's other zones and the ROG logo of other NEO boards (nothing is sent there), sleep and wake, other boards with this controller (said so in the device's description).

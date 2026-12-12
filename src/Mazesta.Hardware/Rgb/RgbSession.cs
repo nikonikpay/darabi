@@ -20,7 +20,7 @@ public sealed class RgbSession : IDisposable
     /// <summary>How often a server that went away while being brought up is started again, and how many device searches that crash it are switched off.</summary>
     private const int MostRestarts = 4, MostSkipped = 3;
 
-    public RgbSession(string appFolder, string configDir, ILogger log) { _appFolder = appFolder; _configDir = configDir; _log = log; Client = new(); Runner = new(Client, log);
+    public RgbSession(string appFolder, string configDir, ILogger log) { _appFolder = appFolder; _configDir = configDir; _log = log; Client = new() { DriveNeoHeaders = true }; Runner = new(Client, log);
         _quarantine = new(configDir, Exe);
         Conflicts = new(Path.Combine(configDir, "rgb-makers-stopped.txt")); Conflicts.RestoreStale(); }   // a service a crashed run left disabled is put back first
 

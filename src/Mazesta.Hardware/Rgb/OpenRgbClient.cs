@@ -11,14 +11,20 @@ public sealed class OpenRgbClient : IDisposable
     public const int DefaultPort = 6742;
     private TcpClient? _tcp; private NetworkStream? _stream; private uint _version; private readonly SemaphoreSlim _gate = new(1, 1);
     private IReadOnlyList<RgbDevice> _devices = [];
+    // The ARGB headers of an ASUS "NEO" board, which the server has no driver for: a device of our own beside the server's (see AsusAuraNeo); every write to it is caught before it is sent to the server.
+    private readonly AsusAuraNeo _neo = new(); private string? _neoPath, _neoBoard; private bool _neoProbed;
+    private readonly int[] _neoSizes = new int[AsusAuraNeo.Headers]; private readonly RgbColor[][] _neoLast = [[], [], []];
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string, RgbColor[]> _onboard = new();   // what was last written to the lights the server does not know, by controller
+
+    /// <summary>Whether this client looks for the ARGB headers of an ASUS "NEO" board and drives them itself. The app turns it on; it is off by default so that a client made to talk to a test server does not find this PC's board.</summary>
+    public bool DriveNeoHeaders { get; init; }
 
     public bool Connected => _tcp?.Connected == true;
     public IReadOnlyList<RgbDevice> Devices => _devices;
 
     public async Task ConnectAsync(int port, CancellationToken ct)
     {
-        Close(); var tcp = new TcpClient { NoDelay = true };
+        Close(); _neoProbed = false; var tcp = new TcpClient { NoDelay = true };
         try
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct); timeout.CancelAfter(TimeSpan.FromSeconds(5));
@@ -42,6 +48,9 @@ public sealed class OpenRgbClient : IDisposable
             int n = count.Length >= 4 ? (int)BinaryPrimitives.ReadUInt32LittleEndian(count) : 0; var list = new List<RgbDevice>(n);
             var ask = new byte[4]; BinaryPrimitives.WriteUInt32LittleEndian(ask, _version);
             for (int i = 0; i < n; i++) list.Add(AsusAuraOnboard.Extend(OpenRgbProtocol.Device(i, await RequestAsync(i, OpenRgbProtocol.RequestControllerData, ask, ct).ConfigureAwait(false), _version), _onboard.GetValueOrDefault));
+            if (DriveNeoHeaders && !_neoProbed) { (_neoPath, _neoBoard) = await Task.Run(() => (AsusAuraNeo.FindPath(), RgbSession.BoardModel())).ConfigureAwait(false); _neoProbed = true; }
+            // A controller the server lists itself is its own to drive; otherwise the headers are ours.
+            if (_neoPath is not null && !list.Any(d => d.Location.Contains(AsusAuraNeo.Id, StringComparison.OrdinalIgnoreCase))) list.Add(AsusAuraNeo.Device(_neoPath, _neoBoard, _neoSizes, _neoLast));
             return _devices = list;
         }
         finally { _gate.Release(); }
@@ -95,6 +104,12 @@ public sealed class OpenRgbClient : IDisposable
         var d = Find(device); var z = d.Zones.FirstOrDefault(x => x.Index == zone) ?? throw new ArgumentOutOfRangeException(nameof(zone));
         if (!z.Resizable) throw new NotSupportedException($"{d.Name}: {z.Name} has a fixed number of LEDs.");
         if (leds < z.LedsMin || leds > z.LedsMax) throw new ArgumentOutOfRangeException(nameof(leds), $"{z.Name} takes {z.LedsMin} to {z.LedsMax} LEDs.");
+        if (d.Index == AsusAuraNeo.Base)   // no server holds the size: a header that gets shorter has its LEDs that are left out put out
+        {
+            int was = _neoSizes[zone]; _neoSizes[zone] = leds;
+            if (leds < was && _neoPath is not null) { _neo.Paint(_neoPath, zone, new RgbColor[was]); _neoLast[zone] = [.. _neoLast[zone].Take(leds)]; }
+            return;
+        }
         await _gate.WaitAsync(ct).ConfigureAwait(false);
         try { await SendAsync(d.Index, OpenRgbProtocol.ResizeZone, OpenRgbProtocol.Resize(zone, leds), ct).ConfigureAwait(false); }
         finally { _gate.Release(); }
@@ -188,13 +203,27 @@ public sealed class OpenRgbClient : IDisposable
     /// <summary>A colour for each of a device's LEDs: the server gets the ones it knows, and the lights the board's controller does not count (the last ones, see <see cref="AsusAuraOnboard"/>) are written to the controller.</summary>
     private async Task SendLedsAsync(RgbDevice d, IReadOnlyList<RgbColor> colors, CancellationToken ct)
     {
+        if (d.Index == AsusAuraNeo.Base) { PaintNeo(d, colors); return; }
         int own = d.Onboard?.Leds ?? 0;
         await SendAsync(d.Index, OpenRgbProtocol.UpdateLeds, OpenRgbProtocol.Leds(own == 0 ? colors : [.. colors.SkipLast(own)]), ct).ConfigureAwait(false);
         if (d.Onboard is { } lights) { RgbColor[] last = [.. colors.TakeLast(own)]; _onboard[lights.Path] = last; AsusAuraOnboard.Paint(lights, last); }
     }
 
+    /// <summary>Colours the ARGB headers of a "NEO" board (the device's LEDs in order, header after header); a header with no LEDs is not written to.</summary>
+    private void PaintNeo(RgbDevice d, IReadOnlyList<RgbColor> colors)
+    {
+        if (_neoPath is null) return; int at = 0;
+        for (int h = 0; h < AsusAuraNeo.Headers; h++)
+        {
+            int n = (int)d.Zones[h].LedsCount; if (n == 0) continue;
+            var part = Enumerable.Range(at, n).Select(i => i < colors.Count ? colors[i] : default).ToArray(); at += n;
+            _neoLast[h] = part; _neo.Paint(_neoPath, h, part);
+        }
+    }
+
     private async Task SendAsync(int device, int id, byte[] payload, CancellationToken ct)
     {
+        if (device >= AsusAuraNeo.Base) return;   // the board's headers are not the server's: its mode and size packets go nowhere
         var stream = _stream ?? throw new InvalidOperationException("Not connected to OpenRGB.");
         await stream.WriteAsync(OpenRgbProtocol.Packet(device, id, payload), ct).ConfigureAwait(false);
     }
@@ -215,5 +244,5 @@ public sealed class OpenRgbClient : IDisposable
 
     public void Disconnect() => Close();
     private void Close() { _stream?.Dispose(); _tcp?.Dispose(); _stream = null; _tcp = null; _devices = []; }
-    public void Dispose() { Close(); _gate.Dispose(); }
+    public void Dispose() { Close(); _neo.Dispose(); _gate.Dispose(); }
 }
