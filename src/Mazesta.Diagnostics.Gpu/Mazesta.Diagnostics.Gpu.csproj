@@ -56,5 +56,6 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Mazesta.Diagnostics.Gpu.Tests" />
     <InternalsVisibleTo Include="CpuRenderMeasure" />
+    <InternalsVisibleTo Include="CfdMeasure" />
   </ItemGroup>
 </Project>

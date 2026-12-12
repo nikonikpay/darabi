@@ -1,0 +1,7 @@
+blast: 16 steps from the start; 16 cores, 32 logical
+1 thread                                        1 thr      1.55 MCUPS   1.554 per thread  111.3 s
+4 cores                                         4 thr      5.76 MCUPS   1.440 per thread  30.0 s
+8 cores                                         8 thr     10.53 MCUPS   1.317 per thread  16.4 s
+8 cores, both threads (16 threads)             16 thr     12.74 MCUPS   0.796 per thread  13.6 s
+16 cores (one per core)                        16 thr     18.24 MCUPS   1.140 per thread  9.5 s
+32 threads (all)                               32 thr     15.35 MCUPS   0.480 per thread  11.3 s
