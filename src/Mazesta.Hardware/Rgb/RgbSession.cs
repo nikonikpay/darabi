@@ -137,6 +137,20 @@ public sealed class RgbSession : IDisposable
         catch (Exception e) when (e is System.Management.ManagementException or System.Runtime.InteropServices.COMException or UnauthorizedAccessException) { return []; }
     }
 
+    /// <summary>The ids of the ASUS USB devices Windows lists as present (the lights controllers of its boards among them), empty when Windows does not answer.</summary>
+    public static IReadOnlyList<string> AsusUsbIds()
+    {
+        try { using var q = new System.Management.ManagementObjectSearcher(@"SELECT PNPDeviceID FROM Win32_PnPEntity WHERE PNPDeviceID LIKE 'USB\\VID_0B05%'"); return [.. q.Get().Cast<System.Management.ManagementBaseObject>().Select(o => o["PNPDeviceID"]?.ToString() ?? "").Where(n => n.Length > 0)]; }
+        catch (Exception e) when (e is System.Management.ManagementException or System.Runtime.InteropServices.COMException or UnauthorizedAccessException) { return []; }
+    }
+
+    /// <summary>The board's model as Windows reports it (null when it does not answer).</summary>
+    public static string? BoardModel()
+    {
+        try { using var q = new System.Management.ManagementObjectSearcher("SELECT Product FROM Win32_BaseBoard"); return q.Get().Cast<System.Management.ManagementBaseObject>().Select(o => o["Product"]?.ToString()).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n)); }
+        catch (Exception e) when (e is System.Management.ManagementException or System.Runtime.InteropServices.COMException or UnauthorizedAccessException) { return null; }
+    }
+
     private static string VideoCards()
     {
         try { using var q = new System.Management.ManagementObjectSearcher("SELECT Name, PNPDeviceID FROM Win32_VideoController"); return string.Join(" | ", q.Get().Cast<System.Management.ManagementBaseObject>().Select(o => $"{o["Name"]} {o["PNPDeviceID"]}")); }

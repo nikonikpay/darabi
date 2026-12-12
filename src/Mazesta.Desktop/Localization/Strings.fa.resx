@@ -3473,6 +3473,7 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Rgb_Scan_MonitorsClosed" xml:space="preserve"><value>برنامه‌های پایشی که برای این جستجو بسته شدند: {0}</value></data>
   <data name="Rgb_Scan_CloseAndSearch" xml:space="preserve"><value>ببند و دوباره جستجو کن</value></data>
   <data name="Rgb_Scan_Missing" xml:space="preserve"><value>پیدا نشد: {0}</value></data>
+  <data name="Rgb_FoundOnly" xml:space="preserve"><value>{0}: برد و کنترلر نور آن ({1}) پیدا شد، اما این برنامه هنوز نمی‌تواند آن کنترلر را کنترل کند. هیچ فرمانی به آن فرستاده نمی‌شود، پس نورهای خود برد و هدرهای آن از اینجا قابل تغییر نیست؛ نور رم و کارت گرافیک بی‌تأثیر می‌ماند.</value></data>
   <data name="Rgb_Scan_MissingWhy" xml:space="preserve"><value>پیدا نشدن یعنی خراب بودن نیست: مادربرد، رم یا کارتی که نور ندارد هیچ‌وقت در فهرست نمی‌آید. اگر قطعهٔ شما نور دارد، برنامه‌های نام‌برده را ببندید و دوباره جستجو کنید و ببینید برنامه با دسترسی مدیر (Administrator) اجرا شده باشد.</value></data>
   <data name="Rgb_Scan_Clear" xml:space="preserve"><value>چیزی سد راه نبود.</value></data>
   <data name="Rgb_Scan_Cards" xml:space="preserve"><value>کارت‌های گرافیکی که ویندوز فهرست کرده: {0}</value></data>

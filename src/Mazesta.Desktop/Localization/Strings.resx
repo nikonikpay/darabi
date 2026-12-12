@@ -3473,6 +3473,7 @@ Cancel: stop.</value></data>
   <data name="Rgb_Scan_MonitorsClosed" xml:space="preserve"><value>Monitoring programs closed for this search: {0}</value></data>
   <data name="Rgb_Scan_CloseAndSearch" xml:space="preserve"><value>Close them and search again</value></data>
   <data name="Rgb_Scan_Missing" xml:space="preserve"><value>Not found: {0}</value></data>
+  <data name="Rgb_FoundOnly" xml:space="preserve"><value>{0}: the board is found and so is its lights controller ({1}), but this app cannot control that controller yet. Nothing is sent to it, so the board's own lights and headers cannot be changed here; the lights of the memory and the graphics card are not affected.</value></data>
   <data name="Rgb_Scan_MissingWhy" xml:space="preserve"><value>Not found does not mean broken: a board, memory or card without lights is never listed. If yours has lights, close the programs named above and search again, then check that the app runs as administrator.</value></data>
   <data name="Rgb_Scan_Clear" xml:space="preserve"><value>Nothing was in the way.</value></data>
   <data name="Rgb_Scan_Cards" xml:space="preserve"><value>Graphics cards Windows lists: {0}</value></data>

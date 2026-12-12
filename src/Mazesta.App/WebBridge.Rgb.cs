@@ -30,8 +30,18 @@ public sealed partial class WebBridge
         Own(); session.Runner.Yield = () => File.Exists(trayFlag);
         _cleanup.Add(() => { try { File.Delete(ownerFile); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } });
 
+        // Parts whose lights controller Windows lists but no driver of the app drives (an ASUS "NEO" board): the page shows them as found, and nothing is sent to them. What Windows lists is read once
+        // (a search from the beginning reads it again); which of them the lighting server lists as well is worked out at each state.
+        IReadOnlyList<string> usbIds = []; string? boardModel = null; bool probed = false;
+        IReadOnlyList<RgbFoundOnly> FoundOnly()
+        {
+            if (!probed) { usbIds = RgbSession.AsusUsbIds(); boardModel = RgbSession.BoardModel(); probed = true; }
+            return RgbUnlisted.Find(usbIds, boardModel, client.Devices.Select(d => d.Location));
+        }
+
         object State(string? error = null) => new
         {
+            unsupported = FoundOnly().Select(f => new { kind = f.Kind, name = f.Name, controller = f.Controller }),
             note = client.Connected && session.Skipped is { Count: > 0 } off ? Loc.Format("Rgb_Skipped", string.Join(" · ", off)) : null,
             found = session.Exe is not null, connected = client.Connected, enabled = scene.Enabled, dark = scene.Dark, powerEnd = RgbScene.NormalPowerEnd(scene.PowerEnd), error,
             connecting = Volatile.Read(ref starting) != 0,   // also while the devices are still being scanned after the socket is up
@@ -155,12 +165,12 @@ public sealed partial class WebBridge
             if (result == RgbConnect.NotFound) return State(Loc.Get("Rgb_NotFound"));
             if (result == RgbConnect.NoServer) return State(Loc.Get("Rgb_NoServer"));
             if (result == RgbConnect.Died) return State(Loc.Get("Rgb_Died"));
-            var cards = RgbSession.VideoCardNames();
+            var cards = RgbSession.VideoCardNames(); probed = false;
             scan = new
             {
                 at = DateTime.Now.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture),
                 found = client.Devices.Select(d => new { kind = d.Kind.ToString(), name = d.Name, vendor = d.Vendor, leds = d.LedCount }), cards,
-                missing = RgbScan.Missing(client.Devices.Select(d => d.Kind.ToString()), cards),
+                missing = RgbScan.Missing(client.Devices.Select(d => d.Kind.ToString()).Concat(FoundOnly().Select(f => f.Kind)), cards),   // a part found but not drivable is not "not found"
                 makersStopped = conflicts.StoppedNow, makersRunning = conflicts.Running(), monitors = conflicts.RunningMonitors(), monitorsClosed = closed,
             };
             return State();

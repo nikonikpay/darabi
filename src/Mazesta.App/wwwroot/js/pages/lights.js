@@ -81,6 +81,8 @@ export function mount(el) {
   // A search from the beginning: the lights' server is started afresh and every part looked for again; the report below says what was found, what was not, and what stood in the way.
   const rescan = h("button", { class: "btn tint t-scan", type: "button", onclick: () => run("rgb.rescan", { keepMakers: keep.checked }) }, icon("search"), t("Rgb_Rescan"));
   const scanBox = h("section", { class: "rgb-scan", hidden: true, "aria-live": "polite" });
+  // Parts Windows lists whose lights controller no driver of the app drives yet: shown as found, and nothing is sent to them.
+  const foundBox = h("section", { class: "rgb-found", hidden: true });
   const list = h("div", { class: "rgb-cards" });
   let alive = true, poll = 0;
 
@@ -254,6 +256,8 @@ export function mount(el) {
     msg.className = `msg ${s.error ? "fail" : ""}`; msg.textContent = s.error || (s.connecting ? t("Rgb_Connecting") : !s.found && !s.connected ? t("Rgb_NotFound") : s.connected && !s.devices.length ? t("Rgb_Empty") : "");
     const shown = s.makers?.length ? t("Rgb_Makers_Stopped", s.makers.join("، ")) : s.running?.length ? t("Rgb_Makers_Running", s.running.join("، ")) : "";
     makers.hidden = !shown; makers.textContent = shown;
+    const only = s.unsupported || []; foundBox.hidden = !only.length;
+    foundBox.replaceChildren(...only.map((u) => h("p", { class: "note warn" }, t("Rgb_FoundOnly", u.name, u.controller))));
     if (s.scan) drawScan(s.scan);
     const had = !allBody.hidden; allBody.hidden = !s.devices.length;
     if (first || !had) drawAll(s);   // drawn once the devices are there, then kept (so a slider in use is not taken away)
@@ -363,7 +367,7 @@ export function mount(el) {
   const bar = h("section", { class: "rgb-bar solo" },
     h("div", { class: "rgb-bar-main" },
       h("div", { class: "rgb-bar-ctl" }, h("div", { class: "btn-row" }, start, rescan, dark, release), h("label", { class: "rgb-keep" }, keep, t("Rgb_Keep")), h("label", { class: "rgb-field inline" }, h("span", {}, t("Rgb_PowerEnd")), powerEnd)),
-      makers, msg, scanBox,
+      makers, msg, foundBox, scanBox,
       h("details", { class: "rgb-more" }, h("summary", {}, t("Rgb_More")), h("p", { class: "note" }, t("Rgb_Note")), h("p", { class: "note" }, t("Rgb_PowerEnd_Note")))));
   const grid = h("div", { class: "rgb-grid" }, allBox, list);
   // A cooler with a screen of its own has its panel under the stage.
