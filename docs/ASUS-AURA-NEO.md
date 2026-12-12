@@ -19,6 +19,16 @@ Checked 2026-12-12 on a TUF GAMING X870-PRO WIFI7 W NEO (Ryzen 9 9950X). The lig
   !3726 uses control `SET_REPORT` of a 64-byte buffer, report id `0x41`, `0x05` in byte 1, the output in byte 6, GRB at bytes 18–20, and a setup of two `initialize` reports,
   a 2.2 s wait and an activation report (`0x41 0x21`, byte 3 = 1).
 
+## What was found on the board (2026-12-12, TUF GAMING X870-PRO WIFI7 W NEO; scripts and logs in `tools/aura-neo-probe/`)
+
+* The logo sequence of !3726 is accepted by the controller (every report `ok`) and **changes nothing**: this board has no ROG logo to light.
+* The layout of draft !3810 drives the ARGB headers: `HidD_SetOutputReport` of a 64-byte buffer, byte 0 `0x41`, byte 1 `0x05`, zone in byte 4, LED offset in byte 14,
+  LED count in byte 16 (15 LEDs a report at most), colours from byte 18, three bytes a LED.
+* Seen by eye with one device on one header: on **ADD_GEN2_1** zones 0, 3 and 4 lit it; on **ADD_GEN2_2** zone 1 lit it. So zone 0 is header 1 and zone 1 is header 2; zone 2 is
+  presumably header 3 (not yet seen). Zones 3 and 4 also lit header 1 and are not understood: **write zones 0-2 only**.
+* Colour order is probably GRB (a "red" report showed green once; blue and white were as sent). Still to confirm with one byte at a time.
+* Not yet checked: whether a cold boot needs any setup report (these tests ran without the logo setup of !3726 only in the later ones), and sleep and wake.
+
 ## What the app does now
 
 The board is listed on the lights page as found, with its controller named, and **nothing is sent to it** (`RgbUnlisted`, `RgbSession.AsusUsbIds`, the `unsupported` list of
