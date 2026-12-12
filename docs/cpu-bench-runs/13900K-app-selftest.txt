@@ -1,0 +1,85 @@
+i9-13900K, app self-test (elevated, window shown), 2026-12-12. Render runs are 60 s each; the log keeps only the last engine of each row (Embree). Own engine, from the run's report: single 0.39, multi 8.00 Mrays/s.
+
+18:02:03  4 benchmarks: bench.cpu.render.single, bench.cpu.render.multi, bench.cpu.blast, bench.cpu.water
+18:13:03  === bench.cpu.render.single | انجام شد، ساعت 18:04
+18:13:03      سرعت رندر (پرتو در ثانیه) = 0.98 Mrays/s
+18:13:03      نمونه در ثانیه = 178 kS/s
+18:13:03      تعداد گذر روی تصویر = 11.62
+18:13:03      بیشترین کلاک هسته حین اجرا = 5491 MHz
+18:13:03      میانگین توان مصرفی پکیج پردازنده = 112 W
+18:13:03      میانگین ولتاژ هسته (Vcore) = 1.33 V
+18:13:03      میانگین دمای پردازنده حین اجرا = 57.03 °C
+18:13:03      بیشینه‌ی دمای پکیج پردازنده = 61.00 °C
+18:13:03      مصرف پردازنده‌ی خود برنامه، میانگین (هسته‌ی مشغول) = 1.17 cores
+18:13:03      بیشترین مصرف پردازنده‌ی خود برنامه (هسته‌ی مشغول) = 10.94 cores
+18:13:03      سهم برنامه از کل پردازنده، میانگین = 3.65 %
+18:13:03      رمی که خود برنامه گرفته، میانگین = 1946 MB
+18:13:03      بیشترین رمی که خود برنامه گرفته = 1960 MB
+18:13:03      مدت اجرا = 60 s
+18:13:03      نسخهٔ بار کاری = 3
+18:13:03      موتور رندر = Embree 4.5.0
+18:13:03      DETAIL path tracing, 1280x720 progressive, sun and 11 lamps asked directly, up to 8 surfaces a path, 9.4 M triangles (2.1 M held once) on 1 thread(s) for 60 s; rays sent through Embree 4.5.0; check picture FC651BEA874294D6
+18:13:03  === bench.cpu.render.multi | انجام شد، ساعت 18:06
+18:13:03      سرعت رندر (پرتو در ثانیه) = 20.63 Mrays/s
+18:13:03      نمونه در ثانیه = 3732 kS/s
+18:13:03      تعداد گذر روی تصویر = 243
+18:13:03      به‌ازای هر رشته = 0.64 Mrays/s
+18:13:03      تعداد رشته‌های استفاده‌شده = 32.00
+18:13:03      میانگین کلاک هسته‌های P حین اجرا = 5393 MHz
+18:13:03      میانگین کلاک هسته‌های E حین اجرا = 4218 MHz
+18:13:03      میانگین توان مصرفی پکیج پردازنده = 279 W
+18:13:03      میانگین ولتاژ هسته (Vcore) = 1.25 V
+18:13:03      میانگین دمای پردازنده حین اجرا = 80.90 °C
+18:13:03      بیشینه‌ی دمای پکیج پردازنده = 83.00 °C
+18:13:03      مصرف پردازنده‌ی خود برنامه، میانگین (هسته‌ی مشغول) = 30.55 cores
+18:13:03      بیشترین مصرف پردازنده‌ی خود برنامه (هسته‌ی مشغول) = 32.22 cores
+18:13:03      سهم برنامه از کل پردازنده، میانگین = 95.46 %
+18:13:03      رمی که خود برنامه گرفته، میانگین = 3365 MB
+18:13:03      بیشترین رمی که خود برنامه گرفته = 3451 MB
+18:13:03      مدت اجرا = 60 s
+18:13:03      نسخهٔ بار کاری = 3
+18:13:03      موتور رندر = Embree 4.5.0
+18:13:03      DETAIL path tracing, 1280x720 progressive, sun and 11 lamps asked directly, up to 8 surfaces a path, 9.4 M triangles (2.1 M held once) on 32 thread(s) for 60 s; rays sent through Embree 4.5.0; check picture FC651BEA874294D6
+18:13:03  === bench.cpu.blast | انجام شد، ساعت 18:09
+18:13:03      سرعت حل (خانه‌های به‌روزشده در ثانیه) = 17.49 MCUPS
+18:13:03      زمان حل همه‌ی کار = 148 s
+18:13:03      گام‌های زمانی حل‌شده = 240
+18:13:03      تعداد رشته‌های استفاده‌شده = 32.00
+18:13:03      میانگین کلاک هسته‌های P حین اجرا = 5434 MHz
+18:13:03      میانگین کلاک هسته‌های E حین اجرا = 4283 MHz
+18:13:03      میانگین توان مصرفی پکیج پردازنده = 247 W
+18:13:03      میانگین ولتاژ هسته (Vcore) = 1.31 V
+18:13:03      میانگین دمای پردازنده حین اجرا = 78.42 °C
+18:13:03      بیشینه‌ی دمای پکیج پردازنده = 89.00 °C
+18:13:03      مصرف پردازنده‌ی خود برنامه، میانگین (هسته‌ی مشغول) = 28.86 cores
+18:13:03      بیشترین مصرف پردازنده‌ی خود برنامه (هسته‌ی مشغول) = 32.13 cores
+18:13:03      سهم برنامه از کل پردازنده، میانگین = 90.19 %
+18:13:03      رمی که خود برنامه گرفته، میانگین = 5027 MB
+18:13:03      بیشترین رمی که خود برنامه گرفته = 5047 MB
+18:13:03      مدت اجرا = 1 round(s)
+18:13:03      نسخهٔ بار کاری = 7
+18:13:03      رشته‌های پردازنده = all
+18:13:03      DETAIL explosion as combustion in an incompressible gas (after Houdini's pyro solver and Feldman et al. 2003: fuel burning to heat, soot and gas; buoyancy, radiative cooling, vorticity confinement, four octaves of noise, burning debris trails), the logo a solid body above the charge that the gas strikes and flows round (it does not move), 40 burning rocks thrown out of each charge's fireball from step 28 on (rigid spheres drawn as rough stones, bouncing off the ground, the logo and one another; the gas in and round each is drawn along with it before the pressure solve, and the gas carries them a little; 117 ground, 1 logo and 9 rock-to-rock collisions in the steps solved), 256x240x176 staggered grid, MacCormack advection of fuel, heat, soot and dust along paths traced by third-order Runge-Kutta, 60 Jacobi pressure iterations a step, soot and dust weighing the gas down, dust taken up from the ground by the wind and by the blast front, one charge every 240 steps; the blast wave itself is not solved (its front follows Sedov and Taylor and pushes the gas on the ground); single precision, 256-bit vectors in the pressure solve, advection unvectorised, 32 threads, one pinned to each logical processor (32 pinned), ran on 32 of 32 logical processors (P-cores 16/16 threads; E-cores 16/16 threads); time solving: advection 67 %, pressure 25 %, forces, burning and the rest 8 %; a fixed work, the same on every machine: 1 round(s) of 240 steps from the same start; the speed is all of it over all the time spent solving, from step 2 on (147.76 s; median block 18.542 MCUPS); check case equal on all threads and on one before and after (9EFD199DDB6BC1FB); the picture is drawn between blocks and is not timed.
+18:13:03  === bench.cpu.water | انجام شد، ساعت 18:13
+18:13:03      سرعت حل (میلیارد جفت ذره‌ی همسایه در ثانیه) = 1.70 Gpairs/s
+18:13:03      زمان حل همه‌ی کار = 208 s
+18:13:03      گام‌های زمانی حل‌شده = 7500
+18:13:03      لوگو تا این اندازه پر شد = 65.68 %
+18:13:03      تعداد ذره‌های آب در پایان = 815493
+18:13:03      تعداد رشته‌های استفاده‌شده = 32.00
+18:13:03      میانگین کلاک هسته‌های P حین اجرا = 5364 MHz
+18:13:03      میانگین کلاک هسته‌های E حین اجرا = 4231 MHz
+18:13:03      میانگین توان مصرفی پکیج پردازنده = 265 W
+18:13:03      میانگین ولتاژ هسته (Vcore) = 1.26 V
+18:13:03      میانگین دمای پردازنده حین اجرا = 81.78 °C
+18:13:03      بیشینه‌ی دمای پکیج پردازنده = 87.00 °C
+18:13:03      مصرف پردازنده‌ی خود برنامه، میانگین (هسته‌ی مشغول) = 27.85 cores
+18:13:03      بیشترین مصرف پردازنده‌ی خود برنامه (هسته‌ی مشغول) = 31.92 cores
+18:13:03      سهم برنامه از کل پردازنده، میانگین = 87.02 %
+18:13:03      رمی که خود برنامه گرفته، میانگین = 3352 MB
+18:13:03      بیشترین رمی که خود برنامه گرفته = 3425 MB
+18:13:03      مدت اجرا = 1 round(s)
+18:13:03      نسخهٔ بار کاری = 6
+18:13:03      رشته‌های پردازنده = all
+18:13:03      DETAIL weakly compressible SPH water in the hollow logo (5 separate parts, 45 % full at the start; each but the 2 dots with an inlet pouring a sheet from its upper left corner up to 85 %), the logo rocking 10 degrees each way once every 5000 steps (the water feels gravity turned the other way, not the rocking's own accelerations), 1,241,578 particles if every part were full, 68 neighbours a particle, single precision, 256-bit vectors, 32 threads, one pinned to each logical processor (32 pinned), ran on 32 of 32 logical processors (P-cores 16/16 threads; E-cores 16/16 threads); time solving: sorting particles 4 %, density and forces 92 %, moving and the rest 4 %; a fixed work, the same on every machine: 1 round(s) of 7500 steps from the same start; the speed is all of it over all the time spent solving, from step 2 on (207.94 s; median block 1.751 Gpairs/s); check case equal on all threads and on one before and after (79ACBB081B4C38DA); the picture is drawn between blocks and is not timed.
+18:13:03  DONE

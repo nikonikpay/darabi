@@ -122,3 +122,15 @@ other test projects (search them for `FindingHint`), and fix whatever breaks. It
   (2.21.2, `add_render_estimates`) does the same when it rebuilds the lists. Zen 4 is assumed to behave like the measured Zen 5 (not verified).
 * **Checked here (Ryzen 9 3950X, no AVX-512):** the published app's render benchmark ran all three and filed three records (own 0.250, own-off 0.261, Embree 0.610 Mrays/s, one thread);
   the child mode printed `avx512=False` and the reference check picture. **Not checked:** the child on a processor that really has AVX-512 (9950X), the "three engines" dialog by eye, the plugin on the live site.
+
+## Update 2026-12-12 (13900K session): the explosion's skew is denormals
+
+Read `docs/cpu-bench-runs/13900K-denormals.md` first; it answers item 1 above in large part.
+
+* `bench.cpu.blast` v7 produces denormal floats that cost an E core about 5x and a P core 1.6x in the early steps (13 % over the full run, all threads). Flush-to-zero in the solver
+  threads removes it. **Not applied:** it changes the workload (version 8, new list), the owner has to approve.
+* Render on the 13900K repeats the earlier figures: own 7.74 / Embree 19.25 Mrays/s (tool), 8.00 / 20.63 (app, 60 s). One thread 0.39 / 0.98 (app).
+* App run of blast and water on the 13900K (the value that was "never read back"): 17.49 MCUPS, 1.70 Gpairs/s.
+* The owner's rule for the CPU tests: they must run on ordinary processors, from about the Core i9-9900K ("900 series") and Ryzen 7 1700X on; nothing may require AVX-512 or another
+  recent instruction set. Checked by reading the code: render and water/explosion need none (AVX2 is used where present); flush-to-zero exists on every x64 processor.
+* Next: 9950X with flush-to-zero (`CfdMeasure.exe 238 blast all` with the three lines of the denormals note added), then the owner's decision.

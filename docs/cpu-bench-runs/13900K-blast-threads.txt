@@ -1,0 +1,44 @@
+i9-13900K (8 P + 16 E, 32 threads), Windows power scheme High performance, AVX-512 off (no such support). tools/CfdMeasure, non-elevated, windowless, MazestaTray and OpenRGB closed.
+FTZ = the same build with MXCSR flush-to-zero + denormals-are-zero set in every solver thread (experiment only, not in the code; see 13900K-denormals.md).
+
+=== 16 steps, as built ===
+blast: 16 steps from the start; 24 cores (P 8, E 16), 32 logical | 2026-12-12 16:51
+cores (class:mask): 1:3 1:C 1:30 1:C0 1:300 1:C00 1:3000 1:C000 0:10000 0:20000 0:40000 0:80000 0:100000 0:200000 0:400000 0:800000 0:1000000 0:2000000 0:4000000 0:8000000 0:10000000 0:20000000 0:40000000 0:80000000
+1 thread on a P core                            1 thr      1.03 MCUPS   1.028 per thread  168.3 s
+1 thread on an E core                           1 thr      0.13 MCUPS   0.131 per thread  1325.0 s
+4 cores                                         4 thr      4.06 MCUPS   1.016 per thread  42.6 s
+8 cores                                         8 thr      7.83 MCUPS   0.979 per thread  22.1 s
+8 cores, both threads                          16 thr      9.83 MCUPS   0.614 per thread  17.6 s
+16 E cores                                     16 thr      2.10 MCUPS   0.131 per thread  82.3 s
+24 cores (one per core)                        24 thr      7.77 MCUPS   0.324 per thread  22.3 s
+32 threads (all)                               32 thr      9.22 MCUPS   0.288 per thread  18.8 s
+
+=== 16 steps, FTZ ===
+8 cores  8 thr  12.49 MCUPS
+16 E cores  16 thr  10.88 MCUPS
+32 threads (all)  32 thr  18.67 MCUPS
+
+=== 238 steps (full run), as built ===
+blast: 238 steps from the start; 24 cores (P 8, E 16), 32 logical | 2026-12-12 17:21
+cores (class:mask): 1:3 1:C 1:30 1:C0 1:300 1:C00 1:3000 1:C000 0:10000 0:20000 0:40000 0:80000 0:100000 0:200000 0:400000 0:800000 0:1000000 0:2000000 0:4000000 0:8000000 0:10000000 0:20000000 0:40000000 0:80000000
+8 cores                                         8 thr     11.13 MCUPS   1.392 per thread  231.2 s
+8 cores, both threads                          16 thr     12.25 MCUPS   0.765 per thread  210.1 s
+24 cores (one per core)                        24 thr     13.79 MCUPS   0.575 per thread  186.6 s
+32 threads (all)                               32 thr     15.63 MCUPS   0.489 per thread  164.6 s
+
+=== 238 steps (full run), FTZ ===
+blast: 238 steps from the start; 24 cores (P 8, E 16), 32 logical | 2026-12-12 17:35
+cores (class:mask): 1:3 1:C 1:30 1:C0 1:300 1:C00 1:3000 1:C000 0:10000 0:20000 0:40000 0:80000 0:100000 0:200000 0:400000 0:800000 0:1000000 0:2000000 0:4000000 0:8000000 0:10000000 0:20000000 0:40000000 0:80000000
+8 cores                                         8 thr     11.96 MCUPS   1.495 per thread  215.1 s
+8 cores, both threads                          16 thr     12.78 MCUPS   0.799 per thread  201.4 s
+24 cores (one per core)                        24 thr     16.44 MCUPS   0.685 per thread  156.5 s
+32 threads (all)                               32 thr     17.73 MCUPS   0.554 per thread  145.1 s
+
+=== water, 16 steps ===
+                as built   FTZ   (Gpairs/s)
+8 P cores       1.23       1.26
+16 E cores      0.67       0.63
+32 threads      2.04       1.97
+
+=== 238 steps, as built, repeated (all 32 threads) ===
+windowless from a background shell: 15.94 MCUPS; elevated with a window: 16.01 MCUPS; the app's own run: 17.49 MCUPS (13900K-app-selftest.txt)
