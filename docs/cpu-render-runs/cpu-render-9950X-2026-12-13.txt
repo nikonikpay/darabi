@@ -1,0 +1,25 @@
+AMD Ryzen 9 9950X 16-Core Processor             | 32 logical (P 32, E 0) | AVX2 True AVX-512 True | check 0E92CEBFA5335670
+1 runs each; median [min–max]. Mrays/s "as counted" is this build's counter; "with skipped" adds the lamp points no ray was sent for.
+own: all threads (32 thr, 18432000 samples): time 7.24 [7.24–7.24] s | 2.5456 [2.5456–2.5456] MS/s | as counted 14.071 [14.071–14.071] Mrays/s | with skipped 14.071 [14.071–14.071] | rays 101882516, skipped 148, 5.52748 rays/sample
+    all: load 100%, effective 4968 MHz
+embree: all threads (32 thr, 18432000 samples): time 4.11 [4.11–4.11] s | 4.4878 [4.4878–4.4878] MS/s | as counted 24.806 [24.806–24.806] Mrays/s | with skipped 24.806 [24.806–24.806] | rays 101881480, skipped 149, 5.52742 rays/sample
+    all: load 100%, effective 4915 MHz
+own: all threads + preview (32 thr, 18432000 samples): time 7.00 [7.00–7.00] s | 2.6334 [2.6334–2.6334] MS/s | as counted 14.556 [14.556–14.556] Mrays/s | with skipped 14.556 [14.556–14.556] | rays 101882516, skipped 148, 5.52748 rays/sample
+    all: load 99%, effective 4955 MHz
+embree: all threads + preview (32 thr, 18432000 samples): time 4.51 [4.51–4.51] s | 4.0873 [4.0873–4.0873] MS/s | as counted 22.592 [22.592–22.592] Mrays/s | with skipped 22.592 [22.592–22.592] | rays 101881480, skipped 149, 5.52742 rays/sample
+    all: load 100%, effective 4927 MHz
+own: 1 thread (1 thr, 921600 samples): time 9.27 [9.27–9.27] s | 0.0995 [0.0995–0.0995] MS/s | as counted 0.550 [0.550–0.550] Mrays/s | with skipped 0.550 [0.550–0.550] | rays 5092668, skipped 10, 5.52590 rays/sample
+    all: load 22%, effective 5249 MHz
+embree: 1 thread (1 thr, 921600 samples): time 5.58 [5.58–5.58] s | 0.1651 [0.1651–0.1651] MS/s | as counted 0.912 [0.912–0.912] Mrays/s | with skipped 0.912 [0.912–0.912] | rays 5092666, skipped 10, 5.52590 rays/sample
+    all: load 22%, effective 5166 MHz
+--- the same with AVX-512 switched off in the JIT ---
+AMD Ryzen 9 9950X 16-Core Processor             | 32 logical (P 32, E 0) | AVX2 True AVX-512 False | check 0E92CEBFA5335670
+1 runs each; median [min–max]. Mrays/s "as counted" is this build's counter; "with skipped" adds the lamp points no ray was sent for.
+own: all threads (32 thr, 18432000 samples): time 10.35 [10.35–10.35] s | 1.7807 [1.7807–1.7807] MS/s | as counted 9.843 [9.843–9.843] Mrays/s | with skipped 9.843 [9.843–9.843] | rays 101882516, skipped 148, 5.52748 rays/sample
+    all: load 100%, effective 5072 MHz
+embree: all threads (32 thr, 18432000 samples): time 4.08 [4.08–4.08] s | 4.5204 [4.5204–4.5204] MS/s | as counted 24.986 [24.986–24.986] Mrays/s | with skipped 24.986 [24.986–24.986] | rays 101881480, skipped 149, 5.52742 rays/sample
+    all: load 100%, effective 4902 MHz
+own: 1 thread (1 thr, 921600 samples): time 12.52 [12.52–12.52] s | 0.0736 [0.0736–0.0736] MS/s | as counted 0.407 [0.407–0.407] Mrays/s | with skipped 0.407 [0.407–0.407] | rays 5092668, skipped 10, 5.52590 rays/sample
+    all: load 21%, effective 5224 MHz
+embree: 1 thread (1 thr, 921600 samples): time 5.43 [5.43–5.43] s | 0.1696 [0.1696–0.1696] MS/s | as counted 0.937 [0.937–0.937] Mrays/s | with skipped 0.937 [0.937–0.937] | rays 5092666, skipped 10, 5.52590 rays/sample
+    all: load 20%, effective 5165 MHz
