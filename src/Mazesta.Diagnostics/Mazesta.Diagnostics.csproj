@@ -12,6 +12,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Mazesta.Diagnostics.Tests" />
     <InternalsVisibleTo Include="CfdMeasure" />
+    <InternalsVisibleTo Include="BlastBench" />
     <InternalsVisibleTo Include="BlastSimple" />
   </ItemGroup>
 

@@ -177,3 +177,11 @@ Numbers and comparison: `cpu-bench-runs/270K-blast.txt`, `270K-blast-simple.txt`
 `bench.cpu.blast` and the `cpu.blast` stress test are no longer registered (nor in search, help, the assistant). The solver,
 scene, `CpuCfdExecutor.Blast` / `CfdSceneBenchmark.Blast` factories, strings and record entry stay, for old saved results and
 for redoing it later. The owner wants a scene that computes correctly, not a tuned one. Re-register in `DiagnosticsRegistration`.
+
+## Lighter explosion as one file (2026-12-13)
+
+`tools/BlastBench` (`dotnet publish tools/BlastBench -c Release -r win-x64 -o artifacts/BlastBench`): the same scene and solver at
+scale 1.0 (208x192x144, 5.75 M cells, 240 steps, 60 pressure iterations), one exe, result in MCUPS. `BlastScene` takes a scale now;
+its default (1.25) is the size the app used. 270K Plus, all 24 threads, VPN and tray running: 23.18 and 23.09 MCUPS
+(59 s solving; advection 76 %, pressure 13 %, rest 11 %). Scale 1.25 through the same tool: 19.11 (135 s; 63/28/9), as before.
+Not comparable between scales. Not yet run on the 9950X.

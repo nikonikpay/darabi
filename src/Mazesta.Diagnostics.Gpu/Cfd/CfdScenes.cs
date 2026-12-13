@@ -34,8 +34,13 @@ internal sealed record CfdKind(string Id, long Bytes, Func<IReadOnlyList<(ushort
     public static readonly TestOption Threads = new(ThreadsOption, "Test_Option_CfdThreads", TestOptionKind.Choice, "all", () => [new("all", "Test_Cfd_AllThreads", true), new("cores", "Test_Cfd_PerCore", true)]);
     public static IReadOnlyList<(ushort Group, ulong Mask)> Processors(TestExecutionRequest request, TestDefinition definition)
         => (request.Options ?? TestOptions.None(definition)).Get(ThreadsOption) == "cores" ? PinnedCrew.OnePerCore() : PinnedCrew.AllProcessors();
-    public static readonly CfdKind Blast = new("blast", PyroSolver.Bytes(BlastScene.Nx, BlastScene.Ny, BlastScene.Nz),
-        on => new BlastScene(on), CfdCases.PyroReference, CfdCases.PyroCheck, "Bench_Blast_Mcups", "MCUPS", BlastScene.Period, BlastScene.PictureWide, BlastScene.PictureHigh);
+    public static readonly CfdKind Blast = BlastAt(BlastScene.FullScale);
+    /// <summary>The explosion on a grid of another fineness (tools/BlastBench runs a lighter one).</summary>
+    public static CfdKind BlastAt(float scale)
+    {
+        var (x, y, z) = BlastScene.Size(scale);
+        return new("blast", PyroSolver.Bytes(x, y, z), on => new BlastScene(on, scale), CfdCases.PyroReference, CfdCases.PyroCheck, "Bench_Blast_Mcups", "MCUPS", BlastScene.Period, BlastScene.PictureWide, BlastScene.PictureHigh);
+    }
     public static readonly CfdKind Water = new("water", 384L << 20,
         on => new WaterScene(on), CfdCases.WaterReference, CfdCases.WaterCheck, "Bench_Water_Pairs", "Gpairs/s", WaterScene.Round);
 

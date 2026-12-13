@@ -10,22 +10,25 @@ namespace Mazesta.Diagnostics.Gpu.Cfd;
 /// </summary>
 internal sealed class BlastScene : ICfdScene
 {
-    // Both multiples of Block. The box's top is above the picture's, so smoke leaves the view and is never seen to end there.
-    public const int Nx = 256, Ny = 240, Nz = 176, Period = 240;
+    public const int Period = 240;
     /// <summary>The picture's size, and its window's.</summary>
     public const int PictureWide = 1920, PictureHigh = 1080;
-    /// <summary>How much finer than the grid the explosion's constants were set on.</summary>
-    private const float Fine = 1.25f;
-    // The logo's underside, low enough that the cloud strikes it while still burning (the owner's chosen height); it is about 130 cells wide and 35 high.
-    private const int LogoDeep = 30, LogoZ = Nz / 2 - LogoDeep / 2, LogoBase = 122, LogoWide = 218, LogoHigh = 93, Half = 2, Block = 8;
-    /// <summary>The cells before the box's open sides and top over which the drawn gas thins to nothing (the solved gas is not touched).</summary>
-    private const float Fade = 14;
-    private const int Lx = Nx / Half, Ly = Ny / Half, Lz = Nz / Half;
-    private readonly CfdLogo _logo = new(LogoHigh, LogoWide);
+    /// <summary>How much finer than the grid the explosion's constants were set on, unless asked otherwise.</summary>
+    public const float FullScale = 1.25f;
+    private const int Half = 2, Block = 8;
+    /// <summary>The grid at a scale: the same box, in cells of the block's multiples.</summary>
+    public static (int Nx, int Ny, int Nz) Size(float scale)
+    {
+        int Cells(int full) => (int)MathF.Round(full * scale / FullScale / Block) * Block;
+        return (Cells(256), Cells(240), Cells(176));
+    }
+    private readonly float Fine, Shrink, Fade;   // Shrink: this box over the full one. Fade: the cells before its open sides and top over which the drawn gas thins to nothing (the solved gas is not touched).
+    private readonly int Nx, Ny, Nz, LogoDeep, LogoZ, LogoBase, LogoWide, LogoHigh, Lx, Ly, Lz;
+    private readonly CfdLogo _logo;
     private readonly int _logoX, _logoY;
     private readonly PyroSolver _s; private readonly Canvas3D _canvas = new(PictureWide, PictureHigh); private int _frame;
-    private readonly float[] _light = new float[Lx * Ly * Lz];
-    private readonly bool[] _filled = new bool[(Nx / Block) * (Ny / Block) * (Nz / Block)];
+    private readonly float[] _light;
+    private readonly bool[] _filled;
     private readonly (float R, float G, float B)[] _fire = [.. Enumerable.Range(0, 64).Select(i => Blackbody.Linear(850 + i * 40))];
     private float _glow; private Vector3 _glowAt;
     // The rocks come out of the fireball once it has grown, one after another.
@@ -47,14 +50,20 @@ internal sealed class BlastScene : ICfdScene
         return ([.. corners], [.. faces]);
     }
 
-    public BlastScene(IReadOnlyList<(ushort, ulong)> processors)
+    public BlastScene(IReadOnlyList<(ushort, ulong)> processors, float scale = FullScale)
     {
+        Fine = scale; Shrink = scale / FullScale; Fade = 14 * Shrink;
+        (Nx, Ny, Nz) = Size(scale); (Lx, Ly, Lz) = (Nx / Half, Ny / Half, Nz / Half);
+        // The logo's underside, low enough that the cloud strikes it while still burning (the owner's chosen height); at full size it is about 130 cells wide and 35 high.
+        int Sized(int full) => (int)MathF.Round(full * Shrink);
+        LogoDeep = Sized(30); LogoBase = Sized(122); LogoWide = Sized(218); LogoHigh = Sized(93); LogoZ = Nz / 2 - LogoDeep / 2;
+        _logo = new(LogoHigh, LogoWide); _light = new float[Lx * Ly * Lz]; _filled = new bool[(Nx / Block) * (Ny / Block) * (Nz / Block)];
         var (low, high) = _logo.Bounds;
         _logoX = Nx / 2 - (int)MathF.Round((low.Z + high.Z) / 2); _logoY = LogoBase - (int)low.Y;   // centred over the charge
         _s = new PyroSolver(new(Nx, Ny, Nz, Nx / 2f, 20 * Fine, Nz / 2f, 17 * Fine, Period, Logo, 60, Fine, true, Rocks, RockDelay, RockSpread), processors);
     }
 
-    private bool Logo(int x, int y, int z) => z >= LogoZ && z < LogoZ + LogoDeep && x - _logoX is >= 0 and < LogoWide && y - _logoY is >= 0 and < LogoHigh && _logo.Front(y - _logoY, x - _logoX);
+    private bool Logo(int x, int y, int z) => z >= LogoZ && z < LogoZ + LogoDeep && x - _logoX >= 0 && x - _logoX < LogoWide && y - _logoY >= 0 && y - _logoY < LogoHigh && _logo.Front(y - _logoY, x - _logoX);
 
     public PinnedCrew Crew => _s.Crew;
     public long StepsDone => _s.StepsDone;
@@ -69,9 +78,9 @@ internal sealed class BlastScene : ICfdScene
     public Canvas3D Draw()
     {
         _frame++;
-        var centre = new Vector3(Nx / 2f, 93, Nz / 2f);
+        var centre = new Vector3(Nx / 2f, 93 * Shrink, Nz / 2f);
         // Far enough that the ground round the charge and the plume to its top are in view.
-        _canvas.Look(centre, 518, 90 + 13 * MathF.Sin(_frame * 0.02f), 7, 0.86f);
+        _canvas.Look(centre, 518 * Shrink, 90 + 13 * MathF.Sin(_frame * 0.02f), 7, 0.86f);
         // The fire's total glow and where it is: it lights the ground and the logo.
         float heat = 0; var at = Vector3.Zero;
         for (int z = 4; z < Nz; z += 8) for (int y = 4; y < Ny; y += 8) for (int x = 4; x < Nx; x += 8)
@@ -111,7 +120,7 @@ internal sealed class BlastScene : ICfdScene
     {
         var crew = _s.Crew;
         // Which blocks hold anything, so rays can stride over empty air.
-        const int bx = Nx / Block, by = Ny / Block;
+        int bx = Nx / Block, by = Ny / Block;
         crew.Each(worker, _filled.Length, (a, b) =>
         {
             for (int i = a; i < b; i++)
@@ -160,13 +169,13 @@ internal sealed class BlastScene : ICfdScene
     {
         float x = Math.Clamp(p.X / Half - 0.5f, 0, Lx - 1.001f), y = Math.Clamp(p.Y / Half - 0.5f, 0, Ly - 1.001f), z = Math.Clamp(p.Z / Half - 0.5f, 0, Lz - 1.001f);
         int ix = (int)x, iy = (int)y, iz = (int)z; float fx = x - ix, fy = y - iy, fz = z - iz;
-        int i = ix + Lx * (iy + Ly * iz); const int dy = Lx, dz = Lx * Ly;
+        int i = ix + Lx * (iy + Ly * iz); int dy = Lx, dz = Lx * Ly;
         static float L(float a, float b, float t) => a + (b - a) * t;
         return L(L(L(_light[i], _light[i + 1], fx), L(_light[i + dy], _light[i + dy + 1], fx), fy),
                  L(L(_light[i + dz], _light[i + dz + 1], fx), L(_light[i + dz + dy], _light[i + dz + dy + 1], fx), fy), fz);
     }
 
-    private static float Line(float v) => MathF.Abs(v - MathF.Round(v / (16 * Fine)) * (16 * Fine)) < 0.45f ? 1 : 0;
+    private float Line(float v) => MathF.Abs(v - MathF.Round(v / (16 * Fine)) * (16 * Fine)) < 0.45f ? 1 : 0;
     // A film-like curve: bright fire rolls off towards white, then the screen's gamma. And back again, for what is drawn before the rays.
     private static float Show(float v) => MathF.Pow(1 - MathF.Exp(-1.7f * v), 1 / 1.7f);
     private static float Light(uint channel) => -MathF.Log(1 - MathF.Pow(Math.Min(channel / 255f, 0.985f), 1.7f)) / 1.7f;
