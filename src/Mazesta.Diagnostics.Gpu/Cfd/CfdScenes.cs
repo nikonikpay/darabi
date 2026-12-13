@@ -1,4 +1,4 @@
-using System.Globalization; using System.Numerics; using Mazesta.Diagnostics.Benchmarks; using Mazesta.Diagnostics.Cpu; using Mazesta.Diagnostics.Cpu.Cfd;
+using System.Globalization; using System.Numerics; using Mazesta.Diagnostics.Gpu.Scene; using Mazesta.Diagnostics.Benchmarks; using Mazesta.Diagnostics.Cpu; using Mazesta.Diagnostics.Cpu.Cfd;
 namespace Mazesta.Diagnostics.Gpu.Cfd;
 
 /// <summary>One running simulation and its picture, as the benchmarks and tests drive it.</summary>
@@ -20,6 +20,11 @@ internal interface ICfdScene : IDisposable
     IEnumerable<BenchmarkMetric> Reached();
     /// <summary>What was solved, for the result's details.</summary>
     string Describe();
+    /// <summary>What is being computed, for the readout: its name and the lines of figures that are true now.</summary>
+    string What { get; }
+    IReadOnlyList<SceneOverlay.Row> Computing();
+    /// <summary>Where the solving time has gone so far.</summary>
+    string Shares();
 }
 
 /// <summary>A kind of simulation: how much memory it needs, how to start it, its self-check (the same small case on all threads and on one
@@ -28,6 +33,7 @@ internal interface ICfdScene : IDisposable
 /// every machine solves the same steps from the same start and is timed over all of them.</param>
 internal sealed record CfdKind(string Id, long Bytes, Func<IReadOnlyList<(ushort, ulong)>, ICfdScene> Create, Func<ulong> Reference, Func<IReadOnlyList<(ushort, ulong)>, ulong> Check, string SpeedKey, string SpeedUnit, int Round, int PictureWide = 1280, int PictureHigh = 720)
 {
+    public bool Light { get; init; }
     public const string ThreadsOption = "threads";
     /// <summary>The choice of how many threads a simulation runs on, for the benchmarks and the tests alike. All logical processors by
     /// default: measured in the app, within a tenth of one a core, and the whole processor is seen at work.</summary>
@@ -39,10 +45,22 @@ internal sealed record CfdKind(string Id, long Bytes, Func<IReadOnlyList<(ushort
     public static CfdKind BlastAt(float scale)
     {
         var (x, y, z) = BlastScene.Size(scale);
-        return new("blast", PyroSolver.Bytes(x, y, z), on => new BlastScene(on, scale), CfdCases.PyroReference, CfdCases.PyroCheck, "Bench_Blast_Mcups", "MCUPS", BlastScene.Period, BlastScene.PictureWide, BlastScene.PictureHigh);
+        return new("blast", PyroSolver.Bytes(x, y, z), on => new BlastScene(on, scale), CfdCases.PyroReference, CfdCases.PyroCheck, "Bench_Blast_Mcups", "MCUPS", BlastScene.Period, BlastScene.PictureWide, BlastScene.PictureHigh) { Light = scale < BlastScene.FullScale };
     }
-    public static readonly CfdKind Water = new("water", 384L << 20,
-        on => new WaterScene(on), CfdCases.WaterReference, CfdCases.WaterCheck, "Bench_Water_Pairs", "Gpairs/s", WaterScene.Round);
+    public static readonly CfdKind Water = WaterAt(1);
+    private static CfdKind WaterAt(float scale) => new("water", 384L << 20,
+        on => new WaterScene(on, scale), CfdCases.WaterReference, CfdCases.WaterCheck, "Bench_Water_Pairs", "Gpairs/s", (int)(WaterScene.Round * scale));
+
+    /// <summary>The size of a simulation: heavy is the one the records so far were made with (left out of their keys), light a smaller grid
+    /// or vessel solved by the same code, with records and comparison lists of its own.</summary>
+    public const string SizeOption = "size", HeavySize = "heavy", LightSize = "light";
+    public static readonly TestOption Size = new(SizeOption, "Test_Option_CfdSize", TestOptionKind.Choice, HeavySize, () => [new(HeavySize, "Test_Cfd_Heavy", true), new(LightSize, "Test_Cfd_Light", true)]);
+    /// <summary>The light explosion's grid fineness (tools/BlastBench's) and the light water's vessel, over the heavy one's.</summary>
+    public const float LightBlast = 1f, LightWater = 0.8f;
+    private static readonly CfdKind LightBlastKind = BlastAt(LightBlast), LightWaterKind = WaterAt(LightWater) with { Light = true };
+    /// <summary>This kind at the size the request asks for.</summary>
+    public CfdKind Sized(TestExecutionRequest request, TestDefinition definition)
+        => (request.Options ?? TestOptions.None(definition)).Get(SizeOption) != LightSize ? this : Id == "water" ? LightWaterKind : LightBlastKind;
 
     internal static string Hardware(PinnedCrew crew, string width) => $"{width}, {crew.Count} threads, one pinned to each {(crew.Count == CpuTopology.Cores.Count ? "physical core" : "logical processor")} ({crew.Pinned} pinned), {crew.Coverage.Describe(CpuTopology.Cores)}";
     internal static string Inv(FormattableString s) => s.ToString(CultureInfo.InvariantCulture);
@@ -54,10 +72,11 @@ internal sealed record CfdKind(string Id, long Bytes, Func<IReadOnlyList<(ushort
 internal sealed class WaterScene : ICfdScene
 {
     // The logo's grid, in particle spacings: the logo is about 485 wide, the vessel 34 deep - about 1.2 million particles when full.
-    private const int High = 225, Wide = 810, Depth = 34;
+    private const int FullHigh = 225, FullWide = 810, FullDepth = 34;
+    private readonly int Depth, RockPeriod;
     /// <summary>One round of the benchmark: long enough for the water to be seen rising a good way.</summary>
     public const int Round = 7500;
-    private const int RockPeriod = 5000;   // the steps of one rock: right end up, level, down, level
+    private const int FullRockPeriod = 5000;   // the steps of one rock at full size: right end up, level, down, level
     private const float Tilt = 10 * MathF.PI / 180;
     // Less made the logo's water move as in slow motion: one splash stood on the screen for a minute.
     private const float Gravity = 0.15f;
@@ -66,8 +85,10 @@ internal sealed class WaterScene : ICfdScene
     private readonly WaterSolver _s; private readonly Canvas3D _canvas = new(1280, 720); private readonly int _width, _height;
     private readonly List<(Vector3 A, Vector3 B)> _outline = []; private readonly WaterSurface _surface = new(1280, 720); private int _frame;
 
-    public WaterScene(IReadOnlyList<(ushort, ulong)> processors)
+    public WaterScene(IReadOnlyList<(ushort, ulong)> processors, float scale = 1)
     {
+        int High = (int)MathF.Round(FullHigh * scale), Wide = (int)MathF.Round(FullWide * scale);
+        Depth = (int)MathF.Round(FullDepth * scale); RockPeriod = (int)(FullRockPeriod * scale);
         // The logo's columns are the vessel's hollow, with a spacing of wall round it.
         var logo = new CfdLogo(High, Wide);
         var (low, high) = logo.Bounds; int x0 = (int)low.Z - 1, y0 = (int)low.Y - 1;
@@ -93,6 +114,13 @@ internal sealed class WaterScene : ICfdScene
     public string? Wrong() => CfdCases.Wrong(_s.Measure());
     public ulong Hash() => _s.Hash();
     public string Title => CfdKind.Inv($"water in the rocking logo — {_s.Particles:N0} particles, {(double)_s.Particles / _s.Capacity:P0} full — step {_s.StepsDone}");
+    public string Shares() => _s.Shares();
+    public string What => "SPH water: density, pressure and forces of every particle from its neighbours";
+    public IReadOnlyList<SceneOverlay.Row> Computing() =>
+    [
+        new("SIM", SceneOverlay.Game, [new(_s.Particles.ToString("N0", CultureInfo.InvariantCulture), "PARTICLES"), new((100.0 * _s.Particles / _s.Capacity).ToString("F0", CultureInfo.InvariantCulture), "% FULL")]),
+        new("PAIRS", SceneOverlay.Game, [new((_s.ParticleSteps > 0 ? (double)_s.Pairs / _s.ParticleSteps : 0).ToString("F0", CultureInfo.InvariantCulture), "NEIGHBOURS EACH"), new((_s.Pairs / 1e9).ToString("N0", CultureInfo.InvariantCulture), "G SOLVED")]),
+    ];
     public IEnumerable<BenchmarkMetric> Reached() => [new("Bench_Water_Fill", 100.0 * _s.Particles / _s.Capacity, "%"), new("Bench_Water_Particles", _s.Particles, "")];
     public string Describe() => CfdKind.Inv($"weakly compressible SPH water in the hollow logo ({_s.Parts.Count} separate parts, {Prefill:P0} full at the start; each but the {Dots} dots with an inlet pouring a sheet from its upper left corner up to {Full:P0}), the logo rocking {Tilt * 180 / MathF.PI:0} degrees each way once every {RockPeriod} steps (the water feels gravity turned the other way, not the rocking's own accelerations), {_s.Capacity:N0} particles if every part were full, {(_s.ParticleSteps > 0 ? (double)_s.Pairs / _s.ParticleSteps : 0):F0} neighbours a particle, single precision, {CfdKind.Hardware(Crew, "256-bit vectors")}; {_s.Shares()}");
 

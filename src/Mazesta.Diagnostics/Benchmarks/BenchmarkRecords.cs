@@ -81,6 +81,8 @@ public sealed class BenchmarkRecords
         ["bench.gpu.scene.d3d"] = new() { ["resolution"] = "2560x1440", ["quality"] = "3", ["raytracing"] = "off", ["weather"] = "off", ["frames"] = "2" },
         // the render benchmark's own engine with AVX-512 as the processor has it is the workload every kept record and list was made with
         ["bench.cpu.render.single"] = new() { [RenderEngineOption] = "own" }, ["bench.cpu.render.multi"] = new() { [RenderEngineOption] = "own" },
+        // the simulations' heavy size is the one their records were made with; the light one has lists of its own
+        ["bench.cpu.blast"] = new() { ["size"] = "heavy" }, ["bench.cpu.water"] = new() { ["size"] = "heavy" },
     };
     /// <summary>The render benchmark's renderer: "all" runs the three engines one after another (the runner splits it), each kept and listed on its own.
     /// "own" (its own engine, AVX-512 as the processor has it) is the list that existed before the option and is out of the key; "own-off" (AVX-512 off) and

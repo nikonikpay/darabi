@@ -193,16 +193,21 @@ internal static class SelfTest
         }
     }
 
-    /// <summary>--selftest=bench[:id,id]: runs the benchmarks (the graphics card's by default) at their own lengths and writes each one's status, figures and detail.</summary>
+    /// <summary>--selftest=bench[:id,id]: runs the benchmarks (the graphics card's by default) at their own lengths (an id may carry choices, id@size=light) and writes each one's status, figures and detail.</summary>
     private static async Task RunBenchmarks(string kind, IServiceProvider services, UiDispatcher ui, Action<string> say)
     {
         await Task.Delay(TimeSpan.FromSeconds(25));   // the sensor scan has listed the parts by then
         string[] only = kind.Contains(':') ? kind[(kind.IndexOf(':') + 1)..].Split(',') : [];
+        var choices = only.Select(o => o.Split('@')).Where(o => o.Length > 1).ToDictionary(o => o[0], o => o[1..].Select(c => c.Split('=')).ToArray());
+        only = [.. only.Select(o => o.Split('@')[0])];
         var vm = await Ui(ui, () => services.GetRequiredService<Func<BenchmarksViewModel>>()());
         var chosen = await Ui(ui, () =>
         {
             foreach (var r in vm.Rows) { r.RefreshAvailability(); string id = r.Benchmark.Definition.Id.Value; r.IsSelected = r.IsAvailable && (only.Length > 0 ? only.Contains(id) : id.StartsWith("bench.gpu", StringComparison.Ordinal)); }
             foreach (var r in vm.Rows.Where(r => !r.IsAvailable)) say($"not available: {r.Benchmark.Definition.Id.Value}: {r.UnavailableText}");
+            foreach (var r in vm.Rows)
+                foreach (var c in choices.GetValueOrDefault(r.Benchmark.Definition.Id.Value) ?? [])
+                    if (r.Options.FirstOrDefault(o => o.Option.Key == c[0]) is { } o) o.SelectedChoice = o.Choices.First(x => x.Value == c[1]);
             _ = vm.RunSelectedCommand.ExecuteAsync(null);
             return vm.Rows.Where(r => r.IsSelected).Select(r => r.Benchmark.Definition.Id.Value).ToList();
         });

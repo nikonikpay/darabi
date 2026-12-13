@@ -31,7 +31,7 @@ try
         window.Token.ThrowIfCancellationRequested();
         int block = (int)Math.Clamp(0.15 / Math.Max(one, 1e-7), 1, kind.Round - scene.StepsDone);
         double before = scene.Work, took = scene.Step(block).TotalSeconds; one = took / block; seconds += took;
-        window.Show(scene, $"{(scene.Work - before) / took:0.0} MCUPS, {(double)scene.StepsDone / kind.Round:P0}");
+        window.Show(scene, $"{(scene.Work - before) / took:0.0} MCUPS, {(double)scene.StepsDone / kind.Round:P0}", new((scene.Work - before) / took, (scene.Work - first) / seconds, (double)scene.StepsDone / kind.Round, $"step {scene.StepsDone} of {kind.Round}"));
         Console.Write($"\r  step {scene.StepsDone} of {kind.Round}   ");
     }
     Console.WriteLine();

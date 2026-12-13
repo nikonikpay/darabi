@@ -186,3 +186,11 @@ its default (1.25) is the size the app used. 270K Plus, all 24 threads, VPN and 
 (59 s solving; advection 76 %, pressure 13 %, rest 11 %). Scale 1.25 through the same tool: 19.11 (135 s; 63/28/9), as before.
 Not comparable between scales. 9950X (32 threads, 63 GB, one run, from the owner's screenshot; background load unknown): 25.62 MCUPS
 (53.6 s; advection 73 %, pressure 14 %, rest 13 %), 1.11 of the 270K. Full size had the 270K ahead (19.3 against 15.6-18.6).
+
+## Explosion back, light sizes and the readout (2026-12-13)
+
+The explosion benchmark and stress test are on the app again. Both simulations have a `size` option: heavy (default, record keys and
+versions unchanged) and light (explosion scale 1.0; water scale 0.8, round 6000 steps; records under `size=light`). `CfdReadout` draws
+live figures into the scene window (O hides it), between blocks, outside the timed part. Selftest: `bench:bench.cpu.blast@size=light`.
+270K Plus in the app: explosion 18.99 heavy, 23.10 light (BlastBench without a readout 23.18, 23.09); water 1.98 heavy, 2.03 light
+Gpairs/s. Stress test light explosion, 40 s: passed. Water stress test and the 9950X: not run.

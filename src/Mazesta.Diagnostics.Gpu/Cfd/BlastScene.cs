@@ -1,4 +1,4 @@
-using System.Numerics; using Mazesta.Diagnostics.Benchmarks; using Mazesta.Diagnostics.Cpu.Cfd;
+using System.Globalization; using System.Numerics; using Mazesta.Diagnostics.Benchmarks; using Mazesta.Diagnostics.Cpu.Cfd; using Mazesta.Diagnostics.Gpu.Scene;
 namespace Mazesta.Diagnostics.Gpu.Cfd;
 
 /// <summary>
@@ -73,6 +73,13 @@ internal sealed class BlastScene : ICfdScene
     public ulong Hash() => _s.Hash();
     public string Title => CfdKind.Inv($"explosion ({_s.Cells / 1e6:0.0} M cells) — blast {_s.StepsDone / Period + 1}, step {_s.Age} of {Period}");
     public IEnumerable<BenchmarkMetric> Reached() => [];
+    public string Shares() => _s.Shares();
+    public string What => "Gas flow, combustion, smoke, dust and thrown rocks on a 3D grid";
+    public IReadOnlyList<SceneOverlay.Row> Computing() =>
+    [
+        new("GRID", SceneOverlay.Game, [new($"{Nx}x{Ny}x{Nz}", ""), new((_s.Cells / 1e6).ToString("F2", CultureInfo.InvariantCulture), "M CELLS")]),
+        new("SOLVE", SceneOverlay.Game, [new(_s.Iterations.ToString(CultureInfo.InvariantCulture), "PRESSURE ITERATIONS / STEP"), new((_s.Age).ToString(CultureInfo.InvariantCulture), "/ " + Period.ToString(CultureInfo.InvariantCulture) + " OF BLAST")]),
+    ];
     public string Describe() => CfdKind.Inv($"explosion as combustion in an incompressible gas (after Houdini's pyro solver and Feldman et al. 2003: fuel burning to heat, soot and gas; buoyancy, radiative cooling, vorticity confinement, four octaves of noise, burning debris trails), the logo a solid body above the charge that the gas strikes and flows round (it does not move), {Rocks} burning rocks thrown out of each charge's fireball from step {RockDelay} on (rigid spheres drawn as rough stones, bouncing off the ground, the logo and one another; the gas in and round each is drawn along with it before the pressure solve, and the gas carries them a little; {_s.Contacts.Ground} ground, {_s.Contacts.Body} logo and {_s.Contacts.Rocks} rock-to-rock collisions in the steps solved), {Nx}x{Ny}x{Nz} staggered grid, MacCormack advection of fuel, heat, soot and dust along paths traced by third-order Runge-Kutta, {_s.Iterations} Jacobi pressure iterations a step, soot and dust weighing the gas down, dust taken up from the ground by the wind and by the blast front, one charge every {Period} steps; the blast wave itself is not solved (its front follows Sedov and Taylor and pushes the gas on the ground); single precision, {CfdKind.Hardware(Crew, "256-bit vectors in the pressure solve, advection unvectorised")}; {_s.Shares()}");
 
     public Canvas3D Draw()

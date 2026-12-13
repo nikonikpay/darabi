@@ -1,4 +1,4 @@
-using System.Diagnostics; using Mazesta.Core.Hardware; using Mazesta.Diagnostics.Benchmarks; using Mazesta.Diagnostics.Cpu.Cfd; using Mazesta.Diagnostics.Evidence; using Mazesta.Diagnostics.Gpu.Benchmarks; using Mazesta.Diagnostics.Memory;
+using System.Diagnostics; using Mazesta.Core.Hardware; using Mazesta.Core.Inventory; using Mazesta.Diagnostics.Benchmarks; using Mazesta.Diagnostics.Cpu.Cfd; using Mazesta.Diagnostics.Evidence; using Mazesta.Diagnostics.Gpu.Benchmarks; using Mazesta.Diagnostics.Memory;
 namespace Mazesta.Diagnostics.Gpu.Cfd;
 
 /// <summary>
@@ -10,21 +10,21 @@ namespace Mazesta.Diagnostics.Gpu.Cfd;
 /// </summary>
 public sealed class CpuCfdExecutor : ITestExecutor
 {
-    public static readonly TestDefinition BlastSpec = new(new TestId("cpu.blast"), "Test_Cpu_Blast", 300, [CfdKind.Threads]), WaterSpec = new(new TestId("cpu.water"), "Test_Cpu_Water", 300, [CfdKind.Threads]);
+    public static readonly TestDefinition BlastSpec = new(new TestId("cpu.blast"), "Test_Cpu_Blast", 300, [CfdKind.Size, CfdKind.Threads]), WaterSpec = new(new TestId("cpu.water"), "Test_Cpu_Water", 300, [CfdKind.Size, CfdKind.Threads]);
 
-    private readonly IMemoryProbe _memory; private readonly CfdKind _kind;
-    private CpuCfdExecutor(IMemoryProbe memory, TestDefinition definition, CfdKind kind) { _memory = memory; Definition = definition; _kind = kind; }
-    public static CpuCfdExecutor Blast(IMemoryProbe memory) => new(memory, BlastSpec, CfdKind.Blast);
-    public static CpuCfdExecutor Water(IMemoryProbe memory) => new(memory, WaterSpec, CfdKind.Water);
+    private readonly IMemoryProbe _memory; private readonly CfdKind _kind; private readonly MemoryFactsSource? _facts;
+    private CpuCfdExecutor(IMemoryProbe memory, TestDefinition definition, CfdKind kind, MemoryFactsSource? facts) { _memory = memory; Definition = definition; _kind = kind; _facts = facts; }
+    public static CpuCfdExecutor Blast(IMemoryProbe memory, MemoryFactsSource? facts = null) => new(memory, BlastSpec, CfdKind.Blast, facts);
+    public static CpuCfdExecutor Water(IMemoryProbe memory, MemoryFactsSource? facts = null) => new(memory, WaterSpec, CfdKind.Water, facts);
     public TestDefinition Definition { get; }
 
     public Task<TestRunResult> RunAsync(TestExecutionRequest request, CancellationToken ct)
     {
         var started = request.Clock.UtcNow;
         if (request.DurationSeconds <= 0) return Task.FromResult(TestRunResult.Unsupported(Definition.Id, started, "Duration must be positive."));
-        var free = _memory.Read();
-        if (free.AvailableBytes - _kind.Bytes < CfdCases.Reserve) return Task.FromResult(TestRunResult.Unsupported(Definition.Id, started, $"The simulation does not fit: {free.AvailableBytes >> 20} MB of RAM are free."));
-        return CpuRenderBenchmark.OwnThread(() => Run(request, _kind, started, ct));
+        var free = _memory.Read(); var kind = _kind.Sized(request, Definition);
+        if (free.AvailableBytes - kind.Bytes < CfdCases.Reserve) return Task.FromResult(TestRunResult.Unsupported(Definition.Id, started, $"The simulation does not fit: {free.AvailableBytes >> 20} MB of RAM are free."));
+        return CpuRenderBenchmark.OwnThread(() => Run(request, kind, started, ct));
     }
 
     private TestRunResult Run(TestExecutionRequest request, CfdKind kind, DateTimeOffset started, CancellationToken ct)
@@ -39,8 +39,8 @@ public sealed class CpuCfdExecutor : ITestExecutor
         void Error(string what) { wrong++; if (firstError.Length == 0) firstError = what; request.NoteError("Log_Wrong_Result", what); }
         try
         {
-            using var window = new CfdWindow(kind, ct);
-            double last = 0;
+            using var window = new CfdWindow(kind, ct, request.Engine, _facts);
+            double last = 0, solving = 0, worked = 0;
             // At least two solutions; further ones only while one still fits in the time left.
             while (target == 0 || compared == 0 || wall.Elapsed.TotalSeconds + last / 2 < length)
             {
@@ -53,8 +53,9 @@ public sealed class CpuCfdExecutor : ITestExecutor
                         window.Token.ThrowIfCancellationRequested();
                         long block = (long)Math.Clamp(0.15 / Math.Max(one, 1e-7), 1, 100_000);
                         if (target > 0) block = Math.Min(block, target - scene.StepsDone);
-                        one = scene.Step((int)block).TotalSeconds / block;
-                        window.Show(scene, $"{compared} repeats compared, {wrong} errors"); request.Report(wall.Elapsed.TotalSeconds / length);
+                        double before = scene.Work; var took = scene.Step((int)block); one = took.TotalSeconds / block;
+                        double speed = (scene.Work - before) / took.TotalSeconds; solving += took.TotalSeconds; worked += scene.Work - before;
+                        window.Show(scene, $"{compared} repeats compared, {wrong} errors", new(speed, worked / solving, wall.Elapsed.TotalSeconds / length, $"stress test · {compared} repeats compared · {wrong} errors")); request.Report(wall.Elapsed.TotalSeconds / length);
                     }
                     if (target == 0) target = scene.StepsDone;
                     ulong hash = scene.Hash();
