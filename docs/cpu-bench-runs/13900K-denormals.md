@@ -50,3 +50,7 @@ water should either get a new version too or keep its threads as they are.
 In `CpuRenderMeasure` started from a background shell, the "all threads + preview" configuration left the P cores at 3-4 % load: own engine
 3.30 against 7.74 Mrays/s without the window (`../cpu-render-runs/cpu-render-13900K-2026-12-12.txt`). This is very likely what spoiled the 12600K
 session. The app's own run, started with its window shown, was not affected (own 8.00 Mrays/s, P cores at 5.4 GHz). Not tried: the app minimised.
+
+## 9950X, 2026-12-13 (`9950X-ftz-2026-12-13.txt`)
+Flush-to-zero hardly changes the 9950X. So applying it raises the Intel figure and not the AMD one: it widens the gap the owner complained about,
+and the earlier guess that denormals explain the 270K's high place is not supported. The 270K itself is still not measured. The runs are noisy.

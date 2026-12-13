@@ -1,0 +1,43 @@
+Ryzen 9 9950X (16 cores, 32 threads), 64 GB at 6000 MT/s, High performance. tools/CfdMeasure, as built against flush-to-zero.
+NOISY RUNS: a VPN core (xray) took one to several processor cores through parts of the session, and the machine reset unexpectedly three times that day
+(Kernel-Power 41, no bugcheck, no dump). Full-run figures vary by up to 35 % between repeats; do not use them as this processor's score.
+What holds in every pair: flush-to-zero gains little here (16 steps: +10 % one thread, +2 to +5 % many) and nothing visible over the full run.
+On the 13900K the same switch gave 2x in the early steps and +13 % over the full run.
+
+=== 9950-run1-16.txt ===
+AMD Ryzen 9 9950X 16-Core Processor            
+blast: 16 steps from the start; 16 cores (P 16, E 0), 32 logical | 2026-12-13 09:56
+cores (class:mask): 0:3 0:C 0:30 0:C0 0:300 0:C00 0:3000 0:C000 0:30000 0:C0000 0:300000 0:C00000 0:3000000 0:C000000 0:30000000 0:C0000000
+1 thread                                        1 thr  as built     1.36 MCUPS   1.362 per thread  127.0 s
+1 thread                                        1 thr  ftz          1.50 MCUPS   1.501 per thread  115.3 s
+8 cores                                         8 thr  as built    11.38 MCUPS   1.423 per thread  15.2 s
+8 cores                                         8 thr  ftz         11.90 MCUPS   1.488 per thread  14.5 s
+16 cores (one per core)                        16 thr  as built    19.06 MCUPS   1.191 per thread  9.1 s
+16 cores (one per core)                        16 thr  ftz         19.67 MCUPS   1.229 per thread  8.8 s
+32 threads (all)                               32 thr  as built    17.23 MCUPS   0.538 per thread  10.0 s
+32 threads (all)                               32 thr  ftz         17.55 MCUPS   0.548 per thread  9.9 s
+
+=== 9950-run1-238.txt ===
+AMD Ryzen 9 9950X 16-Core Processor            
+blast: 238 steps from the start; 16 cores (P 16, E 0), 32 logical | 2026-12-13 09:50
+cores (class:mask): 0:3 0:C 0:30 0:C0 0:300 0:C00 0:3000 0:C000 0:30000 0:C0000 0:300000 0:C00000 0:3000000 0:C000000 0:30000000 0:C0000000
+32 threads (all)                               32 thr  as built    15.59 MCUPS   0.487 per thread  165.1 s
+32 threads (all)                               32 thr  ftz         13.80 MCUPS   0.431 per thread  186.5 s
+
+=== 9950-run2-238.txt ===
+AMD Ryzen 9 9950X 16-Core Processor            
+blast: 238 steps from the start; 16 cores (P 16, E 0), 32 logical | 2026-12-13 10:02
+cores (class:mask): 0:3 0:C 0:30 0:C0 0:300 0:C00 0:3000 0:C000 0:30000 0:C0000 0:300000 0:C00000 0:3000000 0:C000000 0:30000000 0:C0000000
+16 cores (one per core)                        16 thr  as built    18.59 MCUPS   1.162 per thread  138.4 s
+16 cores (one per core)                        16 thr  ftz         17.84 MCUPS   1.115 per thread  144.2 s
+32 threads (all)                               32 thr  as built    17.29 MCUPS   0.540 per thread  148.9 s
+32 threads (all)                               32 thr  ftz         15.99 MCUPS   0.500 per thread  160.9 s
+
+=== 9950-run3-238.txt ===
+AMD Ryzen 9 9950X 16-Core Processor            
+blast: 238 steps from the start; 16 cores (P 16, E 0), 32 logical | 2026-12-13 10:12
+cores (class:mask): 0:3 0:C 0:30 0:C0 0:300 0:C00 0:3000 0:C000 0:30000 0:C0000 0:300000 0:C00000 0:3000000 0:C000000 0:30000000 0:C0000000
+16 cores (one per core)                        16 thr  as built    13.71 MCUPS   0.857 per thread  187.7 s
+16 cores (one per core)                        16 thr  ftz         12.08 MCUPS   0.755 per thread  213.0 s
+32 threads (all)                               32 thr  as built    15.95 MCUPS   0.499 per thread  161.3 s
+32 threads (all)                               32 thr  ftz         16.10 MCUPS   0.503 per thread  159.8 s
