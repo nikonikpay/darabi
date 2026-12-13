@@ -2772,7 +2772,7 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Checks_Sweep" xml:space="preserve"><value>جاروب ۲۰ هرتز تا ۲۰ کیلوهرتز</value></data>
   <data name="Checks_Mic" xml:space="preserve"><value>میکروفون</value></data>
   <data name="Checks_Mic_Sub" xml:space="preserve"><value>سطح صدایی که دریافت می‌کند</value></data>
-  <data name="Checks_Mic_Text" xml:space="preserve"><value>نزدیک میکروفون صحبت کنید یا ضربه بزنید: نوار، سطح صدایی را که دستگاه ضبط پیش‌فرض می‌دهد نشان می‌دهد، بدون حذف نویز ویندوز. سکوت باید پایین و ثابت بماند و صحبت باید آن را به‌وضوح حرکت دهد.</value></data>
+  <data name="Checks_Mic_Text" xml:space="preserve"><value>نزدیک میکروفون صحبت کنید یا ضربه بزنید: نوار، سطح صدایی را که دستگاه ضبط پیش‌فرض می‌دهد نشان می‌دهد، بدون حذف نویز ویندوز. سکوت باید پایین و ثابت بماند و صحبت باید آن را به‌وضوح حرکت دهد. «ضبط صدا» را بزنید، صحبت کنید، «پایان ضبط» را بزنید و آن را پخش کنید. صدای ضبط‌شده (تا یک دقیقه) روی همین کامپیوتر می‌ماند و جایی فرستاده نمی‌شود.</value></data>
   <data name="Checks_Mic_Start" xml:space="preserve"><value>شروع گوش دادن</value></data>
   <data name="Checks_Mic_Denied" xml:space="preserve"><value>میکروفون باز نشد: یا وصل نیست یا تنظیمات حریم خصوصی ویندوز جلوی آن را گرفته است.</value></data>
   <data name="Checks_Mic_Device" xml:space="preserve"><value>در حال گوش دادن به: {0}</value></data>
@@ -2783,7 +2783,7 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Checks_Speakers_Mono" xml:space="preserve"><value>این خروجی فقط یک کانال (مونو) گزارش می‌کند و چپ و راست در آن از هم جدا نمی‌شوند. خروجی دیگری را انتخاب کنید یا گزینهٔ «Mono audio» ویندوز را خاموش کنید.</value></data>
   <data name="Checks_Webcam" xml:space="preserve"><value>وب‌کم</value></data>
   <data name="Checks_Webcam_Sub" xml:space="preserve"><value>تصویر زنده‌ای که می‌دهد</value></data>
-  <data name="Checks_Webcam_Text" xml:space="preserve"><value>دوربین را روشن کنید و تصویر را ببینید: باید واضح، با نور درست، روان و بدون یخ‌زدن باشد و خط یا لکه نداشته باشد. اندازه و تعداد فریم در ثانیه‌ای که می‌دهد زیر آن نوشته می‌شود. تصویر فقط در همین صفحه است و نه ذخیره می‌شود و نه جایی فرستاده می‌شود.</value></data>
+  <data name="Checks_Webcam_Text" xml:space="preserve"><value>دوربین را روشن کنید و تصویر را ببینید: باید واضح، با نور درست، روان و بدون یخ‌زدن باشد و خط یا لکه نداشته باشد. اندازه و تعداد فریم در ثانیه‌ای که می‌دهد زیر آن نوشته می‌شود. دو ثانیه بعد از روشن شدن (و با «گرفتن عکس») یک عکس گرفته و روی همین کامپیوتر نگه داشته می‌شود؛ جایی فرستاده نمی‌شود.</value></data>
   <data name="Checks_Webcam_Start" xml:space="preserve"><value>روشن کردن دوربین</value></data>
   <data name="Checks_Webcam_Input" xml:space="preserve"><value>دوربین</value></data>
   <data name="Checks_Webcam_Denied" xml:space="preserve"><value>دوربین باز نشد ({0}): یا وصل نیست، یا برنامهٔ دیگری از آن استفاده می‌کند، یا تنظیمات حریم خصوصی ویندوز جلوی آن را گرفته است.</value></data>
@@ -4678,4 +4678,10 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Rgb_Plug" xml:space="preserve"><value>وصل به خروجی (فقط برای طرح)</value></data>
   <data name="Rgb_Plug_strip" xml:space="preserve"><value>نوار</value></data>
   <data name="Rgb_Plug_fan" xml:space="preserve"><value>فن</value></data>
+  <data name="Checks_NotKept" xml:space="preserve"><value>ذخیره نشد: فضای نگهداری صفحه پر است.</value></data>
+  <data name="Checks_Webcam_Shot" xml:space="preserve"><value>گرفتن عکس</value></data>
+  <data name="Checks_Webcam_Saved" xml:space="preserve"><value>عکس ذخیره‌شده · {0} · {1}</value></data>
+  <data name="Checks_Mic_Record" xml:space="preserve"><value>ضبط صدا</value></data>
+  <data name="Checks_Mic_StopRecord" xml:space="preserve"><value>پایان ضبط</value></data>
+  <data name="Checks_Mic_Saved" xml:space="preserve"><value>صدای ضبط‌شده · {0} · {1}</value></data>
 </root>

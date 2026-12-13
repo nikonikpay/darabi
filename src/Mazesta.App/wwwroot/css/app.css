@@ -1474,6 +1474,8 @@ body.popout .chart { height: 100%; min-height: 120px; }
 .chk-pad { margin-top: 10px; height: 110px; border: 1px dashed var(--rule-2); border-radius: var(--r-panel); display: grid; place-items: center; color: var(--paper-3); font-size: 12.5px; user-select: none; }
 .chk-pad:focus { outline: 1px solid var(--yellow); }
 .chk-cam { display: block; width: 100%; max-height: 320px; margin-top: 10px; background: #000; border-radius: var(--r-panel); object-fit: contain; }
+.chk-shot { display: block; max-width: 320px; width: 100%; margin-top: 10px; border-radius: var(--r-panel); }
+.chk-audio { display: block; width: 100%; margin-top: 10px; }
 .chk-cam:not([src]):not(:has(*)) { aspect-ratio: 16 / 9; }
 .chk-mouse { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
 .kb-wrap { overflow-x: auto; margin-top: 12px; direction: ltr; }

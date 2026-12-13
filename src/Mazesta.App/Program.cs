@@ -272,15 +272,23 @@ internal sealed class Program : ApplicationContext
     private void ShowOverlayWhenReady()
     {
         var engine = _services!.GetRequiredService<PollingEngine>();
-        if (engine.Hardware.Count > 0) { _overlay!.SetVisible(true); return; }
+        if (engine.Hardware.Count > 0) { ShowOverlay(); return; }
         var timer = new System.Windows.Forms.Timer { Interval = 1000 };
         int waited = 0;
         timer.Tick += (_, _) =>
         {
-            if (engine.Hardware.Count > 0) { timer.Dispose(); _overlay!.SetVisible(true); }
+            if (engine.Hardware.Count > 0) { timer.Dispose(); ShowOverlay(); }
             else if (++waited > 120) { timer.Dispose(); _log?.LogWarning("The overlay was asked for, but no hardware was read in two minutes"); if (_main is null) ExitThread(); }
         };
         timer.Start();
+    }
+
+    /// <summary>Logs how long the process had run when the overlay came up: a slow start on a user's PC is then told apart from a slow launch.</summary>
+    private void ShowOverlay()
+    {
+        _overlay!.SetVisible(true);
+        using var me = System.Diagnostics.Process.GetCurrentProcess();
+        _log?.LogInformation("Overlay shown, {Seconds:F1} s after the app started", (DateTime.Now - me.StartTime).TotalSeconds);
     }
 
     private static bool TrayRunning()

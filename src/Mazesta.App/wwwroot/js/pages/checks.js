@@ -32,12 +32,24 @@ const verdicts = () => { try { return JSON.parse(localStorage.getItem(VERDICTS))
 const NOTES = "mazesta.checks.notes";
 const notes = () => { try { return JSON.parse(localStorage.getItem(NOTES)) || {}; } catch { return {}; } };
 const keep = (name, all) => { try { localStorage.setItem(name, JSON.stringify(all)); } catch { /* not kept */ } };
+// What each check saw (the lit keys, the counts, the ports, the photo, the recording) is kept as it happens, so leaving the page or closing the
+// app loses nothing. One entry per part: a key press does not rewrite the photo and the recording. All of it stays on this computer.
+const PARTS = ["keys", "mouse", "touch", "usb", "battery", "webcam", "mic"], DATA = "mazesta.checks.data.";
+const saved = (part) => { try { return JSON.parse(localStorage.getItem(DATA + part)); } catch { return null; } };
+function save(part, value) {
+  try { if (value == null) localStorage.removeItem(DATA + part); else localStorage.setItem(DATA + part, JSON.stringify(value)); }
+  catch { toast(t("Checks_NotKept"), "fail"); }
+}
+const when = (at) => new Date(at).toLocaleString(document.documentElement.lang || undefined);
+function onEvent(cleanup, type, fn) { document.addEventListener(type, fn); cleanup.push(() => document.removeEventListener(type, fn)); }
 // A card and its row in the send box show the same call: each change is told to both.
 const changed = () => document.dispatchEvent(new Event("mz-checks"));
 function setVerdict(key, v) { const all = verdicts(); if (v) all[key] = v; else delete all[key]; keep(VERDICTS, all); changed(); }
 function verdictButtons(key, cleanup) {
-  const ok = h("button", { class: "btn quiet chk-ok", onclick: () => setVerdict(key, verdicts()[key] === "ok" ? "" : "ok") }, icon("check"), t("Checks_Ok"));
-  const bad = h("button", { class: "btn quiet chk-bad", onclick: () => setVerdict(key, verdicts()[key] === "bad" ? "" : "bad") }, icon("alert"), t("Checks_Problem"));
+  // A call also tells the card to keep what is on it now (the camera's picture, a recording still running).
+  const call_ = (v) => { document.dispatchEvent(new CustomEvent("mz-verdict", { detail: key })); setVerdict(key, verdicts()[key] === v ? "" : v); };
+  const ok = h("button", { class: "btn quiet chk-ok", onclick: () => call_("ok") }, icon("check"), t("Checks_Ok"));
+  const bad = h("button", { class: "btn quiet chk-bad", onclick: () => call_("bad") }, icon("alert"), t("Checks_Problem"));
   const show = () => { const v = verdicts()[key]; ok.classList.toggle("on", v === "ok"); bad.classList.toggle("on", v === "bad"); };
   document.addEventListener("mz-checks", show); cleanup.push(() => document.removeEventListener("mz-checks", show)); show();
   return [ok, bad];
@@ -73,6 +85,8 @@ function display() {
 // and the most fingers seen down together. Only touch pointers count: the mouse and the touchpad would otherwise "pass" a screen that never felt a finger.
 function touch() {
   const COLS = 14, ROWS = 8, result = h("p", { class: "caption" });
+  const showResult = () => { const r = saved("touch"); result.textContent = r ? `${t("Checks_Touch_Result", r.seen, r.total, r.peak)} · ${when(r.at)}` : ""; };
+  showResult(); onEvent(pageCleanup, "mz-checks-clear", showResult);
   const points = h("p", { class: "caption" }, navigator.maxTouchPoints > 0 ? t("Checks_Touch_Points", navigator.maxTouchPoints) : t("Checks_Touch_None"));
   function start() {
     const cells = Array.from({ length: COLS * ROWS }, () => h("span")), grid = h("div", { class: "chk-touch-grid" }, cells);
@@ -100,7 +114,7 @@ function touch() {
     const off = (e) => { if (e.pointerType === "touch") { down.delete(e.pointerId); show(); } };
     for (const type of ["pointerdown", "pointermove"]) grid.addEventListener(type, on);
     for (const type of ["pointerup", "pointercancel"]) grid.addEventListener(type, off);
-    const close = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); layer.remove(); result.textContent = t("Checks_Touch_Result", seen, cells.length, peak); };
+    const close = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); layer.remove(); if (seen) save("touch", { seen, total: cells.length, peak, at: Date.now() }); showResult(); };
     const layer = h("div", { class: "chk-touch", tabindex: "0" }, grid,
       h("div", { class: "chk-touch-bar" }, h("span", {}, t("Checks_Touch_Hint")), status, h("button", { class: "btn", onclick: close }, icon("stop"), t("Checks_Touch_Close"))));
     layer.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
@@ -118,11 +132,16 @@ function keyboard(cleanup) {
     const k = h("span", { class: "kb-key lat", style: { "--w": WIDE[code] || 1 }, title: code }, label(code)); keys.set(code, k); return k;
   }))));
   let armed = false;
+  const lit = () => [...keys].filter(([, k]) => k.classList.contains("hit")).map(([code]) => code);
+  const total = () => { count.textContent = `${lit().length} / ${keys.size}`; };
+  const restore = () => { for (const k of keys.values()) k.classList.remove("hit", "down"); for (const code of saved("keys") || []) keys.get(code)?.classList.add("hit"); total(); last.textContent = "-"; };
+  restore(); onEvent(cleanup, "mz-checks-clear", restore);
   const press = (e) => {
     e.preventDefault();
-    keys.get(e.code)?.classList.add("hit", "down");
+    const key = keys.get(e.code), fresh = key && !key.classList.contains("hit");
+    key?.classList.add("hit", "down");
     last.textContent = `${e.code}${e.key && e.key.length === 1 ? ` (${e.key})` : ""}`;
-    count.textContent = String([...keys.values()].filter((k) => k.classList.contains("hit")).length) + " / " + keys.size;
+    total(); if (fresh) save("keys", lit());
   };
   const onDown = (e) => { if (armed) press(e); };
   // Windows gives Print Screen to the system on the way down: the page sees only the release, so that is where the key counts.
@@ -131,7 +150,7 @@ function keyboard(cleanup) {
   cleanup.push(() => { window.removeEventListener("keydown", onDown, true); window.removeEventListener("keyup", onUp, true); });
   const arm = h("button", { class: "btn go", onclick: () => { armed = !armed; arm.classList.toggle("on", armed); arm.lastChild.textContent = t(armed ? "Checks_Keys_Stop" : "Checks_Keys_Start"); } },
     icon("play"), h("span", {}, t("Checks_Keys_Start")));
-  const reset = h("button", { class: "btn quiet", onclick: () => { for (const k of keys.values()) k.classList.remove("hit", "down"); count.textContent = "0"; last.textContent = "-"; } }, icon("refresh"), t("Checks_Reset"));
+  const reset = h("button", { class: "btn quiet", onclick: () => { save("keys", null); restore(); } }, icon("refresh"), t("Checks_Reset"));
   return card("Keys", "menu", h("div", {}, h("p", { class: "chk-text" }, t("Checks_Keys_Text")),
     h("div", { class: "btn-row" }, arm, reset, h("span", { class: "grow" }), h("span", { class: "caption" }, t("Checks_Keys_Last")), last, h("span", { class: "caption" }, t("Checks_Keys_Count")), count),
     h("div", { class: "kb-wrap" }, board)));
@@ -195,6 +214,15 @@ function usb(cleanup) {
   const list = h("div", { class: "chk-usb" }), status = h("p", { class: "caption" });
   const ports = new Map();   // "hub:port" (or the device id when Windows gives no port) -> its row
   const seen = new Set(); let timer = 0;
+  // One row per port; what was found earlier stays until "reset", and a new Start refreshes the rows of what is plugged in now.
+  const rowFor = (d) => h("div", { class: `chk-usb-row ${d.ok ? "ok" : "bad"}` }, icon(d.ok ? "check" : "alert"),
+    h("b", { class: "fa" }, d.port != null ? t("Checks_Usb_Port", d.port, d.hub) : t("Checks_Usb_NoPort")), h("span", {}, d.name || d.id),
+    d.ok ? null : h("span", { class: "caption" }, t("Checks_Usb_Error")));
+  let found = {};
+  const good = () => Object.values(found).filter((d) => d.ok).length;
+  const add = (at, d) => { found[at] = d; const row = rowFor(d); ports.get(at)?.remove(); ports.set(at, row); list.append(row); };
+  const restore = () => { found = {}; ports.clear(); seen.clear(); list.replaceChildren(); for (const [at, d] of Object.entries(saved("usb") || {})) add(at, d); status.textContent = ports.size ? t("Checks_Usb_Count", good()) : ""; };
+  restore(); onEvent(cleanup, "mz-checks-clear", restore);
   const end = () => { clearInterval(timer); timer = 0; start.hidden = false; stop.hidden = true; };
   async function read() {
     let all; try { all = await call("usb.read"); } catch (e) { status.textContent = String(e.message || e); end(); return; }
@@ -204,26 +232,34 @@ function usb(cleanup) {
       if (seen.has(key(d))) continue;
       seen.add(key(d));
       const at = place(d);
-      const row = h("div", { class: `chk-usb-row ${d.ok ? "ok" : "bad"}` }, icon(d.ok ? "check" : "alert"),
-        h("b", { class: "fa" }, d.port != null ? t("Checks_Usb_Port", d.port, d.hub) : t("Checks_Usb_NoPort")), h("span", {}, d.name || d.id),
-        d.ok ? null : h("span", { class: "caption" }, t("Checks_Usb_Error")));
-      ports.get(at)?.remove(); ports.set(at, row); list.append(row);
+      add(at, { id: d.id, name: d.name, ok: d.ok, port: d.port, hub: d.hub }); save("usb", found);
     }
-    const good = [...ports.values()].filter((r) => r.classList.contains("ok")).length;
-    status.textContent = ports.size ? t("Checks_Usb_Count", good) : t("Checks_Usb_Waiting");
+    status.textContent = ports.size ? t("Checks_Usb_Count", good()) : t("Checks_Usb_Waiting");
   }
-  const start = h("button", { class: "btn go", onclick: () => { seen.clear(); ports.clear(); list.replaceChildren(); start.hidden = true; stop.hidden = false; status.textContent = t("Checks_Usb_Waiting"); read(); timer = setInterval(read, 2000); } }, icon("play"), t("Checks_Usb_Start"));
+  const start = h("button", { class: "btn go", onclick: () => { seen.clear(); start.hidden = true; stop.hidden = false; status.textContent = t("Checks_Usb_Waiting"); read(); timer = setInterval(read, 2000); } }, icon("play"), t("Checks_Usb_Start"));
   const stop = h("button", { class: "btn quiet", hidden: true, onclick: end }, icon("stop"), t("Checks_Stop"));
+  const reset = h("button", { class: "btn quiet", onclick: () => { end(); save("usb", null); restore(); } }, icon("refresh"), t("Checks_Reset"));
   cleanup.push(end);
-  return card("Usb", "drive", h("div", {}, h("p", { class: "chk-text" }, t("Checks_Usb_Text")), h("div", { class: "btn-row" }, start, stop), list, status));
+  return card("Usb", "drive", h("div", {}, h("p", { class: "chk-text" }, t("Checks_Usb_Text")), h("div", { class: "btn-row" }, start, stop, reset), list, status));
 }
 
-// The camera: a live picture from the chosen device, with what it delivers (size and frames per second). The picture stays on this page and is never saved or sent.
+// The camera: a live picture from the chosen device, with what it delivers (size and frames per second). One photo is kept on this computer as the
+// evidence of the check (taken shortly after the camera starts, again by its button and on the technician's call); it is never sent.
 function webcam(cleanup) {
   const video = h("video", { class: "chk-cam", autoplay: "", muted: "", playsinline: "" }), status = h("p", { class: "caption" });
-  let stream = null, input = "";
+  let stream = null, input = "", timer = 0;
+  const photo = h("img", { class: "chk-shot", alt: t("Checks_Webcam"), hidden: true }), taken = h("p", { class: "caption" });
+  const showShot = () => { const s = saved("webcam"); photo.hidden = !s; if (s) photo.src = s.photo; else photo.removeAttribute("src"); taken.textContent = s ? t("Checks_Webcam_Saved", s.label || "-", when(s.at)) : ""; };
+  showShot(); onEvent(cleanup, "mz-checks-clear", showShot);
+  function shot() {
+    if (!stream || !video.videoWidth) return;
+    const scale = Math.min(1, 640 / video.videoWidth), canvas = h("canvas", { width: Math.round(video.videoWidth * scale), height: Math.round(video.videoHeight * scale) });
+    canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+    save("webcam", { photo: canvas.toDataURL("image/jpeg", 0.8), label: stream.getVideoTracks()[0]?.label, at: Date.now() }); showShot();
+  }
+  onEvent(cleanup, "mz-verdict", (e) => { if (e.detail === "Webcam") shot(); });
   const picker = devicePicker("videoinput", cleanup, (id) => { input = id; if (stream) start(); });
-  const stop = () => { stream?.getTracks().forEach((x) => x.stop()); stream = null; video.srcObject = null; };
+  const stop = () => { clearTimeout(timer); stream?.getTracks().forEach((x) => x.stop()); stream = null; video.srcObject = null; };
   cleanup.push(stop);
   async function start() {
     stop();
@@ -231,21 +267,45 @@ function webcam(cleanup) {
     catch (e) { status.textContent = t("Checks_Webcam_Denied", e.name || String(e)); return; }
     picker.refill().catch(() => {});   // the names come with the permission
     video.srcObject = stream; video.muted = true; video.play().catch(() => {});
+    timer = setTimeout(shot, 2000);   // the camera has set its exposure by then
     const track = stream.getVideoTracks()[0], s = track?.getSettings?.() || {};
     status.textContent = t("Checks_Webcam_Device", track?.label || "-", s.width || "?", s.height || "?", s.frameRate ? Math.round(s.frameRate) : "?");
     track?.addEventListener("ended", () => { status.textContent = t("Checks_Webcam_Lost"); stop(); });
   }
   return card("Webcam", "eye", h("div", {}, h("p", { class: "chk-text" }, t("Checks_Webcam_Text")),
     h("div", { class: "btn-row" }, h("span", { class: "caption" }, t("Checks_Webcam_Input")), picker),
-    h("div", { class: "btn-row" }, h("button", { class: "btn go", onclick: start }, icon("play"), t("Checks_Webcam_Start")), h("button", { class: "btn quiet", onclick: stop }, icon("stop"), t("Checks_Stop"))),
-    video, status));
+    h("div", { class: "btn-row" }, h("button", { class: "btn go", onclick: start }, icon("play"), t("Checks_Webcam_Start")), h("button", { class: "btn", onclick: shot }, icon("eye"), t("Checks_Webcam_Shot")), h("button", { class: "btn quiet", onclick: stop }, icon("stop"), t("Checks_Stop"))),
+    video, status, photo, taken));
 }
 
 function microphone(cleanup) {
   const bar = h("div", { class: "progress chk-level" }, h("i")), peak = h("span", { class: "lat" }, "-"), status = h("p", { class: "caption" });
   let stream = null, ctx = null, raf = 0, top = 0, input = "";
   const pickerSel = devicePicker("audioinput", cleanup, (id) => { input = id; if (stream) start(); });
-  const stop = () => { cancelAnimationFrame(raf); stream?.getTracks().forEach((x) => x.stop()); ctx?.close(); stream = ctx = null; bar.firstChild.style.setProperty("--p", 0); };
+  // The recording: at most a minute, kept on this computer and played back here.
+  let recorder = null, limit = 0;
+  const player = h("audio", { class: "chk-audio", controls: "", hidden: true }), recorded = h("p", { class: "caption" });
+  const recText = h("span", {}, t("Checks_Mic_Record"));
+  const showRecording = () => { const s = saved("mic"); player.hidden = !s; if (s) player.src = s.audio; else player.removeAttribute("src"); recorded.textContent = s ? t("Checks_Mic_Saved", s.label || "-", when(s.at)) : ""; };
+  showRecording(); onEvent(cleanup, "mz-checks-clear", showRecording);
+  const endRecording = () => { clearTimeout(limit); if (recorder?.state === "recording") recorder.stop(); recorder = null; recText.textContent = t("Checks_Mic_Record"); record.classList.remove("on"); };
+  async function toggleRecording() {
+    if (recorder) return endRecording();
+    if (!stream) await start();
+    if (!stream) return;
+    const chunks = [], label = stream.getAudioTracks()[0]?.label, rec = new MediaRecorder(stream, { audioBitsPerSecond: 64000 });
+    rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+    rec.onstop = () => {
+      if (!chunks.length) return;
+      const reader = new FileReader();
+      reader.onload = () => { save("mic", { audio: reader.result, label, at: Date.now() }); showRecording(); };
+      reader.readAsDataURL(new Blob(chunks, { type: rec.mimeType }));
+    };
+    recorder = rec; rec.start(); recText.textContent = t("Checks_Mic_StopRecord"); record.classList.add("on"); limit = setTimeout(endRecording, 60000);
+  }
+  const record = h("button", { class: "btn", onclick: toggleRecording }, icon("play"), recText);
+  onEvent(cleanup, "mz-verdict", (e) => { if (e.detail === "Mic") endRecording(); });
+  const stop = () => { endRecording(); cancelAnimationFrame(raf); stream?.getTracks().forEach((x) => x.stop()); ctx?.close(); stream = ctx = null; bar.firstChild.style.setProperty("--p", 0); };
   cleanup.push(stop);
   async function start() {
     stop(); top = 0;
@@ -265,8 +325,8 @@ function microphone(cleanup) {
   }
   return card("Mic", "chat", h("div", {}, h("p", { class: "chk-text" }, t("Checks_Mic_Text")),
     h("div", { class: "btn-row" }, h("span", { class: "caption" }, t("Checks_Mic_Input")), pickerSel),
-    h("div", { class: "btn-row" }, h("button", { class: "btn go", onclick: start }, icon("play"), t("Checks_Mic_Start")), h("button", { class: "btn quiet", onclick: stop }, icon("stop"), t("Checks_Stop")),
-      h("span", { class: "grow" }), peak), bar, status));
+    h("div", { class: "btn-row" }, h("button", { class: "btn go", onclick: start }, icon("play"), t("Checks_Mic_Start")), record, h("button", { class: "btn quiet", onclick: stop }, icon("stop"), t("Checks_Stop")),
+      h("span", { class: "grow" }), peak), bar, status, player, recorded));
 }
 
 function mouse(cleanup) {
@@ -274,8 +334,16 @@ function mouse(cleanup) {
   const btns = names.map((k) => h("span", { class: "kb-key wide" }, t(k), h("b", { class: "lat" }, "0")));
   const wheel = h("span", { class: "lat" }, "↑ 0 · ↓ 0"), dbl = h("span", { class: "lat" }, "0");
   let up = 0, down = 0, doubles = 0;
+  const show = () => { wheel.textContent = `↑ ${up} · ↓ ${down}`; dbl.textContent = String(doubles); };
+  const store = () => save("mouse", { buttons: btns.map((b) => +b.lastChild.textContent), up, down, doubles });
+  const restore = () => {
+    const s = saved("mouse"); up = s?.up || 0; down = s?.down || 0; doubles = s?.doubles || 0;
+    btns.forEach((b, i) => { const n = s?.buttons?.[i] || 0; b.lastChild.textContent = String(n); b.classList.toggle("hit", n > 0); b.classList.remove("down"); });
+    show();
+  };
+  restore(); onEvent(cleanup, "mz-checks-clear", restore);
   const pad = h("div", { class: "chk-pad", tabindex: "0" }, t("Checks_Mouse_Pad"));
-  const press = (i) => { const b = btns[i]; if (!b) return; b.classList.add("hit", "down"); const n = b.lastChild; n.textContent = String(+n.textContent + 1); };
+  const press = (i) => { const b = btns[i]; if (!b) return; b.classList.add("hit", "down"); const n = b.lastChild; n.textContent = String(+n.textContent + 1); store(); };
   pad.addEventListener("mousedown", (e) => { e.preventDefault(); if (e.button <= 2) press(e.button); });
   pad.addEventListener("mouseup", (e) => { e.preventDefault(); if (e.button <= 2) btns[e.button]?.classList.remove("down"); });
   // Back and Forward (buttons 3 and 4) would otherwise walk the page's history, leave this page and lose the test, so their pointer events are
@@ -292,9 +360,10 @@ function mouse(cleanup) {
   cleanup.push(() => { for (const type of ["mouseup", "pointerup", "auxclick"]) window.removeEventListener(type, keepHere, true); });
   pad.addEventListener("contextmenu", (e) => e.preventDefault());
   pad.addEventListener("auxclick", (e) => e.preventDefault());
-  pad.addEventListener("dblclick", () => { dbl.textContent = String(++doubles); });
-  pad.addEventListener("wheel", (e) => { e.preventDefault(); if (e.deltaY < 0) up++; else if (e.deltaY > 0) down++; wheel.textContent = `↑ ${up} · ↓ ${down}`; }, { passive: false });
-  return card("Mouse", "arrow", h("div", {}, h("p", { class: "chk-text" }, t("Checks_Mouse_Text")), pad,
+  pad.addEventListener("dblclick", () => { doubles++; show(); store(); });
+  pad.addEventListener("wheel", (e) => { e.preventDefault(); if (e.deltaY < 0) up++; else if (e.deltaY > 0) down++; show(); store(); }, { passive: false });
+  const reset = h("button", { class: "btn quiet", onclick: () => { save("mouse", null); restore(); } }, icon("refresh"), t("Checks_Reset"));
+  return card("Mouse", "arrow", h("div", {}, h("p", { class: "chk-text" }, t("Checks_Mouse_Text")), pad, h("div", { class: "btn-row" }, reset),
     h("div", { class: "chk-mouse" }, btns, h("span", { class: "caption" }, t("Checks_Mouse_Wheel")), wheel, h("span", { class: "caption" }, t("Checks_Mouse_Double")), dbl)));
 }
 
@@ -320,6 +389,8 @@ function battery(cleanup) {
   }
   const hm = (min) => `${Math.floor(min / 60)}:${String(Math.round(min % 60)).padStart(2, "0")}`;
   const end = () => { clearInterval(timer); timer = 0; start.hidden = false; stop.hidden = true; };
+  const restore = () => { const s = saved("battery"); result.className = "msg"; result.textContent = s ? `${s.text} · ${when(s.at)}` : ""; };
+  restore(); onEvent(cleanup, "mz-checks-clear", restore);
   async function poll(cmd) {
     let r;
     try { r = await call("battery.test", { cmd }); } catch (e) { result.className = "msg fail"; result.textContent = String(e.message || e); end(); return; }
@@ -330,6 +401,7 @@ function battery(cleanup) {
     result.textContent = !r.drain ? t("Checks_Battery_Running", r.minutes)
       : r.drain.fullChargeMinutes != null ? t("Checks_Battery_Result", r.drain.usedMwh, r.minutes, r.drain.meanWatts, hm(r.drain.fullChargeMinutes))
         : t("Checks_Battery_Result_NoFull", r.drain.usedMwh, r.minutes, r.drain.meanWatts);
+    if (r.drain) save("battery", { text: result.textContent, at: Date.now() });
   }
   const start = h("button", { class: "btn go", onclick: () => { start.hidden = true; stop.hidden = false; poll("start"); timer = setInterval(() => poll("read"), 15000); } }, icon("play"), t("Checks_Battery_Start"));
   const stop = h("button", { class: "btn quiet", hidden: true, onclick: () => { end(); call("battery.test", { cmd: "stop" }).catch(() => {}); } }, icon("stop"), t("Checks_Stop"));
@@ -363,7 +435,7 @@ function sendBox(cleanup) {
     catch (e) { toast(String(e.message || e), "fail"); }
     send.disabled = false;
   } }, icon("send"), t("Checks_Send_Button"));
-  const clear = h("button", { class: "btn quiet", onclick: () => { keep(VERDICTS, {}); keep(NOTES, {}); status.textContent = ""; changed(); } }, icon("refresh"), t("Checks_Clear"));
+  const clear = h("button", { class: "btn quiet", onclick: () => { keep(VERDICTS, {}); keep(NOTES, {}); for (const p of PARTS) save(p, null); status.textContent = ""; changed(); document.dispatchEvent(new Event("mz-checks-clear")); } }, icon("refresh"), t("Checks_Clear"));
   return h("section", { class: "panel chk chk-send", "data-a": "send" }, h("header", { class: "panel-head" }, h("span", { class: "ico" }, icon("send")),
     h("div", { class: "ttl" }, h("h2", { class: "panel-title" }, t("Checks_Send_Title")), h("div", { class: "panel-sub fa" }, t("Checks_Send_Sub")))),
     h("div", { class: "btn-row" }, service, stage, send, clear), h("div", { class: "chk-send-rows" }, rows), status);

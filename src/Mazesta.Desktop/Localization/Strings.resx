@@ -2772,7 +2772,7 @@ Nothing is downloaded until you press Download. Every model is checked after it 
   <data name="Checks_Sweep" xml:space="preserve"><value>Sweep 20 Hz-20 kHz</value></data>
   <data name="Checks_Mic" xml:space="preserve"><value>Microphone</value></data>
   <data name="Checks_Mic_Sub" xml:space="preserve"><value>the input level it receives</value></data>
-  <data name="Checks_Mic_Text" xml:space="preserve"><value>Speak or tap near the microphone: the bar shows the level the default recording device delivers, without Windows' noise suppression. Silence should sit low and steady; speech should move it clearly.</value></data>
+  <data name="Checks_Mic_Text" xml:space="preserve"><value>Speak or tap near the microphone: the bar shows the level the default recording device delivers, without Windows' noise suppression. Silence should sit low and steady; speech should move it clearly. Press Record, speak, then Stop recording and play it back. The recording (up to one minute) is kept on this computer and never sent.</value></data>
   <data name="Checks_Mic_Start" xml:space="preserve"><value>Start listening</value></data>
   <data name="Checks_Mic_Denied" xml:space="preserve"><value>The microphone could not be opened: none connected, or Windows' privacy settings block it.</value></data>
   <data name="Checks_Mic_Device" xml:space="preserve"><value>Listening to: {0}</value></data>
@@ -2783,7 +2783,7 @@ Nothing is downloaded until you press Download. Every model is checked after it 
   <data name="Checks_Speakers_Mono" xml:space="preserve"><value>This output reports only one channel (mono): left and right cannot be told apart on it. Pick another output, or turn Windows' "Mono audio" off.</value></data>
   <data name="Checks_Webcam" xml:space="preserve"><value>Webcam</value></data>
   <data name="Checks_Webcam_Sub" xml:space="preserve"><value>the live picture it delivers</value></data>
-  <data name="Checks_Webcam_Text" xml:space="preserve"><value>Start the camera and look at the picture: it should be sharp, correctly lit, smooth and not frozen, with no lines or spots. The size and frame rate it delivers are shown below. The picture stays on this page and is never saved or sent.</value></data>
+  <data name="Checks_Webcam_Text" xml:space="preserve"><value>Start the camera and look at the picture: it should be sharp, correctly lit, smooth and not frozen, with no lines or spots. The size and frame rate it delivers are shown below. A photo is taken two seconds after it starts (and by “Take photo”) and kept on this computer; it is never sent.</value></data>
   <data name="Checks_Webcam_Start" xml:space="preserve"><value>Start camera</value></data>
   <data name="Checks_Webcam_Input" xml:space="preserve"><value>Camera</value></data>
   <data name="Checks_Webcam_Denied" xml:space="preserve"><value>The camera could not be opened ({0}): none connected, in use by another program, or Windows' privacy settings block it.</value></data>
@@ -4678,4 +4678,10 @@ Cancel: stop.</value></data>
   <data name="Rgb_Plug" xml:space="preserve"><value>On the header (drawing only)</value></data>
   <data name="Rgb_Plug_strip" xml:space="preserve"><value>Strip</value></data>
   <data name="Rgb_Plug_fan" xml:space="preserve"><value>Fan</value></data>
+  <data name="Checks_NotKept" xml:space="preserve"><value>This could not be kept: the page’s storage is full.</value></data>
+  <data name="Checks_Webcam_Shot" xml:space="preserve"><value>Take photo</value></data>
+  <data name="Checks_Webcam_Saved" xml:space="preserve"><value>Kept photo · {0} · {1}</value></data>
+  <data name="Checks_Mic_Record" xml:space="preserve"><value>Record</value></data>
+  <data name="Checks_Mic_StopRecord" xml:space="preserve"><value>Stop recording</value></data>
+  <data name="Checks_Mic_Saved" xml:space="preserve"><value>Kept recording · {0} · {1}</value></data>
 </root>
