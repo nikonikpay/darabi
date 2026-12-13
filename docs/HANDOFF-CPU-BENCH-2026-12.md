@@ -160,3 +160,14 @@ The question to answer: with flush-to-zero, does the ratio 270K / 9950X in the e
    to measure (the owner's choice: memory-bound); if the lead shows on the small grid too, something in the cores' handling of this work does it. Change nothing without the owner's yes.
 
 Correction to the reset account of 2026-12-13: the 9:26 one is probably the SSD being moved between machines; 9:46 and about 10:25 happened on the 9950X under this work.
+
+## 270K Plus measured (2026-12-13)
+
+Numbers and comparison: `cpu-bench-runs/270K-blast.txt`, `270K-blast-simple.txt`.
+
+- The plain explosion also has the 270K ahead per core (+7..28 %), equal to the 9950X on the large grid with all cores.
+  Ours is 1.04..1.19 over the 9950X depending on which (noisy) 9950X run is taken. No rebuild proposed.
+- Flush-to-zero: +42 % on the first 16 steps of the 270K, nothing over 238 steps. Not applied.
+- Open, owner's decision: default threads = one per physical core instead of all. On the 9950X all 32 looked about
+  10 % slower than 16 (short runs: 17.2 vs 19.1; full runs noisy). Re-measure there with the VPN off first:
+  `CfdMeasure.exe 238 blast "cores;all"`, three times. The 270K has no SMT, so it is unaffected.

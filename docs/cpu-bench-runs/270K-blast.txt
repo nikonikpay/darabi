@@ -1,0 +1,36 @@
+Core Ultra 7 270K Plus (8P + 16E, 24 threads), 2x16 GB DDR5-6400 (Corsair CMK32GX5M2B6400C36), High performance plan, 2026-12-13.
+Background: xray (VPN), v2rayN, ArcControlAssist, cam_helper running. MazestaTray and OpenRGB closed.
+tools/CfdMeasure, our explosion, MCUPS. Plain explosion: 270K-blast-simple.txt.
+
+16 steps, as built
+  1 thread P core      1.02
+  1 thread E core      0.79
+  8 cores              7.56
+  16 E cores          10.28
+  24 cores            14.44
+  all (24)            14.52
+16 steps, flush-to-zero
+  all (24)            20.58   (+42 % over as built)
+238 steps (full), as built
+  all (24)            19.27, 19.36
+238 steps (full), flush-to-zero
+  all (24)            18.74   (one run; no gain)
+
+Beside the 9950X (64 GB DDR5-6000; 9950X-ftz-2026-12-13.txt, 9950X-blast-simple.txt)
+  ours, full, all threads, as built   270K 19.3  / 9950X 15.6-17.3 (mean 16.3)  = 1.19
+  ours, full, one per core            270K 19.3  / 9950X 18.6 and 13.7 (noisy)  = 1.04 at best
+  ours, 16 steps, all, as built       270K 14.5  / 9950X 17.2 = 0.84
+  ours, 16 steps, all, flush-to-zero  270K 20.6  / 9950X 17.6 = 1.17
+  plain small 80^3   1 thread         25.66 / 20.00  = 1.28
+  plain small 80^3   8 cores          168.0 / 143.9  = 1.17
+  plain large 224^3  1 thread         18.33 / 17.05  = 1.07
+  plain large 224^3  8 cores          68.93 / 59.91  = 1.15
+  plain large 224^3  one per core     78.97 / 80.04  = 0.99
+  triad bandwidth                     56.7 / 45-48 GB/s
+
+Reading it
+- The 270K is faster per core on the plain explosion too, also inside the cache: not memory alone.
+- On 16 steps as built the 270K is slowed by denormals early in the blast; over the full run they cost nothing.
+- Do not use the plain small-grid all-threads rows (270K 24 threads 71, 9950X 32 threads 97). Many tiny passes,
+  every processor pinned: most likely a preempted thread stalls every barrier. Not verified; a limit of the tool.
+- Work per step is fixed: PyroSolver runs a set number of pressure iterations, no tolerance stop or adaptive step.

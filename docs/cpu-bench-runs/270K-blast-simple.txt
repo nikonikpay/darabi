@@ -1,0 +1,21 @@
+Intel(R) Core(TM) Ultra 7 270K Plus | 24 cores (top class 8), 24 logical | 2026-12-13 11:28
+memory: 56.7 GB/s (triad, all threads)
+round 1 | small 80^3   1 thread        1 thr    25.55 MCUPS    12.0 s  advection 62 %, pressure 33 %  check 33FC2C14CDA97C84
+round 1 | small 80^3   8 cores         8 thr   172.92 MCUPS     1.8 s  advection 59 %, pressure 36 %  check 33FC2C14CDA97C84
+round 1 | small 80^3   one per core   24 thr    69.16 MCUPS     4.4 s  advection 20 %, pressure 50 %  check 33FC2C14CDA97C84
+round 1 | large 224^3  1 thread        1 thr    18.65 MCUPS    24.1 s  advection 47 %, pressure 49 %  check FB3AC19F85D29093
+round 1 | large 224^3  8 cores         8 thr    69.08 MCUPS     6.5 s  advection 22 %, pressure 74 %  check FB3AC19F85D29093
+round 1 | large 224^3  one per core   24 thr    79.84 MCUPS     5.6 s  advection 14 %, pressure 82 %  check FB3AC19F85D29093
+round 2 | large 224^3  one per core   24 thr    78.10 MCUPS     5.8 s  advection 13 %, pressure 82 %  check FB3AC19F85D29093
+round 2 | large 224^3  8 cores         8 thr    68.79 MCUPS     6.5 s  advection 22 %, pressure 73 %  check FB3AC19F85D29093
+round 2 | large 224^3  1 thread        1 thr    18.01 MCUPS    25.0 s  advection 46 %, pressure 50 %  check FB3AC19F85D29093
+round 2 | small 80^3   one per core   24 thr    73.50 MCUPS     4.2 s  advection 23 %, pressure 52 %  check 33FC2C14CDA97C84
+round 2 | small 80^3   8 cores         8 thr   163.06 MCUPS     1.9 s  advection 54 %, pressure 40 %  check 33FC2C14CDA97C84
+round 2 | small 80^3   1 thread        1 thr    25.77 MCUPS    11.9 s  advection 63 %, pressure 32 %  check 33FC2C14CDA97C84
+--- mean of the two rounds, MCUPS ---
+small 80^3   1 thread         25.66
+small 80^3   8 cores         167.99
+small 80^3   one per core     71.33
+large 224^3  1 thread         18.33
+large 224^3  8 cores          68.93
+large 224^3  one per core     78.97
