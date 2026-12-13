@@ -26,6 +26,12 @@ public sealed class PinnedCrew : IDisposable
     public int Pinned => _pinned;
     public CpuCoverage Coverage { get; } = new();
 
+    /// <summary>For tools/CfdMeasure only (the app never sets it): crews made while this is true run with denormal numbers flushed to zero
+    /// (docs/cpu-bench-runs/13900K-denormals.md).</summary>
+    internal static bool FlushDenormals;
+    private readonly bool _flush = FlushDenormals;
+    [DllImport("ucrtbase.dll", CallingConvention = CallingConvention.Cdecl)] private static extern int _controlfp_s(out uint current, uint value, uint mask);
+
     /// <summary>Every logical processor Windows reports, core by core and group by group, so neighbouring shares run on neighbouring cores.</summary>
     public static IReadOnlyList<(ushort Group, ulong Mask)> AllProcessors()
         => [.. CpuTopology.Cores.SelectMany(c => Enumerable.Range(0, 64).Where(b => (c.Mask & 1UL << b) != 0).Select(b => (c.Group, 1UL << b)))];
@@ -52,6 +58,7 @@ public sealed class PinnedCrew : IDisposable
     private void Work(int worker)
     {
         _me = worker;
+        if (_flush) _ = _controlfp_s(out _, 0x01000000 /* _DN_FLUSH */, 0x03000000 /* _MCW_DN */);
         if (CpuTopology.Pin(_processors[worker].Group, _processors[worker].Mask)) Interlocked.Increment(ref _pinned);
         while (true)
         {

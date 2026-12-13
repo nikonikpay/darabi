@@ -134,3 +134,15 @@ Read `docs/cpu-bench-runs/13900K-denormals.md` first; it answers item 1 above in
 * The owner's rule for the CPU tests: they must run on ordinary processors, from about the Core i9-9900K ("900 series") and Ryzen 7 1700X on; nothing may require AVX-512 or another
   recent instruction set. Checked by reading the code: render and water/explosion need none (AVX2 is used where present); flush-to-zero exists on every x64 processor.
 * Next: 9950X with flush-to-zero (`CfdMeasure.exe 238 blast all` with the three lines of the denormals note added), then the owner's decision.
+
+
+## Next: the 9950X, then the 270K Plus (flush-to-zero A/B, 2026-12-13)
+
+No code editing is needed: `CfdMeasure` now takes `as-built|ftz|both` (the app itself is unchanged). On each machine, idle, `MazestaTray`/`OpenRGB` closed:
+
+1. `git pull`, `dotnet build tools/CfdMeasure/CfdMeasure.csproj -c Release`
+2. `tools\CfdMeasure\bin\Release\net10.0-windows\CfdMeasure.exe 238 blast all both` (the full run both ways, about 6 minutes) - this is the figure that decides.
+3. `... CfdMeasure.exe 16 blast "1;1e;8;all" both` (early steps, shows the per-core cost; `1e` exists on hybrid processors only).
+4. Copy the `cfd-measure-*.txt` files beside the exe to `docs/cpu-bench-runs/<CPU>-ftz-*.txt`, commit, push.
+
+The question to answer: with flush-to-zero, does the ratio 270K / 9950X in the explosion shrink (as-built site figures: 22.52 and 18.56 MCUPS)? Do not apply the change before that and the owner's yes.

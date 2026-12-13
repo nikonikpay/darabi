@@ -11,6 +11,7 @@
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Mazesta.Diagnostics.Tests" />
+    <InternalsVisibleTo Include="CfdMeasure" />
   </ItemGroup>
 
   <!-- 7-Zip's official 64-bit command-line program ships in Redist\ so its benchmark runs on a machine without 7-Zip. The official "extra" package is
