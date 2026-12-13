@@ -194,3 +194,7 @@ versions unchanged) and light (explosion scale 1.0; water scale 0.8, round 6000 
 live figures into the scene window (O hides it), between blocks, outside the timed part. Selftest: `bench:bench.cpu.blast@size=light`.
 270K Plus in the app: explosion 18.99 heavy, 23.10 light (BlastBench without a readout 23.18, 23.09); water 1.98 heavy, 2.03 light
 Gpairs/s. Stress test light explosion, 40 s: passed. Water stress test and the 9950X: not run.
+
+Later the same day: the readout moved to a column beside the picture (`CpuReadout`, shared with the CPU renderer and its stress test),
+shows P-core and E-core threads apart, and the simulations default to light. 270K Plus: render (own engine) 7.74 and 7.70 Mrays/s
+with the readout, 7.70 without. The water stress test and the single-thread render with the readout were not run.

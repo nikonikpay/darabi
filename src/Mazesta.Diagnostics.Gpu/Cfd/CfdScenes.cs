@@ -51,10 +51,10 @@ internal sealed record CfdKind(string Id, long Bytes, Func<IReadOnlyList<(ushort
     private static CfdKind WaterAt(float scale) => new("water", 384L << 20,
         on => new WaterScene(on, scale), CfdCases.WaterReference, CfdCases.WaterCheck, "Bench_Water_Pairs", "Gpairs/s", (int)(WaterScene.Round * scale));
 
-    /// <summary>The size of a simulation: heavy is the one the records so far were made with (left out of their keys), light a smaller grid
-    /// or vessel solved by the same code, with records and comparison lists of its own.</summary>
+    /// <summary>The size of a simulation: light (the default), a smaller grid or vessel solved by the same code, with records and comparison
+    /// lists of its own; heavy, the one the earlier records were made with (left out of their keys).</summary>
     public const string SizeOption = "size", HeavySize = "heavy", LightSize = "light";
-    public static readonly TestOption Size = new(SizeOption, "Test_Option_CfdSize", TestOptionKind.Choice, HeavySize, () => [new(HeavySize, "Test_Cfd_Heavy", true), new(LightSize, "Test_Cfd_Light", true)]);
+    public static readonly TestOption Size = new(SizeOption, "Test_Option_CfdSize", TestOptionKind.Choice, LightSize, () => [new(HeavySize, "Test_Cfd_Heavy", true), new(LightSize, "Test_Cfd_Light", true)]);
     /// <summary>The light explosion's grid fineness (tools/BlastBench's) and the light water's vessel, over the heavy one's.</summary>
     public const float LightBlast = 1f, LightWater = 0.8f;
     private static readonly CfdKind LightBlastKind = BlastAt(LightBlast), LightWaterKind = WaterAt(LightWater) with { Light = true };

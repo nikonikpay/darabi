@@ -39,8 +39,8 @@ internal static class DiagnosticsRegistration
         s.AddSingleton<ITestExecutor, LinpackExecutor>();
         s.AddSingleton<ITestExecutor, CpuVectorStressExecutor>();
         s.AddSingleton<ITestExecutor, CpuFftExecutor>();
-        s.AddSingleton<ITestExecutor>(new CpuRenderExecutor(allThreads: true));   // the render benchmark's work as a test: every tile drawn twice and compared
-        s.AddSingleton<ITestExecutor>(new CpuRenderExecutor(allThreads: false));
+        s.AddSingleton<ITestExecutor>(sp => new CpuRenderExecutor(allThreads: true, sp.GetService<Mazesta.Core.Inventory.MemoryFactsSource>()));   // the render benchmark's work as a test: every tile drawn twice and compared
+        s.AddSingleton<ITestExecutor>(sp => new CpuRenderExecutor(allThreads: false, sp.GetService<Mazesta.Core.Inventory.MemoryFactsSource>()));
         s.AddSingleton<ITestExecutor>(sp => Mazesta.Diagnostics.Gpu.Cfd.CpuCfdExecutor.Blast(sp.GetRequiredService<IMemoryProbe>(), sp.GetService<Mazesta.Core.Inventory.MemoryFactsSource>()));   // the simulations, solved repeatedly and compared bit for bit
         s.AddSingleton<ITestExecutor>(sp => Mazesta.Diagnostics.Gpu.Cfd.CpuCfdExecutor.Water(sp.GetRequiredService<IMemoryProbe>(), sp.GetService<Mazesta.Core.Inventory.MemoryFactsSource>()));
         s.AddSingleton<ITestExecutor>(sp => CpuCycle.Standard(sp.GetRequiredService<IMemoryProbe>()));
@@ -80,8 +80,8 @@ internal static class DiagnosticsRegistration
         // Benchmarks page order: CPU (single thread, then all threads), memory, the GPU workloads, storage, then the internet link.
         s.AddSingleton<IBenchmark>(new CpuBenchmark(allThreads: false));
         s.AddSingleton<IBenchmark>(new CpuBenchmark(allThreads: true));
-        s.AddSingleton<IBenchmark>(new CpuRenderBenchmark(allThreads: false));   // the processor as a renderer: the garden path-traced, progressively
-        s.AddSingleton<IBenchmark>(new CpuRenderBenchmark(allThreads: true));
+        s.AddSingleton<IBenchmark>(sp => new CpuRenderBenchmark(allThreads: false, sp.GetService<Mazesta.Core.Inventory.MemoryFactsSource>()));   // the processor as a renderer: the garden path-traced, progressively
+        s.AddSingleton<IBenchmark>(sp => new CpuRenderBenchmark(allThreads: true, sp.GetService<Mazesta.Core.Inventory.MemoryFactsSource>()));
         s.AddSingleton<IBenchmark, SevenZipBenchmark>();
         s.AddSingleton<IBenchmark>(sp => Mazesta.Diagnostics.Gpu.Cfd.CfdSceneBenchmark.Blast(sp.GetRequiredService<IMemoryProbe>(), sp.GetService<Mazesta.Core.Inventory.MemoryFactsSource>()));   // heavy simulations, one row each
         s.AddSingleton<IBenchmark>(sp => Mazesta.Diagnostics.Gpu.Cfd.CfdSceneBenchmark.Water(sp.GetRequiredService<IMemoryProbe>(), sp.GetService<Mazesta.Core.Inventory.MemoryFactsSource>()));

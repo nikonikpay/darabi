@@ -8,7 +8,7 @@ namespace Mazesta.Diagnostics.Gpu;
 /// must be the same bits (<see cref="ProgressiveRender"/>). A tile that differs is an error; a run too short to compare one is inconclusive, not a pass.
 /// It lives with the GPU tests only because the garden does. Closing the window cancels the run.
 /// </summary>
-public sealed class CpuRenderExecutor(bool allThreads) : ITestExecutor
+public sealed class CpuRenderExecutor(bool allThreads, Mazesta.Core.Inventory.MemoryFactsSource? facts = null) : ITestExecutor
 {
     public static readonly TestDefinition Multi = new(new TestId("cpu.render"), "Test_Cpu_Render", 300, [CpuRenderBenchmark.Engine()]);
     public static readonly TestDefinition Single = new(new TestId("cpu.render.single"), "Test_Cpu_Render_Single", 300, [CpuRenderBenchmark.Engine()]);
@@ -70,7 +70,8 @@ public sealed class CpuRenderExecutor(bool allThreads) : ITestExecutor
         var scene = new RenderScene(GardenScene.Embedded, embree: engine == "embree");
         var render = new ProgressiveRender(scene, width, height, twice: true); var pacer = new LogPacer();
         bool done = CpuRenderBenchmark.Watch(render, threads, TimeSpan.FromSeconds(seconds), progress, ct,
-            () => { if (pacer.Due()) request.Note("Log_CpuRender_Progress", null, render.Passes.ToString("F1", CultureInfo.InvariantCulture), render.Checked, render.Wrong); });
+            () => { if (pacer.Due()) request.Note("Log_CpuRender_Progress", null, render.Passes.ToString("F1", CultureInfo.InvariantCulture), render.Checked, render.Wrong); },
+            new(scene, CpuRenderBenchmark.EngineName(engine), request.Engine, facts));
         if (!done) return null;
         long wrong = render.Wrong, compared = render.Checked; double mrays = render.Rays / Math.Max(0.001, render.Elapsed.TotalSeconds) / 1e6;
         string text = string.Create(CultureInfo.InvariantCulture, $"{mrays:F2} Mrays/s, tiles compared={compared}, differing={wrong}");

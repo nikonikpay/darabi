@@ -1,4 +1,4 @@
-using System.Globalization; using System.Runtime.InteropServices; using System.Runtime.Intrinsics.X86; using Mazesta.Core.Hardware; using Mazesta.Diagnostics.Benchmarks; using Mazesta.Diagnostics.Gpu.Render; using Mazesta.Diagnostics.Gpu.Scene;
+using System.Globalization; using System.Runtime.InteropServices; using System.Runtime.Intrinsics.X86; using Mazesta.Core.Hardware; using Mazesta.Core.Inventory; using Mazesta.Monitoring; using Mazesta.Diagnostics.Benchmarks; using Mazesta.Diagnostics.Gpu.Render; using Mazesta.Diagnostics.Gpu.Scene;
 namespace Mazesta.Diagnostics.Gpu.Benchmarks;
 
 /// <summary>
@@ -10,7 +10,7 @@ namespace Mazesta.Diagnostics.Gpu.Benchmarks;
 /// processor computed wrongly. Mazesta's own renderer and scene - not comparable with other programs' scores. It lives with the GPU tests
 /// only because the garden does. Closing the window cancels the run.
 /// </summary>
-public sealed class CpuRenderBenchmark(bool allThreads) : IBenchmark
+public sealed class CpuRenderBenchmark(bool allThreads, MemoryFactsSource? facts = null) : IBenchmark
 {
     /// <summary>Which renderer measures: "all" (the default) runs the three below one after another, each its own record and list (the runner
     /// splits it, see <see cref="BenchmarkRecords.RenderEngines"/>); "own" is the list that has always been (AVX-512 as the processor has it).</summary>
@@ -47,24 +47,60 @@ public sealed class CpuRenderBenchmark(bool allThreads) : IBenchmark
 
     /// <summary>Renders for <paramref name="length"/> in a window that shows the picture as it clears (twice a second, when <paramref name="tick"/>
     /// is called too); false when it was cancelled - by <paramref name="ct"/> or by closing the window. For the benchmark and the test alike.</summary>
-    internal static bool Watch(ProgressiveRender render, int threads, TimeSpan length, Action<double> progress, CancellationToken ct, Action? tick = null)
+    internal static bool Watch(ProgressiveRender render, int threads, TimeSpan length, Action<double> progress, CancellationToken ct, Action? tick = null, RenderReadout? about = null)
     {
         var pixels = new uint[Width * Height];
-        using var window = new TestWindow($"Mazesta — CPU render — {threads} thread(s)", Width, Height, false);
+        using var readout = about is null ? null : new CpuReadout(Height, about.Engine, about.Memory);
+        int column = readout?.Column ?? 0; bool hidden = false; long lastRays = 0; double lastAt = 0; double? now = null;
+        using var window = new TestWindow($"Mazesta — CPU render — {threads} thread(s)", column + Width, Height, false);
+        // All threads: one a logical processor, so how many are on each kind of core is the processor's own split; one thread goes where Windows puts it.
+        var figures = CpuReadout.Threads(threads, threads == Environment.ProcessorCount ? Cpu.Cfd.PinnedCrew.AllProcessors() : null, Cpu.CpuTopology.Cores);
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         var work = Task.Factory.StartNew(() => render.Run(threads, length, cts.Token), CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
         var watch = System.Diagnostics.Stopwatch.StartNew(); long shown = -500;
         while (!work.IsCompleted)
         {
             if (!window.Pump()) cts.Cancel();
-            if (watch.ElapsedMilliseconds - shown >= 500) { shown = watch.ElapsedMilliseconds; render.Show(pixels); Blit(window, pixels, Width, Height); progress(watch.Elapsed / length); tick?.Invoke(); }
+            bool key = window.OverlayKey(); if (key) hidden = !hidden;
+            if (watch.ElapsedMilliseconds - shown >= 500)
+            {
+                shown = watch.ElapsedMilliseconds; double at = watch.Elapsed.TotalSeconds; long rays = render.Rays;
+                now = at > lastAt ? (rays - lastRays) / (at - lastAt) / 1e6 : now; lastRays = rays; lastAt = at;
+                render.Show(pixels); Present(); progress(watch.Elapsed / length); tick?.Invoke();
+            }
+            else if (key) Present();
             Thread.Sleep(30);
         }
         work.GetAwaiter().GetResult();
         if (cts.IsCancellationRequested) return false;
-        render.Show(pixels); Blit(window, pixels, Width, Height); window.Pump();
+        render.Show(pixels); Present(); window.Pump();
         return true;
+
+        void Present()
+        {
+            if (readout is null) { Blit(window, pixels, Width, Height); return; }
+            Blit(window, readout.Beside(pixels, Width, Height, Content, figures, hidden), column + Width, Height);
+        }
+        CpuReadoutContent Content()
+        {
+            double at = watch.Elapsed.TotalSeconds;
+            List<SceneOverlay.Row> rows =
+            [
+                new("IMAGE", SceneOverlay.Game, [new($"{Width}x{Height}", ""), new(render.Passes.ToString("F1", CultureInfo.InvariantCulture), "PASSES")]),
+                new("SCENE", SceneOverlay.Game, [new((about!.Scene.Triangles / 1e6).ToString("F1", CultureInfo.InvariantCulture), "M TRIANGLES"), new(about.Scene.Lamps.ToString(CultureInfo.InvariantCulture), "LAMPS + SUN")]),
+                new("RAYS", SceneOverlay.Game, [new((render.Rays / 1e9).ToString("F2", CultureInfo.InvariantCulture), "G SENT"), new((render.Samples / 1e6).ToString("F1", CultureInfo.InvariantCulture), "M PATHS")]),
+            ];
+            if (render.Checked > 0) rows.Add(new("CHECK", SceneOverlay.Game, [new(render.Checked.ToString("N0", CultureInfo.InvariantCulture), "TILES COMPARED"), new(render.Wrong.ToString(CultureInfo.InvariantCulture), "DIFFERED")]));
+            return new($"MAZESTA · CPU RENDER · {about.Name}", $"Path tracing the Persian garden: up to {RenderScene.MaxDepth} surfaces a path, sun and lamps", now, "Mrays/s",
+                at > 0 ? render.Rays / at / 1e6 : null, watch.Elapsed / length, $"{Math.Min(at, length.TotalSeconds).ToString("F0", CultureInfo.InvariantCulture)} of {length.TotalSeconds.ToString("F0", CultureInfo.InvariantCulture)} s", rows, []);
+        }
     }
+
+    /// <summary>What the readout beside the picture says of a run; none, and the window is the picture alone (tools/CpuRenderMeasure).</summary>
+    internal sealed record RenderReadout(RenderScene Scene, string Name, PollingEngine? Engine, MemoryFactsSource? Memory);
+
+    /// <summary>The renderer's name in the readout.</summary>
+    internal static string EngineName(string engine) => engine == "embree" ? "EMBREE" : Avx512F.IsSupported ? "OWN ENGINE · AVX-512" : "OWN ENGINE";
 
     private BenchmarkResult Run(TestExecutionRequest request, DateTimeOffset started, CancellationToken ct)
     {
@@ -78,7 +114,7 @@ public sealed class CpuRenderBenchmark(bool allThreads) : IBenchmark
         ulong before = ProgressiveRender.Check(scene, threads);
         var render = new ProgressiveRender(scene, Width, Height);
         var from = request.Clock.UtcNow;
-        bool done = Watch(render, threads, TimeSpan.FromSeconds(request.DurationSeconds), request.Report, ct);
+        bool done = Watch(render, threads, TimeSpan.FromSeconds(request.DurationSeconds), request.Report, ct, about: new(scene, EngineName(engine), request.Engine, facts));
         var to = request.Clock.UtcNow;
         if (!done) return BenchmarkResult.Cancelled(Definition.Id, started, to);
         ulong after = ProgressiveRender.Check(scene, threads);
