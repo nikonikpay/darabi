@@ -12,6 +12,7 @@ public sealed class NvidiaPcieSensors : ISensorProvider, IFanControlSource
     private readonly ISensorProvider inner;
     private readonly List<Attached> _cards = [];
     private bool _starting;
+    private IReadOnlyList<HardwareNode> _inner = [];
     public NvidiaPcieSensors(ISensorProvider inner) { this.inner = inner; inner.StatusChanged += s => { if (!_starting) StatusChanged?.Invoke(s); }; }
     public IReadOnlyList<FanChannel> Fans() => inner is IFanControlSource f ? f.Fans() : [];
     public bool SetManual(string id, double percent) => inner is IFanControlSource f && f.SetManual(id, percent);
@@ -33,7 +34,7 @@ public sealed class NvidiaPcieSensors : ISensorProvider, IFanControlSource
 
     private void Attach()
     {
-        var nodes = inner.Hardware.ToList();
+        _inner = inner.Hardware; var nodes = _inner.ToList();
         try
         {
             var gpus = nodes.Select((n, i) => (n, i)).Where(x => x.n.Kind == HardwareKind.Gpu && x.n.Vendor == HardwareVendor.Nvidia && x.n.ParentId is null).ToList();
@@ -59,6 +60,8 @@ public sealed class NvidiaPcieSensors : ISensorProvider, IFanControlSource
     public PollResult Poll(PollRequest request)
     {
         var result = inner.Poll(request);
+        // Hardware that joined after the start (late drives, the overlay-only start's memory) is added to what is listed here.
+        if (!ReferenceEquals(inner.Hardware, _inner)) { _inner = inner.Hardware; var known = Hardware.Select(n => n.Id).ToHashSet(); Hardware = [.. Hardware, .. _inner.Where(n => !known.Contains(n.Id))]; }
         if (_cards.Count == 0) return result;
         var readings = result.Readings.ToList();
         foreach (var a in _cards)

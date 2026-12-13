@@ -7,5 +7,6 @@ public sealed class FakeLhmComputer : ILhmComputer
     public IReadOnlyList<IHardware> Hardware => Roots;
     public void Open() { if (ThrowOnOpen is not null) throw ThrowOnOpen; Opened = true; }
     public void Close() => Closed = true;
+    public int Revision { get; set; } public bool LaterAsked; public void OpenLater() => LaterAsked = true;
     public void Dispose() { Disposed = true; if (ThrowOnDispose is not null) throw ThrowOnDispose; }
 }

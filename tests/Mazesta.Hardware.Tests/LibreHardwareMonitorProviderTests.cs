@@ -14,6 +14,13 @@ public class LibreHardwareMonitorProviderTests
     private static FakeHardware Gpu(float? temp = 45) { var g = new FakeHardware(HardwareType.GpuNvidia, "/gpu-nvidia/0", "RTX"); g.Add("GPU Core", SensorType.Temperature, 0, temp); return g; }
     private static FakeHardware Disk() { var d = new FakeHardware(HardwareType.Storage, "/nvme/0", "SSD"); d.Add("Temperature", SensorType.Temperature, 0, 38); return d; }
 
+    [Fact] public void Hardware_opened_after_the_start_joins_at_the_next_read()
+    {
+        var (p, c, _) = Build(); c.Roots.Add(Gpu()); p.Start();
+        Assert.True(c.LaterAsked); Assert.Single(p.Hardware);
+        c.Roots.Add(Disk()); c.Revision = 1; p.Poll(new(T0, new HashSet<HardwareId>()));
+        Assert.Equal(2, p.Hardware.Count);
+    }
     [Fact] public void Start_ready_when_open_succeeds_and_driver_present()
     {
         var (p, c, _) = Build(); c.Roots.Add(Gpu()); p.Start();

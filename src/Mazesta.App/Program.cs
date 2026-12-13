@@ -155,6 +155,7 @@ internal sealed class Program : ApplicationContext
         var load = store.Load(); var config = load.Value; if (paths.Flash && flashKey.Length > 0) config.SiteKey = flashKey; _config = config; _configCorrupt = load.Outcome == LoadOutcome.Corrupt; FirstRun = load.Outcome == LoadOutcome.Defaulted && !paths.Flash;
         if (!paths.Flash && SetupChoice.Apply(config, AppContext.BaseDirectory)) store.Save(config);   // the language picked in the setup, once for each install
         Loc.SetLanguage(config.Language);
+        Mazesta.Hardware.Lhm.LibreHardwareMonitorProvider.OpenSlowPartsLater = overlayOnly;
         _services = Bootstrapper.Build(paths, config, store, lf);
         string version = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "";
         log.LogInformation("Mazesta Web {Version} on {Os}, {Machine}{Mode}", version, Environment.OSVersion.VersionString, Environment.MachineName, overlayOnly ? " (overlay only, started by the tray)" : background ? " (in the background, started by the tray)" : "");
@@ -273,12 +274,12 @@ internal sealed class Program : ApplicationContext
     {
         var engine = _services!.GetRequiredService<PollingEngine>();
         if (engine.Hardware.Count > 0) { ShowOverlay(); return; }
-        var timer = new System.Windows.Forms.Timer { Interval = 1000 };
+        var timer = new System.Windows.Forms.Timer { Interval = 100 };
         int waited = 0;
         timer.Tick += (_, _) =>
         {
             if (engine.Hardware.Count > 0) { timer.Dispose(); ShowOverlay(); }
-            else if (++waited > 120) { timer.Dispose(); _log?.LogWarning("The overlay was asked for, but no hardware was read in two minutes"); if (_main is null) ExitThread(); }
+            else if (++waited > 1200) { timer.Dispose(); _log?.LogWarning("The overlay was asked for, but no hardware was read in two minutes"); if (_main is null) ExitThread(); }
         };
         timer.Start();
     }

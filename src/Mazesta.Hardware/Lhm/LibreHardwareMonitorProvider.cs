@@ -22,7 +22,7 @@ public sealed class LibreHardwareMonitorProvider : ISensorProvider, IFanControlS
     {
         var log = loggerFactory.CreateLogger<LibreHardwareMonitorProvider>();
         // LHM loads its PawnIO modules inside Open(), so the driver has to be in place before it.
-        return new(new LhmComputerAdapter(), PawnIoDriver.IsInstalled, IsProcessElevated,
+        return new(new LhmComputerAdapter { SlowPartsLater = OpenSlowPartsLater }, PawnIoDriver.IsInstalled, IsProcessElevated,
             hw => (hw as StorageDevice)?.Storage?.SerialNumber, clock, log, () => PawnIoDriver.EnsureInstalled(IsProcessElevated(), log), PawnIoDriver.Describe, () => PawnIoDriver.StartIfStopped(log));
     }
     private static bool IsProcessElevated() { using var id = WindowsIdentity.GetCurrent(); return new WindowsPrincipal(id).IsInRole(WindowsBuiltInRole.Administrator); }
@@ -33,7 +33,7 @@ public sealed class LibreHardwareMonitorProvider : ISensorProvider, IFanControlS
         try { _beforeOpen?.Invoke(); }
         catch (Exception ex) { _log.LogWarning(ex, "Preparing the sensor driver failed; continuing without it"); }
         _log.LogInformation("Sensor start: driver ready after {Ms} ms", clock.ElapsedMilliseconds);
-        try { _computer.Open(); _log.LogInformation("Sensor start: hardware opened after {Ms} ms", clock.ElapsedMilliseconds); _drivesLate = _computer.StorageSkipped; if (_drivesLate) _log.LogWarning("Sensor start: the drives did not answer within 10 s (a USB drive still being recognised?); they join when they answer"); }
+        try { _computer.Open(); _log.LogInformation("Sensor start: hardware opened after {Ms} ms", clock.ElapsedMilliseconds); _seenRevision = _computer.Revision; if (_computer.StorageSkipped) _log.LogWarning("Sensor start: the drives did not answer within 10 s (a USB drive still being recognised?); they join when they answer"); }
         catch (Exception ex) { _log.LogError(ex, "LHM open failed"); Status = ProviderStatus.Failed(ReasonOpenFailed, ex.Message); return; }
         try
         {
@@ -67,6 +67,7 @@ public sealed class LibreHardwareMonitorProvider : ISensorProvider, IFanControlS
         }
         else if (count == 0) Status = ProviderStatus.Degraded(ReasonNoHardware, "LHM returned no sensors.", 0);
         else Status = ProviderStatus.Ready(count);
+        _computer.OpenLater();   // after the walk above: the hardware list is not to change under it
     }
 
     /// <summary>
@@ -192,21 +193,26 @@ public sealed class LibreHardwareMonitorProvider : ISensorProvider, IFanControlS
         catch (Exception ex) { _log.LogWarning(ex, "Giving fan output {Id} back failed", id); return false; }
     }
 
-    private bool _drivesLate;
-    /// <summary>Drives whose opening outlasted the start's wait, added once it has returned (the engine reads <see cref="Hardware"/> afresh every tick).</summary>
-    private void JoinLateDrives()
+    /// <summary>Set before <see cref="CreateDefault"/> by a start that shows the overlay alone (see <see cref="LhmComputerAdapter.SlowPartsLater"/>).</summary>
+    public static bool OpenSlowPartsLater { get; set; }
+    private int _seenRevision;
+    /// <summary>Hardware whose opening came after the start (the drives past its wait; the memory and drives of an overlay-only start), added once it has
+    /// arrived (the engine reads <see cref="Hardware"/> afresh every tick).</summary>
+    private void JoinLate()
     {
-        _drivesLate = false;
+        int revision = _computer.Revision;
         var known = _nodes.Select(n => n.Mapped.Source).ToHashSet();
-        var added = _computer.Hardware.Where(h => !known.Contains(h)).ToList();
-        try { PrimeSensors(added); DisableSensorHistoryTree(added); foreach (var m in _mapper.Map(added)) _nodes.Add(new NodeState(m)); Hardware = _nodes.Select(n => n.Mapped.Node).ToList(); }
-        catch (Exception ex) { _log.LogWarning(ex, "Late drives could not be added"); return; }
-        _log.LogInformation("Sensor start: {Count} late drive(s) joined", added.Count);
+        try
+        {
+            var added = _computer.Hardware.Where(h => !known.Contains(h)).ToList(); int before = _nodes.Count; PrimeSensors(added); DisableSensorHistoryTree(added); foreach (var m in _mapper.Map(added)) _nodes.Add(new NodeState(m)); Hardware = _nodes.Select(n => n.Mapped.Node).ToList();
+            _seenRevision = revision; _log.LogInformation("Sensor start: {Count} late device(s) joined", _nodes.Count - before);
+        }
+        catch (Exception ex) { _log.LogWarning(ex, "Late hardware could not be added; tried again at the next read"); }
     }
 
     public PollResult Poll(PollRequest request)
     {
-        if (_drivesLate && !_computer.StorageSkipped) JoinLateDrives();
+        if (_computer.Revision != _seenRevision) JoinLate();
         if (_nodes.Count == 0) return PollResult.Empty;
         foreach (var n in _nodes)
         {
