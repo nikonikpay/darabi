@@ -184,4 +184,5 @@ for redoing it later. The owner wants a scene that computes correctly, not a tun
 scale 1.0 (208x192x144, 5.75 M cells, 240 steps, 60 pressure iterations), one exe, result in MCUPS. `BlastScene` takes a scale now;
 its default (1.25) is the size the app used. 270K Plus, all 24 threads, VPN and tray running: 23.18 and 23.09 MCUPS
 (59 s solving; advection 76 %, pressure 13 %, rest 11 %). Scale 1.25 through the same tool: 19.11 (135 s; 63/28/9), as before.
-Not comparable between scales. Not yet run on the 9950X.
+Not comparable between scales. 9950X (32 threads, 63 GB, one run, from the owner's screenshot; background load unknown): 25.62 MCUPS
+(53.6 s; advection 73 %, pressure 14 %, rest 13 %), 1.11 of the 270K. Full size had the 270K ahead (19.3 against 15.6-18.6).
