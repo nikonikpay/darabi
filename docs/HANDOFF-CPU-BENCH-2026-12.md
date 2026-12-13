@@ -146,3 +146,17 @@ No code editing is needed: `CfdMeasure` now takes `as-built|ftz|both` (the app i
 4. Copy the `cfd-measure-*.txt` files beside the exe to `docs/cpu-bench-runs/<CPU>-ftz-*.txt`, commit, push.
 
 The question to answer: with flush-to-zero, does the ratio 270K / 9950X in the explosion shrink (as-built site figures: 22.52 and 18.56 MCUPS)? Do not apply the change before that and the owner's yes.
+
+
+## On the 270K Plus (do this first): the plain explosion beside ours (2026-12-13)
+
+`tools/BlastSimple` is a second, ordinary explosion (stable fluids with fire, 80^3 stays in the cache, 224^3 lives in memory, plus a triad bandwidth figure). It is not in the app.
+9950X: `docs/cpu-bench-runs/9950X-blast-simple.txt`. Close `MazestaTray`/`OpenRGB` and the VPN if the session allows, then:
+
+1. Note the CPU name and the RAM (speed, modules).
+2. `dotnet run -c Release --project tools/BlastSimple` (about 4 minutes); copy its `blast-simple-*.txt` to `docs/cpu-bench-runs/270K-blast-simple.txt`.
+3. Ours, unchanged: `CfdMeasure.exe 238 blast all` twice, and `CfdMeasure.exe 16 blast "1;1e;8;e;cores;all"`.
+4. Read: if 270K / 9950X on the small grid is near the render ratio (0.85-0.92) but well above it on the large grid and in ours, the lead is memory and our explosion measures what it was built
+   to measure (the owner's choice: memory-bound); if the lead shows on the small grid too, something in the cores' handling of this work does it. Change nothing without the owner's yes.
+
+Correction to the reset account of 2026-12-13: the 9:26 one is probably the SSD being moved between machines; 9:46 and about 10:25 happened on the 9950X under this work.

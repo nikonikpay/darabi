@@ -1,0 +1,27 @@
+AMD Ryzen 9 9950X 16-Core Processor | 16 cores (top class 16), 32 logical | 2026-12-13 10:44
+memory: 45.4 GB/s (triad, all threads)
+round 1 | small 80^3   1 thread        1 thr    19.46 MCUPS    15.8 s  advection 71 %, pressure 24 %  check 33FC2C14CDA97C84
+round 1 | small 80^3   8 cores         8 thr   146.97 MCUPS     2.1 s  advection 68 %, pressure 27 %  check 33FC2C14CDA97C84
+round 1 | small 80^3   one per core   16 thr   181.32 MCUPS     1.7 s  advection 44 %, pressure 51 %  check 33FC2C14CDA97C84
+round 1 | small 80^3   all threads    32 thr    92.24 MCUPS     3.3 s  advection 27 %, pressure 60 %  check 33FC2C14CDA97C84
+round 1 | large 224^3  1 thread        1 thr    16.75 MCUPS    26.8 s  advection 62 %, pressure 34 %  check FB3AC19F85D29093
+round 1 | large 224^3  8 cores         8 thr    59.54 MCUPS     7.6 s  advection 29 %, pressure 68 %  check FB3AC19F85D29093
+round 1 | large 224^3  one per core   16 thr    79.62 MCUPS     5.6 s  advection 19 %, pressure 77 %  check FB3AC19F85D29093
+round 1 | large 224^3  all threads    32 thr    55.05 MCUPS     8.2 s  advection 14 %, pressure 83 %  check FB3AC19F85D29093
+round 2 | large 224^3  all threads    32 thr    60.14 MCUPS     7.5 s  advection 14 %, pressure 82 %  check FB3AC19F85D29093
+round 2 | large 224^3  one per core   16 thr    80.47 MCUPS     5.6 s  advection 20 %, pressure 76 %  check FB3AC19F85D29093
+round 2 | large 224^3  8 cores         8 thr    60.28 MCUPS     7.5 s  advection 28 %, pressure 68 %  check FB3AC19F85D29093
+round 2 | large 224^3  1 thread        1 thr    17.34 MCUPS    25.9 s  advection 62 %, pressure 34 %  check FB3AC19F85D29093
+round 2 | small 80^3   all threads    32 thr   101.58 MCUPS     3.0 s  advection 30 %, pressure 60 %  check 33FC2C14CDA97C84
+round 2 | small 80^3   one per core   16 thr   183.85 MCUPS     1.7 s  advection 44 %, pressure 52 %  check 33FC2C14CDA97C84
+round 2 | small 80^3   8 cores         8 thr   140.83 MCUPS     2.2 s  advection 68 %, pressure 27 %  check 33FC2C14CDA97C84
+round 2 | small 80^3   1 thread        1 thr    20.54 MCUPS    15.0 s  advection 71 %, pressure 25 %  check 33FC2C14CDA97C84
+--- mean of the two rounds, MCUPS ---
+small 80^3   1 thread         20.00
+small 80^3   8 cores         143.90
+small 80^3   one per core    182.59
+small 80^3   all threads      96.91
+large 224^3  1 thread         17.05
+large 224^3  8 cores          59.91
+large 224^3  one per core     80.04
+large 224^3  all threads      57.60
