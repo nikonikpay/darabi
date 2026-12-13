@@ -171,3 +171,9 @@ Numbers and comparison: `cpu-bench-runs/270K-blast.txt`, `270K-blast-simple.txt`
 - Open, owner's decision: default threads = one per physical core instead of all. On the 9950X all 32 looked about
   10 % slower than 16 (short runs: 17.2 vs 19.1; full runs noisy). Re-measure there with the VPN off first:
   `CfdMeasure.exe 238 blast "cores;all"`, three times. The 270K has no SMT, so it is unaffected.
+
+## Explosion off the app (2026-12-13, owner)
+
+`bench.cpu.blast` and the `cpu.blast` stress test are no longer registered (nor in search, help, the assistant). The solver,
+scene, `CpuCfdExecutor.Blast` / `CfdSceneBenchmark.Blast` factories, strings and record entry stay, for old saved results and
+for redoing it later. The owner wants a scene that computes correctly, not a tuned one. Re-register in `DiagnosticsRegistration`.

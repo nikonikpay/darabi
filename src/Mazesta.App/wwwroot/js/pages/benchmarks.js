@@ -11,7 +11,7 @@ import { boot } from "../app.js";
 
 // A run's length is one of a few fixed ones (the benchmark's own, 3 and 10 minutes), so results of the same length stay comparable; each has its colour.
 // The garden is counted in walks (its own length is one) and the simulations in rounds, the rest in minutes or seconds.
-const ROUNDS = { "bench.gpu.scene.d3d": "Bench_Rounds", "bench.cpu.blast": "Bench_Cfd_Rounds", "bench.cpu.water": "Bench_Cfd_Rounds" };   // counted in whole rounds of their work, however long those take
+const ROUNDS = { "bench.gpu.scene.d3d": "Bench_Rounds", "bench.cpu.water": "Bench_Cfd_Rounds" };   // counted in whole rounds of their work, however long those take
 const durLabel = (r, s) => ROUNDS[r.id] ? t(ROUNDS[r.id], fa(Math.round(s / r.durations[0]))) : s % 60 === 0 ? `${fa(s / 60)} ${t("Test_Minutes")}` : `${fa(s)} ${t("Test_Seconds")}`;
 const durTag = (r) => { const i = r.durations.indexOf(Number.parseInt(r.duration, 10)); return h("span", { class: `dur-tag dp-${Math.max(0, i)}`, title: t("Bench_Duration") }, durLabel(r, r.durations[Math.max(0, i)])); };
 function durationChoice(r, onPick) {
