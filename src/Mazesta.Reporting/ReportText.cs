@@ -15,7 +15,7 @@ public sealed class ReportText
         Device, Laptop, WorkDone,
         Checkup, CheckupNote, LevelGood, LevelNote, LevelAttention, LevelProblem, MakerFigures,
         KindTemp, KindFps, KindLoad, KindClock, KindPower, KindFan, KindVolt, KindOther, PeakIn, KindScore, KindMem, AxisTime, ChartHint, Steady, IdleZero,
-        EvWarn, EvResult, EvDrives, EvNvme, EvMethod, EvOwn, EvLife, EvTemp, EvHours, EvBad, EvCritical, EvMedia, EvSpare, EvUsed, EvUnsafe, EvLog, EvNone, EvVerified, EvPasses, Drive, Health, OutcomeAttention, VerdictAttention, DriveLife;
+        EvSetup, EvWarn, EvResult, EvDrives, EvNvme, EvMethod, EvOwn, EvLife, EvTemp, EvHours, EvBad, EvCritical, EvMedia, EvSpare, EvUsed, EvUnsafe, EvLog, EvNone, EvVerified, EvPasses, Drive, Health, OutcomeAttention, VerdictAttention, DriveLife;
 
     public string LevelName(string level) => level switch { "Good" => LevelGood, "Attention" => LevelAttention, "Problem" => LevelProblem, _ => LevelNote };
 
@@ -47,7 +47,7 @@ public sealed class ReportText
         Checkup = "عیب‌یابی هوشمند", CheckupNote = "از روی اندازه‌گیری‌های همین سیستم و آنچه خود قطعه‌ها اعلام می‌کنند؛ مواردی که بررسی نشدند نیامده‌اند.",
         LevelGood = "درست", LevelNote = "توضیح", LevelAttention = "نیاز به بررسی", LevelProblem = "مشکل", MakerFigures = "اعداد سازنده",
         KindTemp = "دما", KindFps = "نرخ فریم (FPS)", KindLoad = "بار پردازش", KindClock = "فرکانس", KindPower = "توان مصرفی", KindFan = "فن", KindVolt = "ولتاژ", KindOther = "سایر", PeakIn = "اوج مقدار در", AxisTime = "زمان از شروع (ثانیه)", ChartHint = "کلیک روی هر رنگ: نمایش/پنهان · دوبار کلیک: فقط همان", Steady = "ثابت", IdleZero = "صفر در تمام آزمون", KindScore = "نتیجه / امتیاز", KindMem = "حافظه و حجم",
-        EvWarn = "نیاز به توجه", EvResult = "نتیجهٔ بررسی", EvDrives = "وضعیت درایوها", EvNvme = "دفتر خود SSD (NVMe)", EvMethod = "روش آزمون", EvOwn = "مصرف خود برنامه",
+        EvSetup = "تنظیمات اجرا", EvWarn = "نیاز به توجه", EvResult = "نتیجهٔ بررسی", EvDrives = "وضعیت درایوها", EvNvme = "دفتر خود SSD (NVMe)", EvMethod = "روش آزمون", EvOwn = "مصرف خود برنامه",
         EvLife = "عمر باقی‌مانده", EvTemp = "دما / بیشینه", EvHours = "ساعت کارکرد", EvBad = "سکتور خراب / خطا", EvCritical = "هشدار بحرانی", EvMedia = "خطای حافظه", EvSpare = "ذخیره (حد)", EvUsed = "مصرف‌شده", EvUnsafe = "خاموشی ناگهانی", EvLog = "ثبت خطا", EvNone = "ندارد",
         EvVerified = "داده‌ی تطبیق‌شده", EvPasses = "دور", Drive = "درایو", Health = "سلامت", OutcomeAttention = "نیاز به توجه", VerdictAttention = "خرابی دیده نشد، اما دست‌کم یک مورد نیاز به توجه دارد", DriveLife = "عمر باقی‌مانده"
     };
@@ -68,7 +68,7 @@ public sealed class ReportText
         Checkup = "Checkup", CheckupNote = "From this machine's own measurements and what its parts report themselves; what was not checked is left out.",
         LevelGood = "Fine", LevelNote = "Note", LevelAttention = "Needs a look", LevelProblem = "Problem", MakerFigures = "Maker's figures",
         KindTemp = "Temperature", KindFps = "Frame rate (FPS)", KindLoad = "Load", KindClock = "Frequency", KindPower = "Power draw", KindFan = "Fan", KindVolt = "Voltage", KindOther = "Other", PeakIn = "Peaked in", AxisTime = "Time since start (s)", ChartHint = "Click a colour to show/hide it · double-click to isolate", Steady = "Steady", IdleZero = "Zero throughout", KindScore = "Result / score", KindMem = "Memory and size",
-        EvWarn = "Needs attention", EvResult = "What was checked", EvDrives = "Drives", EvNvme = "The SSD's own log (NVMe)", EvMethod = "How it was tested", EvOwn = "The program's own use",
+        EvSetup = "Run settings", EvWarn = "Needs attention", EvResult = "What was checked", EvDrives = "Drives", EvNvme = "The SSD's own log (NVMe)", EvMethod = "How it was tested", EvOwn = "The program's own use",
         EvLife = "Life left", EvTemp = "Temp / max", EvHours = "Power-on hours", EvBad = "Bad sectors / errors", EvCritical = "Critical warning", EvMedia = "Media errors", EvSpare = "Spare (limit)", EvUsed = "Used", EvUnsafe = "Unsafe shutdowns", EvLog = "Error entries", EvNone = "none",
         EvVerified = "Data verified", EvPasses = "Passes", Drive = "Drive", Health = "Health", OutcomeAttention = "Needs attention", VerdictAttention = "No fault was found, but at least one item needs attention", DriveLife = "Life left"
     };

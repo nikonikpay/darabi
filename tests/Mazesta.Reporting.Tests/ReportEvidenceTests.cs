@@ -31,4 +31,14 @@ public class ReportEvidenceTests
         string html = ReportHtml.Write(Report());
         Assert.Contains("class=\"ev-r drive\"", html); Assert.Contains("77 %", html); Assert.Contains(ReportText.Persian.HealthName("Warning"), html);
     }
+
+    [Fact] public void A_benchmarks_settings_and_long_english_are_one_fact_to_a_line()
+    {
+        string detail = "مدت اجرا: 1 round(s) · نسخهٔ بار کاری: 6\nweakly compressible SPH water in the hollow logo (5 parts, 45 % full), the logo rocking 10 degrees each way, 625,077 particles if every part were full";
+        var bench = new BenchmarkEntry("bench.cpu.water", "Water", At, [], detail);
+        string html = ReportHtml.Write(SessionReport.Create("shop", "1", At, [], [], HardwareInventory.Empty) with { Benchmarks = [bench] });
+        Assert.Contains("<div class=\"kv\"><span><i>مدت اجرا</i>", html);
+        Assert.Contains("<li dir=\"ltr\"><bdi class=\"lt\">625,077 particles if every part were full</bdi></li>", html);
+        Assert.Contains("(5 parts, 45 % full)", html);
+    }
 }

@@ -31,16 +31,40 @@ internal static class ReportEvidence
         }
     }
 
+    /// <summary>A benchmark's settings line, "label: value · label: value", as pairs; null for anything else.</summary>
+    private static List<(string Label, string Value)>? Settings(string part)
+    {
+        var pieces = part.Split(" · ");
+        if (pieces.Length < 2 || !pieces.All(p => p.IndexOf(": ", StringComparison.Ordinal) is > 0 and < 40)) return null;
+        return [.. pieces.Select(p => (p[..p.IndexOf(": ", StringComparison.Ordinal)], p[(p.IndexOf(": ", StringComparison.Ordinal) + 2)..]))];
+    }
+
+    /// <summary>A long line cut at its commas, leaving brackets whole; a short one as it is.</summary>
+    private static IEnumerable<string> Facts(string line)
+    {
+        if (line.Length <= 90) { yield return line; yield break; }
+        int depth = 0, from = 0;
+        for (int i = 0; i < line.Length; i++)
+        {
+            if (line[i] == '(') depth++; else if (line[i] == ')') depth = Math.Max(0, depth - 1);
+            else if (depth == 0 && line[i] == ',' && i + 1 < line.Length && line[i + 1] == ' ') { yield return line[from..i].Trim(); from = i + 2; }
+        }
+        yield return line[from..].Trim();
+    }
+
+    private static bool Short(string html) => html.Length <= 70;
+
     internal static void Write(StringBuilder b, IReadOnlyList<string> parts, ReportText w, Func<string, IReadOnlyList<EvidenceLine>>? explain, Func<string?, string> escape)
     {
         if (parts.Count == 0) return;
         string E(string? s) => escape(s);
         string Lt(string? s) => $"<bdi class=\"lt\">{E(s)}</bdi>";
-        var warn = new List<string>(); var results = new List<string>(); var method = new List<string>(); var own = new List<string>();
+        var warn = new List<string>(); var results = new List<string>(); var method = new List<string>(); var own = new List<string>(); var setup = new List<string>();
         var drives = new List<Match>(); var logs = new List<Match>(); var passes = new List<(string Drive, string Mib, string Count)>(); string? at = null;
         foreach (var part in parts)
         {
-            if (Nvme.Match(part) is { Success: true } n) logs.Add(n);
+            if (Settings(part) is { } settings) setup.AddRange(settings.Select(s => $"<span><i>{E(s.Label)}</i><bdi class=\"lt\">{E(s.Value)}</bdi></span>"));
+            else if (Nvme.Match(part) is { Success: true } n) logs.Add(n);
             else if (Drive.Match(part) is { Success: true } d) drives.Add(d);
             else if (DriveAt.Match(part) is { Success: true } da) at = da.Groups["d"].Value.TrimEnd('\\');
             else if (at is not null && Verified.Match(part) is { Success: true } v) passes.Add((at, v.Groups[1].Value, v.Groups[2].Value));
@@ -49,19 +73,21 @@ internal static class ReportEvidence
                 var list = part.StartsWith("Mazesta's own load", StringComparison.Ordinal) ? own : Warning.IsMatch(part) ? warn : Result.IsMatch(part) ? results : method;
                 foreach (var line in explain?.Invoke(part) ?? [new(part, true)])
                 {
-                    string html = line.Latin ? Lt(line.Text) : E(line.Text);
-                    if (!list.Contains(html)) list.Add(html);   // a method line repeated for each drive is said once
+                    // A long sentence of the executor's own English is one fact to a line, not a paragraph.
+                    foreach (var html in line.Latin ? Facts(line.Text).Select(Lt) : [E(line.Text)])
+                        if (!list.Contains(html)) list.Add(html);   // a method line repeated for each drive is said once
                 }
             }
         }
 
         b.Append("<div class=\"ev\"><div class=\"ev-h\">").Append(Ico("check")).Append(E(w.Detail)).Append("</div>");
         void Row(string cls, string title, string body) => b.Append("<div class=\"ev-r ").Append(cls).Append("\"><b>").Append(E(title)).Append("</b><div>").Append(body).Append("</div></div>");
-        void List(string cls, string title, List<string> items) { if (items.Count > 0) Row(cls, title, "<ul" + (items.Count > 3 ? " class=\"two\"" : "") + ">" + string.Concat(items.Select(x => "<li>" + x + "</li>")) + "</ul>"); }
+        void List(string cls, string title, List<string> items) { if (items.Count > 0) Row(cls, title, "<ul" + (items.Count > 3 && items.All(Short) ? " class=\"two\"" : "") + ">" + string.Concat(items.Select(x => x.StartsWith("<bdi", StringComparison.Ordinal) ? "<li dir=\"ltr\">" + x + "</li>" : "<li>" + x + "</li>")) + "</ul>"); }
         string Table(string[] head, IEnumerable<string[]> rows) => "<table><thead><tr>" + string.Concat(head.Select(h => "<th>" + E(h) + "</th>")) + "</tr></thead><tbody>"
             + string.Concat(rows.Select(r => "<tr>" + string.Concat(r.Select(c => "<td>" + c + "</td>")) + "</tr>")) + "</tbody></table>";
         string Or(Group g, string unit = "") => g.Success && g.Value != "-" ? Lt(g.Value + unit) : "—";
 
+        if (setup.Count > 0) Row("how", w.EvSetup, "<div class=\"kv\">" + string.Concat(setup) + "</div>");
         List("warn", w.EvWarn, warn);
         if (drives.Count > 0) Row("drive", w.EvDrives, Table([w.Drive, w.Health, w.EvLife, w.EvTemp, w.EvHours, w.EvBad], drives.Select(d =>
         {
@@ -97,7 +123,8 @@ internal static class ReportEvidence
 .ev-r>b{padding:4px 9px;font-size:11.5px;border-inline-start:4px solid var(--e);background:var(--eb);color:var(--e)}
 .ev-r>div{padding:3px 10px;min-width:0;overflow-x:auto}
 .ev-r.warn{--e:#a11a1a;--eb:#fdecec} .ev-r.ok{--e:#146c2e;--eb:#eaf7ee} .ev-r.drive{--e:#1d4fb8;--eb:#eaf0fd} .ev-r.how{--e:#4a5566;--eb:#f2f4f7} .ev-r.own{--e:#7a8594;--eb:#fafbfc;color:#6b7686;font-size:11px}
-.ev ul{margin:0;padding-inline-start:16px} .ev ul.two{columns:2;column-gap:28px} .ev li{break-inside:avoid;overflow-wrap:anywhere}
+.ev ul{margin:0;padding-inline-start:16px} .ev ul.two{columns:2;column-gap:28px} .ev li{break-inside:avoid;overflow-wrap:anywhere;border-bottom:1px dashed #dfe4ec;padding:1px 0} .ev li:last-child{border-bottom:0} .ev li[dir=ltr]{text-align:left}
+.ev .kv{display:flex;flex-wrap:wrap;gap:3px 6px;padding:2px 0} .ev .kv span{border:1px solid #dfe4ec;border-radius:5px;padding:0 7px;background:#f8f9fb} .ev .kv i{font-style:normal;color:#6b7686;margin-inline-end:5px} .ev .kv bdi{font-weight:700}
 .ev table{font-size:11.5px} .ev th,.ev td{padding:2px 7px} .ev th{font-size:11px;white-space:nowrap} .ev tbody tr:nth-child(even){background:#f8f9fb} .ev tbody tr:last-child td{border-bottom:0}
 @media(max-width:640px){.ev-r{grid-template-columns:1fr} .ev ul.two{columns:1}}";
 }
