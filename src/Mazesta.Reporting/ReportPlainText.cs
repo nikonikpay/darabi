@@ -22,7 +22,7 @@ public static class ReportPlainText
             Heading(w.Verdict);
             b.AppendLine(r.ShownNeedsAttention ? w.VerdictAttention : w.VerdictName(verdict));
             var c = r.ShownCounts;
-            b.AppendLine($"{w.Total}: {c.Total} · {w.Passed}: {c.Passed} · {w.Failed}: {c.Failed} · {w.NotDone}: {c.Cancelled + c.Unsupported + c.NotRun + r.Tests.Count(t => t.NothingChecked)} · {w.Errors}: {c.Errors}");
+            b.AppendLine($"{w.Total}: {c.Total} · {w.Passed}: {c.Passed} · {w.Failed}: {c.Failed} · {w.NotDone}: {c.Cancelled + c.Unsupported + c.NotRun} · {w.Errors}: {c.Errors}");
         }
         else b.AppendLine().AppendLine(w.MeasurementsOnly);
 

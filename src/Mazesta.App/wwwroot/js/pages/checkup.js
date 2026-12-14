@@ -53,7 +53,9 @@ export function mount(el) {
     hint.textContent = s.own ? t("Checkup_Running") : t("Checkup_RunHint", fa(s.minutes), (s.plan || []).join("، "));
     tests.replaceChildren(...(s.tests.length ? s.tests.map((r) => h("div", { class: "checkup-run-block" },
       h("div", { class: "col-head" }, h("span", { class: "h3" }, r.name), h("span", { class: `pill ${OUTCOME[r.outcome] || "none"}` }, r.outcomeText), h("span", { class: "caption lat" }, r.at)),
-      r.note ? h("ul", { class: "done-list" }, h("li", {}, h("span", {}, r.lead ? r.lead + " " : "", h("span", { class: r.lead ? "warn-text" : null }, r.note)))) : null,
+      r.lead ? h("p", { class: "done-say", dir: "auto" }, r.lead) : null,
+      r.note ? h("p", { class: "done-say warn-text", dir: "auto" }, r.note) : null,
+      r.coverage ? h("details", { class: "done-more" }, h("summary", {}, t("Done_Details")), h("p", { class: "done-say", dir: "auto" }, r.coverage)) : null,
       ...bySeverity(r.findings).map(findingCard))) : [h("p", { class: "rec-none" }, t("Checkup_NoTests"))]));
     runsSection.hidden = !s.runs.length;
     runs.replaceChildren(...s.runs.map((r) => h("div", { class: "checkup-run-block" },

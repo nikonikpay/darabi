@@ -55,6 +55,8 @@ public sealed class MemorySequenceExecutor(IMemoryProbe probe) : ITestExecutor
     {
         private readonly List<NativeBlock> _blocks = []; private RamLock? _held;
         private long Tested => (long)_blocks.Count * BlockBytes;
+        private readonly HashSet<int> _compared = [];   // each block that was really compared, once: a short run may hold far more than it gets to check
+        private long Compared => (long)_compared.Count * BlockBytes;
         private readonly MemorySequence.Expected _expected = new();
         private readonly Stopwatch _timed = new();
         private readonly ParallelOptions _parallel = new() { CancellationToken = ct, MaxDegreeOfParallelism = Environment.ProcessorCount };
@@ -96,7 +98,7 @@ public sealed class MemorySequenceExecutor(IMemoryProbe probe) : ITestExecutor
             request.Progress?.Invoke(new TestProgress(1, "Test_Status_Running"));
             bool complete = _rounds >= 1 && _checks > 0 && Leaves(_all).All(_done.Contains) && _plan?.ShortComplete != false;
             return Result(MemoryRules.Judge(_errors, complete, Tested, total, asked, _held.Locked, _blocks.Count))
-                with { Checks = _checks, TestedBytes = _checks > 0 ? Tested : 0, Short = MemoryRules.Shortfall(_checks, complete, Tested, total, asked, _held.Locked, _blocks.Count) };
+                with { Checks = _held.Locked > 0 ? _checks : 0, TestedBytes = _held.Locked > 0 ? Compared : 0, Short = MemoryRules.Shortfall(_held.Locked > 0 ? _checks : 0, complete, Compared, total, asked, _held.Locked, _blocks.Count) };
         }
 
         public bool RunUnit(IReadOnlyList<SequenceLeaf> leaves, int first, int count, TimeSpan deadline)
@@ -183,6 +185,7 @@ public sealed class MemorySequenceExecutor(IMemoryProbe probe) : ITestExecutor
                     if (wrong is { } f) { Keep(i, f, s.ToString()); Interlocked.Add(ref words, bad.Words); Interlocked.Add(ref bits, bad.Bits); }
                     return scratch;
                 }, _ => { });
+                if (verify) for (int k = 0; k < _count; k++) _compared.Add((_first + k) % _blocks.Count);
                 _sweeps++; _swept += _count;
                 _cost?.Learn(s.Op, _count, (_timed.Elapsed - from).TotalSeconds);
                 if (verify && words > 0) Count(s.ToString(), words, bits);
@@ -213,6 +216,7 @@ public sealed class MemorySequenceExecutor(IMemoryProbe probe) : ITestExecutor
                 Keep(i, f, "check after " + after); Interlocked.Add(ref words, w); Interlocked.Add(ref bits, b);
             });
             _cost?.Learn(MemorySequence.Op.Check, _count, (_timed.Elapsed - from).TotalSeconds);
+            for (int k = 0; k < _count; k++) _compared.Add((_first + k) % _blocks.Count);
             _checks++; _dirty = false;
             if (words > 0) Count(after, words, bits);
         }
@@ -223,7 +227,7 @@ public sealed class MemorySequenceExecutor(IMemoryProbe probe) : ITestExecutor
             bool all = Leaves(_all).All(_done.Contains);
             string shares = _plan is null ? "" : "; groups: " + string.Join(", ", groups.Select((g, i) => $"{g.Name} {_plan.Covered[i]}/{_plan.Units[i]} chains over {_plan.Blocks[i].Count}/{_blocks.Count} blocks"))
                 + (_plan.Window < _blocks.Count ? $" (too little time for the whole RAM in every chain: each took {(long)_plan.Window * BlockBytes >> 20} MiB in turn)" : "");
-            string detail = $"RAM sequence test, preset '{preset}'; tested={Tested >> 20} MiB; rounds={_rounds}"
+            string detail = $"RAM sequence test, preset '{preset}'; tested={Compared >> 20} MiB; rounds={_rounds}"
                 + (_firstRound is { } r ? $" (first whole round done at {r.TotalSeconds:0} s)" : " (no whole round as written)")
                 + (all ? "" : $"; incomplete: {Leaves(_all).Count(_done.Contains)} of {Leaves(_all).Count()} steps ran to their end{(_checks == 0 ? ", nothing was checked" : "")}")
                 + shares
@@ -231,7 +235,7 @@ public sealed class MemorySequenceExecutor(IMemoryProbe probe) : ITestExecutor
                 + $"; {_sweeps} sweeps, {_checks} checks, ~{gbps:F1} GB/s of sweeps; {_errors} wrong word(s), {_bits} wrong bit(s); "
                 + "covers only the RAM Windows let the test have, addressed by buffer offset, not physical address or slot"
                 + (_fault is null ? "" : $"; {_fault}");
-            detail = SensorEvidence.Join(detail, MemoryRules.Coverage(Tested, total, asked), _held is null ? null : MemoryPatternExecutor.Locks(_held.Locked, _blocks.Count), MemoryRules.TrimNote(trimmed),
+            detail = SensorEvidence.Join(detail, MemoryRules.Coverage(Compared, total, Compared < Tested ? 0 : asked), _held is null ? null : MemoryPatternExecutor.Locks(_held.Locked, _blocks.Count), MemoryRules.TrimNote(trimmed),
                 SensorEvidence.Read(request.Engine, HardwareKind.Memory, SensorRole.DimmTemp, started, request.Clock.UtcNow)?.Format("RAM temperature", "°C", includeMax: true));
             return new(Definition.Id, outcome, started, request.Clock.UtcNow, _errors, detail);
         }

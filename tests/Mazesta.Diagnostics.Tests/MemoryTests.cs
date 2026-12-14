@@ -144,6 +144,11 @@ public class MemoryTests
         Assert.Equal(ShownResult.Passed, Shown(Run(0, ShortReason.NothingChecked).Combine(Run(2, ShortReason.Time))));
         Assert.Equal(ShownResult.NotChecked, Shown(Run(0, ShortReason.NothingChecked).Combine(Run(0, ShortReason.NothingChecked))));
         Assert.Equal(ShownResult.Raw, Shown(Run(3, ShortReason.Time).Combine(Run(2, ShortReason.None))));   // one with no known reason
+        // A stage that passed did check: the next one checking nothing does not make the whole "not checked".
+        var passed = new TestRunResult(MemoryPatternExecutor.Definition.Id, TestOutcome.Passed, T0, T0, 0, null);
+        Assert.Equal(ShownResult.Passed, Shown(passed.Combine(Run(0, ShortReason.NothingChecked))));
+        // No block locked: the executors count no checks.
+        Assert.Equal(ShortReason.NothingChecked, MemoryRules.Shortfall(0, true, 8 * GiB, 16 * GiB, 0, 0, 128));
     }
 
     private static ShownResult Shown(TestRunResult r) => ShownRule.Of(r.Outcome == TestOutcome.Inconclusive, r.ErrorCount, r.Checks, r.Short);

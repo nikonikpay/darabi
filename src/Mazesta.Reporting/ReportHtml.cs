@@ -164,7 +164,7 @@ footer{{margin-top:28px;padding-top:12px;border-top:1px solid #e3e7ee;color:#5b6
         b.Append("</div><div class=\"cards\">");
         void Card(string label, object value) => b.Append("<div class=\"card\"><b class=\"lt\">").Append(E(Convert.ToString(value, Inv))).Append("</b><span>").Append(E(label)).Append("</span></div>");
         var c = r.ShownCounts;
-        Card(w.Total, c.Total); Card(w.Passed, c.Passed); Card(w.Failed, c.Failed); Card(w.NotDone, c.Cancelled + c.Unsupported + c.NotRun + r.Tests.Count(t => t.NothingChecked)); int unsure = r.Tests.Count(t => t.Outcome is ReportOutcome.Inconclusive or ReportOutcome.Error && !t.CleanButShort && !t.NothingChecked);   // without it the cards did not add up to the total
+        Card(w.Total, c.Total); Card(w.Passed, c.Passed); Card(w.Failed, c.Failed); Card(w.NotDone, c.Cancelled + c.Unsupported + c.NotRun); int unsure = r.Tests.Count(t => t.Outcome is ReportOutcome.Inconclusive or ReportOutcome.Error && !t.CleanButShort && !t.NothingChecked);   // without it the cards did not add up to the total
         if (unsure > 0) Card(open.All(t => t.Attention) ? w.OutcomeAttention : w.OutcomeName(ReportOutcome.Inconclusive), unsure);
         Card(w.Errors, c.Errors);
         b.Append("</div>");
@@ -271,7 +271,7 @@ footer{{margin-top:28px;padding-top:12px;border-top:1px solid #e3e7ee;color:#5b6
             string badges = $"<span class=\"badge {shown}\">{E(t.Attention ? w.OutcomeAttention : w.OutcomeName(t))}</span><span class=\"chip\">{Ico("time")}{Lt(ReportFormat.Duration(t.DurationSeconds))}</span><span class=\"chip{(t.ErrorCount > 0 ? " bad" : "")}\">{Ico("bug")}{E(w.Errors)} {Lt(t.ErrorCount.ToString(Inv))}</span>";
             string? options = t.Options.Count > 0 ? E(w.Options) + ": " + string.Join(" · ", t.Options.Select(o => Lt($"{o.Key}={o.Value}"))) : null;
             Card(b, shown.ToString(), TestIcon(t.Id), t.Name, options, badges, ScoresOf(t.Detail), (Fps("lowest"), Fps("average"), Fps("highest")),
-                r.TestSensors?.FirstOrDefault(x => x.TestId == t.Id)?.Sensors ?? [], t.DurationSeconds, t.CleanButShort ? w.ShortAdvice(t) : t.NothingChecked ? w.NotCheckedNote : t.Advice, t.Detail, w, t.Id, explain, t.CleanButShort ? w.NoError : null);
+                r.TestSensors?.FirstOrDefault(x => x.TestId == t.Id)?.Sensors ?? [], t.DurationSeconds, t.CleanButShort ? w.MoreTime(t) : t.NothingChecked ? w.NotCheckedNote : t.Advice, t.Detail, w, t.Id, explain, t.CleanButShort ? string.Join("\n", new[] { w.Plain(t), w.Coverage(t) }.OfType<string>()) : null);
         }
     }
 
@@ -332,7 +332,7 @@ footer{{margin-top:28px;padding-top:12px;border-top:1px solid #e3e7ee;color:#5b6
             b.Append("</div>");
         }
         if (idle.Count > 0) b.Append("<div class=\"idle\"><b>").Append(E(w.IdleZero)).Append(":</b> ").Append(string.Join(" · ", idle.Select(s => Lt(Short(s))))).Append("</div>");
-        if (lead is not null) b.Append("<div style=\"margin:0 14px 6px;font-size:12.5px\">").Append(E(lead)).Append("</div>");
+        if (lead is not null) b.Append("<div style=\"margin:0 14px 6px;font-size:12.5px\">").Append(E(lead).Replace("\n", "<br>")).Append("</div>");
         if (!string.IsNullOrWhiteSpace(advice)) b.Append("<div class=\"advice\">").Append(E(advice).Replace("\n", "<br>")).Append("</div>");
         // Nothing is dropped: whatever the evidence says that no tile above shows (times, counts, set-up, every other unit) follows in one plain line.
         ReportEvidence.Write(b, Leftover(detail, sensors.Count > 0), w, explain, E);

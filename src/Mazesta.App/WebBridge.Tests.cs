@@ -17,10 +17,11 @@ public sealed partial class WebBridge
         static string ShownOutcome(TestQueueRowViewModel r) => Shown(r) switch { ShownResult.Passed => nameof(TestOutcome.Passed), ShownResult.NotChecked => nameof(ShownResult.NotChecked), _ => r.Outcome.ToString() };
         static string ShownText(TestQueueRowViewModel r) => Shown(r) switch { ShownResult.Passed => Loc.Get("Test_Outcome_Passed"), ShownResult.NotChecked => Words.NotCheckedName, _ => r.OutcomeText };
         // "No error" is said apart from the recommendation, so only the recommendation is marked.
-        static string? Lead(TestQueueRowViewModel r) => Shown(r) == ShownResult.Passed ? Words.NoError : null;
+        static bool IsRam(TestQueueRowViewModel r) => r.Definition.Id.Value.StartsWith("memory.", StringComparison.Ordinal);
+        static string? Lead(TestQueueRowViewModel r) => Shown(r) == ShownResult.Passed ? string.Join(" ", new[] { Words.NoError, Words.Checked(r.TestedBytes, IsRam(r)) }.OfType<string>()) : null;
         static string? Advice(TestQueueRowViewModel r) => Shown(r) switch
         {
-            ShownResult.Passed => Words.ShortAdvice(r.Short, r.TestedBytes, r.Definition.Id.Value.StartsWith("memory.", StringComparison.Ordinal), r.RanSeconds, r.Definition.DefaultDurationSeconds),
+            ShownResult.Passed => Words.MoreTime(r.Short, IsRam(r), r.RanSeconds, r.Definition.DefaultDurationSeconds),
             ShownResult.NotChecked => Words.NotCheckedNote, _ => r.Advice,
         };
         // The live monitor's "now": which test of the queue is running, how far it is, and since when.
@@ -63,7 +64,7 @@ public sealed partial class WebBridge
             rows = tests.Rows.Select(r => new
             {
                 id = r.Definition.Id.Value, name = r.Name, selected = r.IsSelected, duration = r.DurationText, repeat = r.Repeat.ToString(), count = r.RepeatCountText,
-                options = r.Options.Select(Option), error = r.ValidationError, outcome = ShownOutcome(r), outcomeText = ShownText(r), cleanShort = Shown(r) == ShownResult.Passed, lead = Lead(r),
+                options = r.Options.Select(Option), error = r.ValidationError, outcome = ShownOutcome(r), outcomeText = ShownText(r), cleanShort = Shown(r) == ShownResult.Passed, lead = Lead(r), coverage = Shown(r) == ShownResult.Passed ? Words.Coverage(r.Short, IsRam(r)) : null,
                 percent = r.PercentComplete, status = r.StatusText, errors = r.HasErrors ? r.ErrorsText : null, detail = r.Detail, figures = View(r.Detail).Figures.Select(f => new { name = f.Name, value = f.Value, note = f.Note }), detailLines = View(r.Detail).Lines.Select(l => new { text = l.Text, lat = l.Latin }), advice = Advice(r), unavailable = r.UnavailableText,
                 // What the monitor's record of this test's last run says about the part it loaded (the diagnosis' rules), once the session has ended.
                 checkup = !tests.IsRunning && checks.TryGetValue(r.Definition.Id.Value, out var found) && r.Outcome is not (TestOutcome.NotRun or TestOutcome.Running) ? found : null,
@@ -153,11 +154,12 @@ public sealed partial class WebBridge
                 : unsure || findings.Any(f => f.Level == Mazesta.Core.Health.Checkup.FindingLevel.Attention) ? "Attention" : "Good";
             bool partial = level == "Good" && clean.Count > 0;
             var timeNotes = g.Where(r => Shown(r) != ShownResult.Raw).Select(r => Shown(r) == ShownResult.NotChecked
-                ? new { name = Name(r.Id), ok = (string?)Words.NotCheckedName, advice = Words.NotCheckedNote }
+                ? new { name = Name(r.Id), ok = string.Join(" ", Words.NotCheckedName + ".", Words.NotCheckedNote), coverage = (string?)null, advice = (string?)null }
                 : new
                 {
-                    name = Name(r.Id), ok = (string?)Words.NoError,
-                    advice = Words.ShortAdvice(r.Short, r.TestedBytes, g.Key == "Memory", ((r.FinishedAt ?? r.StartedAt) - r.StartedAt).TotalSeconds, j.Queue.FirstOrDefault(q => q.Definition.Id == r.Id)?.Definition.DefaultDurationSeconds),
+                    name = Name(r.Id), ok = string.Join(" ", new[] { Words.NoError, Words.Checked(r.TestedBytes, g.Key == "Memory") }.OfType<string>()),
+                    coverage = Words.Coverage(r.Short, g.Key == "Memory"),
+                    advice = Words.MoreTime(r.Short, g.Key == "Memory", ((r.FinishedAt ?? r.StartedAt) - r.StartedAt).TotalSeconds, j.Queue.FirstOrDefault(q => q.Definition.Id == r.Id)?.Definition.DefaultDurationSeconds),
                 }).ToList();
             return new
             {

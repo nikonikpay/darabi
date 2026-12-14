@@ -47,7 +47,9 @@ public sealed record TestRunResult(TestId Id, TestOutcome Outcome, DateTimeOffse
     public TestRunResult Combine(TestRunResult next)
     {
         var worse = Rank(next.Outcome) > Rank(Outcome) ? next : this;
-        long checks = Checks + next.Checks;
+        // A pass did check something, whether or not its executor counts.
+        static long Made(TestRunResult r) => r.Outcome == TestOutcome.Passed ? Math.Max(1, r.Checks) : r.Checks;
+        long checks = Made(this) + Made(next);
         var reason = worse.Short;
         // Two runs short of a result: the reasons add up, and "nothing checked" holds only if neither checked anything. One of them with no known
         // reason leaves the whole unexplained.

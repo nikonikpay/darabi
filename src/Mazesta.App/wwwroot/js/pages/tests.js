@@ -143,7 +143,7 @@ export function mount(el) {
         x.figs.replaceChildren(...(r.figures || []).map((g) => h("div", { class: "metric", title: g.note || "" }, h("div", { class: "v" }, g.value), h("div", { class: "n" }, g.name)))); }
       const dKey = r.detail || "";
       if (dKey !== x.lastDetail) { x.lastDetail = dKey; x.detail.hidden = !r.detail; x.detail.replaceChildren(...(r.detailLines?.length ? r.detailLines.map((l) => h("div", { class: l.lat ? "dl lat" : "dl" }, l.text)) : [r.detail || ""])); }
-      x.advice.hidden = !r.advice; x.advice.replaceChildren(...[r.lead ? h("span", { class: "lead" }, r.lead + " ") : null, h("span", {}, r.advice || "")].filter(Boolean));
+      x.advice.hidden = !r.advice && !r.lead; x.advice.replaceChildren(...[r.lead ? h("span", { class: "lead" }, r.lead + " ") : null, r.advice ? h("span", { class: "more" }, r.advice) : null, r.coverage ? h("small", { class: "cover" }, r.coverage) : null].filter(Boolean));
       x.advice.classList.toggle("time", !!r.cleanShort); x.advice.classList.toggle("shown", !!r.cleanShort || r.outcome === "NotChecked"); x.support.hidden = r.outcome !== "Failed";
       // What this run showed about the part (the diagnosis), the ones that need action first; open by itself only when something needs a look.
       const checkKey = JSON.stringify(r.checkup || null);

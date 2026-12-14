@@ -24,7 +24,8 @@ public static class ShownRule
     public static ShownResult Of(bool inconclusive, long errors, long checks, ShortReason reason)
     {
         if (!inconclusive || errors != 0) return ShownResult.Raw;
-        if (reason.HasFlag(ShortReason.NothingChecked)) return ShownResult.NotChecked;
-        return reason != ShortReason.None && checks > 0 ? ShownResult.Passed : ShownResult.Raw;
+        // "Nothing checked" beside real checks (a stage or a repeat that did check) is only a shortfall.
+        if (checks <= 0) return reason.HasFlag(ShortReason.NothingChecked) ? ShownResult.NotChecked : ShownResult.Raw;
+        return reason != ShortReason.None ? ShownResult.Passed : ShownResult.Raw;
     }
 }

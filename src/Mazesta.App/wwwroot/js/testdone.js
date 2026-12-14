@@ -36,7 +36,8 @@ function card(p) {
       h("span", { class: `pill ${p.partial ? "pass" : lvl}` }, t(p.partial ? "Done_Level_Partial" : `Done_Level_${p.level}`))),
     // A part that is only short of time says it once, in the lines naming each test; the general sentence would repeat it.
     p.timeNotes?.length && !p.open ? null : h("p", { class: "done-say" }, t(p.say)),
-    p.timeNotes?.length ? h("ul", { class: "done-list" }, p.timeNotes.map((x) => h("li", {}, icon("alert"), h("span", {}, `${x.name}: ${x.ok}`, h("span", { class: "warn-text" }, x.advice))))) : null,
+    p.timeNotes?.length ? h("ul", { class: "done-list" }, p.timeNotes.map((x) => h("li", {}, icon("alert"), h("span", {}, `${x.name}: ${x.ok}`, x.advice ? h("span", { class: "warn-text" }, x.advice) : null)))) : null,
+    p.timeNotes?.some((x) => x.coverage) ? h("details", { class: "done-more" }, h("summary", {}, t("Done_Details")), p.timeNotes.filter((x) => x.coverage).map((x) => h("p", { class: "done-say" }, `${x.name}: ${x.coverage}`))) : null,
     h("div", { class: "done-figs" }, figs.map(([n, v]) => h("div", {}, h("b", { class: "num" }, v), h("span", {}, n)))),
     // What needs a look, in words; what was checked and found right, as short ticks.
     notGood.length ? h("ul", { class: "done-list" }, bySeverity(notGood).map((f) => h("li", { class: LEVEL[f.level] }, icon("alert"), h("span", {}, f.title)))) : null,

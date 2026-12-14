@@ -212,7 +212,13 @@ public class CleanButShortTests
         var report = Of(Ram(72, ShortReason.Time | ShortReason.Coverage));
         Assert.Equal(ReportVerdict.Incomplete, report.Verdict); Assert.Equal(ReportVerdict.Passed, report.ShownVerdict); Assert.Equal(0, report.Counts.Passed); Assert.Equal(1, report.ShownCounts.Passed);
         string full = ReportHtml.Write(report), summary = SummaryHtml.Write(ReportSummary.Of(report));
-        Assert.Contains("verdict Passed", full); Assert.Contains("verdict Passed", summary); Assert.Contains("13.0 گیگابایت", full); Assert.DoesNotContain("٪ از رم", full + summary);
+        Assert.Contains("verdict Passed", full); Assert.Contains("verdict Passed", summary); Assert.Contains("۱۳٫۰ گیگابایت", full); Assert.DoesNotContain("٪ از رم", full + summary);
+        // Only the time it would take is marked: the size and what was not covered are plain.
+        var run = report.Tests[0];
+        Assert.Contains("زمان بیشتری", ReportText.Persian.MoreTime(run)); Assert.DoesNotContain("گیگابایت", ReportText.Persian.MoreTime(run));
+        Assert.Contains("گیگابایت", ReportText.Persian.Plain(run)); Assert.Contains("بررسی نشد", ReportText.Persian.Coverage(run));
+        Assert.Null(ReportText.Persian.MoreTime(Ram(5, ShortReason.Coverage)));
+        Assert.Contains("<div class=\"advice\">" + ReportText.Persian.MoreTime(run) + "</div>", full);
         Assert.Contains(ReportText.Persian.VerdictPassed, ReportPlainText.Write(report, ReportText.Persian));
     }
 

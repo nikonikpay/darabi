@@ -242,7 +242,7 @@ public sealed partial class WebBridge
                     return Task.FromResult(Json(new
                     {
                         index = i, total = list.Count, createdAt = r.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm"), kind = r.Kind.ToString(),
-                        verdict = r.Verdict?.ToString() ?? "none: a benchmark report measures speed, nothing in it passed or failed",
+                        verdict = r.ShownVerdict?.ToString() ?? "none: a benchmark report measures speed, nothing in it passed or failed",
                         minutes = Math.Round(r.DurationSeconds / 60, 1), computer = new { cpu = r.Machine.Cpu?.Name?.Trim(), gpu = r.Machine.Gpus.FirstOrDefault()?.Name?.Trim() },
                         tests = r.Tests.Select(t => new { name = t.Name, outcome = t.Outcome.ToString(), errors = t.ErrorCount > 0 ? t.ErrorCount : (long?)null, detail = Cut(t.Detail, 100) is { Length: > 0 } d ? d : null }),
                         benchmarks = (r.Benchmarks ?? []).Select(b => new { name = b.Name, results = b.Metrics.Take(3).Select(m => $"{Math.Round(m.Value, 2)} {m.Unit} ({m.Name})") }),

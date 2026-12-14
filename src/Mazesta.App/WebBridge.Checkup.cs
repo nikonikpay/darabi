@@ -61,10 +61,12 @@ public sealed partial class WebBridge
         object TestJson(TestCheck c)
         {
             var shown = ShownRule.Of(c.Outcome == Diagnostics.TestOutcome.Inconclusive, c.Errors, c.Checks, c.Short);
+            bool ram = c.Id.StartsWith("memory.", StringComparison.Ordinal);
             return new
             {
-                lead = shown == ShownResult.Passed ? Words.NoError : null,
-                note = shown switch { ShownResult.Passed => Words.ShortAdvice(c.Short, c.TestedBytes, c.Id.StartsWith("memory.", StringComparison.Ordinal), c.Seconds, c.FullSeconds), ShownResult.NotChecked => Words.NotCheckedNote, _ => null },
+                lead = shown == ShownResult.Passed ? string.Join(" ", new[] { Words.NoError, Words.Checked(c.TestedBytes, ram) }.OfType<string>()) : shown == ShownResult.NotChecked ? Words.NotCheckedNote : null,
+                coverage = shown == ShownResult.Passed ? Words.Coverage(c.Short, ram) : null,
+                note = shown == ShownResult.Passed ? Words.MoreTime(c.Short, ram, c.Seconds, c.FullSeconds) : null,
                 id = c.Id, name = Loc.Get(c.NameKey), at = c.At.ToLocalTime().ToString("HH:mm", Loc.Culture),
                 outcome = shown switch { ShownResult.Passed => "Passed", ShownResult.NotChecked => "NotChecked", _ => c.Outcome.ToString() },
                 outcomeText = shown switch { ShownResult.Passed => Loc.Get("Test_Outcome_Passed"), ShownResult.NotChecked => Words.NotCheckedName, _ => Loc.Get($"Test_Outcome_{c.Outcome}") },

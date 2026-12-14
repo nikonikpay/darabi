@@ -3306,8 +3306,8 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Detail_Mem_Faded" xml:space="preserve"><value>اولین بایت‌های تغییرکرده در بلوک {0} بافر (موقعیت {1} MiB) پس از نگه‌داشتن «{2}»</value></data>
   <data name="Detail_Mem_Held" xml:space="preserve"><value>{0} MiB یک بار تمام‌یک و یک بار تمام‌صفر، هر بار {1} دست‌نخورده نگه داشته شد</value></data>
   <data name="Detail_Mem_HeldShort" xml:space="preserve"><value>{0} MiB یک بار تمام‌یک و یک بار تمام‌صفر، هر بار {1} دست‌نخورده نگه داشته شد: کوتاه‌تر از {2} ثانیه‌ای که یک سلول نشت‌کننده برای خودنمایی لازم دارد</value></data>
-  <data name="Detail_Mem_Share" xml:space="preserve"><value>{0}٪ از {1} MiB رم نصب‌شده آزمایش شد</value></data>
-  <data name="Detail_Mem_ShareLow" xml:space="preserve"><value>{0}٪ از {1} MiB رم نصب‌شده آزمایش شد: کمتر از نیمی که برای نتیجه لازم است. برنامه‌های دیگر را ببندید و دوباره اجرا کنید، یا کل رم را از بوت آزمایش کنید</value></data>
+  <data name="Detail_Mem_Share" xml:space="preserve"><value>رم نصب‌شده: {1} MiB؛ حجم بررسی‌شده بالاتر آمده است</value></data>
+  <data name="Detail_Mem_ShareLow" xml:space="preserve"><value>رم نصب‌شده: {1} MiB؛ بقیهٔ آن در اختیار ویندوز و برنامه‌ها بود و آزمایش نشد. برای پوشش بیشتر برنامه‌ها را ببندید یا کل رم را از بوت آزمایش کنید</value></data>
   <data name="Detail_Mem_ReadAgainRight" xml:space="preserve"><value>در خواندن دوباره همان بلوک درست بود: ایراد در خواندن رم یا در مسیر بوده، نه خانه‌ای که مقدار غلط نگه داشته باشد</value></data>
   <data name="Detail_Mem_ReadAgainWrong" xml:space="preserve"><value>در خواندن دوباره، کلمهٔ موقعیت ‎+0x{0} هنوز غلط است: باید 0x{1} باشد، 0x{2} خوانده شد؛ {3} بیت فرق دارد (بیت {4})</value></data>
   <data name="Detail_L_RamTemp" xml:space="preserve"><value>دمای رم</value></data>
@@ -4023,7 +4023,7 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Done_Overall_Problem" xml:space="preserve"><value>مشکلی پیدا شد؛ قطعه‌ای که علامت قرمز دارد نیاز به رسیدگی دارد.</value></data>
   <data name="Done_Level_Good" xml:space="preserve"><value>سالم</value></data>
   <data name="Done_Level_Partial" xml:space="preserve"><value>آزمون موفق</value></data>
-  <data name="Done_Overall_Partial" xml:space="preserve"><value>قطعه‌ها کار می‌کنند و مشکلی دیده نشد؛ برای نتیجهٔ کامل بعضی آزمون‌ها زمان بیشتری لازم است.</value></data>
+  <data name="Done_Overall_Partial" xml:space="preserve"><value>قطعه‌ها کار می‌کنند و مشکلی دیده نشد؛ نکتهٔ هر آزمون برای بررسی کامل‌تر پایین آمده است.</value></data>
   <data name="Done_Level_Attention" xml:space="preserve"><value>نیاز به بررسی</value></data>
   <data name="Done_Level_Problem" xml:space="preserve"><value>مشکل دارد</value></data>
   <data name="Done_Tests" xml:space="preserve"><value>آزمون موفق</value></data>

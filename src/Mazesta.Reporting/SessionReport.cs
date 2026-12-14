@@ -88,7 +88,7 @@ public sealed record SessionReport(int SchemaVersion, string Id, DateTimeOffset 
     public bool ShownNeedsAttention => ShownVerdict == ReportVerdict.Passed && Verdict != ShownVerdict && (Findings ?? []).Any(f => f.Level is "Attention" or "Problem");
 
     [System.Text.Json.Serialization.JsonIgnore]
-    public ReportCounts ShownCounts => Counts with { Passed = Counts.Passed + Tests.Count(t => t.CleanButShort) };
+    public ReportCounts ShownCounts => Counts with { Passed = Counts.Passed + Tests.Count(t => t.CleanButShort), NotRun = Counts.NotRun + Tests.Count(t => t.NothingChecked) };   // a run that checked nothing is "not done"
     public double DurationSeconds => Math.Max(0, (FinishedAt - StartedAt).TotalSeconds);
 
     public static SessionReport Create(string shopName, string appVersion, DateTimeOffset createdAt, IReadOnlyList<TestEntry> tests, IReadOnlyList<SensorSummary> sensors, HardwareInventory machine, string? id = null, IReadOnlyList<BenchmarkEntry>? benchmarks = null, string? serviceNumber = null)

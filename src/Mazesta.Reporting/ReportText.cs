@@ -27,32 +27,45 @@ public sealed class ReportText
     public string NotCheckedNote => IsRtl ? "این اجرا حتی یک مقایسهٔ واقعی انجام نداد، پس چیزی دربارهٔ قطعه نمی‌گوید. با زمان بیشتر دوباره آزمون کنید."
         : "This run did not make a single real comparison, so it says nothing about the part. Test again for longer.";
 
-    /// <summary>The recommendation beside a clean run shown as passed: what was really checked, what was not, and what a deeper check takes.
-    /// "No error" (<see cref="NoError"/>) is said apart from it.</summary>
-    public string ShortAdvice(ShortReason reason, long testedBytes, bool memory, double seconds, double? full)
+    // A clean, short run is said in three parts, so only the last one is marked: what was checked (plain), what was not covered (plain, with the
+    // details) and what a deeper check takes in time (the one highlighted line).
+
+    /// <summary>The RAM the run really compared, or null when it is not a RAM test.</summary>
+    public string? Checked(long testedBytes, bool memory)
+    {
+        if (!memory || testedBytes <= 0) return null;
+        bool big = testedBytes >= 1L << 30;
+        string size = big ? (testedBytes / (double)(1L << 30)).ToString("0.0", CultureInfo.InvariantCulture) : (testedBytes >> 20).ToString(CultureInfo.InvariantCulture);
+        if (IsRtl) size = new string([.. size.Select(c => char.IsAsciiDigit(c) ? (char)('۰' + (c - '0')) : c == '.' ? '٫' : c)]);
+        size += big ? IsRtl ? " گیگابایت" : " GB" : IsRtl ? " مگابایت" : " MB";
+        return IsRtl ? $"حجم رمی که خود آزمون نوشت و بررسی کرد: {size}." : $"RAM the test itself wrote and checked: {size}.";
+    }
+
+    /// <summary>What was not covered and what would cover it; null when nothing is missing but time.</summary>
+    public string? Coverage(ShortReason reason, bool memory)
     {
         var say = new List<string>();
-        if (memory && testedBytes > 0)
-        {
-            string size = testedBytes >= 1L << 30 ? (testedBytes / (double)(1L << 30)).ToString("0.0", CultureInfo.InvariantCulture) + (IsRtl ? " گیگابایت" : " GB") : (testedBytes >> 20) + (IsRtl ? " مگابایت" : " MB");
-            say.Add(IsRtl ? $"حجم رمی که خود آزمون نوشت و بررسی کرد: {size}." : $"RAM the test itself wrote and checked: {size}.");
-        }
         if (reason.HasFlag(ShortReason.Coverage))
-            say.Add(memory ? IsRtl ? "بقیهٔ رم آزمایش نشد (در اختیار ویندوز، برنامه‌های باز یا حاشیهٔ امن آن‌ها بود، یا حجم کمتری انتخاب شده بود)." : "The rest of the RAM was not tested (held by Windows and open programs or their safety reserve, or a smaller size was chosen)."
+            say.Add(memory ? IsRtl ? "بقیهٔ رم نصب‌شده در این اجرا بررسی نشد." : "The rest of the installed RAM was not checked in this run."
                 : IsRtl ? "همهٔ قسمت‌ها آزموده نشدند." : "Not every part was tested.");
         if (reason.HasFlag(ShortReason.Lock))
             say.Add(IsRtl ? "ویندوز همهٔ بخش‌ها را در رم قفل نکرد؛ بخشی از آن‌ها ممکن است روی دیسک رفته باشد." : "Windows did not lock every block in RAM; some may have been paged to disk.");
-        if (memory)
-            say.Add(reason.HasFlag(ShortReason.Coverage) || reason.HasFlag(ShortReason.Lock)
-                ? IsRtl ? "برای بررسی دقیق‌تر برنامه‌های دیگر را ببندید و ۶۰ تا ۱۲۰ دقیقه آزمون کنید." : "For a deeper check close other programs and test for 60 to 120 minutes."
-                : IsRtl ? "برای بررسی دقیق‌تر زمان بیشتری لازم است (۶۰ تا ۱۲۰ دقیقه)." : "A deeper check needs more time (60 to 120 minutes).");
-        else if (full is { } f && f > seconds + 1) say.Add(ShortRun(ReportFormat.Duration(seconds), ReportFormat.Duration(f)));
-        else say.Add(IsRtl ? "برای بررسی دقیق‌تر زمان بیشتری لازم است." : "A deeper check needs more time.");
-        return string.Join(" ", say);
+        if (memory && say.Count > 0)
+            say.Add(IsRtl ? "برای پوشش بیشتر برنامه‌های دیگر را ببندید و دوباره آزمون کنید." : "To cover more, close other programs and test again.");
+        return say.Count == 0 ? null : string.Join(" ", say);
     }
 
-    public string ShortAdvice(TestEntry t) => ShortAdvice(t.Short, t.TestedBytes, t.IsMemory, t.DurationSeconds, t.FullSeconds);
-    public string ShortNote(TestEntry t) => NoError + " " + ShortAdvice(t);
+    /// <summary>The one highlighted line: how much more time a deeper check takes; null when time is not what was short.</summary>
+    public string? MoreTime(ShortReason reason, bool memory, double seconds, double? full)
+        => !reason.HasFlag(ShortReason.Time) ? null
+         : memory ? IsRtl ? "برای بررسی دقیق‌تر زمان بیشتری لازم است (۶۰ تا ۱۲۰ دقیقه)." : "A deeper check needs more time (60 to 120 minutes)."
+         : full is { } f && f > seconds + 1 ? ShortRun(ReportFormat.Duration(seconds), ReportFormat.Duration(f))
+         : IsRtl ? "برای بررسی دقیق‌تر زمان بیشتری لازم است." : "A deeper check needs more time.";
+
+    public string Plain(TestEntry t) => string.Join(" ", new[] { NoError, Checked(t.TestedBytes, t.IsMemory) }.OfType<string>());
+    public string? Coverage(TestEntry t) => Coverage(t.Short, t.IsMemory);
+    public string? MoreTime(TestEntry t) => MoreTime(t.Short, t.IsMemory, t.DurationSeconds, t.FullSeconds);
+    public string ShortNote(TestEntry t) => string.Join(" ", new[] { Plain(t), Coverage(t), MoreTime(t) }.OfType<string>());
     public string OutcomeName(TestEntry t) => t.NothingChecked ? NotCheckedName : OutcomeName(t.ShownOutcome);
     public string ShortRun(string ran, string full) => IsRtl ? $"این اجرا ({ran}) برای کامل‌شدن آزمون کوتاه بود؛ برای نتیجهٔ کامل حدود {full} آزمون کنید." : $"This run ({ran}) was too short to finish the test; run about {full} for a full result.";
     public string HealthName(string? health) => health switch { "Healthy" => IsRtl ? "سالم" : "Healthy", "Warning" => IsRtl ? "هشدار" : "Warning", "Unhealthy" => IsRtl ? "معیوب" : "Failing", null => IsRtl ? "گزارش نشد" : "not reported", _ => IsRtl ? "نامشخص" : "Unknown" };

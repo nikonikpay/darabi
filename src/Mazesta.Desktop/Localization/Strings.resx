@@ -3306,8 +3306,8 @@ Next: repeat with another cable and port; connect the two computers directly; up
   <data name="Detail_Mem_Faded" xml:space="preserve"><value>First faded bytes in buffer block {0} (at {1} MiB) after holding “{2}”</value></data>
   <data name="Detail_Mem_Held" xml:space="preserve"><value>{0} MiB was held as all ones, then all zeros, untouched for {1}</value></data>
   <data name="Detail_Mem_HeldShort" xml:space="preserve"><value>{0} MiB was held as all ones, then all zeros, untouched for {1}: shorter than the {2} s a leaking cell needs to show</value></data>
-  <data name="Detail_Mem_Share" xml:space="preserve"><value>{0}% of the {1} MiB of installed RAM was tested</value></data>
-  <data name="Detail_Mem_ShareLow" xml:space="preserve"><value>{0}% of the {1} MiB of installed RAM was tested: less than the half a result needs. Close other programs and run it again, or test the whole RAM from boot</value></data>
+  <data name="Detail_Mem_Share" xml:space="preserve"><value>Installed RAM: {1} MiB; the amount checked is given above</value></data>
+  <data name="Detail_Mem_ShareLow" xml:space="preserve"><value>Installed RAM: {1} MiB; the rest was held by Windows and programs and was not tested. To cover more, close programs or test the whole RAM from boot</value></data>
   <data name="Detail_Mem_ReadAgainRight" xml:space="preserve"><value>Read again, the same block was right: the fault was in reading the RAM or on the way, not a cell holding a wrong value</value></data>
   <data name="Detail_Mem_ReadAgainWrong" xml:space="preserve"><value>Read again, the word at +0x{0} is still wrong: expected 0x{1}, read 0x{2}; {3} bit(s) differ (bit {4})</value></data>
   <data name="Detail_L_RamTemp" xml:space="preserve"><value>RAM temperature</value></data>
@@ -4023,7 +4023,7 @@ Cancel: stop.</value></data>
   <data name="Done_Overall_Problem" xml:space="preserve"><value>A problem was found. The part with a red mark needs attention.</value></data>
   <data name="Done_Level_Good" xml:space="preserve"><value>Healthy</value></data>
   <data name="Done_Level_Partial" xml:space="preserve"><value>Test passed</value></data>
-  <data name="Done_Overall_Partial" xml:space="preserve"><value>The parts work and nothing wrong was seen; some tests need more time for a complete result.</value></data>
+  <data name="Done_Overall_Partial" xml:space="preserve"><value>The parts work and no problem was seen; what a fuller check of each test takes is noted below.</value></data>
   <data name="Done_Level_Attention" xml:space="preserve"><value>Worth a look</value></data>
   <data name="Done_Level_Problem" xml:space="preserve"><value>Problem</value></data>
   <data name="Done_Tests" xml:space="preserve"><value>tests passed</value></data>

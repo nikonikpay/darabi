@@ -134,8 +134,8 @@ public sealed partial class WebBridge
                 if (string.IsNullOrWhiteSpace(report.ServiceNumber)) return new { error = Loc.Get("Site_Err_NoService") };
                 string machine = string.Join(" · ", new[] { report.Machine.Cpu?.Name }.Concat(report.Machine.Gpus.Select(g => g.Name)).Where(n => !string.IsNullOrWhiteSpace(n)).Select(n => BenchmarkPeers.PartName(n)));
                 string summary = report.Kind == ReportKind.Benchmark ? string.Join(" · ", (report.Benchmarks ?? []).Select(b => b.Name))
-                    : ReportService.CountsLine(report.Counts);
-                var receipt = await site.SendReportAsync(_config.SiteKey, new SiteReport(report.Id, Loc.Get("Site_Report_Title"), report.CreatedAt, report.Kind.ToString(), report.Verdict?.ToString(),
+                    : ReportService.CountsLine(report.ShownCounts);
+                var receipt = await site.SendReportAsync(_config.SiteKey, new SiteReport(report.Id, Loc.Get("Site_Report_Title"), report.CreatedAt, report.Kind.ToString(), report.ShownVerdict?.ToString(),
                     machine, report.ServiceNumber, summary, app, html, full, Reporting.DeviceLabel.Of(report.Machine), report.Machine.Computer?.IsPortable, report.ServiceNotes,
                     report.ServiceStage, Figures(report), caseKind is "job" or "build" ? caseKind : null, caseKind is "job" or "build" ? caseId : null), CancellationToken.None).ConfigureAwait(true);
                 try { File.WriteAllText(Path.Combine(stored.Folder, SiteReceiptName), JsonSerializer.Serialize(new { url = receipt.Url, link = receipt.Link, at = DateTimeOffset.Now })); }

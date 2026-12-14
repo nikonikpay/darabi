@@ -63,8 +63,9 @@ public sealed class MemoryCycleExecutor(IMemoryProbe probe, IMemoryWorkerHost ho
         }
         request.Progress?.Invoke(new TestProgress(1, "Test_Status_Running"));
         bool complete = done == cycles && seconds >= MinCycleSeconds;
+        long made = locked > 0 ? checks : 0;
         return Result(MemoryRules.Judge(errors, complete, largest, status.TotalBytes, asked, locked, blocks))
-            with { Checks = checks, TestedBytes = checks > 0 ? largest : 0, Short = MemoryRules.Shortfall(checks, complete, largest, status.TotalBytes, asked, locked, blocks) };
+            with { Checks = made, TestedBytes = made > 0 ? largest : 0, Short = MemoryRules.Shortfall(made, complete, largest, status.TotalBytes, asked, locked, blocks) };
     }
 
     private static double PhaseShare(string phase) => phase switch
