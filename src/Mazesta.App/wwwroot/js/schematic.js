@@ -1,6 +1,6 @@
 // The drawings of the lighting page: each part as a line drawing in a recessed window, its LEDs the only colour on it. The lights are drawn from what the device
 // reports (how many, its zones, a keyboard's key map and names); where on the real part each one sits is not reported, so the places are a likeness and the page says so.
-// A header of the board cannot say what is plugged into it: it is drawn as a strip, or as a fan when the user says so.
+// A header of the board cannot say what is plugged into it: it is drawn as a fan, or as a strip when the user says so.
 import { t } from "./i18n.js";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -67,17 +67,20 @@ export function schematic(d, { fans = new Set(), onPick = null } = {}) {
       const [x, y, w, h] = spots[zi % spots.length], per = Math.max(1, Math.round(Math.sqrt((z.leds * w) / h))), rows = Math.ceil(z.leds / per);
       parts.push(Array.from({ length: z.leds }, (_, k) => bar(z.from + k, x + (k % per) * (w / per), y + Math.floor(k / per) * (h / rows), Math.max(1.6, w / per - 1.4), Math.max(1.6, h / rows - 1.4))));
     });
-    const headers = zones.filter((z) => z.resizable);
+    // The headers with fans side by side in one row, the strips under them one above the other. A header's name is its number when a fan's column is too narrow for it.
+    const headers = zones.filter((z) => z.resizable), withFan = headers.filter((z) => fans.has(z.name) && z.leds > 0);
     let y = 216;
-    for (const z of headers) {
-      parts.push(rect(8, y - 6, 12, 12, "sc-chip", 2), text(30, y - 10, z.name, "sc-text", "start"));
-      if (fans.has(z.name) && z.leds > 0) {
-        parts.push(path(`M 20 ${y} H 132`, "sc-wire"), fanFrame(180, y + 38, 96), rotor(180, y + 38, 30), circle(180, y + 38, 9, "sc-hub"), ring(z.from, z.leds, 180, y + 38, 37));
-        y += 108;
-      } else {
-        parts.push(path(`M 20 ${y} H 28`, "sc-wire"), rect(28, y - 6, 324, 12, "sc-body", 6), z.leds > 0 ? row(z.from, z.leds, 34, y - 3.5, 312, 7) : text(190, y + 3, "0 LED"));
-        y += 34;
-      }
+    if (withFan.length) {
+      const slot = W / withFan.length, size = Math.min(104, slot - 10), cy = y + 8 + size / 2;
+      withFan.forEach((z, k) => {
+        const cx = slot * (k + 0.5), name = z.name.length * 5.4 <= slot - 4 ? z.name : z.name.replace(/^Addressable /, "");
+        parts.push(text(cx, y, name), fanFrame(cx, cy, size), rotor(cx, cy, size * 0.31), circle(cx, cy, size * 0.095, "sc-hub"), ring(z.from, z.leds, cx, cy, size * 0.385));
+      });
+      y += size + 34;
+    }
+    for (const z of headers.filter((z) => !withFan.includes(z))) {
+      parts.push(rect(8, y - 6, 12, 12, "sc-chip", 2), text(30, y - 10, z.name, "sc-text", "start"), path(`M 20 ${y} H 28`, "sc-wire"), rect(28, y - 6, 324, 12, "sc-body", 6), z.leds > 0 ? row(z.from, z.leds, 34, y - 3.5, 312, 7) : text(190, y + 3, "0 LED"));
+      y += 34;
     }
     H = headers.length ? y - 8 : 202;
   } else if (d.kind === "Memory") {

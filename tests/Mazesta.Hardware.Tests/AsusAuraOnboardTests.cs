@@ -24,11 +24,10 @@ public class AsusAuraOnboardTests
         Assert.Equal(AsusAuraOnboard.SeenZone, d.Zones[^1].Name); Assert.False(d.Zones[^1].Resizable); Assert.Equal([40, 40, 3], d.Runs());
     }
 
-    [Fact] public void Another_such_asus_board_gets_the_channels_past_the_headers_and_a_zone_that_says_if()
+    [Fact] public void An_asus_board_whose_channel_was_not_seen_is_sent_nothing_past_its_headers()
     {
-        var d = AsusAuraOnboard.Extend(Board("ASUS TUF GAMING B650-PLUS"), _ => [new RgbColor(9, 9, 9)]);
-        Assert.Equal([(byte)4, (byte)5, (byte)6, (byte)7], d.Onboard!.Channels); Assert.Equal(AsusAuraOnboard.LikelyZone, d.Zones[^1].Name);
-        Assert.Equal(new RgbColor(9, 9, 9), d.Colors[80]);   // what was last written
+        var board = Board("ASUS ROG STRIX Z890-F GAMING WIFI");
+        Assert.Null(AsusAuraOnboard.Find(board)); Assert.Same(board, AsusAuraOnboard.Extend(board, _ => null));
     }
 
     [Fact] public void No_other_board_is_touched()

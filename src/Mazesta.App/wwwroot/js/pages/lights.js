@@ -44,7 +44,7 @@ function harmonies(hex) {
 const lit = (d) => (d.colors || []).find((c) => /^#[0-9a-f]{6}$/i.test(c) && c.toLowerCase() !== "#000000");
 // Laid as the LED strips on the cards are: the first LED at the start of the line (the right in Persian).
 const grad = (cs) => cs.length > 1 ? `linear-gradient(${document.dir === "rtl" ? 270 : 90}deg, ${cs.join(", ")})` : cs[0];
-const ONBOARD = { "Onboard lights": "Rgb_Zone_Onboard", "Onboard lights (if the board has them)": "Rgb_Zone_OnboardIf" };
+const ONBOARD = { "Onboard lights": "Rgb_Zone_Onboard" };
 // A device that is one light here may well have several on it, but takes one colour for all of them: "1 LED" would say otherwise.
 const ledsText = (n) => n === 1 ? t("Rgb_Leds_One") : t("Rgb_Leds", n);
 const MAX_STOPS = 4;   // a gradient takes two to four colours
@@ -223,7 +223,7 @@ export function mount(el) {
   }
 
   // The row of parts: the one chosen is on the stage below. Each carries its lights' colours as they are.
-  const fansOf = (d) => new Set(d.zones.filter((z) => z.resizable && localStorage.getItem(plugKey(d, z)) === "fan").map((z) => z.name));
+  const fansOf = (d) => new Set(d.zones.filter((z) => z.resizable && localStorage.getItem(plugKey(d, z)) !== "strip").map((z) => z.name));
   const partName = (all, i) => { const same = all.filter((x) => x.name === all[i].name); return same.length > 1 ? `${all[i].name} (${same.indexOf(all[i]) + 1})` : all[i].name; };
   const rail = h("div", { class: "rgb-rail", role: "group", "aria-label": t("Rgb_All"), hidden: true });
   const glow = (colors) => { const step = Math.max(1, Math.floor(colors.length / 8)), cs = colors.filter((_, i) => i % step === 0); return cs.length > 1 ? `linear-gradient(90deg, ${cs.join(", ")})` : cs[0] || "#000000"; };
@@ -309,8 +309,8 @@ export function mount(el) {
       screen.replaceChildren(drawing.el, one); paint();
     };
     const plugs = d.zones.filter((z) => z.resizable && z.leds > 0).map((z) => {
-      const sel = h("select", { class: "field", "aria-label": `${z.name}: ${t("Rgb_Plug")}`, onchange: () => { localStorage.setItem(plugKey(d, z), sel.value); redraw(); drawOverview(state); } }, ...["strip", "fan"].map((v) => h("option", { value: v }, t("Rgb_Plug_" + v))));
-      sel.value = localStorage.getItem(plugKey(d, z)) === "fan" ? "fan" : "strip";
+      const sel = h("select", { class: "field", "aria-label": `${z.name}: ${t("Rgb_Plug")}`, onchange: () => { localStorage.setItem(plugKey(d, z), sel.value); redraw(); drawOverview(state); } }, ...["fan", "strip"].map((v) => h("option", { value: v }, t("Rgb_Plug_" + v))));
+      sel.value = localStorage.getItem(plugKey(d, z)) === "strip" ? "strip" : "fan";
       return h("label", { class: "rgb-field" }, h("span", { class: "lat" }, z.name), sel);
     });
     redraw();
