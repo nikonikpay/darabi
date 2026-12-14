@@ -4798,4 +4798,12 @@ Cancel: stop.</value></data>
   <data name="Detail_Mem_LeftAlone" xml:space="preserve"><value>Other programs' memory was left alone</value></data>
   <data name="Detail_Mem_Trimmed" xml:space="preserve"><value>Other programs' working sets were trimmed before the test (chosen)</value></data>
   <data name="Detail_Mem_HeldSize" xml:space="preserve"><value>Memory held for the test: {0} MiB</value></data>
+  <data name="Fans_Profile_Overwrite" xml:space="preserve"><value>Save over “{0}”</value></data>
+  <data name="Fans_Profile_Replace" xml:space="preserve"><value>Replace</value></data>
+  <data name="Fans_Profile_ReplaceAsk" xml:space="preserve"><value>A profile named “{0}” already exists. Save the present settings over it?</value></data>
+  <data name="Fans_Problem_notemp" xml:space="preserve"><value>The chosen temperature cannot be read, so the curve is not applied. Pick another temperature source.</value></data>
+  <data name="Fans_Problem_overridden" xml:space="preserve"><value>The board or another program takes this output back, so the duty does not stay. Close the board maker’s fan program, or set this fan in the BIOS.</value></data>
+  <data name="Fans_Problem_unmoved" xml:space="preserve"><value>The duty changed but the fan’s speed did not. Check this header’s PWM/DC mode in the BIOS.</value></data>
+  <data name="Rgb_LaptopAuto" xml:space="preserve"><value>Search for lights by itself on this laptop</value></data>
+  <data name="Rgb_LaptopNote" xml:space="preserve"><value>Off by default on laptops: the search reads a bus that some laptops’ touchpads are on too. The connect button still works.</value></data>
 </root>

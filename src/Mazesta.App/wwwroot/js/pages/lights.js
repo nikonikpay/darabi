@@ -73,6 +73,9 @@ export function mount(el) {
   let state = null;
   const msg = h("p", { class: "msg" }), makers = h("p", { class: "note", hidden: true });
   const keep = h("input", { type: "checkbox", class: "switch", "aria-label": t("Rgb_Keep") });
+  // A laptop is not searched by itself (the search reads the bus some laptops' touchpads are on); this is how the user asks for it.
+  const lapAuto = h("input", { type: "checkbox", class: "switch", "aria-label": t("Rgb_LaptopAuto"), onchange: () => run("rgb.laptopAuto", { on: lapAuto.checked }) });
+  const lapBox = h("div", { hidden: true }, h("label", { class: "rgb-field inline" }, lapAuto, h("span", {}, t("Rgb_LaptopAuto"))), h("p", { class: "note" }, t("Rgb_LaptopNote")));
   // What the lights do at sleep and shutdown (the background monitor carries it out).
   const powerEnd = h("select", { class: "field", "aria-label": t("Rgb_PowerEnd"), onchange: (e) => run("rgb.powerEnd", { value: e.target.value }) }, ...["leave", "off", "on"].map((v) => h("option", { value: v }, t("Rgb_PowerEnd_" + v))));
   const start = h("button", { class: "btn primary", type: "button", onclick: () => run("rgb.start", { keepMakers: keep.checked }) }, icon("bolt"), t("Rgb_Connect"));
@@ -251,6 +254,7 @@ export function mount(el) {
 
   function show(s) {
     const first = !state; state = s; powerEnd.value = s.powerEnd || "leave";
+    lapBox.hidden = !s.laptop; lapAuto.checked = !!s.laptopAuto;
     start.hidden = s.connected || s.connecting; release.hidden = !s.connected && !(s.makers || []).length; dark.hidden = !s.connected; dark.lastChild.textContent = t(s.dark ? "Rgb_Dark_On" : "Rgb_Dark_Off");
     clearTimeout(poll); if (s.connecting && alive) poll = setTimeout(() => alive && run("rgb.state", undefined, true), 2000);   // the first search runs on its own: ask again until it is done
     msg.className = `msg ${s.error ? "fail" : ""}`; msg.textContent = s.error || (s.connecting ? t("Rgb_Connecting") : !s.found && !s.connected ? t("Rgb_NotFound") : s.connected && !s.devices.length ? t("Rgb_Empty") : "");
@@ -374,7 +378,7 @@ export function mount(el) {
   const bar = h("section", { class: "rgb-bar solo" },
     h("div", { class: "rgb-bar-main" },
       h("div", { class: "rgb-bar-ctl" }, h("div", { class: "btn-row" }, start, rescan, dark, release), h("label", { class: "rgb-keep" }, keep, t("Rgb_Keep")), h("label", { class: "rgb-field inline" }, h("span", {}, t("Rgb_PowerEnd")), powerEnd)),
-      makers, msg, foundBox, scanBox,
+      lapBox, makers, msg, foundBox, scanBox,
       h("details", { class: "rgb-more" }, h("summary", {}, t("Rgb_More")), h("p", { class: "note" }, t("Rgb_Note")), h("p", { class: "note" }, t("Rgb_PowerEnd_Note")))));
   const grid = h("div", { class: "rgb-grid" }, allBox, list);
   // A cooler with a screen of its own has its panel under the stage.

@@ -1762,7 +1762,8 @@ body.popout .chart { height: 100%; min-height: 120px; }
 .fan-card .seg { margin-top: 14px; }
 .fan-fixed { display: flex; align-items: center; gap: 12px; margin-top: 16px; } .fan-fixed .range { flex: 1; } .fan-fixed b { min-inline-size: 3.2em; text-align: end; }
 .fan-curve-box { margin-top: 14px; } .fan-presets { display: flex; gap: 6px; flex-wrap: wrap; } .fan-presets .btn { padding-block: 5px; font-size: 12.5px; }
-.fan-held { display: block; margin-top: 10px; color: var(--hue); font-weight: 700; } .fan-held:empty { display: none; }
+.fan-held { display: block; margin-top: 10px; color: var(--hue); font-weight: 700; } .fan-held:empty { display: none; } .fan-held.fail { color: var(--bad, #ff6b5e); font-weight: 600; }
+.field.fan-profile-name { inline-size: 240px; max-inline-size: 100%; }
 .fan-curve { height: 260px; margin-top: 12px; border-radius: var(--r-well); background: var(--well); }
 .fan-curve .tuned, .fan-curve .pt { stroke: var(--hue); } .fan-curve .pt:hover, .fan-curve .pt.hot { fill: var(--hue); } .fan-curve .pt { cursor: grab; } .fan-curve .pt.hot { cursor: grabbing; }
 .fan-curve .fan-area { fill: color-mix(in srgb, var(--hue) 14%, transparent); stroke: none; }

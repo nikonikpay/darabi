@@ -16,6 +16,10 @@ public sealed class RgbScene
     /// <summary>The lights are the app's: the scene is put back at start-up, and the makers' lighting programs are kept stopped.</summary>
     public bool Enabled { get; set; }
     public bool StopMakers { get; set; } = true;
+    /// <summary>On a laptop: search for the lights at every start and after sleep. Off unless the user ticks it - the search reads the memory bus, which some laptops share with the touchpad.</summary>
+    public bool LaptopAuto { get; set; }
+    /// <summary>Whether the lights' server may be started with nothing pressed (the start of the app or of the tray, a wake, a sleep).</summary>
+    public bool MayStartByItself(bool laptop) => !laptop || LaptopAuto;
     /// <summary>Every light is switched off (from the tray's menu or the page) while the scene itself is kept, to be brought back by switching on.</summary>
     public bool Dark { get; set; }
     /// <summary>What the lights do when the PC goes to sleep or shuts down: "leave" (as they are; the board decides), "off" (the tray puts them out first) or "on" (the tray puts the scene on first, so they stay lit).</summary>

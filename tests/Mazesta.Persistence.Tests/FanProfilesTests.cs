@@ -31,3 +31,12 @@ public class FanProfilesTests : IDisposable
         Assert.Contains("auto", FanProfiles.Builtin); Assert.Equal(5, FanProfiles.Builtin.Length);
     }
 }
+
+public class FanProfileNamesTests
+{
+    [Fact] public void A_name_that_differs_only_in_case_is_the_saved_one()
+    {
+        Assert.Equal("Quiet", Mazesta.Persistence.FanProfileNames.Match(["Quiet"], "quiet"));
+        Assert.Equal("new", Mazesta.Persistence.FanProfileNames.Match(["Quiet"], "new"));
+    }
+}

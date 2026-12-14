@@ -13,6 +13,8 @@ public sealed class GpuFanProfiles
     public static string FileIn(AppPaths paths) => Path.Combine(paths.ConfigDir, "gpu-fan.json");
 
     public string Active { get; set; } = "auto";
+    /// <summary>The saved profile the curve in force came from: after a change (Active "custom") it can be saved over.</summary>
+    public string? Editing { get; set; }
     public FanSetting Current { get; set; } = new();
     public Dictionary<string, FanSetting> Custom { get; set; } = [];
 

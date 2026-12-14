@@ -6,7 +6,7 @@ import { t, fa } from "../i18n.js";
 import { h, icon } from "../ui.js";
 import { setField } from "./tests.js";
 import { box } from "../groups.js";
-import { curveEditor as fanCurveEditor } from "./fans.js";
+import { curveEditor as fanCurveEditor, profileSaver } from "./fans.js";
 
 const SVG = "http://www.w3.org/2000/svg";
 const s = (tag, attrs = {}, ...kids) => { const e = document.createElementNS(SVG, tag); for (const [k, v] of Object.entries(attrs)) if (v !== null && v !== undefined) e.setAttribute(k, v); e.append(...kids); return e; };
@@ -209,11 +209,10 @@ export function mount(el) {
     const editor = fanCurveEditor({ onChange: (points, final) => { clearTimeout(saveTimer); if (final) send(); else saveTimer = setTimeout(send, 400); } });
     const source = h("select", { class: "field", "aria-label": t("Fans_Source"), onchange: () => send() }, ["core", "hot"].map((v) => h("option", { value: v }, t(`Tuning_FanCurve_Src_${v}`))));
     const profileBar = h("div", { class: "seg fan-profiles", role: "group", "aria-label": t("Fans_Profiles_Title") });
-    const saveName = h("input", { class: "field", type: "text", maxlength: 40, placeholder: t("Fans_Profile_Name"), "aria-label": t("Fans_Profile_Name") });
-    const saveBtn = h("button", { class: "btn", type: "button", onclick: () => { if (saveName.value.trim()) { act("gpufan.profile.save", { name: saveName.value }); saveName.value = ""; } } }, t("Fans_Profile_Save"));
+    const saver = profileSaver((name) => act("gpufan.profile.save", { name }));
     const delBtn = h("button", { class: "btn", type: "button", hidden: true, onclick: () => act("gpufan.profile.delete", { name: last.profile }) }, t("Fans_Profile_Delete"));
     const label = (n) => n === "auto" ? t("Tuning_FanCurve_Auto") : ["silent", "standard", "performance", "full"].includes(n) ? t(`Fans_Preset_${n}`) : n === "custom" ? t("Fans_Profile_custom") : n;
-    body.append(profileBar, h("div", { class: "rgb-row" }, h("label", { class: "rgb-field grow" }, saveName), saveBtn, delBtn),
+    body.append(profileBar, h("div", { class: "rgb-row" }, saver.input, saver.btn, saver.over, delBtn),
       h("div", { class: "rgb-row" }, h("label", { class: "rgb-field" }, h("span", {}, t("Fans_Source")), source)), editor.svg, h("p", { class: "note" }, t("Fans_Curve_Hint")), liveLine, msg);
     const num = (v) => (v == null ? "—" : Math.round(v));
     function render(s) {
@@ -221,7 +220,7 @@ export function mount(el) {
       const names = [...s.profiles.builtin, ...s.profiles.custom, ...(s.profile === "custom" ? ["custom"] : [])];
       const sig = JSON.stringify([names, s.profile]);
       if (sig !== shown) { shown = sig; profileBar.replaceChildren(...names.map((n) => h("button", { type: "button", "aria-pressed": String(s.profile === n), disabled: n === "custom", onclick: () => act("gpufan.profile", { name: n }) }, label(n)))); }
-      delBtn.hidden = !s.profiles.custom.includes(s.profile);
+      delBtn.hidden = !s.profiles.custom.includes(s.profile); saver.set(s);
       if (!el.querySelector(".fan-curve .pt.hot")) { source.value = s.source; editor.set(s.points, s.min, s.max); }
       editor.live(s.mode === "curve" ? (s.source === "hot" ? s.hot : s.core) : null);
       const iso = (v) => `⁦${v}⁩`;   // each figure is its own left-to-right run, so the Persian line around it keeps its order

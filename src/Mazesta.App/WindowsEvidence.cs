@@ -8,6 +8,10 @@ internal static class WindowsEvidence
     private const string Window = "TimeCreated[timediff(@SystemTime) <= 1209600000]";
 
     // Application: critical and error events (app crashes 1000, hangs 1002, .NET runtime 1026, WER 1001). System: critical and error, plus the display drivers' warnings (a reset is a warning, event 4101) and WHEA.
+    // Restarts and shutdowns, a month of them: 1074 (information level, so the queries above miss it) names the program that asked for one; 41 and 6008 are ends
+    // nobody asked for; 1001 from WER-SystemErrorReporting is a blue screen with its stop code.
+    private const string Restarts = "*[System[(EventID=1074 or EventID=1001 or EventID=41 or EventID=6008 or EventID=6005 or EventID=6006) and TimeCreated[timediff(@SystemTime) <= 2592000000]]]";
+
     private static readonly (string Log, string Query)[] Queries =
     [
         ("Application", $"*[System[(Level=1 or Level=2) and {Window}]]"),
@@ -18,6 +22,7 @@ internal static class WindowsEvidence
     {
         var texts = Queries.Select(q => Task.Run(() => Events(q.Log, q.Query))).ToArray();
         foreach (var (q, t) in Queries.Zip(texts)) Put(archive, $"windows/events-{q.Log}.txt", t.GetAwaiter().GetResult());
+        Put(archive, "windows/restarts.txt", Events("System", Restarts));
         Put(archive, "windows/dumps.txt", Dumps(archive));
     }
 

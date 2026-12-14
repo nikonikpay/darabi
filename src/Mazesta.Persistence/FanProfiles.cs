@@ -19,6 +19,8 @@ public sealed class FanProfiles
     public static void Request(AppPaths paths, string name) { Directory.CreateDirectory(paths.ConfigDir); File.WriteAllText(Path.Combine(paths.ConfigDir, RequestFile), JsonSerializer.Serialize(new { name })); }
 
     public string Active { get; set; } = "auto";
+    /// <summary>The saved profile the settings in force came from: after a change (Active "custom") it can be saved over.</summary>
+    public string? Editing { get; set; }
     public Dictionary<string, Dictionary<string, FanSetting>> Custom { get; set; } = [];
     public Dictionary<string, FanLabel> Labels { get; set; } = [];
 

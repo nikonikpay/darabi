@@ -12,6 +12,22 @@ const NS = "http://www.w3.org/2000/svg";
 const s = (tag, attrs = {}, ...kids) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); e.append(...kids.map((k) => (k instanceof Node ? k : document.createTextNode(String(k))))); return e; };
 const T0 = 20, T1 = 100, MAXPTS = 8;
 
+// Saving a profile: under a new name, or over a saved one - the one the settings came from is offered by name, and a typed name that exists says it will be replaced.
+export function profileSaver(save) {
+  let custom = [], editing = null;
+  const match = (n) => custom.find((c) => c.toLowerCase() === n.trim().toLowerCase());
+  const input = h("input", { class: "field fan-profile-name", type: "text", maxlength: 40, placeholder: t("Fans_Profile_Name"), "aria-label": t("Fans_Profile_Name") });
+  const btn = h("button", { class: "btn", type: "button", onclick: () => {
+    const name = input.value.trim(); if (!name) return;
+    const old = match(name); if (old && !confirm(t("Fans_Profile_ReplaceAsk", old))) return;
+    save(old || name); input.value = ""; label();
+  } }, t("Fans_Profile_Save"));
+  const over = h("button", { class: "btn primary", type: "button", hidden: true, onclick: () => save(editing) });
+  const label = () => { btn.textContent = t(match(input.value) ? "Fans_Profile_Replace" : "Fans_Profile_Save"); };
+  input.addEventListener("input", label);
+  return { input, btn, over, set(s) { custom = s.profiles.custom; editing = s.editing; over.hidden = !editing; if (editing) over.textContent = t("Fans_Profile_Overwrite", editing); label(); } };
+}
+
 // The editable curve: points of (temperature, duty) on a grid; drag a point, double-click the line to add one, double-click a point to take it out.
 export function curveEditor({ onChange }) {
   const svg = s("svg", { class: "curve fan-curve", role: "img" });
@@ -53,8 +69,10 @@ export function curveEditor({ onChange }) {
   // A point stays between its neighbours in temperature and never below the one before in duty, so the curve never dips as it gets hotter.
   function move(i, temp, duty) {
     const lo = i > 0 ? pts[i - 1][0] + 1 : T0, hi = i < pts.length - 1 ? pts[i + 1][0] - 1 : T1;
-    const dlo = i > 0 ? pts[i - 1][1] : floor, dhi = i < pts.length - 1 ? pts[i + 1][1] : ceil;
-    pts[i] = [clamp(Math.round(temp), lo, hi), clamp(Math.round(duty), Math.max(floor, dlo), Math.min(ceil, dhi))];
+    const d = clamp(Math.round(duty), floor, ceil);
+    pts[i] = [clamp(Math.round(temp), lo, hi), d];
+    // The neighbours give way: a point pulled up takes the hotter ones with it, one pulled down the cooler ones.
+    pts.forEach((p, j) => { if (j > i) p[1] = Math.max(p[1], d); else if (j < i) p[1] = Math.min(p[1], d); });
     draw();
   }
   svg.addEventListener("pointermove", (e) => { if (drag < 0) return; const [x, y] = rel(e); move(drag, tempAt(x), dutyAt(y)); onChange(pts, false); });
@@ -80,14 +98,13 @@ export function mount(el) {
 
   // The profile for all outputs at once: ready-made ones, the ones saved here, and the one in force marked. The tray's menu has the same list.
   const profileBar = h("div", { class: "seg fan-profiles", role: "group", "aria-label": t("Fans_Profiles_Title") });
-  const saveName = h("input", { class: "field", type: "text", maxlength: 40, placeholder: t("Fans_Profile_Name"), "aria-label": t("Fans_Profile_Name") });
-  const saveBtn = h("button", { class: "btn", type: "button", onclick: () => { if (saveName.value.trim()) { act("fans.profile.save", { name: saveName.value }); saveName.value = ""; } } }, t("Fans_Profile_Save"));
+  const saver = profileSaver((name) => act("fans.profile.save", { name }));
   const delBtn = h("button", { class: "btn", type: "button", hidden: true, onclick: () => act("fans.profile.delete", { name: last.profile }) }, t("Fans_Profile_Delete"));
   const profileLabel = (n) => t(n === "auto" ? "Fans_Profile_auto" : ["silent", "standard", "performance", "full"].includes(n) ? `Fans_Preset_${n}` : n === "custom" ? "Fans_Profile_custom" : n);
   function drawProfiles(s) {
     const names = [...s.profiles.builtin, ...s.profiles.custom, ...(s.profile === "custom" ? ["custom"] : [])];
     profileBar.replaceChildren(...names.map((n) => h("button", { type: "button", "aria-pressed": String(s.profile === n), disabled: n === "custom", onclick: () => act("fans.profile", { name: n }) }, profileLabel(n))));
-    delBtn.hidden = !s.profiles.custom.includes(s.profile);
+    delBtn.hidden = !s.profiles.custom.includes(s.profile); saver.set(s);
   }
   const resetAll = h("button", { class: "btn", type: "button", hidden: true, onclick: () => act("fans.reset") }, icon("refresh"), t("Fans_Reset"));
 
@@ -164,7 +181,8 @@ export function mount(el) {
       // The drawing turns with the measured speed (slowed so the eye can follow it), and stands still when there is none.
       const turn = ch.rpm > 0 ? Math.round(Math.min(6, Math.max(0.35, 1500 / ch.rpm)) * 4) / 4 || 0.35 : 0;
       if (card.turn !== turn) { card.turn = turn; card.wheel.style.setProperty("--spin", turn ? `${turn}s` : "0s"); }
-      card.gauge.style.width = `${Math.min(100, ch.percent ?? 0)}%`; card.held.textContent = ch.held ? t("Fans_Held") : "";
+      card.gauge.style.width = `${Math.min(100, ch.percent ?? 0)}%`; card.held.textContent = ch.problem ? t(`Fans_Problem_${ch.problem}`) : ch.held ? t("Fans_Held") : "";
+      card.held.classList.toggle("fail", !!ch.problem);
       const temp = ch.source === "gpu" ? s.gpu : ch.source === "max" ? (s.cpu != null ? Math.max(s.cpu, s.gpu ?? s.cpu) : s.gpu) : s.cpu;
       card.editor.live(ch.mode === "curve" ? temp : null);
     }
@@ -175,7 +193,7 @@ export function mount(el) {
 
   el.append(h("header", { class: "page-head" }, h("div", {}, h("h1", { class: "page-title" }, t("Nav_Fans")), h("p", { class: "page-lede" }, t("Fans_Lede")))),
     banner, box({ cls: "p-cpu", ico: "sliders", title: t("Fans_Profiles_Title"), sub: t("Fans_Profiles_Sub"), a: "fans", i: 0,
-      body: [profileBar, h("div", { class: "rgb-row" }, h("label", { class: "rgb-field grow" }, saveName), saveBtn, delBtn), h("p", { class: "note" }, t("Fans_Profile_Tray"))] }),
+      body: [profileBar, h("div", { class: "rgb-row" }, saver.input, saver.btn, saver.over, delBtn), h("p", { class: "note" }, t("Fans_Profile_Tray"))] }),
     h("div", { class: "btn-row", style: { marginTop: 0 } }, resetAll, h("span", { class: "grow" }), temps), msg, wiredNote, grid, h("p", { class: "note" }, t("Fans_Note")));
   call("fans.state").then(render).catch((e) => { msg.className = "msg fail"; msg.textContent = String(e.message || e); });
   timer = setInterval(poll, 2000);

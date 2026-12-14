@@ -78,6 +78,7 @@ internal sealed class RgbMenu : IDisposable
         var scene = RgbSceneStore.Read(_paths);
         string mode = RgbScene.NormalPowerEnd(scene.PowerEnd);
         if (mode == RgbScene.Leave) return;
+        if (!_session.Client.Connected && !RgbAutoStart.Allowed(scene)) return;   // a laptop whose user did not ask for the search at its starts
         if (Interlocked.CompareExchange(ref _busy, 1, 0) != 0) { Log("power end: busy, skipped"); return; }
         _stale.Cancel(); _stale = new CancellationTokenSource(TimeSpan.FromSeconds(4)); var ct = _stale.Token;
         try
@@ -147,6 +148,8 @@ internal sealed class RgbMenu : IDisposable
         var scene = RgbSceneStore.Read(_paths); var snap = RgbSceneStore.ReadSnapshot(_paths); bool app = AppRuns();
         string end = RgbScene.NormalPowerEnd(scene.PowerEnd);
         if (!scene.Enabled && snap is null && end == RgbScene.Leave) return true;
+        // On a laptop the lights' server is never started by itself; one that is already running (the user pressed something) is used.
+        if (!_session.Client.Connected && !RgbAutoStart.Allowed(scene) && !ServerRuns()) { Log("back: laptop, no search by itself"); return true; }
         if (app && scene.Enabled && !force) { Log($"back: the app brings the scene back (recover {recover})"); return true; }
         if (Interlocked.CompareExchange(ref _busy, 1, 0) != 0) { Log("back: busy, skipped"); return false; }
         _stale.Cancel(); _stale = new CancellationTokenSource(); var ct = _stale.Token;
@@ -165,6 +168,8 @@ internal sealed class RgbMenu : IDisposable
         { Log($"back: {e.GetType().Name} {e.Message}"); _session.Client.Disconnect(); return false; }
         finally { Volatile.Write(ref _busy, 0); }
     }
+
+    private static bool ServerRuns() { var found = System.Diagnostics.Process.GetProcessesByName("OpenRGB"); foreach (var p in found) p.Dispose(); return found.Length > 0; }
 
     private async Task ApplyAsync(bool userAsked)   // the menu's "apply now"
     {

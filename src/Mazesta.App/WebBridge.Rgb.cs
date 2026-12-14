@@ -45,7 +45,7 @@ public sealed partial class WebBridge
         {
             unsupported = FoundOnly().Select(f => new { kind = f.Kind, name = f.Name, controller = f.Controller }),
             note = client.Connected && session.Skipped is { Count: > 0 } off ? Loc.Format("Rgb_Skipped", string.Join(" · ", off)) : null,
-            found = session.Exe is not null, connected = client.Connected, enabled = scene.Enabled, dark = scene.Dark, powerEnd = RgbScene.NormalPowerEnd(scene.PowerEnd), error,
+            found = session.Exe is not null, laptop = RgbAutoStart.IsLaptop, laptopAuto = scene.LaptopAuto, connected = client.Connected, enabled = scene.Enabled, dark = scene.Dark, powerEnd = RgbScene.NormalPowerEnd(scene.PowerEnd), error,
             connecting = Volatile.Read(ref starting) != 0,   // also while the devices are still being scanned after the socket is up
             makers = conflicts.StoppedNow,   // the makers' programs stopped for now, to be put back by "let go"
             running = client.Connected ? Array.Empty<string>() : conflicts.Running(),
@@ -105,7 +105,7 @@ public sealed partial class WebBridge
 
         // Once per run of the app: a scene the user left switched on is put back without the page being opened. The tray does the same at sign-in; the two
         // find each other's server by its port.
-        if (scene.Enabled)   // every time the window opens: the effects the tray ran are the app's again
+        if (scene.Enabled && RgbAutoStart.Allowed(scene))   // every time the window opens: the effects the tray ran are the app's again (never by itself on a laptop)
         {
             _ = Task.Run(async () =>
             {
@@ -119,7 +119,7 @@ public sealed partial class WebBridge
         // runs: this side then only connects to its new one) and the scene is put on again, once more a while later in case a device was still coming up.
         PowerModeChangedEventHandler wake = (_, e) =>
         {
-            if (e.Mode != PowerModes.Resume || !scene.Enabled) return;
+            if (e.Mode != PowerModes.Resume || !scene.Enabled || !(client.Connected || RgbAutoStart.Allowed(scene))) return;
             _ = Task.Run(async () =>
             {
                 for (int pass = 0; pass < 2; pass++)
@@ -177,6 +177,7 @@ public sealed partial class WebBridge
             };
             return State();
         }));
+        Method("rgb.laptopAuto", p => { scene.LaptopAuto = p.TryGetProperty("on", out var v) && v.ValueKind == JsonValueKind.True; Save(); return State(); });
         Method("rgb.release", _ => { scene.Enabled = false; Save(); session.Release(); return State(); });
         MethodAsync("rgb.set", p => Guard(async () =>
         {

@@ -4798,4 +4798,12 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Detail_Mem_LeftAlone" xml:space="preserve"><value>به حافظهٔ برنامه‌های دیگر دست زده نشد</value></data>
   <data name="Detail_Mem_Trimmed" xml:space="preserve"><value>پیش از آزمون، حافظهٔ برنامه‌های دیگر جمع شد (به انتخاب کاربر)</value></data>
   <data name="Detail_Mem_HeldSize" xml:space="preserve"><value>حافظهٔ گرفته‌شده برای آزمون: {0} MiB</value></data>
+  <data name="Fans_Profile_Overwrite" xml:space="preserve"><value>ذخیره روی «{0}»</value></data>
+  <data name="Fans_Profile_Replace" xml:space="preserve"><value>جایگزینی</value></data>
+  <data name="Fans_Profile_ReplaceAsk" xml:space="preserve"><value>پروفایل «{0}» از قبل هست. تنظیمات فعلی جای آن ذخیره شود؟</value></data>
+  <data name="Fans_Problem_notemp" xml:space="preserve"><value>دمای انتخاب‌شده خوانده نمی‌شود و نمودار اعمال نشده است. «منبع دما» را عوض کنید.</value></data>
+  <data name="Fans_Problem_overridden" xml:space="preserve"><value>برد یا برنامهٔ دیگری این خروجی را پس می‌گیرد و درصد خواسته‌شده نمی‌ماند. برنامهٔ فن سازندهٔ مادربرد را ببندید یا این فن را در بایوس تنظیم کنید.</value></data>
+  <data name="Fans_Problem_unmoved" xml:space="preserve"><value>درصد عوض شد ولی سرعت فن تغییر نکرد. حالت PWM/DC همین سوکت را در بایوس بررسی کنید.</value></data>
+  <data name="Rgb_LaptopAuto" xml:space="preserve"><value>روی این لپ‌تاپ هنگام اجرا خودکار دنبال نورها بگرد</value></data>
+  <data name="Rgb_LaptopNote" xml:space="preserve"><value>روی لپ‌تاپ این گزینه پیش‌فرض خاموش است، چون اسکن نور از گذرگاهی می‌خواند که تاچ‌پد بعضی لپ‌تاپ‌ها هم روی آن است. دکمهٔ اتصال همچنان کار می‌کند.</value></data>
 </root>

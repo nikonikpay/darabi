@@ -70,7 +70,7 @@ public sealed class GpuFanController : IDisposable
             {
                 supported = card is not null, error, name = card?.Device.Name, min = card?.Device.Limits.FanMinPercent, max = card?.Device.Limits.FanMaxPercent,
                 coreGuard = GpuFanPlan.CoreGuard, hotGuard = GpuFanPlan.HotGuard, core = t?.TemperatureC, hot = _sample.GpuHotSpotC, percent = t?.FanPercent, held = _last,
-                mode = _p.Current.Mode, source = _p.Current.Source == "hot" ? "hot" : "core", profile = _p.Active,
+                mode = _p.Current.Mode, source = _p.Current.Source == "hot" ? "hot" : "core", profile = _p.Active, editing = _p.Active == "custom" && _p.Editing is { } e && _p.Custom.ContainsKey(e) ? e : null,
                 points = (_p.Current.Points.Count >= FanCurve.MinPoints ? _p.Current.Points : FanCurve.Preset("standard")!).Select(p => new[] { p.Temp, p.Percent }),
                 profiles = new { builtin = GpuFanProfiles.Builtin, custom = _p.Custom.Keys.OrderBy(k => k).ToList() },
                 presets = new[] { "silent", "standard", "performance", "full" }.ToDictionary(n => n, n => FanCurve.Preset(n)!.Select(p => new[] { p.Temp, p.Percent })),
@@ -97,7 +97,7 @@ public sealed class GpuFanController : IDisposable
         _log.LogInformation("GPU fans: {Mode}", mode);
     }
 
-    public void Reset() { lock (_gate) { GiveBackLocked(); _p.Current.Mode = "auto"; _p.Active = "auto"; Save(); } Arm(); }
+    public void Reset() { lock (_gate) { GiveBackLocked(); _p.Current.Mode = "auto"; _p.Active = "auto"; _p.Editing = null; Save(); } Arm(); }
 
     /// <summary>Puts a profile on; false if there is no such profile or the card has no fan control.</summary>
     public bool Apply(string name)
@@ -109,7 +109,7 @@ public sealed class GpuFanController : IDisposable
             if (GpuFanProfiles.Builtin.Contains(name)) _p.Current = new() { Mode = "curve", Source = "core", Points = [.. FanCurve.Preset(name)!] };
             else if (_p.Custom.TryGetValue(name, out var saved)) _p.Current = new() { Mode = saved.Mode, Source = saved.Source, Points = [.. saved.Points] };
             else return false;
-            _last = null; _p.Active = name; Save();
+            _last = null; _p.Active = name; _p.Editing = GpuFanProfiles.Builtin.Contains(name) ? null : name; Save();
         }
         Arm(); Tick(); _log.LogInformation("GPU fan profile: {Profile}", name);
         return true;
@@ -122,11 +122,12 @@ public sealed class GpuFanController : IDisposable
         lock (_gate)
         {
             if (_p.Current.Mode != "curve") throw new ArgumentException("curve");
-            _p.Custom[name] = new() { Mode = "curve", Source = _p.Current.Source, Points = [.. _p.Current.Points] }; _p.Active = name; Save();
+            name = FanProfileNames.Match(_p.Custom.Keys, name);
+            _p.Custom[name] = new() { Mode = "curve", Source = _p.Current.Source, Points = [.. _p.Current.Points] }; _p.Active = _p.Editing = name; Save();
         }
     }
 
-    public void Delete(string name) { lock (_gate) { if (_p.Custom.Remove(name)) { if (_p.Active == name) _p.Active = "custom"; Save(); } } }
+    public void Delete(string name) { lock (_gate) { if (_p.Custom.Remove(name)) { if (_p.Active == name) _p.Active = "custom"; if (_p.Editing == name) _p.Editing = null; Save(); } } }
 
     public void Dispose()
     {

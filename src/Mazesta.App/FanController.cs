@@ -25,6 +25,7 @@ public sealed class FanController : IDisposable
     private Dictionary<string, FanSetting> _settings = []; private FanProfiles _profiles;
     private HealthSample _sample = new(null, null, null, null); private long _sampleTicks; private Timer? _timer; private FileSystemWatcher? _watch; private Timer? _request;
     private readonly Dictionary<string, int> _noRpm = []; private readonly HashSet<string> _pulsing = [];
+    private readonly Dictionary<string, FanResponse> _response = []; private readonly Dictionary<string, string> _problem = [];
     private bool _active;
 
     private FanController(PollingEngine engine, AppPaths paths, ILogger log)
@@ -74,7 +75,7 @@ public sealed class FanController : IDisposable
     }
     private int FloorOf(FanChannel c) => KindOf(c) == "pump" ? PumpFloor : Floor;
 
-    private void Give(string id) { Source()?.SetAuto(id); _touched.Remove(id); _lastSet.Remove(id); }
+    private void Give(string id) { Source()?.SetAuto(id); _touched.Remove(id); _lastSet.Remove(id); Forget(id); }
     private void Tick()
     {
         lock (_gate)
@@ -85,17 +86,33 @@ public sealed class FanController : IDisposable
             {
                 if (_pulsing.Contains(ch.Id) || !_settings.TryGetValue(ch.Id, out var s) || s.Mode == "auto") continue;
                 double? want = s.Mode == "manual" ? s.Percent : Temp(s.Source) is { } t && !stale ? FanCurve.Evaluate(s.Points, t) : null;
-                if (want is null) { if (stale && _touched.Contains(ch.Id)) { Give(ch.Id); _log.LogWarning("Fan {Fan} given back: no temperature for a minute", ch.Name); } continue; }
+                if (want is null) { if (s.Mode == "curve" && !stale) Report(ch, "notemp"); if (stale && _touched.Contains(ch.Id)) { Give(ch.Id); _log.LogWarning("Fan {Fan} given back: no temperature for a minute", ch.Name); } continue; }
                 if (hot) want = 100;
                 int floor = FloorOf(ch);
                 double target = Math.Clamp(want.Value, Math.Max(floor, ch.MinPercent), Math.Max(floor, ch.MaxPercent));
+                if (!_response.TryGetValue(ch.Id, out var seen)) _response[ch.Id] = seen = new FanResponse();
+                if (_lastSet.TryGetValue(ch.Id, out var written)) seen.Observe(written, ch.Percent, ch.Rpm, Environment.TickCount64);
+                Report(ch, seen.Problem);
                 // Speeding up is at once; slowing down a few percent a time, so a fan does not hunt up and down with the temperature.
                 if (_lastSet.TryGetValue(ch.Id, out var last) && target < last) target = Math.Max(target, last - 3);
-                if (_lastSet.TryGetValue(ch.Id, out last) && Math.Abs(last - target) < 1 && ch.Manual) continue;
+                if (_lastSet.TryGetValue(ch.Id, out last) && Math.Abs(last - target) < 1)
+                {
+                    if (ch.Manual && !seen.Lost) continue;
+                    // The driver writes nothing when it is told the value it already holds, so a duty taken from it is put back by way of a neighbouring one.
+                    src.SetManual(ch.Id, target >= ch.MaxPercent ? target - 1 : target + 1);
+                }
                 if (src.SetManual(ch.Id, target)) { _lastSet[ch.Id] = target; _touched.Add(ch.Id); }
             }
         }
     }
+    private void Report(FanChannel ch, string? problem)
+    {
+        if (problem == _problem.GetValueOrDefault(ch.Id)) return;
+        if (problem is null) { _problem.Remove(ch.Id); return; }
+        _problem[ch.Id] = problem; _log.LogWarning("Fan {Fan} ({Id}) does not follow: {Problem}; duty read {Percent}%, {Rpm} rpm", ch.Name, ch.Id, problem, ch.Percent, ch.Rpm);
+    }
+    private void Forget(string id) { _response.Remove(id); _problem.Remove(id); }
+
     private void Arm()
     {
         lock (_gate)
@@ -115,7 +132,7 @@ public sealed class FanController : IDisposable
         lock (_gate)
             return new
             {
-                supported = channels.Count > 0, error, floor = Floor, pumpFloor = PumpFloor, guard = Guard, cpu = _sample.CpuTempC, gpu = _sample.GpuTempC, profile = _profiles.Active,
+                supported = channels.Count > 0, error, floor = Floor, pumpFloor = PumpFloor, guard = Guard, cpu = _sample.CpuTempC, gpu = _sample.GpuTempC, profile = _profiles.Active, editing = _profiles.Active == "custom" && _profiles.Editing is { } e && _profiles.Custom.ContainsKey(e) ? e : null,
                 profiles = new { builtin = Builtin, custom = _profiles.Custom.Keys.OrderBy(k => k).ToList() },
                 presets = new[] { "silent", "standard", "performance", "full" }.ToDictionary(n => n, n => FanCurve.Preset(n)!.Select(p => new[] { p.Temp, p.Percent })),
                 channels = channels.Select(c =>
@@ -124,7 +141,7 @@ public sealed class FanController : IDisposable
                     _noRpm[c.Id] = c.Rpm is null ? _noRpm.GetValueOrDefault(c.Id) + 1 : 0;
                     return new
                     {
-                        id = c.Id, name = label?.Name is { Length: > 0 } ln ? ln : c.Name, boardName = c.Name, kind = KindOf(c), part = c.Part, percent = c.Percent, rpm = c.Rpm, held = c.Manual, mode = s.Mode, manual = s.Percent, source = s.Source,
+                        id = c.Id, name = label?.Name is { Length: > 0 } ln ? ln : c.Name, boardName = c.Name, kind = KindOf(c), part = c.Part, percent = c.Percent, rpm = c.Rpm, held = c.Manual, problem = _problem.GetValueOrDefault(c.Id), mode = s.Mode, manual = s.Percent, source = s.Source,
                         // An output that has never shown a speed has no fan wired to it (or its speed is not reported): the page folds it away.
                         wired = c.Rpm is not null || _noRpm[c.Id] < 4 || c.Manual,
                         points = (s.Points.Count >= FanCurve.MinPoints ? s.Points : FanCurve.Preset("standard")!).Select(p => new[] { p.Temp, p.Percent }), min = Math.Max(FloorOf(c), c.MinPercent), max = c.MaxPercent,
@@ -147,7 +164,7 @@ public sealed class FanController : IDisposable
                 var cleaned = FanCurve.Clean(points is { Count: > 0 } ? points : s.Points) ?? throw new ArgumentException("points");
                 s.Points = [.. cleaned];
             }
-            s.Mode = mode; _lastSet.Remove(id);
+            s.Mode = mode; _lastSet.Remove(id); Forget(id);
             if (mode == "auto") Give(id);
             _profiles.Active = "custom"; SaveProfiles(); SaveSettings();
         }
@@ -158,7 +175,7 @@ public sealed class FanController : IDisposable
     /// <summary>Back to the board's own control, everywhere.</summary>
     public void Reset()
     {
-        lock (_gate) { foreach (var s in _settings.Values) s.Mode = "auto"; _profiles.Active = "auto"; SaveSettings(); SaveProfiles(); GiveAllLocked(); }
+        lock (_gate) { foreach (var s in _settings.Values) s.Mode = "auto"; _profiles.Active = "auto"; _profiles.Editing = null; SaveSettings(); SaveProfiles(); GiveAllLocked(); }
         Arm();
     }
 
@@ -188,7 +205,7 @@ public sealed class FanController : IDisposable
                 }
             }
             else return false;
-            _profiles.Active = name; SaveSettings(); SaveProfiles();
+            _profiles.Active = name; _profiles.Editing = Builtin.Contains(name) ? null : name; _response.Clear(); _problem.Clear(); SaveSettings(); SaveProfiles();
         }
         Arm(); Tick();
         _log.LogInformation("Fan profile: {Profile}", name);
@@ -199,10 +216,10 @@ public sealed class FanController : IDisposable
     public void Save(string name)
     {
         name = name.Trim(); if (name.Length is 0 or > 40 || Builtin.Contains(name, StringComparer.OrdinalIgnoreCase) || name.Equals("custom", StringComparison.OrdinalIgnoreCase)) throw new ArgumentException("name");
-        lock (_gate) { _profiles.Custom[name] = _settings.ToDictionary(kv => kv.Key, kv => Clone(kv.Value)); _profiles.Active = name; SaveProfiles(); }
+        lock (_gate) { name = FanProfileNames.Match(_profiles.Custom.Keys, name); _profiles.Custom[name] = _settings.ToDictionary(kv => kv.Key, kv => Clone(kv.Value)); _profiles.Active = _profiles.Editing = name; SaveProfiles(); }
     }
 
-    public void Delete(string name) { lock (_gate) { if (_profiles.Custom.Remove(name)) { if (_profiles.Active == name) _profiles.Active = "custom"; SaveProfiles(); } } }
+    public void Delete(string name) { lock (_gate) { if (_profiles.Custom.Remove(name)) { if (_profiles.Active == name) _profiles.Active = "custom"; if (_profiles.Editing == name) _profiles.Editing = null; SaveProfiles(); } } }
 
     /// <summary>The user says what an output is: a name and/or a kind (cpu, pump, case); empty clears.</summary>
     public void Label(string id, string? name, string? kind)
