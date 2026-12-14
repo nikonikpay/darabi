@@ -16,6 +16,7 @@ const fileName = (p) => p.split("\\").pop();
 
 export function mount(el) {
   let state = null, chosen = "", shown = "", busy = false;
+  const thumbs = new Map();   // sent with a change, not with every two-second look
   const msg = h("p", { class: "msg", "aria-live": "polite" });
   const banner = h("div", { class: "banner", hidden: true });
   const screens = h("div"), library = h("div", { class: "wp-library" }), settings = h("div");
@@ -43,6 +44,7 @@ export function mount(el) {
   const set = (patch) => act("wallpaper.set", patch);
 
   function show(s) {
+    for (const x of s.library) if (x.thumb) thumbs.set(x.path, x.thumb); else x.thumb = thumbs.get(x.path);
     state = s;
     if (!s.monitors.some((m) => m.id === chosen)) chosen = (s.monitors.find((m) => m.primary) || s.monitors[0])?.id || "";
     enabled.checked = s.settings.enabled;
@@ -131,6 +133,6 @@ export function mount(el) {
   }
 
   act("wallpaper.state");
-  const timer = setInterval(() => { if (!document.hidden) act("wallpaper.state"); }, 2000);
+  const timer = setInterval(() => { if (!document.hidden) act("wallpaper.state", { noThumbs: true }); }, 2000);
   return () => clearInterval(timer);
 }

@@ -47,7 +47,7 @@ public sealed class WallpaperSettings
     /// <summary>The file a screen shows now; <paramref name="step"/> counts the rotations since the start. Empty: nothing on that screen.</summary>
     public string SourceFor(string monitor, int step)
     {
-        string chosen = Mode == "each" ? PerMonitor.GetValueOrDefault(monitor, "") : Source;
+        string chosen = Mode == "each" && PerMonitor.TryGetValue(monitor, out var own) ? own : Source;   // a screen not chosen for yet shows the common one
         if (RotateMinutes == 0 || step == 0 || chosen.Length == 0 || Library.Count < 2) return chosen;
         int at = Library.FindIndex(p => p.Equals(chosen, StringComparison.OrdinalIgnoreCase));
         return at < 0 ? chosen : Library[(at + step) % Library.Count];

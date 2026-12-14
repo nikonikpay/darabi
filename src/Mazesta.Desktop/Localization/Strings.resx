@@ -4757,4 +4757,5 @@ Cancel: stop.</value></data>
   <data name="HelpHow_Wp_Screens_Title" xml:space="preserve"><value>Choose the layout.|With one per screen, click a screen.|Pick its file from the library.</value></data>
   <data name="HelpHow_Wp_Library_Title" xml:space="preserve"><value>Add files.|Click one to show it.|Remove it with the cross.</value></data>
   <data name="HelpHow_Wp_Settings_Title" xml:space="preserve"><value>Change fit, speed or sound.|The desktop follows at once.</value></data>
+  <data name="Wp_Flash" xml:space="preserve"><value>The live wallpaper does not work from the flash-drive copy; set it in the installed one.</value></data>
 </root>

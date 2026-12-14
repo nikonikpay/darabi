@@ -80,7 +80,7 @@ internal sealed class WallpaperHost : ApplicationContext
         if (_layer is not null)
         {
             if (_settings.Mode == "span") Add("span", SystemInformation.VirtualScreen, true);
-            else foreach (var s in Screen.AllScreens) Add(s.DeviceName, s.Bounds, s.Primary);   // one screen only plays sound: the same track twice echoes
+            else foreach (var s in Screen.AllScreens) Add(MonitorIds.Of(s.DeviceName), s.Bounds, s.Primary);   // one screen only plays sound: the same track twice echoes
         }
         Watch();
 

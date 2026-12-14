@@ -11,14 +11,14 @@ public sealed partial class WebBridge
     private void RegisterWallpaper()
     {
         WallpaperSettings Load() => WallpaperStore.Load(_paths);
-        object State(string? error = null)
+        object State(string? error = null, bool thumbs = true)
         {
             var s = Load(); bool running = WallpaperControl.Running(); var live = running ? WallpaperStore.State(_paths) : null;
             return new
             {
                 settings = s, running, conflict = live?.Conflict, error, screens = live?.Screens ?? [],
-                monitors = Screen.AllScreens.Select(m => new { id = m.DeviceName, m.Bounds.X, m.Bounds.Y, m.Bounds.Width, m.Bounds.Height, primary = m.Primary }),
-                library = s.Library.Select(p => new { path = p, name = Path.GetFileName(p), kind = WallpaperSettings.KindOf(p).ToString().ToLowerInvariant(), exists = File.Exists(p), thumb = Thumb(p) }),
+                monitors = Screen.AllScreens.Select(m => new { id = MonitorIds.Of(m.DeviceName), m.Bounds.X, m.Bounds.Y, m.Bounds.Width, m.Bounds.Height, primary = m.Primary }),
+                library = s.Library.Select(p => new { path = p, name = Path.GetFileName(p), kind = WallpaperSettings.KindOf(p).ToString().ToLowerInvariant(), exists = File.Exists(p), thumb = thumbs ? Thumb(p) : null }),
             };
         }
         string? Thumb(string path)
@@ -28,13 +28,14 @@ public sealed partial class WebBridge
         }
         object Change(Action<WallpaperSettings> change)
         {
+            if (_paths.Flash) return State(Loc.Get("Wp_Flash"));
             var s = Load(); change(s);
             try { WallpaperStore.Save(_paths, s); }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return State(e.Message); }
             return State(WallpaperControl.Apply(_paths, s, _log));
         }
 
-        Method("wallpaper.state", _ => State());
+        Method("wallpaper.state", p => State(null, !Bool(p, "noThumbs")));
         Method("wallpaper.add", _ =>
         {
             const string media = "*.mp4;*.m4v;*.mov;*.wmv;*.avi;*.mkv;*.webm;*.gif;*.jpg;*.jpeg;*.png;*.bmp;*.tif;*.tiff";
@@ -82,7 +83,7 @@ public sealed partial class WebBridge
                 }
             }
             // Turning "each" on starts every screen with what all of them showed.
-            if (s.Mode == "each") foreach (var m in Screen.AllScreens) s.PerMonitor.TryAdd(m.DeviceName, s.Source);
+            if (s.Mode == "each") foreach (var m in Screen.AllScreens) s.PerMonitor.TryAdd(MonitorIds.Of(m.DeviceName), s.Source);
         }));
     }
 }
