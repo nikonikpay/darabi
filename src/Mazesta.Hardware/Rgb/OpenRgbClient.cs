@@ -110,6 +110,13 @@ public sealed class OpenRgbClient : IDisposable
             if (leds < was && _neoPath is not null) { _neo.Paint(_neoPath, zone, new RgbColor[was]); _neoLast[zone] = [.. _neoLast[zone].Take(leds)]; }
             return;
         }
+        // A light left past the header's new end keeps its last colour on the strip, and nothing can be written to it afterwards: it is put out first.
+        if (leds < z.LedsCount && d.Modes.Any(m => m.PerLed))
+        {
+            int at = d.Zones.TakeWhile(x => x.Index != zone).Sum(x => (int)x.LedsCount);
+            await SetLedsAsync(device, [.. d.Colors.Select((c, i) => i >= at + leds && i < at + z.LedsCount ? default : c)], ct).ConfigureAwait(false);
+            await SyncAsync(ct).ConfigureAwait(false); await Task.Delay(SettleMs, ct).ConfigureAwait(false);
+        }
         await _gate.WaitAsync(ct).ConfigureAwait(false);
         try { await SendAsync(d.Index, OpenRgbProtocol.ResizeZone, OpenRgbProtocol.Resize(zone, leds), ct).ConfigureAwait(false); }
         finally { _gate.Release(); }

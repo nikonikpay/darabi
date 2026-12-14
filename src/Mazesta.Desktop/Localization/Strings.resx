@@ -3510,7 +3510,7 @@ Cancel: stop.</value></data>
   <data name="Rgb_Zone_Count" xml:space="preserve"><value>number of LEDs</value></data>
   <data name="Rgb_Zone_Max" xml:space="preserve"><value>up to {0}</value></data>
   <data name="Rgb_Zone_Set" xml:space="preserve"><value>Set</value></data>
-  <data name="Rgb_Zone_Hint" xml:space="preserve"><value>Each output starts at 60 LEDs; if your strip has another number, enter it.</value></data>
+  <data name="Rgb_Zone_Hint" xml:space="preserve"><value>Each output starts at 20 LEDs; if your strip has another number, enter it.</value></data>
   <data name="Rgb_Connecting" xml:space="preserve"><value>Starting the lights... the first search takes a little while.</value></data>
   <data name="Rgb_Dark_Off" xml:space="preserve"><value>Switch all off (the scene is kept)</value></data>
   <data name="Rgb_Dark_On" xml:space="preserve"><value>Switch the scene back on</value></data>
@@ -4236,11 +4236,11 @@ Cancel: stop.</value></data>
   <data name="HelpHow_Autorun_Svc_Title" xml:space="preserve"><value>Search by name, tick, press "Disable selected" and confirm. To go back press "Put back what was disabled".</value></data>
   <data name="HelpHow_Autorun_Start_Title" xml:space="preserve"><value>Switch a program off so it does not run when you sign in; switch it on again to go back.</value></data>
   <data name="Rgb_Cancel" xml:space="preserve"><value>Cancel</value></data>
-  <data name="Rgb_No" xml:space="preserve"><value>No, it is not lit</value></data>
+  <data name="Rgb_No" xml:space="preserve"><value>No</value></data>
   <data name="Rgb_Yes" xml:space="preserve"><value>Yes</value></data>
-  <data name="Rgb_Detect_Ask" xml:space="preserve"><value>Is the last (red) LED lit at the end of the strip?</value></data>
+  <data name="Rgb_Detect_Ask" xml:space="preserve"><value>Do you see a red light on what is plugged in?</value></data>
   <data name="Rgb_Detect" xml:space="preserve"><value>Detect</value></data>
-  <data name="Rgb_Hdrs_Sub" xml:space="preserve"><value>Type how many LEDs each strip has, or press "Detect" to find it.</value></data>
+  <data name="Rgb_Hdrs_Sub" xml:space="preserve"><value>"Identify" shows which socket a header is; then type how many LEDs it has, or press "Detect".</value></data>
   <data name="Rgb_Hdrs" xml:space="preserve"><value>Motherboard ARGB headers</value></data>
   <data name="Rgb_Stop" xml:space="preserve"><value>Colour {0}</value></data>
   <data name="Rgb_AddStop" xml:space="preserve"><value>Add a colour (up to 4)</value></data>
@@ -4758,4 +4758,9 @@ Cancel: stop.</value></data>
   <data name="HelpHow_Wp_Settings_Title" xml:space="preserve"><value>Change fit, speed or sound.|The desktop follows at once.</value></data>
   <data name="Wp_Flash" xml:space="preserve"><value>The live wallpaper does not work from the flash-drive copy; set it in the installed one.</value></data>
   <data name="Detail_Sto_Declining" xml:space="preserve"><value>{0} is wearing out: plan to replace it and keep a backup of its data.</value></data>
+  <data name="Rgb_Identify" xml:space="preserve"><value>Identify</value></data>
+  <data name="Rgb_Identify_Ask" xml:space="preserve"><value>Only this header is lit white now. Look at the PC: what lit up is plugged into it.</value></data>
+  <data name="Rgb_Identify_Done" xml:space="preserve"><value>Done</value></data>
+  <data name="Rgb_Identify_None" xml:space="preserve"><value>Nothing lit: switch it off</value></data>
+  <data name="Rgb_Zone_Unset" xml:space="preserve"><value>{0} LEDs is only the default. Use "Identify" to find the socket and "Detect" to count its LEDs.</value></data>
 </root>

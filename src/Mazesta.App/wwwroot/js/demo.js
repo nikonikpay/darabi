@@ -407,7 +407,7 @@ export async function call(m, p, emit) {
     case "rgb.start": rgbOn = true; rgbMakers = p?.keepMakers ? [] : ["ASUS Armoury Crate / Aura", "Corsair iCUE"]; return rgbState();
     case "rgb.release": rgbOn = false; rgbMakers = []; return rgbState();
     case "rgb.set": rgbReport = true; return rgbState();
-    case "rgb.zone": case "rgb.probe": case "rgb.led": return rgbState();
+    case "rgb.zone": case "rgb.identify": case "rgb.probe": case "rgb.led": return rgbState();
     case "shield.firewall": return { ok: true, profiles: [{ name: "Domain", on: true }, { name: "Private", on: true }, { name: "Public", on: shieldState.fwOn }],
       blocked: [{ path: "C:\\Games\\Foo\\foo.exe", name: "foo.exe", inbound: true, outbound: true }, { path: "D:\\Tools\\updater.exe", name: "updater.exe", inbound: false, outbound: true }, { path: "C:/Program Files/Vendor/agent.exe", name: "agent.exe", inbound: false, outbound: true, ours: false }].map((b) => ({ ours: true, ...b })) };
     case "shield.av": return { ok: true, defender: true, realTime: !shieldState.avStopped, stopped: shieldState.avStopped, restore: true, policy: false, tamper: true, other: null, products: [{ name: "Windows Defender", on: true }],

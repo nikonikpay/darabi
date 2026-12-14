@@ -128,6 +128,20 @@ public class OpenRgbTests
         Assert.Equal([255, 0, 0, 0, 0, 255, 0, 0, 0, 0, 255, 0, 0, 0, 0, 0], leds[6..22]);
     }
 
+    [Fact] public async Task A_header_that_gets_shorter_has_its_left_out_lights_put_out_first()
+    {
+        var (port, got, done) = ServeWith(Description(zoneMin: 0, zoneMax: 120));
+        using (var client = new OpenRgbClient())
+        {
+            await client.ConnectAsync(port, default); await client.RefreshAsync(default);
+            await client.ResizeZoneAsync(0, 0, 2, default);
+        }
+        await done;
+        var ids = got.Select(g => g.Id).ToList();
+        Assert.True(ids.LastIndexOf(OpenRgbProtocol.UpdateLeds) < ids.IndexOf(OpenRgbProtocol.ResizeZone));
+        var leds = got.Last(g => g.Id == OpenRgbProtocol.UpdateLeds).Body; Assert.Equal([10, 20, 30, 0, 10, 20, 30, 0, 0, 0, 0, 0, 0, 0, 0, 0], leds[6..22]);
+    }
+
     [Fact] public async Task A_scene_is_applied_to_the_devices_as_they_are_now_not_as_they_were_read()
     {
         var (port, got, done) = Serve();   // the scene says nothing for the device, which is lit: nothing is written

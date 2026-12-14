@@ -3510,7 +3510,7 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Rgb_Zone_Count" xml:space="preserve"><value>تعداد LED</value></data>
   <data name="Rgb_Zone_Max" xml:space="preserve"><value>تا {0}</value></data>
   <data name="Rgb_Zone_Set" xml:space="preserve"><value>اعمال</value></data>
-  <data name="Rgb_Zone_Hint" xml:space="preserve"><value>طول پیش‌فرض هر خروجی ۶۰ LED است؛ اگر نوار شما تعداد دیگری دارد همان را بنویسید.</value></data>
+  <data name="Rgb_Zone_Hint" xml:space="preserve"><value>طول پیش‌فرض هر خروجی ۲۰ LED است؛ اگر نوار شما تعداد دیگری دارد همان را بنویسید.</value></data>
   <data name="Rgb_Connecting" xml:space="preserve"><value>در حال راه‌اندازی نورها… اولین جست‌وجو کمی طول می‌کشد.</value></data>
   <data name="Rgb_Dark_Off" xml:space="preserve"><value>خاموش کردن همه (تنظیمات می‌ماند)</value></data>
   <data name="Rgb_Dark_On" xml:space="preserve"><value>برگرداندن نورها</value></data>
@@ -4236,11 +4236,11 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="HelpHow_Autorun_Svc_Title" xml:space="preserve"><value>نام را جستجو کنید، تیک بزنید، «غیرفعال کردن انتخاب‌شده‌ها» را بزنید و تأیید کنید. برای برگشت «برگرداندن آنچه غیرفعال شد» را بزنید.</value></data>
   <data name="HelpHow_Autorun_Start_Title" xml:space="preserve"><value>کلید برنامه را خاموش کنید تا با ورود به ویندوز اجرا نشود؛ برای برگشت دوباره روشنش کنید.</value></data>
   <data name="Rgb_Cancel" xml:space="preserve"><value>انصراف</value></data>
-  <data name="Rgb_No" xml:space="preserve"><value>نه، روشن نیست</value></data>
+  <data name="Rgb_No" xml:space="preserve"><value>نه</value></data>
   <data name="Rgb_Yes" xml:space="preserve"><value>بله</value></data>
-  <data name="Rgb_Detect_Ask" xml:space="preserve"><value>آخرین LED (قرمز) در انتهای نوار روشن است؟</value></data>
+  <data name="Rgb_Detect_Ask" xml:space="preserve"><value>روی چیزی که وصل است چراغ قرمز می‌بینید؟</value></data>
   <data name="Rgb_Detect" xml:space="preserve"><value>تشخیص خودکار</value></data>
-  <data name="Rgb_Hdrs_Sub" xml:space="preserve"><value>تعداد LED هر نوار را بنویسید؛ نمی‌دانید چند تاست؟ «تشخیص خودکار» را بزنید.</value></data>
+  <data name="Rgb_Hdrs_Sub" xml:space="preserve"><value>با «شناسایی» ببینید هر خروجی کدام است؛ بعد تعداد LED را بنویسید یا «تشخیص خودکار» را بزنید.</value></data>
   <data name="Rgb_Hdrs" xml:space="preserve"><value>خروجی‌های ARGB مادربرد</value></data>
   <data name="Rgb_Stop" xml:space="preserve"><value>رنگ {0}</value></data>
   <data name="Rgb_AddStop" xml:space="preserve"><value>افزودن رنگ (تا ۴ رنگ)</value></data>
@@ -4758,4 +4758,9 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="HelpHow_Wp_Settings_Title" xml:space="preserve"><value>«جا دادن»، سرعت یا صدا را عوض کنید.|تغییر همان لحظه روی دسکتاپ اعمال می‌شود.</value></data>
   <data name="Wp_Flash" xml:space="preserve"><value>والپیپر زنده در نسخهٔ فلش کار نمی‌کند؛ روی نسخهٔ نصب‌شده تنظیمش کنید.</value></data>
   <data name="Detail_Sto_Declining" xml:space="preserve"><value>{0} رو به فرسودگی است: برای تعویضش برنامه بریزید و از اطلاعاتش نسخهٔ پشتیبان داشته باشید.</value></data>
+  <data name="Rgb_Identify" xml:space="preserve"><value>شناسایی</value></data>
+  <data name="Rgb_Identify_Ask" xml:space="preserve"><value>الان فقط همین خروجی سفید است. کیس را نگاه کنید: هر چه روشن شده به همین خروجی وصل است.</value></data>
+  <data name="Rgb_Identify_Done" xml:space="preserve"><value>تمام</value></data>
+  <data name="Rgb_Identify_None" xml:space="preserve"><value>چیزی روشن نشد؛ خاموشش کن</value></data>
+  <data name="Rgb_Zone_Unset" xml:space="preserve"><value>{0} فقط تعداد پیش‌فرض است. با «شناسایی» خروجی را پیدا کنید و با «تشخیص خودکار» چراغ‌ها را بشمارید.</value></data>
 </root>

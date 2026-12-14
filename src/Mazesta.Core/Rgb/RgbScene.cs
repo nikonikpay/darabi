@@ -25,10 +25,12 @@ public sealed class RgbScene
     public RgbLook? All { get; set; }
     public Dictionary<string, RgbLook> Devices { get; set; } = [];
     public Dictionary<string, int> Zones { get; set; } = [];
+    /// <summary>The headers (keys of <see cref="Zones"/>) whose length the user gave; the others hold the default, which the page says.</summary>
+    public HashSet<string> Counted { get; set; } = [];
 
     /// <summary>What an addressable header is given when nobody has said how long the strip on it is: a plausible length, so the lights work at once and
     /// no question is asked (OpenRGB's own window asks it, with 0 as the answer to give up).</summary>
-    public const int DefaultLeds = 60;
+    public const int DefaultLeds = 20;   // about one fan: more than is there only shows the start of a run of colours
 
     public static string DeviceKey(string vendor, string name, string location) => $"{vendor}|{name}|{location}";
     public static string ZoneKey(string vendor, string name, string location, string zone) => $"{vendor}|{name}|{location}|{zone}";

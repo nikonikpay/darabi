@@ -28,6 +28,8 @@ public sealed partial class WebBridge
         void Own() { try { if (TrayRuns()) File.WriteAllText(trayFlag, "1"); else File.Delete(trayFlag); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } }
         try { Directory.CreateDirectory(_paths.ConfigDir); File.WriteAllText(ownerFile, Environment.ProcessId.ToString()); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         Own(); session.Runner.Yield = () => File.Exists(trayFlag);
+        // While a header is being looked at or counted the tray must not send its frames over it: the app takes the lights, and the tray (which looks once a second) is given time to see it.
+        async Task TakeFromTray() { if (!File.Exists(trayFlag)) return; try { File.Delete(trayFlag); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } await Task.Delay(1100).ConfigureAwait(true); }
         _cleanup.Add(() => { try { File.Delete(ownerFile); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } });
 
         // Parts whose lights controller Windows lists but no driver of the app drives (an ASUS "NEO" board): the page shows them as found, and nothing is sent to them. What Windows lists is read once
@@ -53,7 +55,7 @@ public sealed partial class WebBridge
             {
                 index = d.Index, key = RgbScene.DeviceKey(d.Vendor, d.Name, d.Location), kind = d.Kind.ToString(), name = d.Name, vendor = d.Vendor, location = d.Location, leds = d.LedCount, active = d.ActiveMode,
                 color = d.Colors.Count > 0 ? d.Colors[0].Hex : null, colors = d.Colors.Take(MostLedsShown).Select(c => c.Hex), perLed = d.LedCount > 0 && d.LedCount <= MostLedsShown && d.Modes.Any(m => m.PerLed),
-                zones = d.Zones.Select(z => new { index = z.Index, name = z.Name, leds = z.LedsCount, min = z.LedsMin, max = z.LedsMax, resizable = z.Resizable, width = z.MatrixWidth, matrix = z.Matrix }),
+                zones = d.Zones.Select(z => new { index = z.Index, name = z.Name, leds = z.LedsCount, counted = !z.Resizable || scene.Counted.Contains(RgbScene.ZoneKey(d.Vendor, d.Name, d.Location, z.Name)), min = z.LedsMin, max = z.LedsMax, resizable = z.Resizable, width = z.MatrixWidth, matrix = z.Matrix }),
                 ledNames = d.Kind == RgbKind.Keyboard ? d.LedNames : null,   // the keys' legends for the drawing
                 modes = d.Modes.Select((m, i) => new
                 {
@@ -251,9 +253,35 @@ public sealed partial class WebBridge
             if (d is null || z is null) throw new ArgumentException("zone");
             try { await client.ResizeZoneAsync(device, zone, leds, CancellationToken.None).ConfigureAwait(true); }
             catch (Exception e) when (e is NotSupportedException or ArgumentOutOfRangeException) { return State(e.Message); }
-            scene.Zones[RgbScene.ZoneKey(d.Vendor, d.Name, d.Location, z.Name)] = leds; Save(); _log.LogInformation("RGB zone {Device}/{Zone} set to {Leds} LEDs", d.Name, z.Name, leds);
+            string key = RgbScene.ZoneKey(d.Vendor, d.Name, d.Location, z.Name);
+            scene.Zones[key] = leds; if (!(p.TryGetProperty("undo", out var u) && u.ValueKind == JsonValueKind.True)) scene.Counted.Add(key); Save(); _log.LogInformation("RGB zone {Device}/{Zone} set to {Leds} LEDs", d.Name, z.Name, leds);
             await client.RefreshAsync(CancellationToken.None).ConfigureAwait(true);
             if (scene.Enabled) { Own(); await session.ApplyAsync(scene, CancellationToken.None).ConfigureAwait(true); }   // the effects running here were made for the old length
+            return State();
+        }));
+        // Which socket a header is: its own lights go white and every other light of the board goes out. A header that was given no lights gets the default for the
+        // time being. "stop" puts the scene back.
+        MethodAsync("rgb.identify", p => Guard(async () =>
+        {
+            if (!client.Connected) return State(Loc.Get("Rgb_NotConnected"));
+            if (p.TryGetProperty("stop", out var s) && s.ValueKind == JsonValueKind.True)
+            {
+                await session.SizeZonesAsync(scene, CancellationToken.None).ConfigureAwait(true);
+                Own(); Save(); await session.ApplyAsync(scene, CancellationToken.None).ConfigureAwait(true);
+                return State();
+            }
+            int device = p.TryGetProperty("device", out var dv) && dv.TryGetInt32(out var di) ? di : -1, zone = p.TryGetProperty("zone", out var zv) && zv.TryGetInt32(out var zi) ? zi : -1;
+            var d = client.Devices.FirstOrDefault(x => x.Index == device); var z = d?.Zones.FirstOrDefault(x => x.Index == zone);
+            if (d is null || z is null || !z.Resizable) throw new ArgumentException("zone");
+            await TakeFromTray().ConfigureAwait(true); session.Runner.Remove(device);
+            await session.SizeZonesAsync(scene, CancellationToken.None).ConfigureAwait(true);   // a header looked at before gets its own length back
+            if (client.Device(device)!.Zones.First(x => x.Index == zone).LedsCount == 0)
+                await client.ResizeZoneAsync(device, zone, (int)Math.Min(RgbScene.DefaultLeds, z.LedsMax), CancellationToken.None).ConfigureAwait(true);
+            await client.RefreshAsync(CancellationToken.None).ConfigureAwait(true);
+            d = client.Devices.First(x => x.Index == device); int at = d.Zones.TakeWhile(x => x.Index != zone).Sum(x => (int)x.LedsCount), n = (int)d.Zones.First(x => x.Index == zone).LedsCount;
+            try { await client.SetLedsAsync(device, [.. Enumerable.Range(0, d.LedCount).Select(i => i >= at && i < at + n ? new RgbColor(255, 255, 255) : default)], CancellationToken.None).ConfigureAwait(true); }
+            catch (NotSupportedException e) { return State(e.Message); }
+            await client.RefreshAsync(CancellationToken.None).ConfigureAwait(true);
             return State();
         }));
         // Finding a header's length: the header is given n LEDs, the first n-1 green and the last one red, and the user says whether the red one is lit at the end of the strip (a strip cannot say how long it is).
@@ -264,7 +292,7 @@ public sealed partial class WebBridge
             int leds = p.TryGetProperty("leds", out var lv) && lv.TryGetInt32(out var li) ? li : -1;
             var d = client.Devices.FirstOrDefault(x => x.Index == device); var z = d?.Zones.FirstOrDefault(x => x.Index == zone);
             if (d is null || z is null || !z.Resizable || leds < Math.Max(z.LedsMin, 1) || leds > z.LedsMax) throw new ArgumentException("zone");
-            Own(); session.Runner.Remove(device);
+            await TakeFromTray().ConfigureAwait(true); session.Runner.Remove(device);
             try { await client.ResizeZoneAsync(device, zone, leds, CancellationToken.None).ConfigureAwait(true); }
             catch (Exception e) when (e is NotSupportedException or ArgumentOutOfRangeException) { return State(e.Message); }
             await client.RefreshAsync(CancellationToken.None).ConfigureAwait(true);

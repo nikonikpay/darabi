@@ -186,7 +186,7 @@ public sealed class RgbSession : IDisposable
         }
     }
 
-    private async Task SizeZonesAsync(RgbScene scene, CancellationToken ct)
+    public async Task SizeZonesAsync(RgbScene scene, CancellationToken ct)
     {
         bool resized = false;
         foreach (var d in Client.Devices.ToList())

@@ -49,5 +49,5 @@ public static class RgbSceneStore
 
     public static void ClearSnapshot(AppPaths paths) { try { File.Delete(SnapshotFile(paths)); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } }
 
-    private static RgbScene Fixed(RgbScene s) { s.Devices ??= []; s.Zones ??= []; return s; }
+    private static RgbScene Fixed(RgbScene s) { s.Devices ??= []; s.Zones ??= []; s.Counted ??= []; return s; }
 }

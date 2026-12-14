@@ -336,7 +336,9 @@ export function mount(el) {
   }
 
   // The headers of the board that take a length. A strip cannot say how long it is, so "Detect" asks: the header is given n LEDs with the last one red, and the answer halves the range.
-  const probes = new Map();
+  const probes = new Map(); let identifying = null;   // the header lit white for the user to find its socket
+  const identify = (d, z) => { identifying = `${d.key}|${z.name}`; run("rgb.identify", { device: d.index, zone: z.index }); };
+  const identified = () => { identifying = null; run("rgb.identify", { stop: true }); };
   function headerRow(d, z) {
     const pk = `${d.key}|${z.name}`, pr = probes.get(pk), name = h("span", { class: "rgb-hdr-name" }, h("b", { class: "lat" }, z.name), h("small", {}, d.name));
     if (pr) {
@@ -344,12 +346,17 @@ export function mount(el) {
       const answer = (yes) => { if (yes) pr.lo = pr.n; else pr.hi = pr.n - 1; if (pr.lo >= pr.hi) { probes.delete(pk); run("rgb.zone", { device: d.index, zone: z.index, leds: pr.lo }); } else next(); };
       return h("div", { class: "rgb-hdr probing" }, name, h("p", { class: "rgb-ask" }, t("Rgb_Detect_Ask"), " ", h("b", { class: "num" }, pr.n)),
         h("div", { class: "btn-row" }, h("button", { class: "btn primary", type: "button", onclick: () => answer(true) }, t("Rgb_Yes")), h("button", { class: "btn", type: "button", onclick: () => answer(false) }, t("Rgb_No")),
-          h("button", { class: "btn", type: "button", onclick: () => { probes.delete(pk); run("rgb.zone", { device: d.index, zone: z.index, leds: pr.orig }); } }, t("Rgb_Cancel"))));
+          h("button", { class: "btn", type: "button", onclick: () => { probes.delete(pk); run("rgb.zone", { device: d.index, zone: z.index, leds: pr.orig, undo: true }); } }, t("Rgb_Cancel"))));
     }
+    if (identifying === pk) return h("div", { class: "rgb-hdr probing" }, name, h("p", { class: "rgb-ask" }, t("Rgb_Identify_Ask")),
+      h("div", { class: "btn-row" }, h("button", { class: "btn primary", type: "button", onclick: identified }, t("Rgb_Identify_Done")),
+        h("button", { class: "btn", type: "button", onclick: () => { identifying = null; run("rgb.zone", { device: d.index, zone: z.index, leds: z.min }).then(() => run("rgb.identify", { stop: true })); } }, t("Rgb_Identify_None"))));
     const n = h("input", { type: "number", class: "field num", min: z.min, max: z.max, value: z.leds, inputmode: "numeric", "aria-label": `${z.name}: ${t("Rgb_Zone_Count")}` });
     const detect = () => { const p = { lo: Math.max(z.min, 1), hi: z.max, n: 0, orig: z.leds || Math.min(60, z.max) }; probes.set(pk, p); p.n = Math.ceil((p.lo + p.hi) / 2); run("rgb.probe", { device: d.index, zone: z.index, leds: p.n }); };
     return h("div", { class: "rgb-hdr" }, name, n, h("small", {}, t("Rgb_Zone_Max", z.max)),
-      h("div", { class: "btn-row" }, h("button", { class: "btn primary", type: "button", onclick: () => run("rgb.zone", { device: d.index, zone: z.index, leds: Number(n.value) }) }, t("Rgb_Zone_Set")), h("button", { class: "btn", type: "button", onclick: detect }, t("Rgb_Detect"))));
+      h("div", { class: "btn-row" }, h("button", { class: "btn primary", type: "button", onclick: () => run("rgb.zone", { device: d.index, zone: z.index, leds: Number(n.value) }) }, t("Rgb_Zone_Set")), h("button", { class: "btn", type: "button", onclick: detect }, t("Rgb_Detect")),
+        h("button", { class: "btn", type: "button", onclick: () => identify(d, z) }, t("Rgb_Identify"))),
+      !z.counted && z.leds > 0 ? h("p", { class: "note warn rgb-ask" }, t("Rgb_Zone_Unset", z.leds)) : null);
   }
   // The header lengths are the board's own setting: they sit in its panel, under its controls.
   function headers(d) {
@@ -375,5 +382,5 @@ export function mount(el) {
   const cooler = coolerScreen(() => { top.append(cooler.el); top.hidden = false; });
   el.append(h("header", { class: "page-head" }, h("div", {}, h("h1", { class: "page-title" }, t("Nav_Lights")), h("p", { class: "page-lede" }, t("Rgb_Page_Lede")))), bar, rail, grid, top);
   run("rgb.state");
-  return () => { alive = false; clearTimeout(poll); cooler.stop(); /* the connection is the host's: it is let go by the button or when the app closes */ };
+  return () => { alive = false; clearTimeout(poll); cooler.stop(); if (identifying) call("rgb.identify", { stop: true }).catch(() => {}); /* the connection is the host's: it is let go by the button or when the app closes */ };
 }
