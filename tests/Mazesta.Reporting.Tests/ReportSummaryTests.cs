@@ -204,6 +204,13 @@ public class CleanButShortTests
         Assert.Contains("class=\"sr\"", SummaryHtml.Write(ReportSummary.Of(Report(0, 300))));
     }
 
+    [Fact] public void A_clean_ram_run_that_reached_too_little_ram_is_passed_with_how_much_was_tested()
+    {
+        var test = new TestEntry("memory.pattern", "RAM", ReportOutcome.Inconclusive, T0, T0.AddSeconds(900), 900, 0, "40% of the 32023 MiB installed RAM tested - under the half a result needs", new Dictionary<string, string>(), null, 900);
+        string html = ReportHtml.Write(SessionReport.Create("x", "1", T0, [test], [], HardwareInventory.Empty));
+        Assert.Contains("badge Passed", html); Assert.Contains("فقط 40٪ از رم", html);
+    }
+
     [Fact] public void A_run_with_errors_or_no_known_full_length_keeps_its_inconclusive_outcome()
     {
         Assert.Contains("badge Inconclusive", ReportHtml.Write(Report(2, 300)));

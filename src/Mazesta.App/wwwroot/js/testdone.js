@@ -36,7 +36,7 @@ function card(p) {
       h("span", { class: `pill ${p.partial ? "pass" : lvl}` }, t(p.partial ? "Done_Level_Partial" : `Done_Level_${p.level}`))),
     // A part that is only short of time says it once, in the lines naming each test; the general sentence would repeat it.
     p.timeNotes?.length ? null : h("p", { class: "done-say" }, t(p.say)),
-    p.timeNotes?.length ? h("ul", { class: "done-list" }, p.timeNotes.map((x) => h("li", { class: LEVEL.Attention }, icon("alert"), h("span", {}, x)))) : null,
+    p.timeNotes?.length ? h("ul", { class: "done-list" }, p.timeNotes.map((x) => h("li", { class: `${LEVEL.Attention} time` }, icon("alert"), h("span", {}, x)))) : null,
     h("div", { class: "done-figs" }, figs.map(([n, v]) => h("div", {}, h("b", { class: "num" }, v), h("span", {}, n)))),
     // What needs a look, in words; what was checked and found right, as short ticks.
     notGood.length ? h("ul", { class: "done-list" }, bySeverity(notGood).map((f) => h("li", { class: LEVEL[f.level] }, icon("alert"), h("span", {}, f.title)))) : null,
@@ -59,13 +59,13 @@ export function show(s) {
       await call("reports.exec", { cmd: "summary", id: newest.id });
     } catch (x) { toast(String(x.message || x), "fail"); } finally { if (dialog) e.currentTarget.disabled = false; }
   } }, icon("doc"), t("Done_Summary"));
-  const lvl = LEVEL[s.level] || "warn";
+  const lvl = s.onlyPartial ? "pass" : LEVEL[s.level] || "warn";
   // A session the temperature guard stopped: which reading, how hot, in which test.
   const tr = s.trip, trip = tr ? h("div", { class: "done-trip", role: "alert" }, icon("alert"),
     h("span", {}, t(tr.sustained ? "Done_Thermal_Held" : "Done_Thermal_Over", t(tr.sensor), fa(tr.value), fa(tr.limit), fa(tr.minutes), tr.tests.length ? tr.tests.join(" + ") : "-"))) : null;
   dialog = h("dialog", { class: "upd-dialog done-dialog", "aria-labelledby": "done-title" },
     h("div", { class: "upd-box" },
-      h("header", { class: "upd-head" }, h("span", { class: `upd-mark done-mark ${lvl}` }, icon(s.level === "Good" ? "check" : "alert")),
+      h("header", { class: "upd-head" }, h("span", { class: `upd-mark done-mark ${lvl}` }, icon(lvl === "pass" ? "check" : "alert")),
         h("div", {}, h("h2", { class: "upd-title", id: "done-title" }, t("Done_Title")), h("p", { class: "sup-sub" }, t(s.onlyPartial ? "Done_Overall_Partial" : `Done_Overall_${s.level}`)))),
       trip,
       h("div", { class: "done-body" }, s.parts.map(card)),

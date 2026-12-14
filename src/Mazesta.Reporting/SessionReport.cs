@@ -18,7 +18,12 @@ public sealed record TestEntry(string Id, string Name, ReportOutcome Outcome, Da
     string? Advice = null, double? FullSeconds = null)   // Advice: what to make of a failed or inconclusive result, in the report's language; FullSeconds: how long the test takes in full (both absent in older reports)
 {
     /// <summary>No error was seen but the run was shorter than the test needs to finish: shown as passed with a note to run longer (the saved outcome stays Inconclusive, the verdict stays Incomplete).</summary>
-    public bool CleanButShort => Outcome == ReportOutcome.Inconclusive && ErrorCount == 0 && !Attention && FullSeconds is { } f && f > DurationSeconds + 1;
+    public bool CleanButShort => Outcome == ReportOutcome.Inconclusive && ErrorCount == 0 && !Attention
+        && FullSeconds is { } f && (f > DurationSeconds + 1 || IsMemory);
+
+    /// <summary>A clean RAM run may be short of memory as well as of time, so it is shown the same way however long it ran.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool IsMemory => Id.StartsWith("memory.", StringComparison.Ordinal);
 
     /// <summary>The drive check reads what the drives already say, in no time: when it is inconclusive a drive is wearing out, which more time would not change.</summary>
     [System.Text.Json.Serialization.JsonIgnore]

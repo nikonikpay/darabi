@@ -164,7 +164,7 @@ footer{{margin-top:28px;padding-top:12px;border-top:1px solid #e3e7ee;color:#5b6
         b.Append("</div><div class=\"cards\">");
         void Card(string label, object value) => b.Append("<div class=\"card\"><b class=\"lt\">").Append(E(Convert.ToString(value, Inv))).Append("</b><span>").Append(E(label)).Append("</span></div>");
         var c = r.Counts;
-        Card(w.Total, c.Total); Card(w.Passed, c.Passed); Card(w.Failed, c.Failed); Card(w.NotDone, c.Cancelled + c.Unsupported + c.NotRun); int unsure = r.Tests.Count(t => t.Outcome is ReportOutcome.Inconclusive or ReportOutcome.Error);   // without it the cards did not add up to the total
+        Card(w.Total, c.Total); int clean = r.Tests.Count(t => t.CleanButShort); Card(w.Passed, c.Passed + clean); Card(w.Failed, c.Failed); Card(w.NotDone, c.Cancelled + c.Unsupported + c.NotRun); int unsure = r.Tests.Count(t => t.Outcome is ReportOutcome.Inconclusive or ReportOutcome.Error && !t.CleanButShort);   // without it the cards did not add up to the total
         if (unsure > 0) Card(open.All(t => t.Attention) ? w.OutcomeAttention : w.OutcomeName(ReportOutcome.Inconclusive), unsure);
         Card(w.Errors, c.Errors);
         b.Append("</div>");
@@ -271,7 +271,7 @@ footer{{margin-top:28px;padding-top:12px;border-top:1px solid #e3e7ee;color:#5b6
             string badges = $"<span class=\"badge {shown}\">{E(t.Attention ? w.OutcomeAttention : w.OutcomeName(shown))}</span><span class=\"chip\">{Ico("time")}{Lt(ReportFormat.Duration(t.DurationSeconds))}</span><span class=\"chip{(t.ErrorCount > 0 ? " bad" : "")}\">{Ico("bug")}{E(w.Errors)} {Lt(t.ErrorCount.ToString(Inv))}</span>";
             string? options = t.Options.Count > 0 ? E(w.Options) + ": " + string.Join(" · ", t.Options.Select(o => Lt($"{o.Key}={o.Value}"))) : null;
             Card(b, shown.ToString(), TestIcon(t.Id), t.Name, options, badges, ScoresOf(t.Detail), (Fps("lowest"), Fps("average"), Fps("highest")),
-                r.TestSensors?.FirstOrDefault(x => x.TestId == t.Id)?.Sensors ?? [], t.DurationSeconds, t.CleanButShort ? w.ShortRun(ReportFormat.Duration(t.DurationSeconds), ReportFormat.Duration(t.FullSeconds!.Value)) : t.Advice, t.Detail, w, t.Id, explain);
+                r.TestSensors?.FirstOrDefault(x => x.TestId == t.Id)?.Sensors ?? [], t.DurationSeconds, t.CleanButShort ? w.ShortNote(t) : t.Advice, t.Detail, w, t.Id, explain);
         }
     }
 

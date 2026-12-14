@@ -21,6 +21,17 @@ public sealed class ReportText
 
     public string TitleOf(ReportKind kind) => kind == ReportKind.Benchmark ? BenchmarkTitle : Title;
     public string VerdictName(ReportVerdict v) => v switch { ReportVerdict.Passed => VerdictPassed, ReportVerdict.Failed => VerdictFailed, _ => VerdictIncomplete };
+    /// <summary>The warning beside a clean run shown as passed: a RAM run that reached too little RAM says how much; otherwise how long a full run takes.</summary>
+    public string ShortNote(TestEntry t)
+    {
+        var share = System.Text.RegularExpressions.Regex.Match(t.Detail ?? "", @"(\d+)% of the \d+ MiB installed RAM tested(?= - )");
+        if (t.IsMemory && share.Success)
+            return IsRtl ? $"خطایی دیده نشد. هشدار: فقط {share.Groups[1].Value}٪ از رم آزمایش شد؛ برای بررسی دقیق‌تر برنامه‌های دیگر را ببندید و ۶۰ تا ۱۲۰ دقیقه آزمون کنید."
+                : $"No error was seen. Warning: only {share.Groups[1].Value}% of the RAM was tested; close other programs and run it for 60 to 120 minutes for a deeper check.";
+        if (t.FullSeconds is { } f && f > t.DurationSeconds + 1) return ShortRun(ReportFormat.Duration(t.DurationSeconds), ReportFormat.Duration(f));
+        return IsRtl ? "خطایی دیده نشد. هشدار: برای بررسی دقیق‌تر رم زمان بیشتری لازم است (۶۰ تا ۱۲۰ دقیقه)."
+            : "No error was seen. Warning: a deeper check of the RAM needs more time (60 to 120 minutes).";
+    }
     public string ShortRun(string ran, string full) => IsRtl ? $"ایرادی دیده نشد، اما این اجرا ({ran}) برای کامل‌شدن آزمون کوتاه بود؛ برای نتیجهٔ کامل حدود {full} آزمون کنید." : $"No fault was seen, but this run ({ran}) was too short to finish the test; run about {full} for a full result.";
     public string HealthName(string? health) => health switch { "Healthy" => IsRtl ? "سالم" : "Healthy", "Warning" => IsRtl ? "هشدار" : "Warning", "Unhealthy" => IsRtl ? "معیوب" : "Failing", null => IsRtl ? "گزارش نشد" : "not reported", _ => IsRtl ? "نامشخص" : "Unknown" };
     public string OutcomeName(ReportOutcome o) => o switch

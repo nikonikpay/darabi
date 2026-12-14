@@ -302,7 +302,7 @@ public static class SummaryHtml
                     foreach (var f in row.Figures) b.Append("<span class=\"fig\"><small>").Append(E(Short(f.Name))).Append("</small> ").Append(Lt(Figure(f))).Append("</span>");
                     b.Append("</td></tr>");
                 }
-                if (r.Tests.FirstOrDefault(t => t.Id == row.Id && t.CleanButShort) is { } sh) b.Append("<tr><td colspan=\"3\" class=\"srr\"><span class=\"sr\">").Append(E(rw.ShortRun(ReportFormat.Duration(sh.DurationSeconds), ReportFormat.Duration(sh.FullSeconds!.Value)))).Append("</span></td></tr>");
+                if (r.Tests.FirstOrDefault(t => t.Id == row.Id && t.CleanButShort) is { } sh) b.Append("<tr><td colspan=\"3\" class=\"srr\"><span class=\"sr\">").Append(E(rw.ShortNote(sh))).Append("</span></td></tr>");
             }
             b.Append("</tbody></table>");
         }

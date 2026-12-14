@@ -143,7 +143,7 @@ export function mount(el) {
         x.figs.replaceChildren(...(r.figures || []).map((g) => h("div", { class: "metric", title: g.note || "" }, h("div", { class: "v" }, g.value), h("div", { class: "n" }, g.name)))); }
       const dKey = r.detail || "";
       if (dKey !== x.lastDetail) { x.lastDetail = dKey; x.detail.hidden = !r.detail; x.detail.replaceChildren(...(r.detailLines?.length ? r.detailLines.map((l) => h("div", { class: l.lat ? "dl lat" : "dl" }, l.text)) : [r.detail || ""])); }
-      x.advice.hidden = !r.advice; x.advice.textContent = r.advice || ""; x.support.hidden = r.outcome !== "Failed";
+      x.advice.hidden = !r.advice; x.advice.textContent = r.advice || ""; x.advice.classList.toggle("time", !!r.cleanShort); x.support.hidden = r.outcome !== "Failed";
       // What this run showed about the part (the diagnosis), the ones that need action first; open by itself only when something needs a look.
       const checkKey = JSON.stringify(r.checkup || null);
       if (checkKey !== x.lastCheck) { x.lastCheck = checkKey; x.finds.hidden = !r.checkup?.length;
