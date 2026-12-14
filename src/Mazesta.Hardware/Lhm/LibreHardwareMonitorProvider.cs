@@ -77,8 +77,8 @@ public sealed class LibreHardwareMonitorProvider : ISensorProvider, IFanControlS
     /// (i7-10750H, Ryzen 9 9900X, Ryzen 5 3400G) were marked Ready while every CPU temperature was empty.
     /// </summary>
     private bool HasCpuMsrEvidence() => _nodes.Any(n => n.Mapped.Node.Kind == HardwareKind.Cpu
-        && n.Mapped.Sensors.Any(s => s.Definition.Kind == SensorKind.Temperature && s.Source.Value is > 0));
-    private bool HasCpuTemperatureSensors() => _nodes.Any(n => n.Mapped.Node.Kind == HardwareKind.Cpu && n.Mapped.Sensors.Any(s => s.Definition.Kind == SensorKind.Temperature));
+        && n.Mapped.Sensors.Any(s => !s.Definition.Hidden && s.Definition.Kind == SensorKind.Temperature && s.Source.Value is > 0));
+    private bool HasCpuTemperatureSensors() => _nodes.Any(n => n.Mapped.Node.Kind == HardwareKind.Cpu && n.Mapped.Sensors.Any(s => !s.Definition.Hidden && s.Definition.Kind == SensorKind.Temperature));
 
     /// <summary>
     /// LHM activates some sensors only during the first Update() - the Nuvoton Super I/O's fans,
@@ -164,7 +164,7 @@ public sealed class LibreHardwareMonitorProvider : ISensorProvider, IFanControlS
     {
         var list = new List<FanChannel>();
         foreach (var n in _nodes.Where(Controllable))
-            foreach (var c in n.Mapped.Sensors.Where(s => s.Source.SensorType == SensorType.Control && s.Source.Control is not null))
+            foreach (var c in n.Mapped.Sensors.Where(s => !s.Definition.Hidden && s.Source.SensorType == SensorType.Control && s.Source.Control is not null))
             {
                 var fan = n.Mapped.Sensors.FirstOrDefault(s => s.Source.SensorType == SensorType.Fan && s.Source.Index == c.Source.Index);
                 string name = fan?.Definition.Name ?? c.Definition.Name.Replace(" Control", "", StringComparison.Ordinal);
@@ -177,7 +177,7 @@ public sealed class LibreHardwareMonitorProvider : ISensorProvider, IFanControlS
 
     private bool Controllable(NodeState n) => n.Mapped.Node.Kind == HardwareKind.Motherboard || n.Mapped.Node.Kind == HardwareKind.Gpu && PowerSource.HasBattery.Value;
     private IControl? ControlOf(string id) => _nodes.Where(Controllable).SelectMany(n => n.Mapped.Sensors)
-        .FirstOrDefault(s => s.Source.SensorType == SensorType.Control && s.Source.Identifier.ToString() == id)?.Source.Control;
+        .FirstOrDefault(s => !s.Definition.Hidden && s.Source.SensorType == SensorType.Control && s.Source.Identifier.ToString() == id)?.Source.Control;
 
     public bool SetManual(string id, double percent)
     {
@@ -196,6 +196,7 @@ public sealed class LibreHardwareMonitorProvider : ISensorProvider, IFanControlS
     /// <summary>Set before <see cref="CreateDefault"/> by a start that shows the overlay alone (see <see cref="LhmComputerAdapter.SlowPartsLater"/>).</summary>
     public static bool OpenSlowPartsLater { get; set; }
     private int _seenRevision;
+    private readonly object _reading = new();   // the dump and a poll use the same processor registers and SMU mailbox
     /// <summary>Hardware whose opening came after the start (the drives past its wait; the memory and drives of an overlay-only start), added once it has
     /// arrived (the engine reads <see cref="Hardware"/> afresh every tick).</summary>
     private void JoinLate()
@@ -237,7 +238,7 @@ public sealed class LibreHardwareMonitorProvider : ISensorProvider, IFanControlS
     {
         var text = new System.Text.StringBuilder();
         foreach (var n in _nodes.Where(n => n.Mapped.Node.Kind == HardwareKind.Cpu))
-            try { text.AppendLine(n.Mapped.Source.GetReport()); }
+            try { lock (_reading) text.AppendLine(n.Mapped.Source.GetReport()); }
             catch (Exception ex) { _log.LogWarning(ex, "Processor report failed"); text.AppendLine(ex.Message); }
         return text.ToString();
     }
@@ -252,7 +253,7 @@ public sealed class LibreHardwareMonitorProvider : ISensorProvider, IFanControlS
             var took = System.Diagnostics.Stopwatch.StartNew();
             try
             {
-                n.Mapped.Source.Update();
+                lock (_reading) n.Mapped.Source.Update();
                 // Stamped when it was read, not when the poll began: one slow node must not make the ones read just now look old.
                 n.LastOk = _clock.UtcNow; n.Failure = null; n.FailingSince = null; n.ConsecutiveFailures = 0;
                 if (took.ElapsedMilliseconds > SlowNodeMs && n.LastSlowLog + TimeSpan.FromMinutes(1) < n.LastOk) { n.LastSlowLog = n.LastOk.Value; _log.LogWarning("Sensor node {Node} took {Ms} ms to update", n.Mapped.Node.Id, took.ElapsedMilliseconds); }
@@ -277,6 +278,8 @@ public sealed class LibreHardwareMonitorProvider : ISensorProvider, IFanControlS
             {
                 double? value = s.Source.Value * s.Scale;
                 var quality = failed || n.LastOk is null ? DataQuality.Stale : ReadingValidator.Validate(s.Definition.Kind, value, s.Definition.Role);
+                // An unwired input floats to 110-127 °C, and a hidden one has no role to be judged by.
+                if (quality == DataQuality.Ok && s.Definition is { Hidden: true, Kind: SensorKind.Temperature } && value > ReadingValidator.MaxBoardCelsius) quality = DataQuality.Invalid;
                 readings.Add(new SensorReading(s.Definition.Id, value, n.LastOk ?? request.Now, quality, Name));
             }
         }

@@ -111,7 +111,7 @@ public static class OverlayCatalog
 
     /// <summary>Every sensor of the processor and the graphics card as an item of its own, so anything the monitoring page shows can be put on the overlay.</summary>
     public static IReadOnlyList<OverlayItem> ForSensors(IReadOnlyList<HardwareNode> hardware)
-        => [.. hardware.Where(n => n.Kind is HardwareKind.Cpu or HardwareKind.Gpu).SelectMany(n => n.Sensors)
+        => [.. hardware.Where(n => n.Kind is HardwareKind.Cpu or HardwareKind.Gpu).SelectMany(n => n.Sensors).Where(s => !s.Hidden)
             .Select(s => Find(OfSensor(hardware.First(n => n.Id == s.Hardware).Kind == HardwareKind.Cpu ? OverlayPart.Cpu : OverlayPart.Gpu, s.Id.Value))!)];
 
     /// <summary>A catalog item by id; "base@device" is that item pinned to one device (read on that device only).</summary>

@@ -50,7 +50,7 @@ export function mount(el, _, opts = null) {
   const RANK = { Cpu: 0, Gpu: 1, Motherboard: 2 };
   const root = (n) => { while (n.parent) { const up = hw.nodes.find((x) => x.id === n.parent); if (!up) break; n = up; } return n; };
   // Network adapters: the one the internet goes through first, then the other connected ones (an unplugged port reads all zeros).
-  // PPT, TDC and EDC come only from the AMD models whose power table the sensor driver knows: a model that gives none, or only some, says which.
+  // PPT, TDC and EDC come only from the AMD models whose power table the sensor driver knows: where none or only some are read, the panel says which.
   const missingLimits = (n) => n.kind === "Cpu" && n.vendor === "Amd" ? ["PPT", "TDC", "EDC"].filter((w) => !n.sensors.some((s) => new RegExp(`\\b${w}\\b`).test(s.name))) : [];
   function build() {
   let i = 0;

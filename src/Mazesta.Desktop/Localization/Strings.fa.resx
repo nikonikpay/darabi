@@ -1025,7 +1025,7 @@
   <data name="Web_Sensors_Count" xml:space="preserve"><value>{0} سنسور</value></data>
   <data name="Web_Sensor_Raw" xml:space="preserve"><value>ورودی خام</value></data>
   <data name="Web_Sensor_Raw_Tip" xml:space="preserve"><value>درایور این ورودی را پیش‌فرض پنهان می‌کند: نامی برای آن ندارد و ممکن است چیزی به آن وصل نباشد.</value></data>
-  <data name="Web_Sensors_NoAmdLimits" xml:space="preserve"><value>{0} برای این مدل پردازنده خوانده نمی‌شود.</value></data>
+  <data name="Web_Sensors_NoAmdLimits" xml:space="preserve"><value>{0} روی این سیستم خوانده نمی‌شود.</value></data>
   <data name="Web_Group_SelectAll" xml:space="preserve"><value>انتخاب همهٔ این گروه</value></data>
   <data name="Web_Group_Count" xml:space="preserve"><value>{0} مورد · {1} انتخاب‌شده</value></data>
   <data name="Web_Bench_Best" xml:space="preserve"><value>بهترین نتیجه روی این سیستم</value></data>

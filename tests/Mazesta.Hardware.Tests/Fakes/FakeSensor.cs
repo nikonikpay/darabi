@@ -2,7 +2,8 @@ using LibreHardwareMonitor.Hardware;
 namespace Mazesta.Hardware.Tests.Fakes;
 public sealed class FakeSensor(IHardware hardware, string name, SensorType type, int index, float? value, bool hidden = false) : ISensor
 {
-    public IControl Control => null!;
+    public bool Writable;
+    public IControl Control => Writable ? new FakeControl(Identifier) : null!;
     public IHardware Hardware { get; } = hardware;
     public Identifier Identifier { get; } = new(hardware.Identifier, type.ToString().ToLowerInvariant(), index.ToString());
     public int Index { get; } = index;

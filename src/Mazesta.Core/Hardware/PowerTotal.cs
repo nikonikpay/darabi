@@ -19,7 +19,7 @@ public static class PowerTotals
     public static PowerTotal Sum(IEnumerable<(string Device, HardwareKind Kind, IReadOnlyList<(SensorDefinition Sensor, double Value)> Readings)> devices)
     {
         var list = devices.ToList(); var parts = new List<PowerPart>();
-        static bool Watts(SensorDefinition s) => s.Kind == SensorKind.Power;
+        static bool Watts(SensorDefinition s) => s.Kind == SensorKind.Power && !s.Hidden;
 
         // A power supply's own output reading is the whole computer's draw (on its DC side).
         foreach (var (device, kind, readings) in list.Where(d => d.Kind == HardwareKind.Psu))

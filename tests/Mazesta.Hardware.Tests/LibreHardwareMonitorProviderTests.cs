@@ -32,6 +32,16 @@ public class LibreHardwareMonitorProviderTests
         var edc = Assert.Single(p.Hardware[0].Sensors, s => s.Name == "EDC");
         Assert.Equal(90, Assert.Single(result.Readings, r => r.Id == edc.Id).Value);
     }
+    [Fact] public void A_hidden_input_is_no_fan_output_and_a_floating_temperature_is_not_a_reading()
+    {
+        var (p, c, _) = Build(); var sio = new FakeHardware(HardwareType.SuperIO, "/lpc/nct6798d/0", "Nuvoton NCT6798D");
+        sio.Add("Fan Control #7", SensorType.Control, 6, 50, hidden: true).Writable = true; sio.Add("Temperature #6", SensorType.Temperature, 5, 127, hidden: true);
+        c.Roots.Add(sio); p.Start();
+        var result = p.Poll(new(T0, p.Hardware.Select(n => n.Id).ToHashSet()));
+        Assert.Empty(p.Fans()); Assert.False(p.SetManual("/lpc/nct6798d/0/control/6", 40));
+        var temp = p.Hardware[0].Sensors.Single(s => s.Kind == SensorKind.Temperature);
+        Assert.Equal(DataQuality.Invalid, result.Readings.Single(r => r.Id == temp.Id).Quality);
+    }
     [Fact] public void Start_ready_when_open_succeeds_and_driver_present()
     {
         var (p, c, _) = Build(); c.Roots.Add(Gpu()); p.Start();

@@ -117,7 +117,7 @@ export function mount(el) {
   const boardSensors = board ? sensorsUnder(board) : [];
   const inv = { board: h("span", {}), bios: h("dd", { class: "lat" }), os: h("dd", { class: "lat" }) };
   {
-    const all = hw.nodes, under = (n) => sensorsUnder(n).filter((x) => x.kind === "Power");
+    const all = hw.nodes, under = (n) => sensorsUnder(n).filter((x) => x.kind === "Power" && !x.hidden);
     const psu = all.filter((n) => n.kind === "Psu").flatMap(under).sort((x, y) => /total/i.test(y.name) - /total/i.test(x.name));
     const parts = [];
     for (const n of topNodes()) {

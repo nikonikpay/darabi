@@ -161,7 +161,7 @@ public sealed partial class WebBridge
                     {
                         device = n.Name, part = n.Kind.ToString(),
                         // A drive's "Critical" or "Warning Temperature" and a DIMM's sensor resolution are limits and settings, not readings.
-                        sensors = n.Sensors.Where(s => values.ContainsKey(s.Id) && (kind is null || s.Kind.ToString() == kind) && s.Kind.ToString() is "Temperature" or "Load" or "Clock" or "Power" or "Fan"
+                        sensors = n.Sensors.Where(s => !s.Hidden && values.ContainsKey(s.Id) && (kind is null || s.Kind.ToString() == kind) && s.Kind.ToString() is "Temperature" or "Load" or "Clock" or "Power" or "Fan"
                                 && !NotAReading.IsMatch(s.Name))
                             .Take(kind is null ? 12 : 40).Select(s => new { name = s.Name, kind = s.Kind.ToString(), value = Math.Round(values[s.Id], 1), unit = s.Unit.ToString() }),
                     }).Where(d => d.sensors.Any()).Take(8);
