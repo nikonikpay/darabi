@@ -2,7 +2,7 @@
 // The wallpaper itself is drawn by a small process of its own that keeps running when the app is closed; this page only writes its settings and
 // shows what it reports back (playing, or why it is paused). The page asks again every two seconds while it is open and visible.
 import { call } from "../bridge.js";
-import { t, fa } from "../i18n.js";
+import { t, fa, rtl } from "../i18n.js";
 import { h, icon, toast } from "../ui.js";
 import { box } from "../groups.js";
 
@@ -119,8 +119,8 @@ export function mount(el) {
 
   function renderSettings() {
     const st = state.settings;
-    const level = h("span", { class: "caption" }, st.volume ? `${fa(st.volume)}٪` : t("Wp_Muted"));
-    const volume = h("input", { type: "range", min: "0", max: "100", step: "5", class: "wp-range", "aria-label": t("Wp_Volume"), oninput: (e) => { level.textContent = +e.target.value ? `${fa(+e.target.value)}٪` : t("Wp_Muted"); }, onchange: (e) => set({ volume: +e.target.value }) });
+    const level = h("span", { class: "caption" }, st.volume ? `${fa(st.volume)}${rtl ? "٪" : "%"}` : t("Wp_Muted"));
+    const volume = h("input", { type: "range", min: "0", max: "100", step: "5", class: "wp-range", "aria-label": t("Wp_Volume"), oninput: (e) => { level.textContent = +e.target.value ? `${fa(+e.target.value)}${rtl ? "٪" : "%"}` : t("Wp_Muted"); }, onchange: (e) => set({ volume: +e.target.value }) });
     volume.value = String(st.volume);
     settings.replaceChildren(
       choice("Wp_Fit", FITS, st.fit, (v) => set({ fit: v })),

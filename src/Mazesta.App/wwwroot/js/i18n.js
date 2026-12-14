@@ -19,5 +19,5 @@ export function t(key, ...args) {
 export function has(key) { return key in table; }
 
 const FA = "۰۱۲۳۴۵۶۷۸۹";
-export function fa(value) { return String(value).replace(/[0-9]/g, (d) => FA[d]); }
+export function fa(value) { return rtl ? String(value).replace(/[0-9]/g, (d) => FA[d]) : String(value); }
 export function prose(value) { return rtl && typeof value === "number" ? fa(value) : String(value); }
