@@ -4687,4 +4687,6 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Checks_Mic_Record" xml:space="preserve"><value>ضبط صدا</value></data>
   <data name="Checks_Mic_StopRecord" xml:space="preserve"><value>پایان ضبط</value></data>
   <data name="Checks_Mic_Saved" xml:space="preserve"><value>صدای ضبط‌شده · {0} · {1}</value></data>
+  <data name="Checks_Webcam_Missing" xml:space="preserve"><value>وب‌کم شناسایی نشد</value></data>
+  <data name="Checks_Webcam_Virtual" xml:space="preserve"><value>فقط دوربین مجازی نرم‌افزاری پیدا شد ({0})؛ وب‌کم واقعی وصل نیست.</value></data>
 </root>

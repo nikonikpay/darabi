@@ -111,7 +111,7 @@ async function show(id) {
   } else swap();
 }
 
-function logo() {
+export function logo() {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("viewBox", LOGO_VIEWBOX); svg.setAttribute("role", "img"); svg.setAttribute("aria-label", "Mazesta");
   for (const d of LOGO_PATHS) { const p = document.createElementNS("http://www.w3.org/2000/svg", "path"); p.setAttribute("d", d); svg.append(p); }

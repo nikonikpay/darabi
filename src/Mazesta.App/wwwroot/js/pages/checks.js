@@ -3,7 +3,7 @@
 // decides. Nothing here is a measurement the app could make on its own, so the page draws no verdict itself.
 import { t } from "../i18n.js";
 import { h, icon, toast } from "../ui.js";
-import { boot } from "../app.js";
+import { boot, logo } from "../app.js";
 import { call } from "../bridge.js";
 
 // A compact full-size layout, by KeyboardEvent.code (the physical key, whatever the keyboard language).
@@ -247,10 +247,17 @@ function usb(cleanup) {
 // evidence of the check (taken shortly after the camera starts, again by its button and on the technician's call); it is never sent.
 function webcam(cleanup) {
   const video = h("video", { class: "chk-cam", autoplay: "", muted: "", playsinline: "" }), status = h("p", { class: "caption" });
-  let stream = null, input = "", timer = 0;
+  // No webcam in the computer: said so, with Mazesta's mark where the picture would be - never a virtual camera's own picture.
+  const none = h("div", { class: "chk-cam chk-nocam", hidden: true }, logo(), h("span", {}, t("Checks_Webcam_Missing")));
+  let stream = null, input = "", timer = 0, run = 0;
   const photo = h("img", { class: "chk-shot", alt: t("Checks_Webcam"), hidden: true }), taken = h("p", { class: "caption" });
   const showShot = () => { const s = saved("webcam"); photo.hidden = !s; if (s) photo.src = s.photo; else photo.removeAttribute("src"); taken.textContent = s ? t("Checks_Webcam_Saved", s.label || "-", when(s.at)) : ""; };
   showShot(); onEvent(cleanup, "mz-checks-clear", showShot);
+  const cameras = async (labels) => { try { return await call("camera.read", { labels }); } catch { return { real: null, virt: [] }; } };   // unread: nothing is called virtual
+  const missing = (virtual) => { video.hidden = true; none.hidden = false; status.textContent = virtual?.length ? t("Checks_Webcam_Virtual", virtual.join("، ")) : ""; };
+  // A photo kept from a virtual camera is no evidence of anything: it is dropped.
+  const first = saved("webcam")?.label;
+  cameras(first ? [first] : []).then((c) => { if (first && c.virt.includes(first)) { save("webcam", null); showShot(); } if (c.real === 0 && !stream) missing(); });
   function shot() {
     if (!stream || !video.videoWidth) return;
     const scale = Math.min(1, 640 / video.videoWidth), canvas = h("canvas", { width: Math.round(video.videoWidth * scale), height: Math.round(video.videoHeight * scale) });
@@ -259,13 +266,27 @@ function webcam(cleanup) {
   }
   onEvent(cleanup, "mz-verdict", (e) => { if (e.detail === "Webcam") shot(); });
   const picker = devicePicker("videoinput", cleanup, (id) => { input = id; if (stream) start(); });
-  const stop = () => { clearTimeout(timer); stream?.getTracks().forEach((x) => x.stop()); stream = null; video.srcObject = null; };
+  const stop = () => { run++; clearTimeout(timer); stream?.getTracks().forEach((x) => x.stop()); stream = null; video.srcObject = null; };
   cleanup.push(stop);
+  const open = (id) => navigator.mediaDevices.getUserMedia({ video: { deviceId: id ? { exact: id } : undefined, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
   async function start() {
     stop();
-    try { stream = await navigator.mediaDevices.getUserMedia({ video: { deviceId: input ? { exact: input } : undefined, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false }); }
-    catch (e) { status.textContent = t("Checks_Webcam_Denied", e.name || String(e)); return; }
-    picker.refill().catch(() => {});   // the names come with the permission
+    const mine = run;
+    video.hidden = false; none.hidden = true;
+    let got;
+    try { got = await open(input); }
+    catch (e) { if (mine !== run) return; if (e.name === "NotFoundError" || e.name === "OverconstrainedError") missing(); else status.textContent = t("Checks_Webcam_Denied", e.name || String(e)); return; }
+    const list = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "videoinput" && d.label);
+    const virt = new Set((await cameras(list.map((d) => d.label))).virt);
+    if (virt.has(got.getVideoTracks()[0]?.label)) {
+      got.getTracks().forEach((x) => x.stop()); got = null;
+      const real = list.find((d) => !virt.has(d.label));
+      try { if (real) got = await open(real.deviceId); } catch (e) { if (mine === run) status.textContent = t("Checks_Webcam_Denied", e.name || String(e)); return; }
+    }
+    if (mine !== run) { got?.getTracks().forEach((x) => x.stop()); return; }   // stopped, or started again, meanwhile
+    picker.refill().then(() => { for (const d of list) if (virt.has(d.label)) picker.querySelector(`option[value="${CSS.escape(d.deviceId)}"]`)?.remove(); }).catch(() => {});   // the names come with the permission
+    if (!got) { missing([...virt]); return; }
+    stream = got;
     video.srcObject = stream; video.muted = true; video.play().catch(() => {});
     timer = setTimeout(shot, 2000);   // the camera has set its exposure by then
     const track = stream.getVideoTracks()[0], s = track?.getSettings?.() || {};
@@ -275,7 +296,7 @@ function webcam(cleanup) {
   return card("Webcam", "eye", h("div", {}, h("p", { class: "chk-text" }, t("Checks_Webcam_Text")),
     h("div", { class: "btn-row" }, h("span", { class: "caption" }, t("Checks_Webcam_Input")), picker),
     h("div", { class: "btn-row" }, h("button", { class: "btn go", onclick: start }, icon("play"), t("Checks_Webcam_Start")), h("button", { class: "btn", onclick: shot }, icon("eye"), t("Checks_Webcam_Shot")), h("button", { class: "btn quiet", onclick: stop }, icon("stop"), t("Checks_Stop"))),
-    video, status, photo, taken));
+    video, none, status, photo, taken));
 }
 
 function microphone(cleanup) {

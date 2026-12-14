@@ -4687,4 +4687,6 @@ Cancel: stop.</value></data>
   <data name="Checks_Mic_Record" xml:space="preserve"><value>Record</value></data>
   <data name="Checks_Mic_StopRecord" xml:space="preserve"><value>Stop recording</value></data>
   <data name="Checks_Mic_Saved" xml:space="preserve"><value>Kept recording · {0} · {1}</value></data>
+  <data name="Checks_Webcam_Missing" xml:space="preserve"><value>No webcam detected</value></data>
+  <data name="Checks_Webcam_Virtual" xml:space="preserve"><value>Only a software camera was found ({0}); no real webcam is connected.</value></data>
 </root>
