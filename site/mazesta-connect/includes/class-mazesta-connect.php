@@ -496,7 +496,7 @@ final class Mazesta_Connect
     /** A run as the app logs it, or false when it is not one. */
     /** The benchmarks' names as the app shows them, for the ones known when this was written; the app sends its own with its runs. */
     private static $bench_names = array(
-        'bench.cpu.multi' => 'پردازنده — چندرشته (همه رشته‌ها)', 'bench.cpu.single' => 'پردازنده — تک‌رشته', 'bench.memory' => 'پهنای‌باند حافظه',
+        'bench.cpu.multi' => 'پردازنده — چندرشته (همه رشته‌ها)', 'bench.cpu.single' => 'پردازنده — تک‌رشته', 'bench.cpu.7zip' => '7-Zip (فشرده‌سازی)', 'bench.cpu.blast' => 'CFD · شبیه‌سازی انفجار', 'bench.cpu.water' => 'CFD · پر شدن لوگو با آب', 'bench.gpu.video' => 'گرافیک — دکود و انکود ویدیو', 'bench.memory' => 'پهنای‌باند حافظه',
         'bench.storage' => 'ذخیره‌سازی (ترتیبی و تصادفی، بدون کش)', 'bench.gpu.d3d' => 'گرافیک — رندر Direct3D 12', 'bench.gpu.rt' => 'گرافیک — ری‌تریسینگ (DXR)',
         'bench.gpu.ai' => 'گرافیک — هوش مصنوعی (DirectML)', 'bench.gpu.scene.d3d' => 'گرافیک — باغ ایرانی (Direct3D 12)', 'bench.gpu.scene.rt' => 'گرافیک — باغ ایرانی با ری‌تریسینگ (DXR)', 'bench.gpu.fur' => 'دمای گرافیک',
         'bench.ai.llm' => 'مدل زبانی هوش مصنوعی (llama.cpp)', 'bench.network.internet' => 'شبکه — سرعت اینترنت',
@@ -572,50 +572,69 @@ final class Mazesta_Connect
         $table = (string) $table;
         if (!preg_match('/^([A-Za-z0-9._-]+)@(\d+)(?:\|(.*))?$/', $table, $m)) { return '<span dir="ltr">' . esc_html($table) . '</span>'; }
         $label = esc_html(self::bench_name($m[1]));
-        if (self::is_old($m[1], (int) $m[2])) { $label .= ' <span class="mzc-old">نسخه قدیمی بنچمارک</span>'; }
-        if ($m[1] === 'bench.gpu.scene.d3d') {
-            $label .= ' · ' . esc_html(implode('، ', self::scene_words(isset($m[3]) ? $m[3] : '')));
-        } elseif (isset($m[3]) && $m[3] !== '') {
-            $words = array();
-            foreach (explode('|', $m[3]) as $pair) {
-                if (preg_match('/^fileMb=(\d+)$/', $pair, $f)) { $words[] = 'فایل ' . number_format_i18n((int) $f[1]) . ' مگابایتی'; }
-                elseif (preg_match('/^resolution=(\d+)x(\d+)$/', $pair, $f)) { $words[] = 'رزولوشن ' . (int) $f[1] . '×' . (int) $f[2]; }
-                elseif (preg_match('/^quality=(\d)$/', $pair, $f)) { $words[] = self::quality_words($m[1], (int) $f[1]); }
-                elseif (preg_match('/^duration=(\d+)$/', $pair, $f)) { $words[] = self::duration_words($m[1], (int) $f[1]); }
-                else { $words[] = $pair; }
-            }
-            $label .= ' · ' . esc_html(implode('، ', $words));
+        if (self::is_old($m[1], (int) $m[2])) {
+            $now = self::latest_versions();
+            $label .= ' <span class="mzc-old">' . esc_html('نسخه ' . number_format_i18n((int) $m[2]) . ' · نسخه فعلی ' . number_format_i18n((int) $now[$m[1]])) . '</span>';
         }
+        $words = self::settings_words($m[1], isset($m[3]) ? $m[3] : '', (int) $m[2]);
+        if ($words) { $label .= ' · ' . esc_html(implode('، ', $words)); }
         return $label . '<br><small dir="ltr" class="mzc-dim">' . esc_html($table) . '</small>';
     }
 
-    /**
-     * The garden (Direct3D) benchmark's settings in words. The app leaves the default settings out of a list's key (2560×1440, quality 3, no ray
-     * tracing, no weather, two frames in flight) so old lists stay valid; a manager reads the whole setting, so they are put back here.
-     */
-    private static function scene_words($rest)
+    /** A run's settings ("fileMb=1024|quality=2") in words, as plain text; a setting with no words here is shown as it was sent. */
+    private static function settings_words($benchmark, $rest, $version)
     {
-        $o = array('resolution' => '2560x1440', 'quality' => '3', 'raytracing' => 'off', 'weather' => 'off', 'frames' => '2');
+        if ($benchmark === 'bench.gpu.scene.d3d') { return self::scene_words($rest, $version); }
+        $words = array();
+        foreach (explode('|', (string) $rest) as $pair) {
+            if ($pair === '') { continue; }
+            if (preg_match('/^fileMb=(\d+)$/', $pair, $f)) { $words[] = 'فایل ' . number_format_i18n((int) $f[1]) . ' مگابایتی'; }
+            elseif (preg_match('/^resolution=(\d+)x(\d+)$/', $pair, $f)) { $words[] = 'رزولوشن ' . (int) $f[1] . '×' . (int) $f[2]; }
+            elseif (preg_match('/^quality=(\d)$/', $pair, $f)) { $words[] = self::quality_words($benchmark, (int) $f[1]); }
+            elseif (preg_match('/^duration=(\d+)$/', $pair, $f)) { $words[] = self::duration_words($benchmark, (int) $f[1]); }
+            elseif ($pair === 'size=light') { $words[] = 'اندازه: سبک'; }
+            elseif ($pair === 'size=heavy') { $words[] = 'اندازه: سنگین'; }
+            elseif ($pair === 'threads=all') { $words[] = 'همه رشته‌ها'; }
+            elseif ($pair === 'threads=cores') { $words[] = 'هر هسته فیزیکی یک رشته'; }
+            else { $words[] = $pair; }
+        }
+        return $words;
+    }
+
+    /**
+     * The garden (Direct3D) benchmark's settings in words. The app leaves the default settings out of a list's key so old lists stay valid,
+     * and a manager reads the whole setting, so they are put back here - but only from the workload version on which today's default holds
+     * (2560×1440 from 39; 38 was run at both, so nothing is said of it; weather off from 37; the frames option is in the key from 43). An
+     * older list says only what its key says.
+     */
+    private static function scene_words($rest, $version)
+    {
+        $o = array('quality' => '3', 'raytracing' => 'off');
+        if ($version >= 37) { $o['weather'] = 'off'; }
+        if ($version >= 39) { $o['resolution'] = '2560x1440'; }
+        if ($version >= 43) { $o['frames'] = '2'; }
         foreach (explode('|', (string) $rest) as $pair) {
             if (strpos($pair, '=') !== false) { list($k, $v) = explode('=', $pair, 2); $o[$k] = $v; }
         }
         $words = array();
-        $words[] = preg_match('/^(\d+)x(\d+)$/', $o['resolution'], $f) ? 'رزولوشن ' . (int) $f[1] . '×' . (int) $f[2] : 'رزولوشن ' . $o['resolution'];
+        if (isset($o['resolution'])) { $words[] = preg_match('/^(\d+)x(\d+)$/', $o['resolution'], $f) ? 'رزولوشن ' . (int) $f[1] . '×' . (int) $f[2] : 'رزولوشن ' . $o['resolution']; }
         if ($o['raytracing'] === 'on') { $words[] = 'ری‌تریسینگ روشن'; }
         else { $words[] = self::quality_words('bench.gpu.scene.d3d', (int) $o['quality']); $words[] = 'ری‌تریسینگ خاموش'; }
-        if ($o['weather'] !== 'off') { $words[] = 'آب‌وهوا: ' . $o['weather']; }
-        $words[] = $o['frames'] === '1' ? 'تک‌فریم' : ($o['frames'] === '2' ? 'دو فریم هم‌زمان' : $o['frames'] . ' فریم');
+        if (isset($o['weather']) && $o['weather'] !== 'off') { $words[] = 'آب‌وهوا: ' . $o['weather']; }
+        if (isset($o['frames'])) { $words[] = $o['frames'] === '1' ? 'تک‌فریم' : ($o['frames'] === '2' ? 'دو فریم هم‌زمان' : $o['frames'] . ' فریم'); }
         if (isset($o['duration']) && ctype_digit((string) $o['duration'])) { $words[] = self::duration_words('bench.gpu.scene.d3d', (int) $o['duration']); }
         return $words;
     }
 
     /**
      * A list's run length in words. The app leaves a benchmark's own length out of the key, so only longer runs have one: the garden is counted
-     * in walks of 162 seconds (3 and 5 of them), the rest in minutes or seconds.
+     * in walks of 162 seconds and the processor's simulations in rounds (330 and 360 seconds) - 3 and 5 of them - the rest in minutes or seconds.
      */
     private static function duration_words($benchmark, $secs)
     {
         if ($benchmark === 'bench.gpu.scene.d3d' && $secs % 162 === 0) { return 'مدت: ' . number_format_i18n($secs / 162) . ' دور'; }
+        $round = $benchmark === 'bench.cpu.blast' ? 330 : ($benchmark === 'bench.cpu.water' ? 360 : 0);
+        if ($round && $secs % $round === 0) { return 'مدت: ' . number_format_i18n($secs / $round) . ' دور'; }
         return 'مدت: ' . ($secs % 60 === 0 ? number_format_i18n($secs / 60) . ' دقیقه' : number_format_i18n($secs) . ' ثانیه');
     }
 
@@ -1296,7 +1315,7 @@ final class Mazesta_Connect
         }
         echo '<div class="box"><table><thead><tr><th>بنچمارک</th><th>نتیجه</th><th>قطعه</th><th>تاریخ اجرا</th></tr></thead><tbody>';
         foreach ($s['rows'] as $r) {
-            echo '<tr><td>' . $e($r['name']) . (isset($r['version']) && self::is_old($r['benchmark'], $r['version']) ? ' <span class="old">نسخه قدیمی</span>' : '') . ($r['settings'] !== '' ? ' <span class="p">' . $e($r['settings']) . '</span>' : '') . (!empty($r['oc']) ? ' <span class="oc">اورکلاک</span>' : '') . '</td><td class="n">' . $e(self::number($r['value'])) . ' <small>' . $e($r['unit']) . '</small></td>'
+            echo '<tr><td>' . $e($r['name']) . (isset($r['version']) && self::is_old($r['benchmark'], $r['version']) ? ' <span class="old">نسخه قدیمی</span>' : '') . ($r['settings'] !== '' ? ' <span class="p">' . $e(implode('، ', self::settings_words($r['benchmark'], $r['settings'], isset($r['version']) ? (int) $r['version'] : 0))) . '</span>' : '') . (!empty($r['oc']) ? ' <span class="oc">اورکلاک</span>' : '') . '</td><td class="n">' . $e(self::number($r['value'])) . ' <small>' . $e($r['unit']) . '</small></td>'
                 . '<td class="p">' . $e($r['part']) . '</td><td>' . $e(MZC_Crm::jdate(MZC_Crm::ymd((int) strtotime($r['at'])))) . '</td></tr>';
         }
         echo '</tbody></table></div><footer>این اعداد را برنامه Mazesta Test روی همین سیستم اندازه گرفته و کاربر آن فرستاده است. <a href="' . esc_url(home_url('/')) . '">' . $e(get_bloginfo('name')) . '</a></footer></main></body></html>';
@@ -1528,8 +1547,8 @@ final class Mazesta_Connect
         $tb = self::t('bench_runs'); $cols = 'id, list AS `table`, part, value, unit, featured, run_at AS runAt, received, oc, run';
         $pending = array(); foreach ((array) $db->get_results("SELECT $cols FROM `$tb` WHERE approved = 0 ORDER BY received DESC LIMIT 200", ARRAY_A) as $r) { $pending[$r['id']] = $r; }
         $lists = array(); $approved = 0;
-        foreach ((array) $db->get_results("SELECT list, COUNT(*) AS runs, COUNT(DISTINCT part) AS parts, MAX(received) AS last FROM `$tb` WHERE approved = 1 GROUP BY list ORDER BY list", ARRAY_A) as $l) {
-            $lists[$l['list']] = array('runs' => (int) $l['runs'], 'parts' => (int) $l['parts'], 'last' => $l['last']); $approved += (int) $l['runs'];
+        foreach ((array) $db->get_results("SELECT list, COUNT(*) AS runs, COUNT(DISTINCT part) AS parts, MAX(received) AS last, MIN(run_at) AS ran_first, MAX(run_at) AS ran_last FROM `$tb` WHERE approved = 1 GROUP BY list ORDER BY list", ARRAY_A) as $l) {
+            $lists[$l['list']] = array('runs' => (int) $l['runs'], 'parts' => (int) $l['parts'], 'last' => $l['last'], 'ran_first' => $l['ran_first'], 'ran_last' => $l['ran_last']); $approved += (int) $l['runs'];
         }
         echo '<p>' . esc_html(number_format_i18n($approved)) . ' اجرای تأییدشده در ' . esc_html(number_format_i18n(count($lists))) . ' فهرست. '
             . self::post_link('rebuild', array(), 'ساخت دوباره فهرست‌ها') . '</p>';
@@ -1544,16 +1563,14 @@ final class Mazesta_Connect
             }
             echo '</tbody></table>';
         } else { echo '<p class="description">چیزی در انتظار نیست. اجراهایی که با کلید سایت (از نسخه مازستایی برنامه) می‌رسند مستقیم وارد فهرست می‌شوند.</p>'; }
-        $old = self::latest_versions();
-        echo '<h3>فهرست‌ها</h3><form method="post" action="' . esc_url(admin_url('admin-post.php')) . '"><input type="hidden" name="action" value="mzc_list_delete">' . wp_nonce_field('mzc_list_delete', '_wpnonce', true, false)
+        echo '<h3>فهرست‌ها</h3><p class="description">برچسب قرمز یعنی آن اجراها با نسخه قبلی خود بنچمارک گرفته شده‌اند (کار بنچمارک از آن زمان تغییر کرده) و عددشان با امروز قابل مقایسه نیست، حتی اگر تازه به سایت رسیده باشند.</p><form method="post" action="' . esc_url(admin_url('admin-post.php')) . '"><input type="hidden" name="action" value="mzc_list_delete">' . wp_nonce_field('mzc_list_delete', '_wpnonce', true, false)
             . '<p><button class="button" onclick="return confirm(\'همه اجراهای فهرست‌های انتخاب‌شده پاک شوند؟ برنمی‌گردد.\')">حذف فهرست‌های انتخاب‌شده</button> '
             . '<button class="button" name="old" value="1" onclick="return confirm(\'همه فهرست‌های نسخه قدیمی (هر بنچمارکی که نسخه تازه‌تری دارد) پاک شوند؟ برنمی‌گردد.\')">حذف همه نسخه‌های قدیمی</button></p>'
             . '<p class="description">هر بنچمارک یک فهرست مقایسه دارد (و اگر تنظیمی مثل اندازه فایل داشته باشد، برای هر تنظیم یک فهرست). روی نام فهرست بزنید تا اجراهایش را ببینید و نتیجه مرجع انتخاب کنید. نوشته کوچک زیر هر نام، شناسه فنی همان فهرست در برنامه است.</p>'
-            . '<table class="widefat striped"><thead><tr><th><input type="checkbox" onclick="var t=this;document.querySelectorAll(\'.mzc-list\').forEach(function(c){c.checked=t.checked})"></th><th>بنچمارک (فهرست)</th><th>تعداد مدل قطعه</th><th>تعداد اجرا</th><th>آخرین دریافت</th></tr></thead><tbody>';
-        if (!$lists) { echo '<tr><td colspan="5">هنوز اجرایی بارگذاری نشده است. در برنامه: بنچمارک › ارسال نتایج به سایت.</td></tr>'; }
+            . '<table class="widefat striped"><thead><tr><th><input type="checkbox" onclick="var t=this;document.querySelectorAll(\'.mzc-list\').forEach(function(c){c.checked=t.checked})"></th><th>بنچمارک (فهرست)</th><th>تعداد مدل قطعه</th><th>تعداد اجرا</th><th>تاریخ اجرا در سیستم‌ها</th><th>آخرین دریافت در سایت</th></tr></thead><tbody>';
+        if (!$lists) { echo '<tr><td colspan="6">هنوز اجرایی بارگذاری نشده است. در برنامه: بنچمارک › ارسال نتایج به سایت.</td></tr>'; }
         foreach ($lists as $t => $l) {
-            $stale = preg_match('/^([A-Za-z0-9._-]+)@(\d+)/', $t, $m) && isset($old[$m[1]]) && (int) $m[2] < (int) $old[$m[1]];
-            echo '<tr><td><input type="checkbox" class="mzc-list" name="lists[]" value="' . esc_attr($t) . '"></td><td><a href="' . esc_url(admin_url('admin.php?page=mazesta-connect&tab=bench&list=' . rawurlencode($t))) . '">' . self::list_label($t) . '</a>' . ($stale ? ' <span class="mzc-bad-text">(نسخه قدیمی)</span>' : '') . '</td><td>' . $l['parts'] . '</td><td>' . (int) $l['runs'] . '</td><td>' . self::local($l['last']) . '</td></tr>';
+            echo '<tr><td><input type="checkbox" class="mzc-list" name="lists[]" value="' . esc_attr($t) . '"></td><td><a href="' . esc_url(admin_url('admin.php?page=mazesta-connect&tab=bench&list=' . rawurlencode($t))) . '">' . self::list_label($t) . '</a></td><td>' . $l['parts'] . '</td><td>' . (int) $l['runs'] . '</td><td>' . self::local($l['ran_first']) . ($l['ran_last'] !== $l['ran_first'] ? '<br>تا ' . self::local($l['ran_last']) : '') . '</td><td>' . self::local($l['last']) . '</td></tr>';
         }
         echo '</tbody></table></form>';
         $key = self::arg('list');
