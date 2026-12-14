@@ -128,6 +128,18 @@ public class OpenRgbTests
         Assert.Equal([255, 0, 0, 0, 0, 255, 0, 0, 0, 0, 255, 0, 0, 0, 0, 0], leds[6..22]);
     }
 
+    [Fact] public async Task A_scene_is_applied_to_the_devices_as_they_are_now_not_as_they_were_read()
+    {
+        var (port, got, done) = Serve();   // the scene says nothing for the device, which is lit: nothing is written
+        using (var session = new RgbSession(Path.GetTempPath(), Path.GetTempPath(), Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance))
+        {
+            await session.Client.ConnectAsync(port, default); await session.Client.RefreshAsync(default);
+            await session.ApplyAsync(new Mazesta.Core.Rgb.RgbScene(), default);
+        }
+        await done;
+        Assert.Equal(3, got.Count(g => g.Id == OpenRgbProtocol.RequestControllerData)); Assert.DoesNotContain(got, g => g.Id == OpenRgbProtocol.UpdateLeds);   // ours, then before and after applying
+    }
+
     [Fact] public async Task A_device_that_is_not_in_the_list_is_refused()
     {
         var (port, _, done) = Serve();

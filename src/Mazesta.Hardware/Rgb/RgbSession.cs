@@ -211,6 +211,9 @@ public sealed class RgbSession : IDisposable
     {
         if (!Client.Connected) return;
         Runner.Clear();
+        // The devices are read again first: the other process (the app or the tray) may have given a header another length since this one looked, and colours laid out
+        // for the old length go over what the other has just put there.
+        await Client.RefreshAsync(ct).ConfigureAwait(false);
         foreach (var d in Client.Devices.ToList())
         {
             var look = scene.Dark ? new RgbLook(Off: true) : scene.Devices.TryGetValue(RgbScene.DeviceKey(d.Vendor, d.Name, d.Location), out var own) ? own : scene.All ?? Unlit(d);

@@ -6,7 +6,7 @@ namespace Mazesta.Hardware.Rgb;
 /// colours the addressable headers only, and in "Direct" mode these lights go dark (their own effects still light them). They take direct colours on a channel
 /// of their own, past the headers' ones, written here to the controller itself beside each frame OpenRGB sends. Such a board gets one more zone, so a spectrum
 /// or a moving effect is laid along these lights themselves. Only a board whose channel has been seen to work is written: the channel numbers differ by board,
-/// and on a ROG STRIX Z890-F the channels past the headers, written blind, painted over the fans of a header with these three colours. No other board is sent anything.
+/// and no other board is sent a guessed one.
 /// </summary>
 public static class AsusAuraOnboard
 {
