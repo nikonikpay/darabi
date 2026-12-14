@@ -1839,8 +1839,10 @@ body.popout .chart { height: 100%; min-height: 120px; }
 .done-list svg { flex: none; width: 14px; height: 14px; margin-top: 4px; stroke-width: 2.4; }
 .done-list li.pass svg { stroke: var(--pass); } .done-list li.warn svg { stroke: var(--warn); } .done-list li.fail svg { stroke: var(--fail); }
 .done-list.ok { color: var(--paper-2); }
-.done-list li.time, .q-row .advice.time { color: var(--warn); font-weight: 600; }   /* passed, but short: the warning must be seen */
-.group.simple .q-row .advice.time { display: block; }
+.done-list .warn-text, .q-row .advice.time { color: var(--warn); font-weight: 600; }   /* passed, but short: the warning must be seen */
+.done-list .warn-text { display: block; }
+.q-row .advice.time .lead { color: var(--paper); font-weight: 400; }
+.group.simple .q-row .advice.shown { display: block; }
 .done-more summary { cursor: pointer; font-size: 12px; color: var(--paper-3); }
 .done-more[open] { display: grid; gap: 8px; }
 

@@ -77,7 +77,7 @@ public sealed class CpuCfdExecutor : ITestExecutor
             SensorEvidence.CpuTemperature(request.Engine, started, finished)?.Format("CPU temperature", "°C", includeMax: true));
         if (cancelled) return new(Definition.Id, TestOutcome.Cancelled, started, finished, wrong, detail);
         if (wrong > 0) return new(Definition.Id, TestOutcome.Failed, started, finished, wrong, detail);
-        if (compared == 0) return new(Definition.Id, TestOutcome.Inconclusive, started, finished, 0, detail + "; the run was too short to solve it twice");
+        if (compared == 0) return new(Definition.Id, TestOutcome.Inconclusive, started, finished, 0, detail + "; the run was too short to solve it twice") { Short = Mazesta.Core.Testing.ShortReason.NothingChecked };
         return new(Definition.Id, TestOutcome.Passed, started, finished, 0, detail);
     }
 }

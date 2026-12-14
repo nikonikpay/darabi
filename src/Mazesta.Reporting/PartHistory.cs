@@ -29,7 +29,7 @@ public static class PartHistory
     {
         if (!Parts.TryGetValue(part, out var p)) return null;
         var lines = r.Tests.Where(t => t.Outcome != ReportOutcome.NotRun && p.Tests.Any(x => t.Id.StartsWith(x, StringComparison.Ordinal)))
-            .Select(t => new PartTestLine(t.Name, t.Outcome, [])).ToList();
+            .Select(t => new PartTestLine(t.Name, t.ShownOutcome, [])).ToList();
         var benches = (r.Benchmarks ?? []).Where(b => p.Benchmarks.Any(x => b.Id.StartsWith(x, StringComparison.Ordinal))).ToList();
         lines.AddRange(benches.Select(b => new PartTestLine(b.Name, null, ReportSummary.FiguresOf(b))));
         if (lines.Count == 0) return null;

@@ -1,4 +1,4 @@
-using Mazesta.Core.Inventory; using Mazesta.Reporting; using Xunit;
+using Mazesta.Core.Inventory; using Mazesta.Core.Testing; using Mazesta.Reporting; using Xunit;
 namespace Mazesta.Reporting.Tests;
 
 public class ReportSummaryTests
@@ -195,26 +195,44 @@ public class CleanButShortTests
 {
     private static readonly DateTimeOffset T0 = new(2026, 11, 18, 10, 0, 0, TimeSpan.Zero);
     private static SessionReport Report(long errors, double? full) =>
-        SessionReport.Create("x", "1", T0, [new TestEntry("memory.bitfade", "Bit Fade", ReportOutcome.Inconclusive, T0, T0.AddSeconds(20), 20, errors, null, new Dictionary<string, string>(), null, full)], [], HardwareInventory.Empty);
+        SessionReport.Create("x", "1", T0, [new TestEntry("memory.bitfade", "Bit Fade", ReportOutcome.Inconclusive, T0, T0.AddSeconds(20), 20, errors, null, new Dictionary<string, string>(), null, full, 4, ShortReason.Time)], [], HardwareInventory.Empty);
 
     [Fact] public void A_clean_run_shorter_than_the_test_shows_passed_with_the_time_a_full_result_needs()
     {
         string html = ReportHtml.Write(Report(0, 300));
-        Assert.Contains("badge Passed", html); Assert.DoesNotContain("badge Inconclusive", html); Assert.Contains("برای نتیجهٔ کامل حدود", html);
+        Assert.Contains("badge Passed", html); Assert.DoesNotContain("badge Inconclusive", html); Assert.Contains("۶۰ تا ۱۲۰ دقیقه", html);
         Assert.Contains("class=\"sr\"", SummaryHtml.Write(ReportSummary.Of(Report(0, 300))));
     }
 
-    [Fact] public void A_clean_ram_run_that_reached_too_little_ram_is_passed_with_how_much_was_tested()
+    private static TestEntry Ram(long checks, ShortReason why, long errors = 0) => new("memory.sequence", "RAM", ReportOutcome.Inconclusive, T0, T0.AddSeconds(60), 60, errors, null, new Dictionary<string, string>(), null, 900, checks, why, checks > 0 ? 13L << 30 : 0);
+    private static SessionReport Of(params TestEntry[] tests) => SessionReport.Create("x", "1", T0, tests, [], HardwareInventory.Empty);
+
+    [Fact] public void A_clean_ram_run_short_of_ram_is_green_and_says_how_much_was_checked_without_a_percentage()
     {
-        var test = new TestEntry("memory.pattern", "RAM", ReportOutcome.Inconclusive, T0, T0.AddSeconds(900), 900, 0, "40% of the 32023 MiB installed RAM tested - under the half a result needs", new Dictionary<string, string>(), null, 900);
-        string html = ReportHtml.Write(SessionReport.Create("x", "1", T0, [test], [], HardwareInventory.Empty));
-        Assert.Contains("badge Passed", html); Assert.Contains("فقط 40٪ از رم", html);
+        var report = Of(Ram(72, ShortReason.Time | ShortReason.Coverage));
+        Assert.Equal(ReportVerdict.Incomplete, report.Verdict); Assert.Equal(ReportVerdict.Passed, report.ShownVerdict); Assert.Equal(0, report.Counts.Passed); Assert.Equal(1, report.ShownCounts.Passed);
+        string full = ReportHtml.Write(report), summary = SummaryHtml.Write(ReportSummary.Of(report));
+        Assert.Contains("verdict Passed", full); Assert.Contains("verdict Passed", summary); Assert.Contains("13.0 گیگابایت", full); Assert.DoesNotContain("٪ از رم", full + summary);
+        Assert.Contains(ReportText.Persian.VerdictPassed, ReportPlainText.Write(report, ReportText.Persian));
     }
 
-    [Fact] public void A_run_with_errors_or_no_known_full_length_keeps_its_inconclusive_outcome()
+    [Fact] public void A_run_that_checked_nothing_is_neutral_and_not_counted_as_passed()
+    {
+        var report = Of(Ram(0, ShortReason.NothingChecked));
+        Assert.Equal(ReportVerdict.Incomplete, report.ShownVerdict); Assert.Equal(0, report.ShownCounts.Passed);
+        string full = ReportHtml.Write(report), summary = SummaryHtml.Write(ReportSummary.Of(report));
+        Assert.Contains("badge NotRun", full); Assert.DoesNotContain("badge Passed", full); Assert.Contains("بررسی انجام نشد", full); Assert.Contains("بررسی انجام نشد", summary); Assert.Contains("0 / 1", summary);
+    }
+
+    [Fact] public void Errors_an_unknown_reason_or_a_report_saved_before_this_stay_as_they_are()
     {
         Assert.Contains("badge Inconclusive", ReportHtml.Write(Report(2, 300)));
-        Assert.Contains("badge Inconclusive", ReportHtml.Write(Report(0, null)));
+        Assert.Equal(ShownResult.Raw, Ram(5, ShortReason.None).Shown);
+        var node = System.Text.Json.Nodes.JsonNode.Parse(ReportJson.Write(Of(Ram(5, ShortReason.Time))))!; var entry = node["tests"]![0]!.AsObject();
+        Assert.True(entry.Remove("checks") && entry.Remove("short") && entry.Remove("testedBytes")); var old = ReportJson.Read(node.ToJsonString())!;
+        Assert.False(old.Tests[0].CleanButShort); Assert.Equal(ReportVerdict.Incomplete, old.ShownVerdict);
+        Assert.Equal(ReportOutcome.Failed, (Ram(5, ShortReason.Time) with { Outcome = ReportOutcome.Failed, ErrorCount = 1 }).ShownOutcome);
+        Assert.Equal(ReportVerdict.Incomplete, Of(Ram(5, ShortReason.Time), Ram(5, ShortReason.Time) with { Outcome = ReportOutcome.Cancelled }).ShownVerdict);
     }
 }
 

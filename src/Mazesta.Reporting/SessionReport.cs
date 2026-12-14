@@ -1,4 +1,4 @@
-using Mazesta.Core.Inventory;
+using Mazesta.Core.Inventory; using Mazesta.Core.Testing;
 namespace Mazesta.Reporting;
 
 /// <summary>Error: the test itself broke (never a hardware fault). Inconclusive: no error was seen but the test could not cover what it was
@@ -15,13 +15,23 @@ public enum ReportKind { TestSession, Benchmark }
 
 public sealed record TestEntry(string Id, string Name, ReportOutcome Outcome, DateTimeOffset StartedAt, DateTimeOffset FinishedAt, double DurationSeconds,
     long ErrorCount, string? Detail, IReadOnlyDictionary<string, string> Options,
-    string? Advice = null, double? FullSeconds = null)   // Advice: what to make of a failed or inconclusive result, in the report's language; FullSeconds: how long the test takes in full (both absent in older reports)
+    string? Advice = null, double? FullSeconds = null,   // Advice: what to make of a failed or inconclusive result, in the report's language; FullSeconds: how long the test takes in full (both absent in older reports)
+    long Checks = 0, ShortReason Short = ShortReason.None, long TestedBytes = 0)   // what the run really checked and why it is short (absent in older reports, which then show as saved)
 {
-    /// <summary>No error was seen but the run was shorter than the test needs to finish: shown as passed with a note to run longer (the saved outcome stays Inconclusive, the verdict stays Incomplete).</summary>
-    public bool CleanButShort => Outcome == ReportOutcome.Inconclusive && ErrorCount == 0 && !Attention
-        && FullSeconds is { } f && (f > DurationSeconds + 1 || IsMemory);
+    /// <summary>How the result is shown (<see cref="ShownRule"/>); the saved outcome stays as it is.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public ShownResult Shown => ShownRule.Of(Outcome == ReportOutcome.Inconclusive, ErrorCount, Checks, Short);
 
-    /// <summary>A clean RAM run may be short of memory as well as of time, so it is shown the same way however long it ran.</summary>
+    /// <summary>No error, something really was checked, only short of a full result: shown as passed with the warning.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool CleanButShort => Shown == ShownResult.Passed;
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool NothingChecked => Shown == ShownResult.NotChecked;
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public ReportOutcome ShownOutcome => CleanButShort ? ReportOutcome.Passed : Outcome;
+
     [System.Text.Json.Serialization.JsonIgnore]
     public bool IsMemory => Id.StartsWith("memory.", StringComparison.Ordinal);
 
@@ -67,6 +77,18 @@ public sealed record SessionReport(int SchemaVersion, string Id, DateTimeOffset 
     IReadOnlyList<TestSensorSet>? TestSensors = null)   // each test's own sensor figures and traces; absent in older reports. "Before" or "After" the service, as the technician marked the report; absent when not marked.  // what the technician did on the customer's system, written before the report goes to the site; absent when none   // the checkup's findings; absent in older reports and where nothing was judged
 {
     public const int CurrentSchemaVersion = 1;
+
+    /// <summary>The verdict as shown: a session whose only shortfalls are clean runs that really checked something reads as passed. The saved
+    /// <see cref="Verdict"/> stays.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public ReportVerdict? ShownVerdict => Verdict == ReportVerdict.Incomplete && Tests.Count > 0 && Tests.All(t => t.ShownOutcome == ReportOutcome.Passed) ? ReportVerdict.Passed : Verdict;
+
+    /// <summary>A verdict raised to passed beside a finding that asks to be looked at: it says so instead of a plain pass.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool ShownNeedsAttention => ShownVerdict == ReportVerdict.Passed && Verdict != ShownVerdict && (Findings ?? []).Any(f => f.Level is "Attention" or "Problem");
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public ReportCounts ShownCounts => Counts with { Passed = Counts.Passed + Tests.Count(t => t.CleanButShort) };
     public double DurationSeconds => Math.Max(0, (FinishedAt - StartedAt).TotalSeconds);
 
     public static SessionReport Create(string shopName, string appVersion, DateTimeOffset createdAt, IReadOnlyList<TestEntry> tests, IReadOnlyList<SensorSummary> sensors, HardwareInventory machine, string? id = null, IReadOnlyList<BenchmarkEntry>? benchmarks = null, string? serviceNumber = null)

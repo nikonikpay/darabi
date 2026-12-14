@@ -30,6 +30,13 @@ public sealed record TestRunResult(TestId Id, TestOutcome Outcome, DateTimeOffse
     /// <summary>The test broke, not the part: the exception's type and message are kept for the log, and no error is counted against the hardware.</summary>
     public static TestRunResult Error(TestId id, DateTimeOffset started, DateTimeOffset now, Exception e) => new(id, TestOutcome.Error, started, now, 0, $"The test itself failed ({e.GetType().Name}: {e.Message}); nothing is known about the part from this run.") { Fault = e };
 
+    /// <summary>Real comparisons (verifications, solved systems) the run made.</summary>
+    public long Checks { get; init; }
+    /// <summary>Why a run without an error is short of a full result; decides how it is shown (<see cref="Mazesta.Core.Testing.ShownRule"/>).</summary>
+    public Mazesta.Core.Testing.ShortReason Short { get; init; }
+    /// <summary>Memory the run itself wrote and verified; 0 for other tests.</summary>
+    public long TestedBytes { get; init; }
+
     /// <summary>For <see cref="Error"/>: the exception itself, so the log gets its whole stack (Detail keeps one line); never saved in the report.</summary>
     [System.Text.Json.Serialization.JsonIgnore] public Exception? Fault { get; init; }
 
@@ -40,7 +47,16 @@ public sealed record TestRunResult(TestId Id, TestOutcome Outcome, DateTimeOffse
     public TestRunResult Combine(TestRunResult next)
     {
         var worse = Rank(next.Outcome) > Rank(Outcome) ? next : this;
-        return worse with { StartedAt = StartedAt, FinishedAt = next.FinishedAt, ErrorCount = ErrorCount + next.ErrorCount };
+        long checks = Checks + next.Checks;
+        var reason = worse.Short;
+        // Two runs short of a result: the reasons add up, and "nothing checked" holds only if neither checked anything. One of them with no known
+        // reason leaves the whole unexplained.
+        if (Outcome == TestOutcome.Inconclusive && next.Outcome == TestOutcome.Inconclusive)
+        {
+            reason = Short == 0 || next.Short == 0 ? 0 : Short | next.Short;
+            if (checks > 0 && reason.HasFlag(Mazesta.Core.Testing.ShortReason.NothingChecked)) reason = (reason & ~Mazesta.Core.Testing.ShortReason.NothingChecked) | Mazesta.Core.Testing.ShortReason.Time;
+        }
+        return worse with { StartedAt = StartedAt, FinishedAt = next.FinishedAt, ErrorCount = ErrorCount + next.ErrorCount, Checks = checks, Short = reason, TestedBytes = Math.Max(TestedBytes, next.TestedBytes) };
     }
 
     private static int Rank(TestOutcome o) => o switch { TestOutcome.Failed => 5, TestOutcome.Error => 4, TestOutcome.Unsupported => 3, TestOutcome.Cancelled => 2, TestOutcome.Inconclusive => 1, _ => 0 };

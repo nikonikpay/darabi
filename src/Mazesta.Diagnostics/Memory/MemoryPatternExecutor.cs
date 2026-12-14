@@ -120,7 +120,9 @@ public sealed class MemoryPatternExecutor(IMemoryProbe probe) : ITestExecutor
         }
         finally { foreach (var b in blocks) b.Dispose(); held?.Dispose(); }
         request.Progress?.Invoke(new TestProgress(1, "Test_Status_Running"));
-        return new(Definition.Id, MemoryRules.Judge(errors, Complete(passes, algorithmsRun), (long)blocks.Count * BlockBytes, total, asked, held?.Locked ?? 0, blocks.Count), started, request.Clock.UtcNow, errors, Detail());
+        long tested = (long)blocks.Count * BlockBytes;
+        return new(Definition.Id, MemoryRules.Judge(errors, Complete(passes, algorithmsRun), tested, total, asked, held?.Locked ?? 0, blocks.Count), started, request.Clock.UtcNow, errors, Detail())
+        { Checks = passes + 1, TestedBytes = tested, Short = MemoryRules.Shortfall(passes + 1, Complete(passes, algorithmsRun), tested, total, asked, held?.Locked ?? 0, blocks.Count) };
     }
 
     /// <summary>Every pattern verified (pattern 0 is written at allocation, the last one by the final verification) and every algorithm run.</summary>

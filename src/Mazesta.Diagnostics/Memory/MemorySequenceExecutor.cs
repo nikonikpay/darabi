@@ -95,7 +95,8 @@ public sealed class MemorySequenceExecutor(IMemoryProbe probe) : ITestExecutor
             finally { foreach (var b in _blocks) b.Dispose(); _held?.Dispose(); }
             request.Progress?.Invoke(new TestProgress(1, "Test_Status_Running"));
             bool complete = _rounds >= 1 && _checks > 0 && Leaves(_all).All(_done.Contains) && _plan?.ShortComplete != false;
-            return Result(MemoryRules.Judge(_errors, complete, Tested, total, asked, _held.Locked, _blocks.Count));
+            return Result(MemoryRules.Judge(_errors, complete, Tested, total, asked, _held.Locked, _blocks.Count))
+                with { Checks = _checks, TestedBytes = _checks > 0 ? Tested : 0, Short = MemoryRules.Shortfall(_checks, complete, Tested, total, asked, _held.Locked, _blocks.Count) };
         }
 
         public bool RunUnit(IReadOnlyList<SequenceLeaf> leaves, int first, int count, TimeSpan deadline)

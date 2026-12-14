@@ -7,7 +7,15 @@ namespace Mazesta.Desktop.Services;
 /// earlier runs (<see cref="Peer"/>, set a moment later by whoever holds the run log).</summary>
 /// <summary>The checkup of one test of the last test session: how the test itself ended, and what the monitor's record of it says about the
 /// part it loaded (nothing for a test that loads no part the checkup has rules for).</summary>
-public sealed record TestCheck(string Id, string NameKey, DateTimeOffset At, TestOutcome Outcome, IReadOnlyList<Finding> Findings);
+public sealed record TestCheck(string Id, string NameKey, DateTimeOffset At, TestOutcome Outcome, IReadOnlyList<Finding> Findings)
+{
+    public long Errors { get; init; }
+    public long Checks { get; init; }
+    public Mazesta.Core.Testing.ShortReason Short { get; init; }
+    public long TestedBytes { get; init; }
+    public double Seconds { get; init; }
+    public double? FullSeconds { get; init; }
+}
 
 public sealed record CheckupRun(string Id, string NameKey, DateTimeOffset At, IReadOnlyList<Finding> Findings, Finding? Peer)
 {
@@ -64,7 +72,11 @@ public sealed class CheckupService
         {
             parts = watch.Judge(done);
             var checks = done.Select(r => new TestCheck(r.Id.Value, queue.FirstOrDefault(q => q.Definition.Id == r.Id)?.Definition.NameKey ?? r.Id.Value, r.FinishedAt ?? r.StartedAt, r.Outcome,
-                parts.Select(p => p.ByTest?.GetValueOrDefault(r.Id.Value)).FirstOrDefault(f => f is not null) ?? [])).ToList();
+                parts.Select(p => p.ByTest?.GetValueOrDefault(r.Id.Value)).FirstOrDefault(f => f is not null) ?? [])
+                {
+                    Errors = r.ErrorCount, Checks = r.Checks, Short = r.Short, TestedBytes = r.TestedBytes, Seconds = ((r.FinishedAt ?? r.StartedAt) - r.StartedAt).TotalSeconds,
+                    FullSeconds = queue.FirstOrDefault(q => q.Definition.Id == r.Id)?.Definition.DefaultDurationSeconds,
+                }).ToList();
             lock (_lock) _tests = checks;
             _log.LogInformation("Checkup of the test session: {Tests}", string.Join("; ", checks.Select(c => $"{c.Id} {c.Outcome} [{string.Join(", ", c.Findings.Select(f => $"{f.Code}/{f.Level}"))}]")));
         }

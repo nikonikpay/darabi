@@ -53,6 +53,12 @@ public sealed partial class TestQueueRowViewModel : ObservableObject
     /// <summary>What to make of a failed or inconclusive result (<see cref="TestAdvice"/>); null otherwise.</summary>
     [ObservableProperty] private string? _advice;
 
+    /// <summary>What the last run really checked, why it is short of a full result, and how long it ran.</summary>
+    public long Checks { get; set; }
+    public Mazesta.Core.Testing.ShortReason Short { get; set; }
+    public long TestedBytes { get; set; }
+    public double RanSeconds { get; set; }
+
     public string OutcomeText => Loc.Get($"Test_Outcome_{Outcome}");
     public string ErrorsText => Loc.Format("Test_Errors_Format", ErrorCount);
     public bool IsRepeatCount => Repeat == RepeatMode.Count;
@@ -75,5 +81,5 @@ public sealed partial class TestQueueRowViewModel : ObservableObject
         return new QueuedTest(Definition, duration, Repeat, repeatCount, Options.ToDictionary(o => o.Option.Key, o => o.Value));
     }
 
-    public void ResetRunState() { Outcome = TestOutcome.NotRun; PercentComplete = 0; StatusText = ""; ErrorCount = 0; Detail = null; Advice = null; }
+    public void ResetRunState() { Outcome = TestOutcome.NotRun; PercentComplete = 0; StatusText = ""; ErrorCount = 0; Detail = null; Advice = null; Checks = 0; Short = default; TestedBytes = 0; RanSeconds = 0; }
 }

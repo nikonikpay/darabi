@@ -4,7 +4,7 @@ namespace Mazesta.Reporting;
 public sealed record StoredReport(string Folder, string Id, DateTimeOffset CreatedAt, ReportKind Kind, ReportVerdict? Verdict, ReportCounts Counts, string ShopName, IReadOnlyList<string> Benchmarks,
     string? ServiceNumber = null, string? ServiceNotes = null, string? ServiceStage = null)
 {
-    internal static StoredReport Of(string folder, SessionReport r) => new(folder, r.Id, r.CreatedAt, r.Kind, r.Verdict, r.Counts, r.ShopName, [.. (r.Benchmarks ?? []).Select(b => b.Name)], r.ServiceNumber, r.ServiceNotes, r.ServiceStage);
+    internal static StoredReport Of(string folder, SessionReport r) => new(folder, r.Id, r.CreatedAt, r.Kind, r.ShownVerdict, r.ShownCounts, r.ShopName, [.. (r.Benchmarks ?? []).Select(b => b.Name)], r.ServiceNumber, r.ServiceNotes, r.ServiceStage);
     public string JsonPath => Path.Combine(Folder, ReportStore.JsonName);
     public string HtmlPath => Path.Combine(Folder, ReportStore.HtmlName);
     public string PdfPath => Path.Combine(Folder, ReportStore.PdfName);

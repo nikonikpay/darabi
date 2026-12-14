@@ -49,7 +49,9 @@ public sealed class CpuRenderExecutor(bool allThreads, Mazesta.Core.Inventory.Me
         var ran = runs.Where(r => r.Outcome != TestOutcome.Unsupported).ToList();
         if (ran.Count == 0) return TestRunResult.Unsupported(Definition.Id, started, detail);
         var outcome = ran.Any(r => r.Outcome == TestOutcome.Failed) ? TestOutcome.Failed : ran.Any(r => r.Outcome == TestOutcome.Inconclusive) ? TestOutcome.Inconclusive : TestOutcome.Passed;
-        return new(Definition.Id, outcome, started, finished, wrong, detail);
+        long compared = runs.Sum(r => r.Compared);
+        return new(Definition.Id, outcome, started, finished, wrong, detail)
+        { Checks = compared, Short = outcome != TestOutcome.Inconclusive ? 0 : compared > 0 ? Mazesta.Core.Testing.ShortReason.Time : Mazesta.Core.Testing.ShortReason.NothingChecked };
     }
 
     /// <summary>One renderer for <paramref name="seconds"/>; null when it was cancelled. The own engine and Embree draw every tile twice and compare; the

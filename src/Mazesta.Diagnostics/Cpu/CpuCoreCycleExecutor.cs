@@ -133,7 +133,9 @@ public sealed class CpuCoreCycleExecutor : ITestExecutor
         if (ct.IsCancellationRequested) return new(Definition.Id, TestOutcome.Cancelled, started, request.Clock.UtcNow, errorsByCore.Sum(), Describe());
         request.Progress?.Invoke(new TestProgress(1, "Test_Status_Running"));
         long errors = errorsByCore.Sum();
-        return new(Definition.Id, Verdict(errors, covered), started, request.Clock.UtcNow, errors, Describe());
+        var verdict = Verdict(errors, covered); long coresDone = covered.Count(c => c);
+        return new(Definition.Id, verdict, started, request.Clock.UtcNow, errors, Describe())
+        { Checks = coresDone, Short = verdict != TestOutcome.Inconclusive ? 0 : coresDone > 0 ? Mazesta.Core.Testing.ShortReason.Coverage : Mazesta.Core.Testing.ShortReason.NothingChecked };
     }
 
     /// <summary>A wrong result fails the test whatever else happened; otherwise it passes only when every core was really tested.</summary>

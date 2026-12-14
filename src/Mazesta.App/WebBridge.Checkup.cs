@@ -1,4 +1,4 @@
-using Mazesta.Core.Health.Checkup; using Mazesta.Desktop.Services; using Mazesta.Desktop.ViewModels; using Mazesta.Desktop.Localization;
+using Mazesta.Core.Health.Checkup; using Mazesta.Core.Testing; using Mazesta.Desktop.Services; using Mazesta.Desktop.ViewModels; using Mazesta.Desktop.Localization;
 using Microsoft.Extensions.DependencyInjection;
 namespace Mazesta.App;
 
@@ -57,13 +57,20 @@ public sealed partial class WebBridge
     private void RegisterCheckup()
     {
         var checkup = _sp.GetRequiredService<CheckupService>();
-        // A clean RAM run short of a pass is shown as the Tests page shows it: passed, with the warning. (A RAM test with errors is Failed.)
-        static bool Clean(TestCheck c) => c.Outcome == Diagnostics.TestOutcome.Inconclusive && c.Id.StartsWith("memory.", StringComparison.Ordinal);
-        object TestJson(TestCheck c) => new
+        // Shown by the one rule of every page and report (ShownRule).
+        object TestJson(TestCheck c)
         {
-            note = Clean(c) ? Loc.Format("Done_Memory_Short", Loc.Get(c.NameKey)) : null,
-            id = c.Id, name = Loc.Get(c.NameKey), at = c.At.ToLocalTime().ToString("HH:mm", Loc.Culture), outcome = Clean(c) ? "Passed" : c.Outcome.ToString(), outcomeText = Loc.Get(Clean(c) ? "Test_Outcome_Passed" : $"Test_Outcome_{c.Outcome}"), findings = c.Findings.Select(FindingJson),
-        };
+            var shown = ShownRule.Of(c.Outcome == Diagnostics.TestOutcome.Inconclusive, c.Errors, c.Checks, c.Short);
+            return new
+            {
+                lead = shown == ShownResult.Passed ? Words.NoError : null,
+                note = shown switch { ShownResult.Passed => Words.ShortAdvice(c.Short, c.TestedBytes, c.Id.StartsWith("memory.", StringComparison.Ordinal), c.Seconds, c.FullSeconds), ShownResult.NotChecked => Words.NotCheckedNote, _ => null },
+                id = c.Id, name = Loc.Get(c.NameKey), at = c.At.ToLocalTime().ToString("HH:mm", Loc.Culture),
+                outcome = shown switch { ShownResult.Passed => "Passed", ShownResult.NotChecked => "NotChecked", _ => c.Outcome.ToString() },
+                outcomeText = shown switch { ShownResult.Passed => Loc.Get("Test_Outcome_Passed"), ShownResult.NotChecked => Words.NotCheckedName, _ => Loc.Get($"Test_Outcome_{c.Outcome}") },
+                findings = c.Findings.Select(FindingJson),
+            };
+        }
         object State() => new
         {
             running = (_benchVm?.IsRunning ?? false) || (_testVm?.IsRunning ?? false), own = _checkupRunning,

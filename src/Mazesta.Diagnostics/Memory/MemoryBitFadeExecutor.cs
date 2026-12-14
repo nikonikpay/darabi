@@ -77,7 +77,10 @@ public sealed class MemoryBitFadeExecutor(IMemoryProbe probe) : ITestExecutor
         request.Progress?.Invoke(new TestProgress(1, "Test_Status_Running"));
         // A fault seen is a fault whatever the hold; a clean result counts only when every block was locked and each pattern was held long enough.
         var outcome = MemoryRules.Judge(errors, held.Count >= 2 && held.Min() >= MinHoldSeconds, (long)blocks.Count * BlockBytes, installed, asked, locked, blocks.Count);
-        return new(Definition.Id, outcome, started, request.Clock.UtcNow, errors, Detail());
+        // A comparison right after writing says nothing about a fading cell: with no hold, or nothing locked in RAM, nothing was checked.
+        long checks = locked > 0 ? held.Count(h => h >= 1) : 0; long bytesHeld = (long)blocks.Count * BlockBytes;
+        return new(Definition.Id, outcome, started, request.Clock.UtcNow, errors, Detail())
+        { Checks = checks, TestedBytes = checks > 0 ? bytesHeld : 0, Short = MemoryRules.Shortfall(checks, held.Count >= 2 && held.Min() >= MinHoldSeconds, bytesHeld, installed, asked, locked, blocks.Count) };
     }
 
     private static int BytesDiffering(ulong x) { x |= x >> 4; x |= x >> 2; x |= x >> 1; return System.Numerics.BitOperations.PopCount(x & 0x0101010101010101UL); }

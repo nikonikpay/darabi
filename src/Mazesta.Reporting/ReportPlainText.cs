@@ -17,12 +17,12 @@ public static class ReportPlainText
         if (w.StageOf(r.ServiceStage) is { } stage) b.AppendLine(stage);
         if (!string.IsNullOrWhiteSpace(r.ServiceNotes)) { b.AppendLine($"{w.WorkDone}:"); b.AppendLine(r.ServiceNotes.Trim()); }
 
-        if (r.Verdict is { } verdict)
+        if (r.ShownVerdict is { } verdict)
         {
             Heading(w.Verdict);
-            b.AppendLine(w.VerdictName(verdict));
-            var c = r.Counts;
-            b.AppendLine($"{w.Total}: {c.Total} · {w.Passed}: {c.Passed} · {w.Failed}: {c.Failed} · {w.NotDone}: {c.Cancelled + c.Unsupported + c.NotRun} · {w.Errors}: {c.Errors}");
+            b.AppendLine(r.ShownNeedsAttention ? w.VerdictAttention : w.VerdictName(verdict));
+            var c = r.ShownCounts;
+            b.AppendLine($"{w.Total}: {c.Total} · {w.Passed}: {c.Passed} · {w.Failed}: {c.Failed} · {w.NotDone}: {c.Cancelled + c.Unsupported + c.NotRun + r.Tests.Count(t => t.NothingChecked)} · {w.Errors}: {c.Errors}");
         }
         else b.AppendLine().AppendLine(w.MeasurementsOnly);
 
@@ -44,10 +44,11 @@ public static class ReportPlainText
             Heading(w.Results);
             foreach (var t in r.Tests)
             {
-                b.AppendLine($"* {t.Name}: {w.OutcomeName(t.Outcome)} · {ReportFormat.Duration(t.DurationSeconds)} · {w.Errors}: {t.ErrorCount}");
+                b.AppendLine($"* {t.Name}: {w.OutcomeName(t)} · {ReportFormat.Duration(t.DurationSeconds)} · {w.Errors}: {t.ErrorCount}");
                 if (t.Options.Count > 0) b.AppendLine($"  {w.Options}: {string.Join(", ", t.Options.Select(o => $"{o.Key}={o.Value}"))}");
                 if (!string.IsNullOrWhiteSpace(t.Detail)) b.AppendLine($"  {w.Detail}: {t.Detail}");
-                if (!string.IsNullOrWhiteSpace(t.Advice)) b.AppendLine("  " + t.Advice.ReplaceLineEndings(Environment.NewLine + "  "));
+                var advice = t.CleanButShort ? w.ShortNote(t) : t.NothingChecked ? w.NotCheckedNote : t.Advice;
+                if (!string.IsNullOrWhiteSpace(advice)) b.AppendLine("  " + advice.ReplaceLineEndings(Environment.NewLine + "  "));
             }
         }
         if (r.Benchmarks is { Count: > 0 })

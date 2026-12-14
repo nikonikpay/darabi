@@ -120,7 +120,7 @@ public static partial class TestDetailText
         R(@"(\d+) of (\d+) blocks locked in RAM", "Detail_Mem_Locked"),
         R(@"(\d+) of (\d+) blocks locked in RAM - Windows would not lock the rest, so they may have been paged out while waiting and their result says nothing about the RAM", "Detail_Mem_LockedSome"),
         R(@"(\d+)% of the (\d+) MiB installed RAM tested", "Detail_Mem_Share"),
-        R(@"(\d+)% of the (\d+) MiB installed RAM tested - under the half a result needs: close other programs and run it again, or test the whole RAM from boot", "Detail_Mem_ShareLow"),
+        R(@"(\d+)% of the (\d+) MiB installed RAM tested - under the half a (?:full )?result needs: close other programs and run it again, or test the whole RAM from boot", "Detail_Mem_ShareLow"),
         R(@"read again, the same block was right: a fault in reading or on the way, not a cell that holds a wrong value", "Detail_Mem_ReadAgainRight"),
         R(@"read again, the word at \+0x([0-9A-F]+) is still wrong: expected 0x([0-9A-F]+), read 0x([0-9A-F]+), (\d+) bit\(s\) differ \((.+)\)", "Detail_Mem_ReadAgainWrong"),
         R(@"first mismatch in buffer block (\d+) \(offset (\d+) MiB\) (?:during|while verifying) '(.+)'", "Detail_Mem_Mismatch"),

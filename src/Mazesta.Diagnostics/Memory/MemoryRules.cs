@@ -1,4 +1,4 @@
-using System.Globalization;
+using System.Globalization; using Mazesta.Core.Testing;
 namespace Mazesta.Diagnostics.Memory;
 
 /// <summary>A wrong word, kept as it was read at the moment it was found: a second read that comes out right must not lose it.</summary>
@@ -29,14 +29,19 @@ public static class MemoryRules
         if (total <= 0) return "the installed RAM size is unknown, so no coverage can be claimed";
         string text = $"{tested * 100 / total}% of the {total >> 20} MiB installed RAM tested";
         if (requestedMb > 0) return Enough(tested, total, requestedMb) ? $"{text} (the asked {Target(requestedMb) >> 20} MiB were held)"
-            : $"{text} - {Target(requestedMb) >> 20} MiB were asked for and only {tested >> 20} MiB could be held, so this is not a pass";
-        return Enough(tested, total, 0) ? text : $"{text} - under the half a result needs: close other programs and run it again, or test the whole RAM from boot";
+            : $"{text} - {Target(requestedMb) >> 20} MiB were asked for and only {tested >> 20} MiB could be held, so the asked coverage was not reached";
+        return Enough(tested, total, 0) ? text : $"{text} - under the half a full result needs: close other programs and run it again, or test the whole RAM from boot";
     }
 
     /// <summary>A fault is a fault whatever the coverage; a clean run is a pass only when complete, large enough and locked whole.</summary>
     public static TestOutcome Judge(long errors, bool complete, long tested, long total, int requestedMb, int locked, int blocks)
         => errors > 0 ? TestOutcome.Failed
          : complete && blocks > 0 && locked >= blocks && Enough(tested, total, requestedMb) ? TestOutcome.Passed : TestOutcome.Inconclusive;
+
+    /// <summary>Which of the things <see cref="Judge"/> asks a clean run fell short of.</summary>
+    public static ShortReason Shortfall(long checks, bool complete, long tested, long total, int requestedMb, int locked, int blocks)
+        => checks <= 0 || blocks <= 0 ? ShortReason.NothingChecked
+         : (complete ? 0 : ShortReason.Time) | (Enough(tested, total, requestedMb) ? 0 : ShortReason.Coverage) | (locked < blocks ? ShortReason.Lock : 0);
 
     /// <summary>The note a result carries about trimming: it changes what the system is doing, so a run says which way it was made.</summary>
     public static string TrimNote(bool trimmed) => trimmed ? "other programs' working sets were trimmed before the test (chosen)" : "other programs' memory was left alone";

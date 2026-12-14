@@ -86,7 +86,8 @@ public sealed partial class TestCenterViewModel : ObservableObject, IDisposable
     private void OnTestCompleted(TestId id, TestRunResult r) => _dispatch(() =>
     {
         if (RowFor(id) is not { } row) return;
-        row.Outcome = r.Outcome; row.ErrorCount = r.ErrorCount; row.Detail = r.Detail; row.StatusText = ""; row.Advice = TestAdvice.For(id.Value, r.Outcome);
+        row.Checks = r.Checks; row.Short = r.Short; row.TestedBytes = r.TestedBytes; row.RanSeconds = ((r.FinishedAt ?? r.StartedAt) - r.StartedAt).TotalSeconds;   // (before Outcome: the page reads them when it changes)
+            row.Outcome = r.Outcome; row.ErrorCount = r.ErrorCount; row.Detail = r.Detail; row.StatusText = ""; row.Advice = TestAdvice.For(id.Value, r.Outcome);
         if (r.Outcome is TestOutcome.Passed or TestOutcome.Failed) row.PercentComplete = 1.0;
         // Side by side: when the test shown as current ends while another lane still runs, that one is the current test.
         if (CurrentRow == row && RunningRows is [var other, ..]) for (int i = 0; i < RunQueue.Count; i++) if (RunQueue[i] == other.Definition.Id) { CurrentIndex = i; break; }

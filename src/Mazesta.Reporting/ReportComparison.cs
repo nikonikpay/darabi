@@ -40,7 +40,7 @@ public sealed record ReportComparison(bool IsComparable, string? Reason, IReadOn
         var tests = testIds.Select(id =>
         {
             beforeTests.TryGetValue(id, out var b); afterTests.TryGetValue(id, out var a);
-            return new TestOutcomeChange(id, (b ?? a)!.Name, b?.Outcome, a?.Outcome);
+            return new TestOutcomeChange(id, (b ?? a)!.Name, b?.ShownOutcome, a?.ShownOutcome);
         }).ToList();
 
         var beforeSensors = before.Sensors.ToDictionary(s => s.Id);

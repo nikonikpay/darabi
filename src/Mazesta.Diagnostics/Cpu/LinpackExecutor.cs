@@ -116,7 +116,8 @@ public sealed class LinpackExecutor(IMemoryProbe memory) : ITestExecutor
         request.Progress?.Invoke(new TestProgress(1, "Test_Status_Running"));
         var outcome = errors > 0 ? TestOutcome.Failed : iterations < systems.Count ? TestOutcome.Inconclusive : TestOutcome.Passed;
         if (outcome == TestOutcome.Inconclusive) filled += $"; incomplete: {iterations} of the {systems.Count} systems were solved and verified";
-        return new(Definition.Id, outcome, started, request.Clock.UtcNow, errors, Describe(request, started, n, iterations, bestGflops, worstResidual, firstError, filled));
+        return new(Definition.Id, outcome, started, request.Clock.UtcNow, errors, Describe(request, started, n, iterations, bestGflops, worstResidual, firstError, filled))
+        { Checks = iterations, Short = outcome != TestOutcome.Inconclusive ? 0 : iterations > 0 ? Mazesta.Core.Testing.ShortReason.Time : Mazesta.Core.Testing.ShortReason.NothingChecked };
     }
 
     private static string Describe(TestExecutionRequest request, DateTimeOffset started, int n, long iterations, double gflops, double residual, string firstError, string filled)

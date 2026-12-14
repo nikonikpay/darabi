@@ -109,7 +109,10 @@ public sealed class StageCycleExecutor(TestDefinition definition, IReadOnlyDicti
         if (results.All(r => r is null)) return TestRunResult.Unsupported(definition.Id, started, $"No stage could run on this CPU: {string.Join("; ", stages)}.");
         var worst = results.Where(r => r is not null).Aggregate((a, b) => a!.Combine(b!))!;
         bool unreached = stages.Where((_, i) => !skipped.Contains(i) && results[i] is null).Any();
-        return Result(worst.Outcome == TestOutcome.Passed && unreached ? TestOutcome.Inconclusive : worst.Outcome);
+        bool shortOfTime = worst.Outcome == TestOutcome.Passed && unreached;
+        // A stage that passed did check, whether or not it counts its comparisons.
+        long stageChecks = results.Sum(r => r is null ? 0 : r.Outcome == TestOutcome.Passed ? Math.Max(1, r.Checks) : r.Checks);
+        return Result(shortOfTime ? TestOutcome.Inconclusive : worst.Outcome) with { Checks = stageChecks, Short = shortOfTime ? Mazesta.Core.Testing.ShortReason.Time : worst.Short };
 
         TestRunResult Result(TestOutcome outcome)
         {

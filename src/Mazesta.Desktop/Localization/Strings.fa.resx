@@ -4023,7 +4023,6 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Done_Overall_Problem" xml:space="preserve"><value>مشکلی پیدا شد؛ قطعه‌ای که علامت قرمز دارد نیاز به رسیدگی دارد.</value></data>
   <data name="Done_Level_Good" xml:space="preserve"><value>سالم</value></data>
   <data name="Done_Level_Partial" xml:space="preserve"><value>آزمون موفق</value></data>
-  <data name="Done_NeedTime" xml:space="preserve"><value>{0}: ایرادی دیده نشد. هشدار: این اجرای {2} دقیقه‌ای برای کامل‌شدن همهٔ بخش‌های آزمون کوتاه بود؛ برای نتیجهٔ کامل حدود {1} دقیقه زمان بدهید.</value></data>
   <data name="Done_Overall_Partial" xml:space="preserve"><value>قطعه‌ها کار می‌کنند و مشکلی دیده نشد؛ برای نتیجهٔ کامل بعضی آزمون‌ها زمان بیشتری لازم است.</value></data>
   <data name="Done_Level_Attention" xml:space="preserve"><value>نیاز به بررسی</value></data>
   <data name="Done_Level_Problem" xml:space="preserve"><value>مشکل دارد</value></data>
@@ -4791,7 +4790,4 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Exit_Status_NotTested" xml:space="preserve"><value>خروج کامل آزموده نشد</value></data>
   <data name="Help_Exit_Title" xml:space="preserve"><value>برای دستگاهی که درست موقع بستن برنامه صفحهٔ آبی می‌دهد: برنامه واقعاً خارج می‌شود و یک پردازش کوچک جدا ثبت می‌کند بعدش چه شد.</value></data>
   <data name="HelpHow_Exit_Title" xml:space="preserve"><value>اول آزمون‌های رم را اجرا کنید.|اورلی و پروفایل فن را خاموش کنید.|«خروج و مشاهده» را بزنید و پنج دقیقه به سیستم دست نزنید.|برنامه را دوباره باز کنید و نتیجه را در صفحهٔ آزمون‌ها ببینید.</value></data>
-  <data name="Done_Memory_Short" xml:space="preserve"><value>{0}: در زمان انتخابی خطایی مشاهده نشد. برای بررسی عمیق‌تر ۶۰ تا ۱۲۰ دقیقه پیشنهاد می‌شود (این تأیید کامل نیست).</value></data>
-  <data name="Done_Memory_Little" xml:space="preserve"><value>{0}: خطایی مشاهده نشد. هشدار: فقط {1}٪ از رم آزمایش شد؛ برای بررسی دقیق‌تر برنامه‌های دیگر را ببندید و ۶۰ تا ۱۲۰ دقیقه آزمون کنید.</value></data>
-  <data name="Done_Memory_Uncovered" xml:space="preserve"><value>{0}: خطایی مشاهده نشد. هشدار: پوشش رم کامل نشد (جزئیات را بخوانید)؛ برنامه‌های دیگر را ببندید و دوباره آزمون کنید.</value></data>
 </root>

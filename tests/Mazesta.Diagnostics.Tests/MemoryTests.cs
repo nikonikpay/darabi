@@ -1,4 +1,4 @@
-using Xunit; using Mazesta.Diagnostics.Memory; using Mazesta.Diagnostics.Tests.Fakes;
+using Mazesta.Core.Testing; using Xunit; using Mazesta.Diagnostics.Memory; using Mazesta.Diagnostics.Tests.Fakes;
 namespace Mazesta.Diagnostics.Tests;
 
 public class MemoryTests
@@ -91,8 +91,8 @@ public class MemoryTests
         Assert.True(MemoryRules.Enough(128L << 20, 16 * GiB, 100));                                   // 100 MB is two whole blocks
         Assert.False(MemoryRules.Enough(8 * GiB, 0, 0)); Assert.False(MemoryRules.Enough(8 * GiB, 0, 1024));   // unknown RAM: nothing is claimed
         Assert.Equal("50% of the 16384 MiB installed RAM tested", MemoryRules.Coverage(8 * GiB, 16 * GiB, 0));
-        Assert.Contains("under the half a result needs", MemoryRules.Coverage(3 * GiB, 8 * GiB, 0));
-        Assert.Contains("this is not a pass", MemoryRules.Coverage(64L << 20, 32 * GiB, 8192));
+        Assert.Contains("under the half a full result needs", MemoryRules.Coverage(3 * GiB, 8 * GiB, 0));
+        Assert.Contains("the asked coverage was not reached", MemoryRules.Coverage(64L << 20, 32 * GiB, 8192));
     }
 
     [Fact] public void A_clean_run_is_a_pass_only_when_complete_large_enough_and_locked_whole()
@@ -115,6 +115,38 @@ public class MemoryTests
         Assert.Equal(TestOutcome.Inconclusive, result.Outcome); Assert.Contains("tested=64 MiB|held 64 MiB".Split('|')[id == "memory.bitfade" ? 1 : 0], result.Detail);
         Assert.Contains("0% of the 32768 MiB", result.Detail);
     }
+
+    [Fact] public async Task A_run_that_checked_nothing_is_not_shown_as_passed()
+    {
+        var probe = new FixedProbe(32 * GiB, 1600L << 20);
+        // Only idle and a check, before anything was written by the sequence: no sweep, no comparison.
+        var custom = new TestOptions(MemorySequenceExecutor.Definition, new Dictionary<string, string> { [MemoryPatternExecutor.SizeOption] = "64", [MemorySequenceExecutor.PresetOption] = "custom", [MemorySequenceExecutor.SequenceOption] = "idle 1500; check" });
+        var idle = await new MemorySequenceExecutor(probe).RunAsync(new(1, new FakeClock(T0), null, null, custom), CancellationToken.None);
+        Assert.Equal(0, idle.Checks); Assert.Equal(ShownResult.NotChecked, Shown(idle));
+        // Bit fade with no time left to hold either pattern.
+        var fade = new TestOptions(MemoryBitFadeExecutor.Definition, new Dictionary<string, string> { [MemoryPatternExecutor.SizeOption] = "64" });
+        var held = await new MemoryBitFadeExecutor(probe).RunAsync(new(2, new FakeClock(T0), null, null, fade), CancellationToken.None);
+        Assert.Equal(ShownResult.NotChecked, Shown(held));
+    }
+
+    [Fact] public async Task A_short_run_that_really_checked_is_shown_as_passed_with_why_it_is_short()
+    {
+        var result = await new MemoryPatternExecutor(new FixedProbe(32 * GiB, 1600L << 20)).RunAsync(Request(1, 8192), CancellationToken.None);
+        Assert.Equal(TestOutcome.Inconclusive, result.Outcome); Assert.True(result.Checks > 0); Assert.Equal(64L << 20, result.TestedBytes);
+        Assert.True(result.Short.HasFlag(ShortReason.Coverage)); Assert.Equal(ShownResult.Passed, Shown(result));
+    }
+
+    [Fact] public void Repeated_runs_add_their_checks_and_reasons()
+    {
+        TestRunResult Run(long checks, ShortReason why) => new(MemoryPatternExecutor.Definition.Id, TestOutcome.Inconclusive, T0, T0, 0, null) { Checks = checks, Short = why };
+        var both = Run(3, ShortReason.Time).Combine(Run(2, ShortReason.Coverage));
+        Assert.Equal(5, both.Checks); Assert.Equal(ShortReason.Time | ShortReason.Coverage, both.Short);
+        Assert.Equal(ShownResult.Passed, Shown(Run(0, ShortReason.NothingChecked).Combine(Run(2, ShortReason.Time))));
+        Assert.Equal(ShownResult.NotChecked, Shown(Run(0, ShortReason.NothingChecked).Combine(Run(0, ShortReason.NothingChecked))));
+        Assert.Equal(ShownResult.Raw, Shown(Run(3, ShortReason.Time).Combine(Run(2, ShortReason.None))));   // one with no known reason
+    }
+
+    private static ShownResult Shown(TestRunResult r) => ShownRule.Of(r.Outcome == TestOutcome.Inconclusive, r.ErrorCount, r.Checks, r.Short);
 
     [Fact] public void A_word_wrong_in_one_read_only_is_kept_as_it_was_read()
     {

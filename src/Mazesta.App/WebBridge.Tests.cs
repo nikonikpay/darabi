@@ -1,5 +1,5 @@
 using Microsoft.Extensions.Logging;
-using System.Text.Json; using Mazesta.Desktop.Localization; using Mazesta.Desktop.ViewModels; using Mazesta.Diagnostics;
+using System.Text.Json; using Mazesta.Core.Testing; using Mazesta.Desktop.Localization; using Mazesta.Desktop.ViewModels; using Mazesta.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 namespace Mazesta.App;
 
@@ -12,13 +12,17 @@ public sealed partial class WebBridge
         _cleanup.Add(tests.Dispose);
         tests.ThermalLimits = () => new(_config.TrayCpuAlertC, _config.TrayGpuAlertC, _config.TrayGpuHotSpotAlertC, _config.TrayVramAlertC, _config.TraySsdAlertC, TimeSpan.FromMinutes(Math.Max(1, _config.TrayHoldMinutes)));
         var engine = _sp.GetRequiredService<TestEngine>();
-        // No error, only short of a complete result (time, or RAM that could be had): shown as passed with the warning; the saved outcome stays
-        // Inconclusive. The drive check is left alone: when it is inconclusive a drive is wearing out.
-        static bool CleanShort(TestQueueRowViewModel r) => r.Outcome == TestOutcome.Inconclusive && !r.HasErrors && r.Definition.Id.Value != "storage.smart"
-            // The report's rule: a RAM run, or one given less time than the test needs in full.
-            && (r.Definition.Id.Value.StartsWith("memory.", StringComparison.Ordinal) || Mazesta.Core.Text.PersianDigits.TryParseInt(r.DurationText, out int set) && set < r.Definition.DefaultDurationSeconds);
-        static string ShownOutcome(TestQueueRowViewModel r) => CleanShort(r) ? nameof(TestOutcome.Passed) : r.Outcome.ToString();
-        static string ShownText(TestQueueRowViewModel r) => CleanShort(r) ? Loc.Get("Test_Outcome_Passed") : r.OutcomeText;
+        // How a result is shown is one rule for every page and report (ShownRule); the saved outcome stays as it is.
+        static ShownResult Shown(TestQueueRowViewModel r) => ShownRule.Of(r.Outcome == TestOutcome.Inconclusive, r.ErrorCount, r.Checks, r.Short);
+        static string ShownOutcome(TestQueueRowViewModel r) => Shown(r) switch { ShownResult.Passed => nameof(TestOutcome.Passed), ShownResult.NotChecked => nameof(ShownResult.NotChecked), _ => r.Outcome.ToString() };
+        static string ShownText(TestQueueRowViewModel r) => Shown(r) switch { ShownResult.Passed => Loc.Get("Test_Outcome_Passed"), ShownResult.NotChecked => Words.NotCheckedName, _ => r.OutcomeText };
+        // "No error" is said apart from the recommendation, so only the recommendation is marked.
+        static string? Lead(TestQueueRowViewModel r) => Shown(r) == ShownResult.Passed ? Words.NoError : null;
+        static string? Advice(TestQueueRowViewModel r) => Shown(r) switch
+        {
+            ShownResult.Passed => Words.ShortAdvice(r.Short, r.TestedBytes, r.Definition.Id.Value.StartsWith("memory.", StringComparison.Ordinal), r.RanSeconds, r.Definition.DefaultDurationSeconds),
+            ShownResult.NotChecked => Words.NotCheckedNote, _ => r.Advice,
+        };
         // The live monitor's "now": which test of the queue is running, how far it is, and since when.
         // Side by side, "now" is every test under way: their names together, and the progress of the one furthest behind.
         object? Current() => tests.RunningRows is { Count: > 1 } live ? new
@@ -59,8 +63,8 @@ public sealed partial class WebBridge
             rows = tests.Rows.Select(r => new
             {
                 id = r.Definition.Id.Value, name = r.Name, selected = r.IsSelected, duration = r.DurationText, repeat = r.Repeat.ToString(), count = r.RepeatCountText,
-                options = r.Options.Select(Option), error = r.ValidationError, outcome = ShownOutcome(r), outcomeText = ShownText(r), cleanShort = CleanShort(r),
-                percent = r.PercentComplete, status = r.StatusText, errors = r.HasErrors ? r.ErrorsText : null, detail = r.Detail, figures = View(r.Detail).Figures.Select(f => new { name = f.Name, value = f.Value, note = f.Note }), detailLines = View(r.Detail).Lines.Select(l => new { text = l.Text, lat = l.Latin }), advice = r.Advice, unavailable = r.UnavailableText,
+                options = r.Options.Select(Option), error = r.ValidationError, outcome = ShownOutcome(r), outcomeText = ShownText(r), cleanShort = Shown(r) == ShownResult.Passed, lead = Lead(r),
+                percent = r.PercentComplete, status = r.StatusText, errors = r.HasErrors ? r.ErrorsText : null, detail = r.Detail, figures = View(r.Detail).Figures.Select(f => new { name = f.Name, value = f.Value, note = f.Note }), detailLines = View(r.Detail).Lines.Select(l => new { text = l.Text, lat = l.Latin }), advice = Advice(r), unavailable = r.UnavailableText,
                 // What the monitor's record of this test's last run says about the part it loaded (the diagnosis' rules), once the session has ended.
                 checkup = !tests.IsRunning && checks.TryGetValue(r.Definition.Id.Value, out var found) && r.Outcome is not (TestOutcome.NotRun or TestOutcome.Running) ? found : null,
             }),
@@ -129,15 +133,8 @@ public sealed partial class WebBridge
         return rates.Count == 0 ? null : Math.Round(rates.Average());
     }
 
-    /// <summary>The percentage of the installed RAM a memory test reached, when its evidence says that was not enough; null otherwise.</summary>
-    private static string? ShareTested(string? detail)
-    {
-        var m = System.Text.RegularExpressions.Regex.Match(detail ?? "", @"(\d+)% of the \d+ MiB installed RAM tested(?= - )");
-        return m.Success ? m.Groups[1].Value : null;
-    }
-
-    /// <summary>Short of a pass for a reason more time would not cure: Windows did not lock every block, or the installed RAM size is unknown.</summary>
-    private static bool NotCovered(string? detail) => detail is not null && (detail.Contains("would not lock", StringComparison.Ordinal) || detail.Contains("RAM size is unknown", StringComparison.Ordinal));
+    /// <summary>The reports' own wording, in the app's language.</summary>
+    private static Reporting.ReportText Words => Reporting.ReportText.For(Loc.IsRtl ? "fa" : "en");
 
     private object SessionVerdict(Desktop.Services.CheckupService.SessionJudgment j)
     {
@@ -147,29 +144,29 @@ public sealed partial class WebBridge
         {
             var judged = j.Parts.FirstOrDefault(p => p.Part.ToString() == g.Key);
             var findings = judged?.Findings ?? [];
-            int passed = g.Count(r => r.Outcome == TestOutcome.Passed), failed = g.Count(r => r.Outcome is TestOutcome.Failed or TestOutcome.Error);
-            bool unsure = g.Any(r => r.Outcome is TestOutcome.Inconclusive or TestOutcome.Cancelled or TestOutcome.Unsupported);
+            static ShownResult Shown(TestRunResult r) => ShownRule.Of(r.Outcome == TestOutcome.Inconclusive, r.ErrorCount, r.Checks, r.Short);
+            var clean = g.Where(r => Shown(r) == ShownResult.Passed).ToList();
+            int passed = g.Count(r => r.Outcome == TestOutcome.Passed) + clean.Count, failed = g.Count(r => r.Outcome is TestOutcome.Failed or TestOutcome.Error);
+            bool unsure = g.Any(r => r.Outcome is TestOutcome.Inconclusive or TestOutcome.Cancelled or TestOutcome.Unsupported && Shown(r) != ShownResult.Passed);
             bool stopped = j.Trip is { } tr && PartOf(tr.Sensor switch { Mazesta.Core.Health.ThermalSensor.Drive => "storage.", Mazesta.Core.Health.ThermalSensor.CpuPackage or Mazesta.Core.Health.ThermalSensor.CpuHottestCore => "cpu.", _ => "gpu." }) == g.Key;
             string level = failed > 0 || stopped || findings.Any(f => f.Level == Mazesta.Core.Health.Checkup.FindingLevel.Problem) ? "Problem"
                 : unsure || findings.Any(f => f.Level == Mazesta.Core.Health.Checkup.FindingLevel.Attention) ? "Attention" : "Good";
-            // Only too little time (nothing failed, no finding to look at): say so in plain words and how long a full run takes, instead of "needs review".
-            bool partial = level == "Attention" && failed == 0 && !findings.Any(f => f.Level == Mazesta.Core.Health.Checkup.FindingLevel.Attention)
-                && g.All(r => r.Outcome is TestOutcome.Passed or TestOutcome.Inconclusive);
-            var timeNotes = partial ? g.Where(r => r.Outcome == TestOutcome.Inconclusive && j.Queue.Any(q => q.Definition.Id == r.Id)).Select(r =>
-                Loc.Format("Done_NeedTime", Name(r.Id), Math.Ceiling(j.Queue.First(q => q.Definition.Id == r.Id).Definition.DefaultDurationSeconds / 60.0), Math.Max(1, Math.Round(((r.FinishedAt - r.StartedAt)?.TotalMinutes ?? 0))))).ToList() : null;
-            if (g.Key == "Memory" && failed == 0 && !stopped)
-            {
-                // A RAM run may be short of memory rather than of time: the warning then says how much of it was tested.
-                var unsureTests = g.Where(r => r.Outcome == TestOutcome.Inconclusive).Select(r => ShareTested(r.Detail) is { } share
-                    ? Loc.Format("Done_Memory_Little", Name(r.Id), share)
-                    : Loc.Format(NotCovered(r.Detail) ? "Done_Memory_Uncovered" : "Done_Memory_Short", Name(r.Id))).ToList();
-                if (unsureTests.Count > 0) timeNotes = unsureTests;
-            }
+            bool partial = level == "Good" && clean.Count > 0;
+            var timeNotes = g.Where(r => Shown(r) != ShownResult.Raw).Select(r => Shown(r) == ShownResult.NotChecked
+                ? new { name = Name(r.Id), ok = (string?)Words.NotCheckedName, advice = Words.NotCheckedNote }
+                : new
+                {
+                    name = Name(r.Id), ok = (string?)Words.NoError,
+                    advice = Words.ShortAdvice(r.Short, r.TestedBytes, g.Key == "Memory", ((r.FinishedAt ?? r.StartedAt) - r.StartedAt).TotalSeconds, j.Queue.FirstOrDefault(q => q.Definition.Id == r.Id)?.Definition.DefaultDurationSeconds),
+                }).ToList();
             return new
             {
                 partial, timeNotes,
+                // Something besides these notes is open (a test that failed, was stopped or ended without a known reason): the part's own sentence is kept.
+                open = level != "Good",
                 // The sentence about heat and clocks only when the monitor's record of them was judged (a run too short, or no sensors: only the tests' word).
-                part = g.Key, level, name = judged?.Name, say = level == "Good" && g.Key is "Cpu" or "Gpu" && judged is null ? "Done_Passed_Good" : $"Done_{g.Key}_{level}", passed = partial ? passed + g.Count(r => r.Outcome == TestOutcome.Inconclusive) : passed, failed, total = g.Count(),   // (the window calls a clean run too short to finish a pass, with the warning; the saved report keeps "Inconclusive") errors = g.Sum(r => r.ErrorCount),
+                part = g.Key, level, name = judged?.Name, say = level == "Good" && g.Key is "Cpu" or "Gpu" && judged is null ? "Done_Passed_Good" : $"Done_{g.Key}_{level}", passed, failed, total = g.Count(),
+                errors = g.Sum(r => r.ErrorCount),
                 tempMax = judged?.TempMaxC, load = judged?.LoadPercent, fps = g.Key == "Gpu" ? FramesPerSecond(g.Select(r => r.Detail)) : null, temps = judged?.Temps?.Select(x => new { key = x.Key, value = x.C }),
                 tests = g.Select(r => new { name = Name(r.Id), outcome = r.Outcome.ToString(), outcomeText = Loc.Get("Test_Outcome_" + r.Outcome) }),
                 findings = findings.Select(FindingJson),
@@ -181,6 +178,6 @@ public sealed partial class WebBridge
             tests = (j.TripTests ?? []).Select(Name),
         } : null;
         string overall = trip is not null || parts.Any(p => p.level == "Problem") ? "Problem" : parts.Any(p => p.level == "Attention") ? "Attention" : "Good";
-        return new { trip, parts, level = overall, onlyPartial = overall == "Attention" && parts.Where(p => p.level == "Attention").All(p => p.partial) };
+        return new { trip, parts, level = overall, onlyPartial = overall == "Good" && parts.Any(p => p.partial) };
     }
 }

@@ -155,16 +155,16 @@ footer{{margin-top:28px;padding-top:12px;border-top:1px solid #e3e7ee;color:#5b6
 
     private static void Summary(StringBuilder b, SessionReport r, ReportText w)
     {
-        if (r.Verdict is not { } verdict) { b.Append("<div class=\"verdict Benchmark\">").Append(E(w.MeasurementsOnly)).Append("</div>"); return; }
+        if (r.ShownVerdict is not { } verdict) { b.Append("<div class=\"verdict Benchmark\">").Append(E(w.MeasurementsOnly)).Append("</div>"); return; }
         // Everything ran and nothing failed, but a drive is wearing out: that is not "the tests were not completed", and it is said as it is.
-        var open = r.Tests.Where(t => t.Outcome != ReportOutcome.Passed).ToList();
-        bool attention = verdict == ReportVerdict.Incomplete && open.Count > 0 && open.All(t => t.Attention);
-        b.Append("<h2>").Append(w.Verdict).Append("</h2><div class=\"verdict ").Append(verdict).Append("\">").Append(E(attention ? w.VerdictAttention : w.VerdictName(verdict)));
+        var open = r.Tests.Where(t => t.ShownOutcome != ReportOutcome.Passed).ToList();
+        bool attention = verdict == ReportVerdict.Incomplete && open.Count > 0 && open.All(t => t.Attention) || r.ShownNeedsAttention;
+        b.Append("<h2>").Append(w.Verdict).Append("</h2><div class=\"verdict ").Append(r.ShownNeedsAttention ? ReportVerdict.Incomplete : verdict).Append("\">").Append(E(attention ? w.VerdictAttention : w.VerdictName(verdict)));
         if (attention) b.Append(" · ").Append(E(string.Join("، ", r.Findings?.Where(f => f.Level is "Problem" or "Attention" && f.Subject is not null && f.Title.Length > 0).Select(f => f.Title).Distinct() ?? [])));
         b.Append("</div><div class=\"cards\">");
         void Card(string label, object value) => b.Append("<div class=\"card\"><b class=\"lt\">").Append(E(Convert.ToString(value, Inv))).Append("</b><span>").Append(E(label)).Append("</span></div>");
-        var c = r.Counts;
-        Card(w.Total, c.Total); int clean = r.Tests.Count(t => t.CleanButShort); Card(w.Passed, c.Passed + clean); Card(w.Failed, c.Failed); Card(w.NotDone, c.Cancelled + c.Unsupported + c.NotRun); int unsure = r.Tests.Count(t => t.Outcome is ReportOutcome.Inconclusive or ReportOutcome.Error && !t.CleanButShort);   // without it the cards did not add up to the total
+        var c = r.ShownCounts;
+        Card(w.Total, c.Total); Card(w.Passed, c.Passed); Card(w.Failed, c.Failed); Card(w.NotDone, c.Cancelled + c.Unsupported + c.NotRun + r.Tests.Count(t => t.NothingChecked)); int unsure = r.Tests.Count(t => t.Outcome is ReportOutcome.Inconclusive or ReportOutcome.Error && !t.CleanButShort && !t.NothingChecked);   // without it the cards did not add up to the total
         if (unsure > 0) Card(open.All(t => t.Attention) ? w.OutcomeAttention : w.OutcomeName(ReportOutcome.Inconclusive), unsure);
         Card(w.Errors, c.Errors);
         b.Append("</div>");
@@ -267,11 +267,11 @@ footer{{margin-top:28px;padding-top:12px;border-top:1px solid #e3e7ee;color:#5b6
         foreach (var t in r.Tests)
         {
             double? Fps(string kind) => t.Detail is null ? null : FpsRx.Matches(t.Detail).Where(m => m.Groups["k"].Value.StartsWith(kind)).Select(m => (double?)double.Parse(m.Groups["v"].Value, Inv)).FirstOrDefault();
-            var shown = t.CleanButShort ? ReportOutcome.Passed : t.Outcome;
-            string badges = $"<span class=\"badge {shown}\">{E(t.Attention ? w.OutcomeAttention : w.OutcomeName(shown))}</span><span class=\"chip\">{Ico("time")}{Lt(ReportFormat.Duration(t.DurationSeconds))}</span><span class=\"chip{(t.ErrorCount > 0 ? " bad" : "")}\">{Ico("bug")}{E(w.Errors)} {Lt(t.ErrorCount.ToString(Inv))}</span>";
+            var shown = t.NothingChecked ? ReportOutcome.NotRun : t.ShownOutcome;
+            string badges = $"<span class=\"badge {shown}\">{E(t.Attention ? w.OutcomeAttention : w.OutcomeName(t))}</span><span class=\"chip\">{Ico("time")}{Lt(ReportFormat.Duration(t.DurationSeconds))}</span><span class=\"chip{(t.ErrorCount > 0 ? " bad" : "")}\">{Ico("bug")}{E(w.Errors)} {Lt(t.ErrorCount.ToString(Inv))}</span>";
             string? options = t.Options.Count > 0 ? E(w.Options) + ": " + string.Join(" · ", t.Options.Select(o => Lt($"{o.Key}={o.Value}"))) : null;
             Card(b, shown.ToString(), TestIcon(t.Id), t.Name, options, badges, ScoresOf(t.Detail), (Fps("lowest"), Fps("average"), Fps("highest")),
-                r.TestSensors?.FirstOrDefault(x => x.TestId == t.Id)?.Sensors ?? [], t.DurationSeconds, t.CleanButShort ? w.ShortNote(t) : t.Advice, t.Detail, w, t.Id, explain);
+                r.TestSensors?.FirstOrDefault(x => x.TestId == t.Id)?.Sensors ?? [], t.DurationSeconds, t.CleanButShort ? w.ShortAdvice(t) : t.NothingChecked ? w.NotCheckedNote : t.Advice, t.Detail, w, t.Id, explain, t.CleanButShort ? w.NoError : null);
         }
     }
 
@@ -297,7 +297,7 @@ footer{{margin-top:28px;padding-top:12px;border-top:1px solid #e3e7ee;color:#5b6
 
     /// <summary>One card for a test or a benchmark run: its result figures first, then every reading taken during that run by kind (min, average, max), then that run's own charts.</summary>
     private static void Card(StringBuilder b, string cls, string icon, string name, string? note, string badges, IReadOnlyList<Score> scores, (double? Low, double? Avg, double? High) fps,
-        IReadOnlyList<SensorSummary> allSensors, double seconds, string? advice, string? detail, ReportText w, string? testId = null, Func<string, IReadOnlyList<EvidenceLine>>? explain = null)
+        IReadOnlyList<SensorSummary> allSensors, double seconds, string? advice, string? detail, ReportText w, string? testId = null, Func<string, IReadOnlyList<EvidenceLine>>? explain = null, string? lead = null)
     {
         // Only the parts the test works: a CPU test shows no drives or network, a graphics test no storage; unknown tests keep everything.
         var domain = DomainOf(testId);
@@ -332,6 +332,7 @@ footer{{margin-top:28px;padding-top:12px;border-top:1px solid #e3e7ee;color:#5b6
             b.Append("</div>");
         }
         if (idle.Count > 0) b.Append("<div class=\"idle\"><b>").Append(E(w.IdleZero)).Append(":</b> ").Append(string.Join(" · ", idle.Select(s => Lt(Short(s))))).Append("</div>");
+        if (lead is not null) b.Append("<div style=\"margin:0 14px 6px;font-size:12.5px\">").Append(E(lead)).Append("</div>");
         if (!string.IsNullOrWhiteSpace(advice)) b.Append("<div class=\"advice\">").Append(E(advice).Replace("\n", "<br>")).Append("</div>");
         // Nothing is dropped: whatever the evidence says that no tile above shows (times, counts, set-up, every other unit) follows in one plain line.
         ReportEvidence.Write(b, Leftover(detail, sensors.Count > 0), w, explain, E);
