@@ -18,22 +18,14 @@ internal static class Uninstaller
         string dir = AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar);
         RegistryKey? hive = Recorded(RegistryHive.LocalMachine, dir) ? Registry.LocalMachine : Recorded(RegistryHive.CurrentUser, dir) ? Registry.CurrentUser : null;
         if (hive is null) { Say(Loc.Get("Uninstall_NotInstalled"), MessageBoxIcon.Information); return 1; }
-        if (Process.GetProcessesByName("Mazesta").Any(p => p.Id != Environment.ProcessId)) { Say(Loc.Get("Uninstall_Running"), MessageBoxIcon.Warning); return 1; }
         if (MessageBox.Show(Loc.Get("Uninstall_Ask"), Loc.Get("Uninstall_Title"), MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return 0;
         // Yes: the data goes too; No: it stays; Cancel: nothing changes.
         var data = MessageBox.Show(Loc.Get("Uninstall_Data"), Loc.Get("Uninstall_Title"), MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
         if (data == DialogResult.Cancel) return 0;
         bool deleteData = data == DialogResult.Yes, installedMode = File.Exists(Path.Combine(dir, AppPaths.InstalledMarker));
+        if (!CloseRunning(dir)) { Say(Loc.Get("Uninstall_Running"), MessageBoxIcon.Warning); return 1; }
         TellSite(deleteData);
 
-        foreach (var name in new[] { "MazestaTray", "OpenRGB" })
-            foreach (var p in Process.GetProcessesByName(name))
-                using (p)
-                {
-                    string? path = null; try { path = p.MainModule?.FileName; } catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { }
-                    if (path is null || !path.StartsWith(dir + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) continue;   // an OpenRGB of the user's own is left alone
-                    try { p.Kill(); p.WaitForExit(3000); } catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { }
-                }
         // The driver the app put in (the signed PawnIO setup it carries); it is removed with the app, as the app is what installed it.
         string pawn = Path.Combine(dir, "Redist", PawnIoDriver.SetupFileName);
         if (File.Exists(pawn) && PawnIoDriver.IsInstalled())
@@ -57,6 +49,27 @@ internal static class Uninstaller
         Process.Start(new ProcessStartInfo("powershell.exe") { ArgumentList = { "-NoProfile", "-WindowStyle", "Hidden", "-Command", script }, CreateNoWindow = true, UseShellExecute = false });
         Say(Loc.Get(deleteData ? "Uninstall_Done" : "Uninstall_DoneKept"), MessageBoxIcon.Information);
         return 0;
+    }
+
+    /// <summary>Ends what still runs from the installed folder: the tray first, so it cannot bring the app back, then the app (it may have no window to close
+    /// by hand: fans held, the overlay, or a stuck start) and its OpenRGB. Copies elsewhere, and an OpenRGB of the user's own, are left alone.</summary>
+    private static bool CloseRunning(string dir)
+    {
+        bool closed = true;
+        foreach (var name in new[] { "MazestaTray", "Mazesta", "OpenRGB" })
+            foreach (var p in Process.GetProcessesByName(name))
+                using (p)
+                {
+                    if (p.Id == Environment.ProcessId) continue;
+                    try
+                    {
+                        if (p.MainModule?.FileName.StartsWith(dir + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) != true) continue;
+                        if (p.CloseMainWindow() && p.WaitForExit(4000)) continue;
+                        p.Kill(); closed &= p.WaitForExit(5000);
+                    }
+                    catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { closed &= p.HasExited; }
+                }
+        return closed;
     }
 
     /// <summary>
