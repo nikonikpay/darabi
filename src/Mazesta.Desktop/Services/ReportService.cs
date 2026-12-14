@@ -67,12 +67,15 @@ public sealed class ReportService
     /// <summary>Marks the report as the test before the service or the one after it (anything else clears the mark).</summary>
     public StoredReport UpdateStage(StoredReport stored, string? stage) => Rewrite(stored, r => r with { ServiceStage = ServiceStages.Clean(stage) }, "service stage");
 
+    // The evidence in the reader's language: the same wording the app's own result page uses.
+    private static IReadOnlyList<EvidenceLine> Explain(string part) => [.. TestDetailText.Lines(part).Select(l => new EvidenceLine(l.Text, l.Latin))];
+
     private StoredReport Rewrite(StoredReport stored, Func<SessionReport, SessionReport> change, string what)
     {
         var report = Store.Load(stored) ?? throw new IOException("The report could not be read.");
         var changed = change(report);
         var wording = ReportText.For(Loc.IsRtl ? "fa" : "en");
-        var updated = Store.Update(stored, changed, ReportHtml.Write(changed, Font.Value, wording), ReportPlainText.Write(changed, wording));
+        var updated = Store.Update(stored, changed, ReportHtml.Write(changed, Font.Value, wording, Explain), ReportPlainText.Write(changed, wording));
         _log.LogInformation("Report {Id}: {What} updated", report.Id, what);
         return updated;
     }
@@ -121,7 +124,7 @@ public sealed class ReportService
         var report = Store.Load(stored) ?? throw new IOException("The report could not be read.");
         string lang = Loc.IsRtl ? "fa" : "en";
         // The whole report goes with it so the site shows both; one too large for the site's limit is left out (the summary alone is sent).
-        string full = ReportHtml.Write(report, null, ReportText.For(lang));
+        string full = ReportHtml.Write(report, null, ReportText.For(lang), lang == (Loc.IsRtl ? "fa" : "en") ? Explain : null);
         return (report, SummaryHtml.Write(ReportSummary.Of(report), null, SummaryText.For(lang), ReportText.For(lang)), full.Length <= MaxFullForSite ? full : null);
     }
     /// <summary>The site keeps a whole report up to this many characters (its plugin's limit is 3 MB).</summary>
@@ -156,7 +159,7 @@ public sealed class ReportService
     private void Save(SessionReport report)
     {
         var wording = ReportText.For(Loc.IsRtl ? "fa" : "en");   // the report follows the app's language
-        var stored = _own.Save(report, ReportHtml.Write(report, Font.Value, wording), ReportPlainText.Write(report, wording));
+        var stored = _own.Save(report, ReportHtml.Write(report, Font.Value, wording, Explain), ReportPlainText.Write(report, wording));
         _log.LogInformation("Report saved: {Folder} ({Verdict})", stored.Folder, report.Verdict);
         ReportCreated?.Invoke(stored);
     }

@@ -12,7 +12,7 @@ public static class ReportHtml
     private static string E(string? s) => (s ?? "").Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;").Replace("\"", "&quot;").Replace("'", "&#39;");
     private static string Lt(string? s) => $"<bdi class=\"lt\">{E(s)}</bdi>";
 
-    public static string Write(SessionReport r, ReportFont? font = null, ReportText? wording = null)
+    public static string Write(SessionReport r, ReportFont? font = null, ReportText? wording = null, Func<string, IReadOnlyList<EvidenceLine>>? explain = null)
     {
         var w = wording ?? ReportText.Persian;
         var b = new StringBuilder(32 * 1024);
@@ -20,9 +20,9 @@ public static class ReportHtml
          .Append("<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src data:; img-src data:\">")
          .Append("<title>").Append(E(w.TitleOf(r.Kind))).Append(" — ").Append(E(r.ShopName)).Append("</title><style>").Append(Css(font)).Append("</style></head><body><main>");
         Header(b, r, w); Summary(b, r, w); WorkDone(b, r, w); Findings(b, r, w);
-        Tests(b, r, w);
-        if (r.Kind == ReportKind.Benchmark) { Benchmarks(b, r, w); Sensors(b, r, w); } else { Sensors(b, r, w); Benchmarks(b, r, w); }   // the report's subject first
-        Machine(b, r.Machine, w);
+        Tests(b, r, w, explain);
+        if (r.Kind == ReportKind.Benchmark) { Benchmarks(b, r, w, explain); Sensors(b, r, w); } else { Sensors(b, r, w); Benchmarks(b, r, w, explain); }   // the report's subject first
+        Machine(b, r.Machine, w, r.Findings);
         b.Append("<footer>").Append(E(w.Footer)).Append("<br>").Append(Lt($"Mazesta Test {r.AppVersion} · {r.Id}")).Append("</footer></main>").Append(b.ToString().Contains("data-dur=") ? "<script>" + ChartJs + "</script>" : "").Append("</body></html>");
         return b.ToString();
     }
@@ -70,7 +70,7 @@ public static class ReportHtml
             }
             b.Append("</tbody></table>");
         }
-        Machine(b, after.Machine, w);
+        Machine(b, after.Machine, w, after.Findings);
         b.Append("<footer>").Append(E(w.Footer)).Append("</footer></main></body></html>");
         return b.ToString();
     }
@@ -140,7 +140,7 @@ footer{{margin-top:28px;padding-top:12px;border-top:1px solid #e3e7ee;color:#5b6
 .rest{{margin:0 14px 12px;font-size:12px;line-height:1.9;color:#4a5566}} .rest span::after{{content:' · ';color:#9aa4b2}} .rest span:last-child::after{{content:''}}
 .tcard .advice{{margin:0 14px 10px}} .raw{{margin:0 14px 12px}} .raw summary{{cursor:pointer;color:#5b6675;font-size:12px}}
 @media print{{body{{background:#fff}} main{{padding:0;max-width:none}}}}
-@media(max-width:640px){{main{{padding:18px}} .charts{{grid-template-columns:1fr}}}}";
+@media(max-width:640px){{main{{padding:18px}} .charts{{grid-template-columns:1fr}}}}" + ReportEvidence.Css;
     }
 
     private static void Header(StringBuilder b, SessionReport r, ReportText w)
@@ -156,10 +156,17 @@ footer{{margin-top:28px;padding-top:12px;border-top:1px solid #e3e7ee;color:#5b6
     private static void Summary(StringBuilder b, SessionReport r, ReportText w)
     {
         if (r.Verdict is not { } verdict) { b.Append("<div class=\"verdict Benchmark\">").Append(E(w.MeasurementsOnly)).Append("</div>"); return; }
-        b.Append("<h2>").Append(w.Verdict).Append("</h2><div class=\"verdict ").Append(verdict).Append("\">").Append(E(w.VerdictName(verdict))).Append("</div><div class=\"cards\">");
+        // Everything ran and nothing failed, but a drive is wearing out: that is not "the tests were not completed", and it is said as it is.
+        var open = r.Tests.Where(t => t.Outcome != ReportOutcome.Passed).ToList();
+        bool attention = verdict == ReportVerdict.Incomplete && open.Count > 0 && open.All(t => t.Attention);
+        b.Append("<h2>").Append(w.Verdict).Append("</h2><div class=\"verdict ").Append(verdict).Append("\">").Append(E(attention ? w.VerdictAttention : w.VerdictName(verdict)));
+        if (attention) b.Append(" · ").Append(E(string.Join("، ", r.Findings?.Where(f => f.Level is "Problem" or "Attention" && f.Subject is not null && f.Title.Length > 0).Select(f => f.Title).Distinct() ?? [])));
+        b.Append("</div><div class=\"cards\">");
         void Card(string label, object value) => b.Append("<div class=\"card\"><b class=\"lt\">").Append(E(Convert.ToString(value, Inv))).Append("</b><span>").Append(E(label)).Append("</span></div>");
         var c = r.Counts;
-        Card(w.Total, c.Total); Card(w.Passed, c.Passed); Card(w.Failed, c.Failed); Card(w.NotDone, c.Cancelled + c.Unsupported + c.NotRun); Card(w.Errors, c.Errors);
+        Card(w.Total, c.Total); Card(w.Passed, c.Passed); Card(w.Failed, c.Failed); Card(w.NotDone, c.Cancelled + c.Unsupported + c.NotRun); int unsure = r.Tests.Count(t => t.Outcome is ReportOutcome.Inconclusive or ReportOutcome.Error);   // without it the cards did not add up to the total
+        if (unsure > 0) Card(open.All(t => t.Attention) ? w.OutcomeAttention : w.OutcomeName(ReportOutcome.Inconclusive), unsure);
+        Card(w.Errors, c.Errors);
         b.Append("</div>");
     }
 
@@ -227,12 +234,15 @@ footer{{margin-top:28px;padding-top:12px;border-top:1px solid #e3e7ee;color:#5b6
     private static List<Score> ScoresOf(string? detail)
     {
         var list = new List<Score>(); if (detail is null) return list;
+        string? drive = null;
         foreach (var clause in detail.Split([';', '\n']))
         {
+            if (clause.Trim() is var at && at.StartsWith("drive ", StringComparison.Ordinal)) drive = at[6..].TrimEnd('\\');
             if (clause.Contains("FPS") || clause.Contains(" avg ")) continue;
             var m = RateRx.Match(clause); if (!m.Success) continue;
             string label = clause.Remove(m.Index, m.Length).Trim(' ', ':', '=', ',', '-', '·');
             if (label.Length > 60) label = label[..60].TrimEnd();
+            if (drive is not null) label = $"{drive} {label}".Trim();
             list.Add(new(label.Length == 0 ? m.Groups["u"].Value : label.Length < 14 ? $"{m.Groups["u"].Value} · {label}" : label, double.Parse(m.Groups["v"].Value.Replace(",", ""), Inv), m.Groups["u"].Value));
         }
         return list;
@@ -242,16 +252,15 @@ footer{{margin-top:28px;padding-top:12px;border-top:1px solid #e3e7ee;color:#5b6
     private static List<string> Leftover(string? detail, bool hasSensors)
     {
         var list = new List<string>(); if (string.IsNullOrWhiteSpace(detail)) return list;
-        foreach (var raw in detail.Split([';', '\n']))
+        foreach (var clause in ReportEvidence.Split(detail))
         {
-            string clause = raw.Trim(); if (clause.Length == 0) continue;
             if (FpsRx.IsMatch(clause) || (hasSensors && clause.Contains(" avg ")) || (!clause.Contains("FPS") && !clause.Contains(" avg ") && RateRx.IsMatch(clause))) continue;
             list.Add(clause);
         }
         return list;
     }
 
-    private static void Tests(StringBuilder b, SessionReport r, ReportText w)
+    private static void Tests(StringBuilder b, SessionReport r, ReportText w, Func<string, IReadOnlyList<EvidenceLine>>? explain)
     {
         if (r.Tests.Count == 0) return;
         b.Append("<h2>").Append(w.Results).Append("</h2>");
@@ -259,10 +268,10 @@ footer{{margin-top:28px;padding-top:12px;border-top:1px solid #e3e7ee;color:#5b6
         {
             double? Fps(string kind) => t.Detail is null ? null : FpsRx.Matches(t.Detail).Where(m => m.Groups["k"].Value.StartsWith(kind)).Select(m => (double?)double.Parse(m.Groups["v"].Value, Inv)).FirstOrDefault();
             var shown = t.CleanButShort ? ReportOutcome.Passed : t.Outcome;
-            string badges = $"<span class=\"badge {shown}\">{E(w.OutcomeName(shown))}</span><span class=\"chip\">{Ico("time")}{Lt(ReportFormat.Duration(t.DurationSeconds))}</span><span class=\"chip{(t.ErrorCount > 0 ? " bad" : "")}\">{Ico("bug")}{E(w.Errors)} {Lt(t.ErrorCount.ToString(Inv))}</span>";
+            string badges = $"<span class=\"badge {shown}\">{E(t.Attention ? w.OutcomeAttention : w.OutcomeName(shown))}</span><span class=\"chip\">{Ico("time")}{Lt(ReportFormat.Duration(t.DurationSeconds))}</span><span class=\"chip{(t.ErrorCount > 0 ? " bad" : "")}\">{Ico("bug")}{E(w.Errors)} {Lt(t.ErrorCount.ToString(Inv))}</span>";
             string? options = t.Options.Count > 0 ? E(w.Options) + ": " + string.Join(" · ", t.Options.Select(o => Lt($"{o.Key}={o.Value}"))) : null;
             Card(b, shown.ToString(), TestIcon(t.Id), t.Name, options, badges, ScoresOf(t.Detail), (Fps("lowest"), Fps("average"), Fps("highest")),
-                r.TestSensors?.FirstOrDefault(x => x.TestId == t.Id)?.Sensors ?? [], t.DurationSeconds, t.CleanButShort ? w.ShortRun(ReportFormat.Duration(t.DurationSeconds), ReportFormat.Duration(t.FullSeconds!.Value)) : t.Advice, t.Detail, w, t.Id);
+                r.TestSensors?.FirstOrDefault(x => x.TestId == t.Id)?.Sensors ?? [], t.DurationSeconds, t.CleanButShort ? w.ShortRun(ReportFormat.Duration(t.DurationSeconds), ReportFormat.Duration(t.FullSeconds!.Value)) : t.Advice, t.Detail, w, t.Id, explain);
         }
     }
 
@@ -288,7 +297,7 @@ footer{{margin-top:28px;padding-top:12px;border-top:1px solid #e3e7ee;color:#5b6
 
     /// <summary>One card for a test or a benchmark run: its result figures first, then every reading taken during that run by kind (min, average, max), then that run's own charts.</summary>
     private static void Card(StringBuilder b, string cls, string icon, string name, string? note, string badges, IReadOnlyList<Score> scores, (double? Low, double? Avg, double? High) fps,
-        IReadOnlyList<SensorSummary> allSensors, double seconds, string? advice, string? detail, ReportText w, string? testId = null)
+        IReadOnlyList<SensorSummary> allSensors, double seconds, string? advice, string? detail, ReportText w, string? testId = null, Func<string, IReadOnlyList<EvidenceLine>>? explain = null)
     {
         // Only the parts the test works: a CPU test shows no drives or network, a graphics test no storage; unknown tests keep everything.
         var domain = DomainOf(testId);
@@ -312,7 +321,7 @@ footer{{margin-top:28px;padding-top:12px;border-top:1px solid #e3e7ee;color:#5b6
             }
             b.Append("</div>");
             var flat = sensors.Where(IsFlat).OrderBy(x => CatOf(x)).ToList();   // no range to show: one small chip each instead of a tile
-            if (flat.Count > 0) b.Append("<div class=\"chips\"><b class=\"cl\">").Append(E(w.Steady)).Append(":</b>").Append(string.Join("", flat.Select(x => "<span style=\"--c:" + CatColor(CatOf(x)) + "\">" + CatIco(CatOf(x)) + Lt(Short(x)) + "<b>" + Lt(ReportFormat.Value(x.Average, x)) + "</b></span>"))).Append("</div>");
+            if (flat.Count > 0) b.Append("<div class=\"chips\"><b class=\"cl\">").Append(E(w.Steady)).Append(":</b>").Append(string.Join("", flat.Select(x => "<span style=\"--c:" + CatColor(CatOf(x)) + "\">" + CatIco(CatOf(x)) + Lt(flat.Count(y => Short(y) == Short(x)) > 1 ? $"{Short(x)} · {x.Hardware}" : Short(x)) + "<b>" + Lt(ReportFormat.Value(x.Average, x)) + "</b></span>"))).Append("</div>");
         }
 
         var charts = Enum.GetValues<Cat>().Where(c => c is not (Cat.Score or Cat.Fps or Cat.Volt or Cat.Other)).Select(c => (c, list: sensors.Where(s => CatOf(s) == c && s.Trace.Count > 1 && !IsFlat(s)).ToList())).Where(x => x.list.Count > 0).ToList();
@@ -325,8 +334,7 @@ footer{{margin-top:28px;padding-top:12px;border-top:1px solid #e3e7ee;color:#5b6
         if (idle.Count > 0) b.Append("<div class=\"idle\"><b>").Append(E(w.IdleZero)).Append(":</b> ").Append(string.Join(" · ", idle.Select(s => Lt(Short(s))))).Append("</div>");
         if (!string.IsNullOrWhiteSpace(advice)) b.Append("<div class=\"advice\">").Append(E(advice).Replace("\n", "<br>")).Append("</div>");
         // Nothing is dropped: whatever the evidence says that no tile above shows (times, counts, set-up, every other unit) follows in one plain line.
-        var rest = Leftover(detail, sensors.Count > 0);
-        if (rest.Count > 0) b.Append("<div class=\"rest\"><b>").Append(E(w.Detail)).Append(":</b> ").Append(string.Join("", rest.Select(x => "<span>" + Lt(x) + "</span>"))).Append("</div>");
+        ReportEvidence.Write(b, Leftover(detail, sensors.Count > 0), w, explain, E);
         b.Append("</section>");
     }
 
@@ -415,7 +423,7 @@ footer{{margin-top:28px;padding-top:12px;border-top:1px solid #e3e7ee;color:#5b6
         }
     }
 
-    private static void Benchmarks(StringBuilder b, SessionReport r, ReportText w)
+    private static void Benchmarks(StringBuilder b, SessionReport r, ReportText w, Func<string, IReadOnlyList<EvidenceLine>>? explain)
     {
         if (r.Benchmarks is not { Count: > 0 }) return;
         b.Append("<h2>").Append(w.Benchmarks).Append("</h2>");
@@ -425,7 +433,7 @@ footer{{margin-top:28px;padding-top:12px;border-top:1px solid #e3e7ee;color:#5b6
             string badges = $"<span class=\"chip\">{Ico("time")}{Lt(ReportFormat.Duration(seconds))}</span><span class=\"chip\">{E(w.MeasuredAt)} {Lt(ReportFormat.Stamp(bm.FinishedAt))}</span>";
             var scores = bm.Metrics.Select(m => new Score(m.Name, m.Value, m.Unit)).ToList();
             Card(b, "Bench", TestIcon(bm.Id), bm.Name, null, badges, scores, (null, null, null),
-                r.TestSensors?.FirstOrDefault(x => x.TestId == BenchKey(bm))?.Sensors ?? [], seconds, null, bm.Detail, w, bm.Id);
+                r.TestSensors?.FirstOrDefault(x => x.TestId == BenchKey(bm))?.Sensors ?? [], seconds, null, bm.Detail, w, bm.Id, explain);
         }
     }
 
@@ -450,10 +458,12 @@ footer{{margin-top:28px;padding-top:12px;border-top:1px solid #e3e7ee;color:#5b6
         b.Append("<polyline fill=\"none\" stroke=\"#2f6bff\" stroke-width=\"1.6\" stroke-linejoin=\"round\" points=\"").Append(string.Join(' ', s.Trace.Select(p => $"{F(X(p.Seconds))},{F(Y(p.Value))}"))).Append("\"/></svg></div>");
     }
 
-    private static void Machine(StringBuilder b, HardwareInventory m, ReportText w)
+    private static void Machine(StringBuilder b, HardwareInventory m, ReportText w, IReadOnlyList<FindingEntry>? findings)
     {
         b.Append("<h2>").Append(w.Machine).Append("</h2><table><tbody>");
-        foreach (var (label, value) in ReportFormat.MachineRows(m, w)) b.Append("<tr><th style=\"width:26%\">").Append(E(label)).Append("</th><td>").Append(Lt(value)).Append("</td></tr>");
+        foreach (var row in ReportFormat.MachineRows(m, w, findings))
+            b.Append("<tr><th style=\"width:26%\">").Append(E(row.Label)).Append("</th><td>").Append(Lt(row.Value))
+             .Append(row.Health is null ? "" : $" <span class=\"badge {row.Level ?? "Note"}\">{E(row.Health)}</span>").Append("</td></tr>");
         b.Append("</tbody></table>");
     }
 

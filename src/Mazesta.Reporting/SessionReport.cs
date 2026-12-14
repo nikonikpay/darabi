@@ -18,7 +18,11 @@ public sealed record TestEntry(string Id, string Name, ReportOutcome Outcome, Da
     string? Advice = null, double? FullSeconds = null)   // Advice: what to make of a failed or inconclusive result, in the report's language; FullSeconds: how long the test takes in full (both absent in older reports)
 {
     /// <summary>No error was seen but the run was shorter than the test needs to finish: shown as passed with a note to run longer (the saved outcome stays Inconclusive, the verdict stays Incomplete).</summary>
-    public bool CleanButShort => Outcome == ReportOutcome.Inconclusive && ErrorCount == 0 && FullSeconds is { } f && f > DurationSeconds + 1;
+    public bool CleanButShort => Outcome == ReportOutcome.Inconclusive && ErrorCount == 0 && !Attention && FullSeconds is { } f && f > DurationSeconds + 1;
+
+    /// <summary>The drive check reads what the drives already say, in no time: when it is inconclusive a drive is wearing out, which more time would not change.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool Attention => Outcome == ReportOutcome.Inconclusive && Id == "storage.smart";
 }
 
 public sealed record TracePoint(double Seconds, double Value);

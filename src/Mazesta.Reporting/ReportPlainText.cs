@@ -65,7 +65,7 @@ public static class ReportPlainText
         foreach (var s in r.Sensors) b.AppendLine($"* {s.Hardware} · {s.Name}: {w.Min} {ReportFormat.Value(s.Min, s)} · {w.Avg} {ReportFormat.Value(s.Average, s)} · {w.Max} {ReportFormat.Value(s.Max, s)} ({w.Samples}: {s.Samples})");
 
         Heading(w.Machine);
-        foreach (var (label, value) in ReportFormat.MachineRows(r.Machine, w)) b.AppendLine(label.Length == 0 ? $"  {value}" : $"* {label}: {value}");
+        foreach (var row in ReportFormat.MachineRows(r.Machine, w, r.Findings)) { string value = row.Health is null ? row.Value : $"{row.Value} · {row.Health}"; b.AppendLine(row.Label.Length == 0 ? $"  {value}" : $"* {row.Label}: {value}"); }
         b.AppendLine().AppendLine(w.Footer).AppendLine($"Mazesta Test {r.AppVersion} · {r.Id}");
         return b.ToString();
     }

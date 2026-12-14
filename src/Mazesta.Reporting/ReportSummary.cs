@@ -339,8 +339,8 @@ public static class SummaryHtml
         var drives = new StringBuilder();
         foreach (var d in m.Storage)
         {
-            string cls = d.HealthStatus switch { "Healthy" => "ok", "Warning" => "warn", "Unhealthy" => "bad", _ => "unk" };
-            string health = w.HealthName(d.HealthStatus) + (DriveAttention.HealthPercent(d.WearPercent) is { } pct ? $" ({pct}%)" : "");
+            string cls = DriveAttention.Verdict(d.HealthStatus, d.WearPercent) switch { "Healthy" => "ok", "Warning" => "warn", "Unhealthy" => "bad", _ => "unk" };
+            string health = w.HealthName(DriveAttention.Verdict(d.HealthStatus, d.WearPercent)) + (DriveAttention.HealthPercent(d.WearPercent) is { } pct ? $" ({pct}%)" : "");
             double? driveMax = r.Sensors.Where(x => x.Role == "StorageTemp" && d.FriendlyName is { Length: > 0 } fn && (x.Hardware.Contains(fn, StringComparison.OrdinalIgnoreCase) || fn.Contains(x.Hardware, StringComparison.OrdinalIgnoreCase))).Select(x => (double?)x.Max).Max();
             string heat = driveMax is { } dm ? $"<span class=\"dt {Level(HeatPart.Drive, dm)}\"><small>{E(w.DriveMax)}</small> {Lt($"{dm.ToString("F0", Inv)} °C")}</span>" : "";
             drives.Append("<div class=\"drive\"><div><b>").Append(Lt(d.FriendlyName ?? "?")).Append("</b><small>")

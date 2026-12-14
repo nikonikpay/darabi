@@ -128,6 +128,7 @@ public static partial class TestDetailText
         // ——— storage ———
         R(@"drive (\S+)", "Detail_Sto_DriveAt"),
         R(@"needs attention: (.+)", "Detail_Sto_DriveBad"),
+        R(@"health declining: (.+)", "Detail_Sto_Declining"),
         R(@"sequential unbuffered write-through I/O", "Detail_Sto_Sequential"),
         R(@"random 4K QD1 unbuffered write-through", "Detail_Sto_Random"),
         R(@"write ([\d.]+) MB/s", "Detail_Sto_Write"),

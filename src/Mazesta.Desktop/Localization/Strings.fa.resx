@@ -4758,4 +4758,5 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="HelpHow_Wp_Library_Title" xml:space="preserve"><value>با «افزودن» فایل بیاورید.|روی آن بزنید تا نمایش داده شود.|با ضربدر از فهرست بردارید.</value></data>
   <data name="HelpHow_Wp_Settings_Title" xml:space="preserve"><value>«جا دادن»، سرعت یا صدا را عوض کنید.|تغییر همان لحظه روی دسکتاپ اعمال می‌شود.</value></data>
   <data name="Wp_Flash" xml:space="preserve"><value>والپیپر زنده در نسخهٔ فلش کار نمی‌کند؛ روی نسخهٔ نصب‌شده تنظیمش کنید.</value></data>
+  <data name="Detail_Sto_Declining" xml:space="preserve"><value>{0} رو به فرسودگی است: برای تعویضش برنامه بریزید و از اطلاعاتش نسخهٔ پشتیبان داشته باشید.</value></data>
 </root>
