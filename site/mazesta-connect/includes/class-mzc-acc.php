@@ -59,15 +59,15 @@ final class MZC_Acc
             $names[] = $n; $was = isset($r['was']) ? trim(self::clip($r['was'], 120)) : '';
             if ($was !== '' && $was !== $n) { $renames[$was] = $n; }
         }
-        // one statement per table, so names swapped between two rows do not run into each other
-        if ($renames) {
-            foreach (array('payments' => 'account', 'cheques' => 'account', 'job_pays' => 'account') as $tb => $col) {
-                $ids = array();
-                foreach ($renames as $was => $n) { $ids[$n] = $db->get_col($db->prepare('SELECT id FROM `' . self::t($tb) . "` WHERE `$col` = %s", $was)) ?: array(); }
-                foreach ($ids as $n => $list) { foreach ($list as $id) { $db->update(self::t($tb), array($col => $n), array('id' => (int) $id)); } }
-            }
+        // every row is found before any is changed, so names swapped or merged between two accounts do not run into each other
+        if ($renames) { $db->query('START TRANSACTION'); }
+        foreach ($renames ? array('payments', 'cheques', 'job_pays') : array() as $tb) {
+            $ids = array();
+            foreach ($renames as $was => $n) { $ids[$was] = $db->get_col($db->prepare('SELECT id FROM `' . self::t($tb) . '` WHERE account = %s', $was)) ?: array(); }
+            foreach ($ids as $was => $list) { foreach ($list as $id) { $db->update(self::t($tb), array('account' => $renames[$was]), array('id' => (int) $id)); } }
         }
         MZC_Crm::save_software_catalog(implode("\n", $names), 'accounts');
+        if ($renames) { $db->query('COMMIT'); }
     }
 
     public static function expense_heads() { return array_values(array_filter(array_map('trim', explode("\n", (string) self::settings()['expenses'])))); }
