@@ -525,7 +525,7 @@ async function viewJob(id, q) {
   const parts = rowsEditor(partCols, j.parts, { readOnly: ro, onchange: recalc });
   const checks = checksEditor(j, f.dtype, ro, 'موارد دریافتی');
   const recv = rowsEditor([{ k: 'name', label: 'قطعه / لوازمی که مشتری آورده' }, { k: 'serial', label: 'سریال', ltr: true }, { k: 'has_box', label: 'جعبه', type: 'check' }], j.recv, { readOnly: ro });
-  const pays = money1 ? rowsEditor([{ k: 'amount', label: 'مبلغ (تومان)', type: 'num' }, { k: 'account', label: 'حساب / صندوق', list: 'acclist' }, { k: 'tx', label: 'شمارهٔ پیگیری', ltr: true }, { k: 'holder', label: 'به حساب چه کسی ریخت', list: 'payeelist' }], j.pays, { readOnly: !money2 }) : null;   // the same words as the payment form (acc.js); the names come from the customers who hold accounts for the shop
+  const pays = money1 ? rowsEditor([{ k: 'amount', label: 'مبلغ (تومان)', type: 'num' }, { k: 'account', label: 'حساب / صندوق', type: 'select', opts: accountOpts(...(j.pays || []).map(p => p.account)) }, { k: 'tx', label: 'شمارهٔ پیگیری', ltr: true }, { k: 'holder', label: 'به حساب چه کسی ریخت', list: 'payeelist' }], j.pays, { readOnly: !money2 }) : null;   // the same words as the payment form (acc.js); the names come from the customers who hold accounts for the shop
   document.getElementById('payeelist')?.remove(); const payeeList = h('datalist', { id: 'payeelist' }); document.body.append(payeeList); if (pays && can('stock')) GET('staff/suppliers?role=payee').then(r => payeeList.append(...r.items.map(x => h('option', { value: x.name }))), () => { });
   const save = async e => {
     e.preventDefault(); const bad = picker.error(); if (bad) return toast(bad, 'err');
@@ -540,7 +540,7 @@ async function viewJob(id, q) {
   const costs = money1 ? h('div', { class: 'wide money' }, h('h3', { class: 'wide' }, 'هزینه‌ها'), field('هزینهٔ خدمات', f.labor), field('تخفیف', f.discount), field('هزینه‌های پرداخت‌شده', f.paid, 'خرجی که خودمان برای این سرویس دادیم؛ مشتری نمی‌بیند و از سود خدمات کم می‌شود'), field('توضیحات هزینهٔ پرداخت‌شده', f.paidNote),
     h('div', { class: 'sum' }, h('span', {}, 'هزینهٔ قطعات'), out.parts), h('div', { class: 'sum big' }, h('span', {}, 'هزینهٔ نهایی (از مشتری)'), out.total), h('div', { class: 'sum' }, h('span', {}, 'سود خدمات'), out.svc),
     S.cfg.costSeen ? h('div', { class: 'sum' }, h('span', {}, 'سود قطعات'), out.profit) : null, field('شمارهٔ فاکتور', f.invoice),
-    pays ? h('div', { class: 'wide' }, h('label', { class: 'lbl' }, 'دریافت‌های مشتری'), pays.el, h('datalist', { id: 'acclist' }, (S.cfg.accounts || []).map(n => h('option', { value: n })))) : null) : field('شمارهٔ فاکتور', f.invoice);
+    pays ? h('div', { class: 'wide' }, h('label', { class: 'lbl' }, 'دریافت‌های مشتری'), pays.el) : null) : field('شمارهٔ فاکتور', f.invoice);
   const el = h('div', {}, title(isNew ? 'پذیرش سرویس' : `سرویس ${j.service_no}`, actions),
     h('form', { class: 'panel grid', onsubmit: save }, h('div', { class: 'wide' }, h('label', { class: 'lbl' }, 'مشتری'), picker.el), field('نوع دستگاه', f.dtype), field('وضعیت', f.status), field('تاریخ پذیرش', f.recv), field('تاریخ قول تحویل', f.due), devBox,
       h('div', { class: 'checks' }, f.maz, f.war), field('مشکل اعلام‌شده', f.complaint, '', 'wide'), field('کار انجام‌شده', f.work, '', 'wide'),
@@ -711,11 +711,25 @@ async function viewPurchase(id, q) {
       ro ? null : h('div', { class: 'row wide' }, h('button', { class: 'btn primary' }, 'ذخیره'))));
 }
 
+/* ---------- the company's money accounts (cash box, card reader, bank): defined in the settings, picked in every receipt and payment ---------- */
+/** The choices of an account box; a name typed before the list existed (or of a removed account) is kept as a choice of its own. */
+const accountOpts = (...extra) => { const o = { '': '— انتخاب کنید —' }; (S.cfg.accounts || []).forEach(n => { o[n] = n; }); extra.forEach(n => { if (n && !o[n]) o[n] = n + ' (خارج از فهرست)'; }); return o; };
+const accountSelect = (name, v, o) => select(name, accountOpts(v), v || '', o);
+function accountsEditor() {
+  const list = h('div', { class: 'wide' });
+  const add = n => { const row = h('div', { class: 'acct' }, h('input', { type: 'text', name: 'account_name', value: n, maxlength: 80, 'data-was': n, 'aria-label': 'نام حساب', placeholder: 'مثلاً: کارتخوان ملت' }), h('button', { type: 'button', class: 'x', 'aria-label': 'غیرفعال کردن حساب', onclick: () => row.remove() }, '×')); list.append(row); };
+  (S.cfg.accounts || []).forEach(add);
+  const el = h('div', { class: 'wide' }, h('label', { class: 'lbl' }, 'حساب‌های پول شرکت (صندوق، کارتخوان، حساب بانکی)'), list, h('button', { type: 'button', class: 'btn sm', onclick: () => add('') }, '+ حساب'),
+    h('small', { class: 'muted block' }, 'در دریافت و پرداخت از همین‌ها انتخاب می‌شود. عوض کردن نام، ثبت‌های قبلی را هم به نام تازه می‌برد؛ «×» فقط حساب را از انتخاب برمی‌دارد و ثبت‌های قبلی‌اش می‌ماند.'));
+  return { el, get: () => [...list.querySelectorAll('input')].map(i => ({ name: i.value.trim(), was: i.dataset.was })).filter(r => r.name) };
+}
+
 /* ---------- settings ---------- */
 function settingsDialog() {
   const p = prefs.get(), srv = text('server', '', { dir: 'ltr', placeholder: 'https://www.dfmrendering.com' });
   const accDays = can('accounting', 2) ? { valid: text('valid_days', (S.cfg.acc || {}).valid_days || 1, { dir: 'ltr' }), settle: text('settle_remind', (S.cfg.acc || {}).settle_remind == null ? 4 : S.cfg.acc.settle_remind, { dir: 'ltr' }) } : null;
   bridge.session().then(r => { if (r.data) srv.value = r.data.server; });
+  const accounts = accDays && (S.cfg.acc || {}).accountsEdit ? accountsEditor() : null, accountsWere = accounts && JSON.stringify(accounts.get());
   modal('تنظیمات', (b, close) => {
     // the font list comes from Windows (the program only); a choice shows on the sample line at once and on the screens after saving
     const sample = h('div', { class: 'fontsample wide' }, 'نمونه: مشتری گرامی، سرویس شمارهٔ ۱۲۵۰ آمادهٔ تحویل است. RTX 4070 — 12,500,000');
@@ -724,10 +738,12 @@ function settingsDialog() {
     b.append(h('div', { class: 'grid' }, field('نشانی سایت', srv, bridge.dev ? 'در حالت آزمایشی مرورگر این بخش اثری ندارد.' : 'با عوض شدن سایت باید دوباره وارد شوید.', 'wide'), field('فونت برنامه', fontPick, 'از فونت‌های نصب‌شدهٔ ویندوز؛ فونت چاپ در پیش‌نمایش چاپ انتخاب می‌شود.', 'wide'), sample,
       typeof printSetup === 'function' ? h('div', { class: 'wide' }, h('button', { type: 'button', class: 'btn', onclick: () => printSetup() }, 'سرفاکتور و توضیحات آمادهٔ چاپ…')) : null,
       updateBox(),
-      can('accounting', 2) ? [field('اعتبار فاکتور ذخیره‌شده (روز)', accDays.valid, 'بعد از این مدت اگر قطعی نشود، خودکار به بایگانی می‌رود.'), field('یادآوری موعد تسویهٔ فاکتور خرید (روز قبل)', accDays.settle, 'روی سایت برای همه ذخیره می‌شود.')] : null),
+      can('accounting', 2) ? [field('اعتبار فاکتور ذخیره‌شده (روز)', accDays.valid, 'بعد از این مدت اگر قطعی نشود، خودکار به بایگانی می‌رود.'), field('یادآوری موعد تسویهٔ فاکتور خرید (روز قبل)', accDays.settle, 'روی سایت برای همه ذخیره می‌شود.'), accounts ? accounts.el : null] : null),
       h('div', { class: 'row end' }, h('button', { class: 'btn primary', onclick: async () => {
         prefs.set({ font: fontPick.value }); applyFont(fontPick.value);
-        if (can('accounting', 2) && accDays) { try { const a = await POST('staff/acc/settings', { valid_days: digits(accDays.valid.value), settle_remind: digits(accDays.settle.value) }); S.cfg.acc.valid_days = a.valid_days; S.cfg.acc.settle_remind = a.settle_remind; } catch (e) { return fail(e); } }
+        if (can('accounting', 2) && accDays) { try { const changed = accounts && JSON.stringify(accounts.get()) !== accountsWere;   // sent only when touched: an untouched form must not put back a list someone else changed
+          const a = await POST('staff/acc/settings', Object.assign({ valid_days: digits(accDays.valid.value), settle_remind: digits(accDays.settle.value) }, changed ? { accounts: accounts.get() } : {})); S.cfg.acc.valid_days = a.valid_days; S.cfg.acc.settle_remind = a.settle_remind;
+          if (changed) { S.cfg = await GET('staff/config'); /* also refreshes the copy kept for working offline */ } } catch (e) { return fail(e); } }
         const r = await bridge.setServer(srv.value); if (r.status !== 200) return toast(r.error || 'نشانی سایت درست نیست.', 'err');
         close(); toast('ذخیره شد.');
       } }, 'ذخیره')));

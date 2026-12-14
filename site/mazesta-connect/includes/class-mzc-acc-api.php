@@ -38,7 +38,7 @@ final class MZC_Acc_Api
     public static function config($a)
     {
         $s = MZC_Acc::settings();
-        return array('acc' => array('kinds' => MZC_Acc::$kinds, 'statuses' => MZC_Acc::$statuses, 'methods' => MZC_Acc::$methods, 'chequeStatuses' => MZC_Acc::$cheque_statuses, 'expenses' => MZC_Acc::expense_heads(),
+        return array('acc' => array('accountsEdit' => true, 'kinds' => MZC_Acc::$kinds, 'statuses' => MZC_Acc::$statuses, 'methods' => MZC_Acc::$methods, 'chequeStatuses' => MZC_Acc::$cheque_statuses, 'expenses' => MZC_Acc::expense_heads(),
             'tax' => (float) $s['tax'], 'remind' => (int) $s['remind'], 'valid_days' => (int) $s['valid_days'], 'settle_remind' => (int) $s['settle_remind'], 'shop' => $s['shop'], 'phone' => $s['phone'], 'address' => $s['address'], 'foot' => $s['foot'], 'woo' => MZC_Woo::active() && !empty(MZC_Woo::settings()['on'])));
     }
 
@@ -415,7 +415,7 @@ final class MZC_Acc_Api
         return MZC_Api::ok(array('id' => $id));
     }
 
-    /** The two day counts the staff program may change itself: how long a saved invoice stays valid, and how many days before a purchase invoice's due day it is reminded. */
+    /** What the staff program may change itself: the company's money accounts, how long a saved invoice stays valid, and how many days before a purchase invoice's due day it is reminded. */
     public static function rest_acc_settings($req)
     {
         $a = self::auth($req, 2); if ($a instanceof WP_REST_Response) { return $a; }
@@ -423,8 +423,9 @@ final class MZC_Acc_Api
         if (array_key_exists('valid_days', $p)) { $s['valid_days'] = MZC_Api::n($p, 'valid_days'); }
         if (array_key_exists('settle_remind', $p)) { $s['settle_remind'] = MZC_Api::n($p, 'settle_remind'); }
         MZC_Acc::save_settings($s); $n = MZC_Acc::settings();
-        MZC_Api::log($a, 'update', 'settings', 0, 'اعتبار فاکتور ' . $n['valid_days'] . ' روز، یادآوری موعد تسویه ' . $n['settle_remind'] . ' روز');
-        return MZC_Api::ok(array('valid_days' => (int) $n['valid_days'], 'settle_remind' => (int) $n['settle_remind']));
+        if (isset($p['accounts']) && is_array($p['accounts'])) { MZC_Acc::save_accounts($p['accounts']); }
+        MZC_Api::log($a, 'update', 'settings', 0, 'اعتبار فاکتور ' . $n['valid_days'] . ' روز، یادآوری موعد تسویه ' . $n['settle_remind'] . ' روز' . (isset($p['accounts']) ? '، فهرست حساب‌ها' : ''));
+        return MZC_Api::ok(array('valid_days' => (int) $n['valid_days'], 'settle_remind' => (int) $n['settle_remind'], 'accounts' => MZC_Crm::software_catalog('accounts')));
     }
 
     /** What the accountant's home asks once: cheques and purchase invoices near their due day, parts nobody has taken up yet, receipts not yet seen in the bank. */

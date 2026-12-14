@@ -202,7 +202,7 @@ async function paymentDialog(o) {
     const vend = select('vendor_id', Object.assign({ 0: '— انتخاب کنید —' }, Object.fromEntries(sellers.map(x => [x.id, x.name]))), old ? old.vendor_id : (o.vendor || 0));
     const cat = text('category', old ? old.category : '', { list: 'expl', placeholder: 'اجاره، حقوق، …' }), expl = h('datalist', { id: 'expl' }, (A().expenses || []).map(x => h('option', { value: x })));
     const amount = text('amount', old ? old.amount : (inv ? Math.max(0, inv.total - inv.paid) : ''), { dir: 'ltr', required: true, autofocus: true }), amountWords = moneyInput(amount);
-    const method = select('method', A().methods, old ? old.method : 'cash'), account = text('account', old ? old.account : '', { list: 'accl' }), accl = h('datalist', { id: 'accl' }, (S.cfg.accounts || []).map(x => h('option', { value: x })));
+    const method = select('method', A().methods, old ? old.method : 'cash'), account = accountSelect('account', old ? old.account : '');
     const at = h('input', { type: 'date', value: old ? old.at : today() }), tx = text('tx', old ? old.tx : '', { dir: 'ltr' }), notes = text('notes', old ? old.notes : '');
     // money from a customer can go to the shop's own accounts or to someone else's (a seller or a person the shop named, kept in the customers' list with its accounts): then it is booked as paid to that party
     const dest = select('dest', { ours: 'حساب‌های شرکت', other: 'حساب دیگران (به جای ما)' }, old && old.via_id ? 'other' : 'ours'), via = select('via_id', Object.assign({ 0: '— طرف حساب را انتخاب کنید —' }, Object.fromEntries(payees.map(x => [x.id, x.name]))), old ? old.via_id : 0);
@@ -210,7 +210,7 @@ async function paymentDialog(o) {
     const fillAccounts = () => { const x = payees.find(p => p.id === +via.value); clear(viaList).append(...((x && x.accounts) || []).map(c => h('option', { value: c.no }, [c.bank, c.holder].filter(Boolean).join(' — ')))); if (x && x.accounts && x.accounts.length === 1 && !viaAcc.value) viaAcc.value = x.accounts[0].no; };
     via.addEventListener('change', () => { viaAcc.value = ''; fillAccounts(); }); fillAccounts();
     const viaField = field('به حساب چه کسی ریخت', via, payees.length ? 'فهرست از «مشتری‌ها» می‌آید: در پروفایل هر شخص «دریافت پول به جای ما» را بزنید.' : 'هنوز کسی در لیست مشتری‌ها «دریافت پول به جای ما» نشده است.'), viaAccField = field('به کدام شمارهٔ حساب', viaAcc, 'حساب‌های ثبت‌شدهٔ آن شخص پیشنهاد می‌شود؛ حساب دیگر را هم می‌نویسید.');
-    const destBox = h('div', { class: 'wide grid' }, field('پول به کجا رفت', dest), viaField, viaAccField), accField = field('حساب / صندوق', account, 'کارتخوان، حساب بانکی یا صندوق'), txField = field('شمارهٔ پیگیری', tx);
+    const destBox = h('div', { class: 'wide grid' }, field('پول به کجا رفت', dest), viaField, viaAccField), accField = field('حساب / صندوق', account, (S.cfg.accounts || []).length ? '' : 'هنوز حسابی تعریف نشده: «تنظیمات» ← حساب‌های پول شرکت.'), txField = field('شمارهٔ پیگیری', tx);
     const cq = { no: text('cno', old && old.cheque ? old.cheque.no : '', { dir: 'ltr', placeholder: 'شمارهٔ صیادی یا سری' }), bank: text('cbank', ''), due: h('input', { type: 'date', value: old && old.cheque ? old.cheque.due_at : '' }) };
     const chequeBox = h('div', { class: 'three' }, field('شمارهٔ چک', cq.no), field('بانک', cq.bank), field('سررسید', cq.due));
     // a received sum is "unconfirmed" until someone has seen it in the bank
@@ -221,6 +221,7 @@ async function paymentDialog(o) {
       Object.entries(boxes).forEach(([k, el]) => { el.style.display = party.value === k ? '' : 'none'; }); chequeBox.style.display = method.value === 'cheque' ? '' : 'none';
       destBox.style.display = party.value === 'customer' && dir.value === 'in' ? '' : 'none'; viaField.style.display = viaAccField.style.display = dest.value === 'other' ? '' : 'none'; accField.style.display = toOther() ? 'none' : '';
       sureBox.style.display = dir.value === 'in' && method.value !== 'cheque' ? '' : 'none';
+      $('span', accField).textContent = dir.value === 'in' ? 'به کدام حساب / صندوق آمد' : 'از کدام حساب / صندوق رفت';
       $('span', txField).textContent = method.value === 'pos' ? 'کد پوز (روی رسید دستگاه)' : method.value === 'cash' ? 'شمارهٔ پیگیری (اختیاری)' : 'شمارهٔ پیگیری واریز';
     };
     // changing the method of a new receipt re-ticks "confirmed" the way the site decides it (cash and POS are confirmed, a card to card or a transfer waits for the bank)
@@ -243,7 +244,7 @@ async function paymentDialog(o) {
       try { await POST('staff/payments', body); close(); toast('ثبت شد.'); route(); } catch (e) { ok.disabled = false; fail(e); }
     };
     b.append(h('div', { class: 'grid' }, field('نوع', dir), field('طرف حساب', party), h('div', { class: 'wide' }, boxes.customer, boxes.vendor, boxes.expense), field('مبلغ (تومان)', amount, amountWords), field('روش', method),
-      destBox, h('div', { class: 'wide' }, chequeBox), accField, field('تاریخ', at), txField, field('شرح', notes), sureBox, expl, accl, viaList),
+      destBox, h('div', { class: 'wide' }, chequeBox), accField, field('تاریخ', at), txField, field('شرح', notes), sureBox, expl, viaList),
       h('div', { class: 'row end' }, old && can('accounting', 2) ? h('button', { class: 'btn', onclick: async () => { if (await ask('این پرداخت پاک شود؟', 'پاک کن')) { try { await POST('staff/payments/delete', { id: old.id }); close(); toast('پاک شد.'); route(); } catch (e) { fail(e); } } } }, 'حذف') : null,
         h('button', { class: 'btn', onclick: close }, 'انصراف'), ok));
     b.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); save(); } });
@@ -276,7 +277,7 @@ async function chequeDialog(q) {
   let vendors = []; try { vendors = (await GET('staff/suppliers')).items; } catch (e) { }
   modal(q ? 'چک ' + q.no : 'چک تازه', (b, close) => {
     const dir = select('direction', { in: 'دریافتنی (از دیگران گرفتیم)', out: 'پرداختنی (چک خودمان)' }, q ? q.direction : 'out');
-    const f = { no: text('no', q ? q.no : '', { dir: 'ltr', required: true, autofocus: true }), bank: text('bank', q ? q.bank : ''), account: text('account', q ? q.account : '', { placeholder: 'حساب جاری ما (برای چک خودمان)' }), amount: text('amount', q ? q.amount : '', { dir: 'ltr' }),
+    const f = { no: text('no', q ? q.no : '', { dir: 'ltr', required: true, autofocus: true }), bank: text('bank', q ? q.bank : ''), account: accountSelect('account', q ? q.account : ''), amount: text('amount', q ? q.amount : '', { dir: 'ltr' }),
       issued: h('input', { type: 'date', value: q ? q.issued_at : today() }), due: h('input', { type: 'date', value: q ? q.due_at : '' }), party: text('party', q ? q.party : '', { placeholder: 'اگر مشتری یا فروشندهٔ ثبت‌شده نیست' }), notes: text('notes', q ? q.notes : ''),
       status: select('status', A().chequeStatuses, q ? q.status : 'pending'), vendor: select('vendor_id', Object.assign({ 0: '—' }, Object.fromEntries(vendors.map(x => [x.id, x.name]))), q ? q.vendor_id : 0) };
     const cust = customerPicker(q && q.customer_id ? { id: q.customer_id, name: q.customer_name } : null, false), pay = check('pay', !q, 'به‌عنوان دریافت / پرداخت همین طرف حساب هم ثبت شود');
