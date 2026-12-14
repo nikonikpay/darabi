@@ -53,6 +53,7 @@ export function mount(el) {
     hint.textContent = s.own ? t("Checkup_Running") : t("Checkup_RunHint", fa(s.minutes), (s.plan || []).join("، "));
     tests.replaceChildren(...(s.tests.length ? s.tests.map((r) => h("div", { class: "checkup-run-block" },
       h("div", { class: "col-head" }, h("span", { class: "h3" }, r.name), h("span", { class: `pill ${OUTCOME[r.outcome] || "none"}` }, r.outcomeText), h("span", { class: "caption lat" }, r.at)),
+      r.note ? h("ul", { class: "done-list" }, h("li", { class: "warn time" }, r.note)) : null,
       ...bySeverity(r.findings).map(findingCard))) : [h("p", { class: "rec-none" }, t("Checkup_NoTests"))]));
     runsSection.hidden = !s.runs.length;
     runs.replaceChildren(...s.runs.map((r) => h("div", { class: "checkup-run-block" },

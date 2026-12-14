@@ -14,7 +14,9 @@ public sealed partial class WebBridge
         var engine = _sp.GetRequiredService<TestEngine>();
         // No error, only short of a complete result (time, or RAM that could be had): shown as passed with the warning; the saved outcome stays
         // Inconclusive. The drive check is left alone: when it is inconclusive a drive is wearing out.
-        static bool CleanShort(TestQueueRowViewModel r) => r.Outcome == TestOutcome.Inconclusive && !r.HasErrors && r.Definition.Id.Value != "storage.smart";
+        static bool CleanShort(TestQueueRowViewModel r) => r.Outcome == TestOutcome.Inconclusive && !r.HasErrors && r.Definition.Id.Value != "storage.smart"
+            // The report's rule: a RAM run, or one given less time than the test needs in full.
+            && (r.Definition.Id.Value.StartsWith("memory.", StringComparison.Ordinal) || Mazesta.Core.Text.PersianDigits.TryParseInt(r.DurationText, out int set) && set < r.Definition.DefaultDurationSeconds);
         static string ShownOutcome(TestQueueRowViewModel r) => CleanShort(r) ? nameof(TestOutcome.Passed) : r.Outcome.ToString();
         static string ShownText(TestQueueRowViewModel r) => CleanShort(r) ? Loc.Get("Test_Outcome_Passed") : r.OutcomeText;
         // The live monitor's "now": which test of the queue is running, how far it is, and since when.
@@ -134,6 +136,9 @@ public sealed partial class WebBridge
         return m.Success ? m.Groups[1].Value : null;
     }
 
+    /// <summary>Short of a pass for a reason more time would not cure: Windows did not lock every block, or the installed RAM size is unknown.</summary>
+    private static bool NotCovered(string? detail) => detail is not null && (detail.Contains("would not lock", StringComparison.Ordinal) || detail.Contains("RAM size is unknown", StringComparison.Ordinal));
+
     private object SessionVerdict(Desktop.Services.CheckupService.SessionJudgment j)
     {
         static string PartOf(string id) => id.Split('.')[0] switch { "cpu" => "Cpu", "memory" => "Memory", "gpu" => "Gpu", "storage" => "Storage", _ => "System" };
@@ -156,7 +161,8 @@ public sealed partial class WebBridge
             {
                 // A RAM run may be short of memory rather than of time: the warning then says how much of it was tested.
                 var unsureTests = g.Where(r => r.Outcome == TestOutcome.Inconclusive).Select(r => ShareTested(r.Detail) is { } share
-                    ? Loc.Format("Done_Memory_Little", Name(r.Id), share) : Loc.Format("Done_Memory_Short", Name(r.Id))).ToList();
+                    ? Loc.Format("Done_Memory_Little", Name(r.Id), share)
+                    : Loc.Format(NotCovered(r.Detail) ? "Done_Memory_Uncovered" : "Done_Memory_Short", Name(r.Id))).ToList();
                 if (unsureTests.Count > 0) timeNotes = unsureTests;
             }
             return new

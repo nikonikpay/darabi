@@ -28,6 +28,9 @@ public sealed class ReportText
         if (t.IsMemory && share.Success)
             return IsRtl ? $"خطایی دیده نشد. هشدار: فقط {share.Groups[1].Value}٪ از رم آزمایش شد؛ برای بررسی دقیق‌تر برنامه‌های دیگر را ببندید و ۶۰ تا ۱۲۰ دقیقه آزمون کنید."
                 : $"No error was seen. Warning: only {share.Groups[1].Value}% of the RAM was tested; close other programs and run it for 60 to 120 minutes for a deeper check.";
+        if (t.IsMemory && t.Detail is { } d && (d.Contains("would not lock", StringComparison.Ordinal) || d.Contains("RAM size is unknown", StringComparison.Ordinal)))
+            return IsRtl ? "خطایی دیده نشد. هشدار: پوشش رم کامل نشد (جزئیات را بخوانید)؛ برنامه‌های دیگر را ببندید و دوباره آزمون کنید."
+                : "No error was seen. Warning: the RAM was not fully covered (see the details); close other programs and test again.";
         if (t.FullSeconds is { } f && f > t.DurationSeconds + 1) return ShortRun(ReportFormat.Duration(t.DurationSeconds), ReportFormat.Duration(f));
         return IsRtl ? "خطایی دیده نشد. هشدار: برای بررسی دقیق‌تر رم زمان بیشتری لازم است (۶۰ تا ۱۲۰ دقیقه)."
             : "No error was seen. Warning: a deeper check of the RAM needs more time (60 to 120 minutes).";

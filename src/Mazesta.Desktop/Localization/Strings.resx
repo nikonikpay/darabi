@@ -4793,4 +4793,5 @@ Cancel: stop.</value></data>
   <data name="HelpHow_Exit_Title" xml:space="preserve"><value>Run the RAM tests first.|Turn the overlay and fan profiles off.|Press “Close and watch” and leave the machine alone for five minutes.|Open the program again and read the result on the Tests page.</value></data>
   <data name="Done_Memory_Short" xml:space="preserve"><value>{0}: no error seen in the chosen time. 60 to 120 minutes are recommended for a deeper check (not a full confirmation).</value></data>
   <data name="Done_Memory_Little" xml:space="preserve"><value>{0}: no error seen. Warning: only {1}% of the RAM could be tested; close other programs and run it for 60 to 120 minutes for a deeper check.</value></data>
+  <data name="Done_Memory_Uncovered" xml:space="preserve"><value>{0}: no error seen. Warning: the RAM was not fully covered (see the details); close other programs and test again.</value></data>
 </root>

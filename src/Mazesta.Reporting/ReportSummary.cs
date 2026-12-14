@@ -249,7 +249,7 @@ public static class SummaryHtml
         if (r.Verdict is { } verdict)
             b.Append("<div class=\"verdict ").Append(verdict).Append("\"><div class=\"vt\"><b>").Append(E(rw.VerdictName(verdict))).Append("</b><span>")
              .Append(E(open.Count > 0 ? $"{w.NeedsAttention}: {string.Join(w.IsRtl ? "، " : ", ", open)}" : shortRuns.Count > 0 ? w.NeedsMoreTime : "")).Append("</span></div><div class=\"vn\"><b>")
-             .Append(Lt($"{r.Counts.Passed} / {r.Counts.Total}")).Append("</b><small>").Append(E(w.PassedLabel)).Append("</small></div></div>");
+             .Append(Lt($"{r.Counts.Passed + shortRuns.Count} / {r.Counts.Total}")).Append("</b><small>").Append(E(w.PassedLabel)).Append("</small></div></div>");
         else b.Append("<div class=\"verdict Benchmark\"><div class=\"vt\"><b>").Append(E(w.Benchmark)).Append("</b></div></div>");
 
         // The machine: device, board, BIOS and system in two columns.

@@ -57,9 +57,12 @@ public sealed partial class WebBridge
     private void RegisterCheckup()
     {
         var checkup = _sp.GetRequiredService<CheckupService>();
+        // A clean RAM run short of a pass is shown as the Tests page shows it: passed, with the warning. (A RAM test with errors is Failed.)
+        static bool Clean(TestCheck c) => c.Outcome == Diagnostics.TestOutcome.Inconclusive && c.Id.StartsWith("memory.", StringComparison.Ordinal);
         object TestJson(TestCheck c) => new
         {
-            id = c.Id, name = Loc.Get(c.NameKey), at = c.At.ToLocalTime().ToString("HH:mm", Loc.Culture), outcome = c.Outcome.ToString(), outcomeText = Loc.Get($"Test_Outcome_{c.Outcome}"), findings = c.Findings.Select(FindingJson),
+            note = Clean(c) ? Loc.Format("Done_Memory_Short", Loc.Get(c.NameKey)) : null,
+            id = c.Id, name = Loc.Get(c.NameKey), at = c.At.ToLocalTime().ToString("HH:mm", Loc.Culture), outcome = Clean(c) ? "Passed" : c.Outcome.ToString(), outcomeText = Loc.Get(Clean(c) ? "Test_Outcome_Passed" : $"Test_Outcome_{c.Outcome}"), findings = c.Findings.Select(FindingJson),
         };
         object State() => new
         {
