@@ -11,7 +11,7 @@ namespace Mazesta.Diagnostics.Memory;
 public sealed class MemoryBitFadeExecutor(IMemoryProbe probe) : ITestExecutor
 {
     public static readonly TestDefinition Definition = new(new TestId("memory.bitfade"), "Test_Memory_BitFade", 300,
-        [new TestOption(MemoryPatternExecutor.SizeOption, "Test_Option_MemoryMb", TestOptionKind.Integer, "0")]);
+        [new TestOption(MemoryPatternExecutor.SizeOption, "Test_Option_MemoryMb", TestOptionKind.Integer, "0"), MemoryPatternExecutor.TrimChoice]);
     TestDefinition ITestExecutor.Definition => Definition;
     private const int BlockBytes = MemoryPatternExecutor.BlockBytes;
     /// <summary>A hold shorter than this says little about a leaking cell (MemTest86 holds each pattern for minutes): such a run ends Inconclusive.</summary>
@@ -21,15 +21,18 @@ public sealed class MemoryBitFadeExecutor(IMemoryProbe probe) : ITestExecutor
     {
         var started = request.Clock.UtcNow;
         if (request.DurationSeconds <= 0) return Task.FromResult(TestRunResult.Unsupported(Definition.Id, started, "Duration must be positive."));
-        long budget = MemoryPatternExecutor.Budget(probe.FreeUp(), (request.Options ?? TestOptions.None(Definition)).GetInt(MemoryPatternExecutor.SizeOption));
+        var options = request.Options ?? TestOptions.None(Definition);
+        var status = MemoryPatternExecutor.Status(probe, options); int asked = options.GetInt(MemoryPatternExecutor.SizeOption); bool trimmed = options.Get(MemoryPatternExecutor.TrimOption) == "on";
+        long budget = MemoryPatternExecutor.Budget(status, asked);
         if (budget < BlockBytes) return Task.FromResult(TestRunResult.Unsupported(Definition.Id, started, $"Only {budget >> 20} MiB of free RAM is available above the OS reserve; at least {BlockBytes >> 20} MiB is needed."));
-        return Task.Run(() => Run(request, budget, started, ct), CancellationToken.None);
+        return Task.Run(() => Run(request, budget, status.TotalBytes, asked, trimmed, started, ct), CancellationToken.None);
     }
 
-    private static TestRunResult Run(TestExecutionRequest request, long budget, DateTimeOffset started, CancellationToken ct)
+    private static TestRunResult Run(TestExecutionRequest request, long budget, long installed, int asked, bool trimmed, DateTimeOffset started, CancellationToken ct)
     {
-        var blocks = new List<NativeBlock>(); long errors = 0; string first = ""; int locked = 0; var sw = Stopwatch.StartNew(); RamLock? ramLock = null;
+        var blocks = new List<NativeBlock>(); long errors = 0; MemoryFault? first = null; int locked = 0; var sw = Stopwatch.StartNew(); RamLock? ramLock = null;
         var total = TimeSpan.FromSeconds(request.DurationSeconds); var held = new List<double>();
+        string Detail() => Evidence.SensorEvidence.Join(Describe(blocks.Count, locked, first, held), MemoryRules.Coverage((long)blocks.Count * BlockBytes, installed, asked), MemoryRules.TrimNote(trimmed));
         try
         {
             for (long allocated = 0; allocated + BlockBytes <= budget; allocated += BlockBytes) { ct.ThrowIfCancellationRequested(); var b = new NativeBlock(BlockBytes); b.Span.Clear(); blocks.Add(b); }
@@ -50,13 +53,22 @@ public sealed class MemoryBitFadeExecutor(IMemoryProbe probe) : ITestExecutor
                 held.Add(hold.Elapsed.TotalSeconds);
                 Parallel.For(0, blocks.Count, options, i =>
                 {
-                    var span = blocks[i].Span; long bad = span.Length - span.Count(value);
-                    if (bad > 0) { Interlocked.Add(ref errors, bad); if (first.Length == 0) first = $"first faded bytes in buffer block {i} (offset {(long)i * BlockBytes >> 20} MiB) after holding '{name}'"; }
+                    var words = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, ulong>(blocks[i].Span);
+                    ulong expected = value * 0x0101010101010101UL; long bad = 0;
+                    for (int at = words.IndexOfAnyExcept(expected), from = 0; at >= 0; at = words[from..].IndexOfAnyExcept(expected))
+                    {
+                        int w = from + at; ulong actual = words[w];
+                        // The word as the search found it may read right now: the fault happened all the same.
+                        Interlocked.CompareExchange(ref first, new(i, w * 8L, expected, actual, "hold " + name, request.Clock.UtcNow), null);
+                        bad += Math.Max(1, BytesDiffering(actual ^ expected));
+                        from = w + 1;
+                    }
+                    if (bad > 0) Interlocked.Add(ref errors, bad);
                 });
                 request.Note("Log_Mem_BitFade_Checked", null, name, Interlocked.Read(ref errors));
             }
         }
-        catch (OperationCanceledException) { return new(Definition.Id, TestOutcome.Cancelled, started, request.Clock.UtcNow, errors, Describe(blocks.Count, locked, first, held)); }
+        catch (OperationCanceledException) { return new(Definition.Id, errors > 0 ? TestOutcome.Failed : TestOutcome.Cancelled, started, request.Clock.UtcNow, errors, Detail()); }
         finally
         {
             foreach (var b in blocks) b.Dispose();
@@ -64,14 +76,16 @@ public sealed class MemoryBitFadeExecutor(IMemoryProbe probe) : ITestExecutor
         }
         request.Progress?.Invoke(new TestProgress(1, "Test_Status_Running"));
         // A fault seen is a fault whatever the hold; a clean result counts only when every block was locked and each pattern was held long enough.
-        var outcome = errors > 0 ? TestOutcome.Failed : locked < blocks.Count || held.Count < 2 || held.Min() < MinHoldSeconds ? TestOutcome.Inconclusive : TestOutcome.Passed;
-        return new(Definition.Id, outcome, started, request.Clock.UtcNow, errors, Describe(blocks.Count, locked, first, held));
+        var outcome = MemoryRules.Judge(errors, held.Count >= 2 && held.Min() >= MinHoldSeconds, (long)blocks.Count * BlockBytes, installed, asked, locked, blocks.Count);
+        return new(Definition.Id, outcome, started, request.Clock.UtcNow, errors, Detail());
     }
 
-    private static string Describe(int blocks, int locked, string first, IReadOnlyList<double> held)
+    private static int BytesDiffering(ulong x) { x |= x >> 4; x |= x >> 2; x |= x >> 1; return System.Numerics.BitOperations.PopCount(x & 0x0101010101010101UL); }
+
+    private static string Describe(int blocks, int locked, MemoryFault? first, IReadOnlyList<double> held)
         => $"Bit fade; held {(long)blocks * BlockBytes >> 20} MiB as all ones, then all zeros, untouched for {string.Join(" and ", held.Select(h => $"{h:0} s"))}"
          + (held.Count > 0 && held.Min() < MinHoldSeconds ? $" - shorter than the {MinHoldSeconds} s a leaking cell needs to show; run it longer for a result" : "")
          + $"; {locked} of {blocks} blocks locked in RAM"
          + (locked < blocks ? " - Windows would not lock the rest, so they may have been paged out while waiting and their result says nothing about the RAM" : "")
-         + "; addressed by buffer offset, not physical address or slot" + (first.Length > 0 ? $"; {first}" : "");
+         + "; addressed by buffer offset, not physical address or slot" + (first is null ? "" : $"; {first}");
 }

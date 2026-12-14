@@ -13,22 +13,16 @@ namespace Mazesta.Diagnostics.Memory;
 /// </summary>
 public sealed class MemoryPatternExecutor(IMemoryProbe probe) : ITestExecutor
 {
-    public const string SizeOption = "sizeMb";
+    public const string SizeOption = "sizeMb", TrimOption = "trim";
+    /// <summary>Trimming other programs' working sets reaches more RAM but changes the system's state, so it is off unless chosen.</summary>
+    internal static TestOption TrimChoice => new(TrimOption, "Test_Option_MemTrim", TestOptionKind.Choice, "off",
+        () => [new("off", "Test_MemTrim_off", true, "other programs left alone"), new("on", "Test_MemTrim_on", true, "working sets trimmed first")]);
+    internal static MemoryStatus Status(IMemoryProbe probe, TestOptions o) => o.Get(TrimOption) == "on" ? probe.FreeUp() : probe.Read();
     public static readonly TestDefinition Definition = new(new TestId("memory.pattern"), "Test_Memory_Pattern", 300,
-        [new TestOption(SizeOption, "Test_Option_MemoryMb", TestOptionKind.Integer, "0")]);   // 0 = automatic: all free RAM above the reserve
+        [new TestOption(SizeOption, "Test_Option_MemoryMb", TestOptionKind.Integer, "0"), TrimChoice]);   // 0 = automatic: all free RAM above the reserve
     TestDefinition ITestExecutor.Definition => Definition;
 
     internal const int BlockBytes = 64 << 20;
-    /// <summary>The share of the installed RAM an automatic run must reach for a clean result to be a pass.</summary>
-    public const double MinShare = 0.5;
-
-    /// <summary>Whether a clean run covered enough to pass. A size the technician set is their choice and is only reported.</summary>
-    internal static bool Enough(long tested, long total, bool automatic) => !automatic || total <= 0 || tested >= total * MinShare;
-
-    /// <summary>How much of the installed RAM the test held, and what to do when that is too little to call the RAM good.</summary>
-    internal static string? Coverage(long tested, long total, bool automatic) => total <= 0 ? null
-        : $"{tested * 100 / total}% of the {total >> 20} MiB installed RAM tested" + (Enough(tested, total, automatic) ? "" : " - under the half a result needs: close other programs and run it again, or test the whole RAM from boot");
-
     /// <summary>The blocks Windows agreed to keep in RAM, in the words the bit-fade test uses.</summary>
     internal static string Locks(int locked, int blocks) => $"{locked} of {blocks} blocks locked in RAM"
         + (locked < blocks ? " - Windows would not lock the rest, so they may have been paged out while waiting and their result says nothing about the RAM" : "");
@@ -41,26 +35,28 @@ public sealed class MemoryPatternExecutor(IMemoryProbe probe) : ITestExecutor
         // touch counts against the commit limit, not against free RAM, and taking it all makes every other program's allocations fail.
         long free = status.AvailableCommitBytes > 0 ? Math.Min(status.AvailableBytes, status.AvailableCommitBytes) : status.AvailableBytes;
         long budget = Math.Max(0, free - reserve);
-        return requestedMb > 0 ? Math.Min(budget, (long)requestedMb << 20) : budget;
+        return requestedMb > 0 ? Math.Min(budget, MemoryRules.Target(requestedMb)) : budget;
     }
 
     public Task<TestRunResult> RunAsync(TestExecutionRequest request, CancellationToken ct)
     {
         var started = request.Clock.UtcNow;
         if (request.DurationSeconds <= 0) return Task.FromResult(TestRunResult.Unsupported(Definition.Id, started, "Duration must be positive."));
-        var status = probe.FreeUp(); int asked = (request.Options ?? TestOptions.None(Definition)).GetInt(SizeOption);
+        var options = request.Options ?? TestOptions.None(Definition);
+        var status = Status(probe, options); int asked = options.GetInt(SizeOption); bool trimmed = options.Get(TrimOption) == "on";
         long budget = Budget(status, asked);
         if (budget < BlockBytes) return Task.FromResult(TestRunResult.Unsupported(Definition.Id, started, $"Only {budget >> 20} MiB of free RAM is available above the OS reserve; at least {BlockBytes >> 20} MiB is needed."));
-        return Task.Run(() => Run(request, budget, status.TotalBytes, asked <= 0, started, ct), CancellationToken.None);
+        return Task.Run(() => Run(request, budget, status.TotalBytes, asked, trimmed, started, ct), CancellationToken.None);
     }
 
-    private TestRunResult Run(TestExecutionRequest request, long budget, long total, bool automatic, DateTimeOffset started, CancellationToken ct)
+    private TestRunResult Run(TestExecutionRequest request, long budget, long total, int asked, bool trimmed, DateTimeOffset started, CancellationToken ct)
     {
         var blocks = new List<NativeBlock>(); RamLock? held = null;
-        long errors = 0, passes = 0, bytesTouched = 0; string firstError = ""; var algorithmsRun = new int[3];
+        long errors = 0, passes = 0, bytesTouched = 0; MemoryFault? first = null; var algorithmsRun = new int[3];
+        void Keep(int block, (long Offset, ulong Expected, ulong Actual) w, string step) => Interlocked.CompareExchange(ref first, new(block, w.Offset, w.Expected, w.Actual, step, request.Clock.UtcNow), null);
         var timed = new Stopwatch();
-        string Detail() => SensorEvidence.Join(Describe(blocks.Count, passes, bytesTouched, timed, firstError, algorithmsRun),
-            Coverage((long)blocks.Count * BlockBytes, total, automatic), held is null ? null : Locks(held.Locked, blocks.Count),
+        string Detail() => SensorEvidence.Join(Describe(blocks.Count, passes, bytesTouched, timed, first, algorithmsRun),
+            MemoryRules.Coverage((long)blocks.Count * BlockBytes, total, asked), held is null ? null : Locks(held.Locked, blocks.Count), MemoryRules.TrimNote(trimmed),
             SensorEvidence.Read(request.Engine, HardwareKind.Memory, SensorRole.DimmTemp, started, request.Clock.UtcNow)?.Format("RAM temperature", "°C", includeMax: true));
         try
         {
@@ -72,7 +68,7 @@ public sealed class MemoryPatternExecutor(IMemoryProbe probe) : ITestExecutor
                 request.Progress?.Invoke(new TestProgress(0, "Test_Status_Allocating"));
             }
             held = new RamLock(blocks);
-            request.Note("Log_Mem_Allocated", "other programs' working sets trimmed;  reserve = max(1.5 GiB, RAM / 24);  budget = free RAM − reserve", (long)blocks.Count * BlockBytes >> 20, blocks.Count);
+            request.Note("Log_Mem_Allocated", "reserve = max(1.5 GiB, RAM / 24);  budget = free RAM − reserve", (long)blocks.Count * BlockBytes >> 20, blocks.Count);
             var duration = TimeSpan.FromSeconds(request.DurationSeconds);
             timed.Restart();
             do
@@ -85,21 +81,22 @@ public sealed class MemoryPatternExecutor(IMemoryProbe probe) : ITestExecutor
                 Parallel.For(0, blocks.Count, options, i =>
                 {
                     var span = blocks[i].Span;
-                    long bad = MemoryPatterns.CountMismatches(span, pass - 1, i);
-                    string word = bad > 0 && firstError.Length == 0 ? "; " + MemoryPatterns.DescribeWord(MemoryPatterns.FirstMismatch(span, pass - 1, i)) : "";   // before the block is written over
+                    long bad = MemoryPatterns.CountMismatches(span, pass - 1, i, out var wrongWord);
+                    if (wrongWord is { } found) Keep(i, found, "verify " + MemoryPatterns.Name(pass - 1));   // as read now: a later read may come out right
                     if (algorithm is { } a)
                     {
+                        void Fault(long offset, ulong expected, ulong actual) => Keep(i, (offset, expected, actual), MemoryPatterns.Name(a));
                         long wrong = a switch
                         {
-                            MemoryPatterns.Algorithm.MovingInversions => MemoryPatterns.MovingInversions(span, pass % 8 < 4 ? 0UL : 0x5555555555555555UL),
-                            MemoryPatterns.Algorithm.BlockMove => MemoryPatterns.BlockMove(span, pass, i),
-                            _ => MemoryPatterns.Stride(span, pass, i),
+                            MemoryPatterns.Algorithm.MovingInversions => MemoryPatterns.MovingInversions(span, pass % 8 < 4 ? 0UL : 0x5555555555555555UL, fault: Fault),
+                            MemoryPatterns.Algorithm.BlockMove => MemoryPatterns.BlockMove(span, pass, i, fault: Fault),
+                            _ => MemoryPatterns.Stride(span, pass, i, fault: Fault),
                         };
-                        if (wrong > 0) { Interlocked.Add(ref errors, wrong); if (firstError.Length == 0) firstError = $"first mismatch in buffer block {i} (offset {(long)i * BlockBytes >> 20} MiB) during '{MemoryPatterns.Name(a)}'"; }
+                        if (wrong > 0) Interlocked.Add(ref errors, wrong);
                         Interlocked.Add(ref bytesTouched, 3L * span.Length);
                     }
                     MemoryPatterns.Fill(span, pass, i);
-                    if (bad > 0) { Interlocked.Add(ref errors, bad); if (firstError.Length == 0) firstError = $"first mismatch in buffer block {i} (offset {(long)i * BlockBytes >> 20} MiB) while verifying '{MemoryPatterns.Name(pass - 1)}'{word}"; }
+                    if (bad > 0) Interlocked.Add(ref errors, bad);
                     Interlocked.Add(ref bytesTouched, 2L * span.Length);
                 });
                 passes++;
@@ -115,7 +112,7 @@ public sealed class MemoryPatternExecutor(IMemoryProbe probe) : ITestExecutor
             while (timed.Elapsed < duration);
             // One last verification, so the final pass's own pattern is checked too.
             Parallel.For(0, blocks.Count, new ParallelOptions { CancellationToken = ct, MaxDegreeOfParallelism = Environment.ProcessorCount },
-                i => { long bad = MemoryPatterns.CountMismatches(blocks[i].Span, (int)passes, i); if (bad > 0) { Interlocked.Add(ref errors, bad); if (firstError.Length == 0) firstError = $"first mismatch in buffer block {i} (offset {(long)i * BlockBytes >> 20} MiB) in the last verification of '{MemoryPatterns.Name((int)passes)}'; {MemoryPatterns.DescribeWord(MemoryPatterns.FirstMismatch(blocks[i].Span, (int)passes, i))}"; } });
+                i => { long bad = MemoryPatterns.CountMismatches(blocks[i].Span, (int)passes, i, out var w); if (w is { } f) Keep(i, f, "last verification of " + MemoryPatterns.Name((int)passes)); if (bad > 0) Interlocked.Add(ref errors, bad); });
         }
         catch (OperationCanceledException)
         {
@@ -123,16 +120,15 @@ public sealed class MemoryPatternExecutor(IMemoryProbe probe) : ITestExecutor
         }
         finally { foreach (var b in blocks) b.Dispose(); held?.Dispose(); }
         request.Progress?.Invoke(new TestProgress(1, "Test_Status_Running"));
-        bool clean = Complete(passes, algorithmsRun) && Enough((long)blocks.Count * BlockBytes, total, automatic);
-        return new(Definition.Id, errors > 0 ? TestOutcome.Failed : clean ? TestOutcome.Passed : TestOutcome.Inconclusive, started, request.Clock.UtcNow, errors, Detail());
+        return new(Definition.Id, MemoryRules.Judge(errors, Complete(passes, algorithmsRun), (long)blocks.Count * BlockBytes, total, asked, held?.Locked ?? 0, blocks.Count), started, request.Clock.UtcNow, errors, Detail());
     }
 
     /// <summary>Every pattern verified (pattern 0 is written at allocation, the last one by the final verification) and every algorithm run.</summary>
     internal static bool Complete(long passes, int[] algorithms) => passes + 1 >= MemoryPatterns.Count && algorithms.All(n => n > 0);
 
-    private static string Describe(int blocks, long passes, long bytesTouched, Stopwatch sw, string firstError, int[] algorithms)
+    private static string Describe(int blocks, long passes, long bytesTouched, Stopwatch sw, MemoryFault? first, int[] algorithms)
         => $"RAM pattern test; tested={(long)blocks * BlockBytes >> 20} MiB; passes={passes} of {MemoryPatterns.Count} patterns{(Complete(passes, algorithms) ? "" : " (incomplete: not every pattern and algorithm ran; a longer run covers them all)")}; "
          + $"moving inversions ×{algorithms[0]}, block move ×{algorithms[1]}, stride ×{algorithms[2]}; "
          + $"{bytesTouched / 1e9 / Math.Max(0.001, sw.Elapsed.TotalSeconds):F1} GB/s; covers only the RAM Windows let the test have, addressed by buffer offset, not physical address or slot"
-         + (firstError.Length > 0 ? $"; {firstError}" : "");
+         + (first is null ? "" : $"; {first}");
 }

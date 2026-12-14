@@ -31,6 +31,8 @@ public static class MemorySequence
     // ——— presets: the sequence each runs, in the same words a technician types for "custom" ———
 
     public const string Custom = "custom";
+    /// <summary>The comprehensive run: every preset, each its own group.</summary>
+    public const string All = "all";
     public static readonly IReadOnlyDictionary<string, string> Presets = new Dictionary<string, string>
     {
         // Every kind of step once per round: the shortest run that has touched every pattern and transform.
@@ -208,13 +210,33 @@ public static class MemorySequence
     }
 
     /// <summary>The words of a block that differ from what <paramref name="e"/> says they must hold, and the bits that differ in them.</summary>
-    public static (long Words, long Bits) Check(ReadOnlySpan<ulong> w, Expected e, long blockIndex)
+    public static (long Words, long Bits) Check(ReadOnlySpan<ulong> w, Expected e, long blockIndex) => Check(w, e, blockIndex, out _);
+
+    /// <param name="first">The first wrong word as this very read saw it, or null.</param>
+    public static (long Words, long Bits) Check(ReadOnlySpan<ulong> w, Expected e, long blockIndex, out (long Offset, ulong Expected, ulong Actual)? first)
     {
-        long words = 0, bits = 0;
+        long words = 0, bits = 0; first = null;
         for (int i = 0; i < w.Length; i++)
         {
-            ulong d = w[i] ^ e.At(blockIndex, i, w.Length);
-            if (d != 0) { words++; bits += System.Numerics.BitOperations.PopCount(d); }
+            ulong expected = e.At(blockIndex, i, w.Length), actual = w[i], d = actual ^ expected;
+            if (d == 0) continue;
+            first ??= (i * 8L, expected, actual);
+            words++; bits += System.Numerics.BitOperations.PopCount(d);
+        }
+        return (words, bits);
+    }
+
+    /// <summary>A further pass of a fill: each word is compared before it is written over, so a fault from the pass before is not lost.</summary>
+    public static (long Words, long Bits) CheckAndFill(Span<ulong> w, Expected e, long blockIndex, out (long Offset, ulong Expected, ulong Actual)? first)
+    {
+        long words = 0, bits = 0; first = null;
+        for (int i = 0; i < w.Length; i++)
+        {
+            ulong expected = e.At(blockIndex, i, w.Length), actual = w[i], d = actual ^ expected;
+            w[i] = expected;
+            if (d == 0) continue;
+            first ??= (i * 8L, expected, actual);
+            words++; bits += System.Numerics.BitOperations.PopCount(d);
         }
         return (words, bits);
     }

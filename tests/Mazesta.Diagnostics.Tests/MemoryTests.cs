@@ -83,12 +83,55 @@ public class MemoryTests
         Assert.Contains("the same block was right", MemoryPatterns.DescribeWord(null));
     }
 
-    [Fact] public void An_automatic_run_needs_half_the_installed_ram_and_a_set_size_is_only_reported()
+    // A size set by hand used to pass whatever was really held (8 GiB asked, 64 MiB held: Passed); it must now be held in full.
+    [Fact] public void An_automatic_run_needs_half_the_installed_ram_and_a_set_size_must_really_be_held()
     {
-        Assert.True(MemoryPatternExecutor.Enough(8 * GiB, 16 * GiB, true)); Assert.False(MemoryPatternExecutor.Enough(7 * GiB, 16 * GiB, true));
-        Assert.True(MemoryPatternExecutor.Enough(1 * GiB, 16 * GiB, false));   // the technician's own size
-        Assert.Equal("50% of the 16384 MiB installed RAM tested", MemoryPatternExecutor.Coverage(8 * GiB, 16 * GiB, true));
-        Assert.Contains("under the half a result needs", MemoryPatternExecutor.Coverage(3 * GiB, 8 * GiB, true));
+        Assert.True(MemoryRules.Enough(8 * GiB, 16 * GiB, 0)); Assert.False(MemoryRules.Enough(7 * GiB, 16 * GiB, 0));
+        Assert.True(MemoryRules.Enough(1 * GiB, 16 * GiB, 1024)); Assert.False(MemoryRules.Enough(64L << 20, 32 * GiB, 8192));
+        Assert.True(MemoryRules.Enough(128L << 20, 16 * GiB, 100));                                   // 100 MB is two whole blocks
+        Assert.False(MemoryRules.Enough(8 * GiB, 0, 0)); Assert.False(MemoryRules.Enough(8 * GiB, 0, 1024));   // unknown RAM: nothing is claimed
+        Assert.Equal("50% of the 16384 MiB installed RAM tested", MemoryRules.Coverage(8 * GiB, 16 * GiB, 0));
+        Assert.Contains("under the half a result needs", MemoryRules.Coverage(3 * GiB, 8 * GiB, 0));
+        Assert.Contains("this is not a pass", MemoryRules.Coverage(64L << 20, 32 * GiB, 8192));
+    }
+
+    [Fact] public void A_clean_run_is_a_pass_only_when_complete_large_enough_and_locked_whole()
+    {
+        Assert.Equal(TestOutcome.Passed, MemoryRules.Judge(0, true, 8 * GiB, 16 * GiB, 0, 128, 128));
+        Assert.Equal(TestOutcome.Inconclusive, MemoryRules.Judge(0, true, 8 * GiB, 16 * GiB, 0, 127, 128));
+        Assert.Equal(TestOutcome.Inconclusive, MemoryRules.Judge(0, false, 8 * GiB, 16 * GiB, 0, 128, 128));
+        Assert.Equal(TestOutcome.Failed, MemoryRules.Judge(1, false, 64L << 20, 16 * GiB, 0, 0, 1));
+    }
+
+    // The audit's own case: 32 GiB installed, 1600 MiB free, so 64 MiB is all a test may hold. Each of these was Passed.
+    [Theory]
+    [InlineData("memory.pattern", 8192)] [InlineData("memory.sequence", 8192)] [InlineData("memory.bitfade", 8192)] [InlineData("memory.bitfade", 0)]
+    public async Task With_64_mib_of_a_32_gib_machine_no_ram_test_passes(string id, int sizeMb)
+    {
+        var probe = new FixedProbe(32 * GiB, 1600L << 20);
+        ITestExecutor exec = id == "memory.pattern" ? new MemoryPatternExecutor(probe) : id == "memory.sequence" ? new MemorySequenceExecutor(probe) : new MemoryBitFadeExecutor(probe);
+        var options = new TestOptions(exec.Definition, new Dictionary<string, string> { [MemoryPatternExecutor.SizeOption] = sizeMb.ToString() });
+        var result = await exec.RunAsync(new(id == "memory.pattern" ? 4 : 2, new FakeClock(T0), null, null, options), CancellationToken.None);
+        Assert.Equal(TestOutcome.Inconclusive, result.Outcome); Assert.Contains("tested=64 MiB|held 64 MiB".Split('|')[id == "memory.bitfade" ? 1 : 0], result.Detail);
+        Assert.Contains("0% of the 32768 MiB", result.Detail);
+    }
+
+    [Fact] public void A_word_wrong_in_one_read_only_is_kept_as_it_was_read()
+    {
+        var block = new byte[1 << 12]; MemoryPatterns.Fill(block, 18, 0);
+        block[40] = 4;
+        Assert.Equal(1, MemoryPatterns.CountMismatches(block, 18, 0, out var first));
+        block[40] = 0;   // the next read is right
+        Assert.Equal((40L, 0UL, 4UL), first!.Value);
+        var text = new MemoryFault(0, first.Value.Offset, first.Value.Expected, first.Value.Actual, "hold", T0).ToString();
+        Assert.Contains("xor 0x0000000000000004", text); Assert.Contains("1 bit(s) (2)", text);
+    }
+
+    [Fact] public void The_algorithms_name_the_wrong_word_they_saw()
+    {
+        var block = new byte[1 << 16]; (long, ulong, ulong)? seen = null;
+        MemoryPatterns.MovingInversions(block, 0, w => w[777] ^= 1UL << 9, (o, e, a) => seen ??= (o, e, a));
+        Assert.Equal((777 * 8L, ulong.MaxValue, ulong.MaxValue ^ (1UL << 9)), seen!.Value);
     }
 
     // ——— the algorithms: clean memory reads clean, a disturbed word is counted ———
