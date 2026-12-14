@@ -4790,4 +4790,8 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Exit_Status_NotTested" xml:space="preserve"><value>خروج کامل آزموده نشد</value></data>
   <data name="Help_Exit_Title" xml:space="preserve"><value>برای دستگاهی که درست موقع بستن برنامه صفحهٔ آبی می‌دهد: برنامه واقعاً خارج می‌شود و یک پردازش کوچک جدا ثبت می‌کند بعدش چه شد.</value></data>
   <data name="HelpHow_Exit_Title" xml:space="preserve"><value>اول آزمون‌های رم را اجرا کنید.|اورلی و پروفایل فن را خاموش کنید.|«خروج و مشاهده» را بزنید و پنج دقیقه به سیستم دست نزنید.|برنامه را دوباره باز کنید و نتیجه را در صفحهٔ آزمون‌ها ببینید.</value></data>
+  <data name="Detail_Mem_ShareAsked" xml:space="preserve"><value>رم نصب‌شده: {1} MiB؛ حجم انتخاب‌شده ({2} MiB) کامل در اختیار آزمون بود</value></data>
+  <data name="Detail_Mem_ShareShort" xml:space="preserve"><value>رم نصب‌شده: {1} MiB؛ از {2} MiB انتخاب‌شده، {3} MiB بررسی شد</value></data>
+  <data name="Detail_Mem_LeftAlone" xml:space="preserve"><value>به حافظهٔ برنامه‌های دیگر دست زده نشد</value></data>
+  <data name="Detail_Mem_Trimmed" xml:space="preserve"><value>پیش از آزمون، حافظهٔ برنامه‌های دیگر جمع شد (به انتخاب کاربر)</value></data>
 </root>

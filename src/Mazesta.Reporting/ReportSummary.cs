@@ -248,7 +248,7 @@ public static class SummaryHtml
         var shortRuns = r.Tests.Where(t => t.CleanButShort).ToList();   // shown as passed, with the time a full result needs
         if (r.ShownVerdict is { } verdict)
             b.Append("<div class=\"verdict ").Append(r.ShownNeedsAttention ? ReportVerdict.Incomplete : verdict).Append("\"><div class=\"vt\"><b>").Append(E(r.ShownNeedsAttention ? rw.VerdictAttention : rw.VerdictName(verdict))).Append("</b>")
-             .Append(open.Count > 0 ? $"<span>{E($"{w.NeedsAttention}: {string.Join(w.IsRtl ? "، " : ", ", open)}")}</span>" : shortRuns.Count > 0 ? $"<span class=\"more\">{E(w.NeedsMoreTime)}</span>" : "").Append("</div><div class=\"vn\"><b>")
+             .Append(open.Count > 0 ? $"<span>{E($"{w.NeedsAttention}: {string.Join(w.IsRtl ? "، " : ", ", open)}")}</span>" : shortRuns.Any(t => rw.MoreTime(t) is not null) ? $"<span class=\"more\">{E(w.NeedsMoreTime)}</span>" : "").Append("</div><div class=\"vn\"><b>")
              .Append(Lt($"{r.ShownCounts.Passed} / {r.Counts.Total}")).Append("</b><small>").Append(E(w.PassedLabel)).Append("</small></div></div>");
         else b.Append("<div class=\"verdict Benchmark\"><div class=\"vt\"><b>").Append(E(w.Benchmark)).Append("</b></div></div>");
 

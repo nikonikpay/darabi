@@ -4790,4 +4790,8 @@ Cancel: stop.</value></data>
   <data name="Exit_Status_NotTested" xml:space="preserve"><value>The full exit was not tested</value></data>
   <data name="Help_Exit_Title" xml:space="preserve"><value>For a machine that blue-screens right when the program closes: the program exits for real and a separate small process records what happens next.</value></data>
   <data name="HelpHow_Exit_Title" xml:space="preserve"><value>Run the RAM tests first.|Turn the overlay and fan profiles off.|Press “Close and watch” and leave the machine alone for five minutes.|Open the program again and read the result on the Tests page.</value></data>
+  <data name="Detail_Mem_ShareAsked" xml:space="preserve"><value>Installed RAM: {1} MiB; the chosen size ({2} MiB) was held in full</value></data>
+  <data name="Detail_Mem_ShareShort" xml:space="preserve"><value>Installed RAM: {1} MiB; {3} MiB of the {2} MiB chosen was checked</value></data>
+  <data name="Detail_Mem_LeftAlone" xml:space="preserve"><value>Other programs' memory was left alone</value></data>
+  <data name="Detail_Mem_Trimmed" xml:space="preserve"><value>Other programs' working sets were trimmed before the test (chosen)</value></data>
 </root>

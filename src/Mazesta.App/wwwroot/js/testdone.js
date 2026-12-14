@@ -70,7 +70,7 @@ export function show(s) {
         h("div", {}, h("h2", { class: "upd-title", id: "done-title" }, t("Done_Title")), h("p", { class: "sup-sub" }, t(s.onlyPartial ? "Done_Overall_Partial" : `Done_Overall_${s.level}`)))),
       trip,
       h("div", { class: "done-body" }, s.parts.map(card)),
-      h("div", { class: "btn-row" }, h("button", { class: "btn primary", type: "button", onclick: close }, icon("check"), t("Done_Close")), summary)));
+      h("div", { class: "btn-row" }, h("button", { class: "btn primary", type: "button", autofocus: "", onclick: close }, icon("check"), t("Done_Close")), summary)));
   dialog.addEventListener("close", () => { dialog?.remove(); dialog = null; });
   document.body.append(dialog); dialog.showModal();
 }

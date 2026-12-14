@@ -12,7 +12,7 @@ public sealed record EvidenceLine(string Text, bool Latin);
 internal static class ReportEvidence
 {
     private const RegexOptions O = RegexOptions.Compiled | RegexOptions.CultureInvariant;
-    private static readonly Regex Warning = new(@"^(needs attention|health declining|not tested|wrong results|GPU error|I/O error|WHEA logged|Windows logged|not proof|no reply|try another)|could not be read|\b[1-9]\d* (wrong|differed)|[1-9]\d* short read|read back wrong|refused|not every pattern|under the half|still wrong|first mismatch|first faded", O);
+    private static readonly Regex Warning = new(@"^(needs attention|health declining|not tested|wrong results|GPU error|I/O error|WHEA logged|Windows logged|not proof|no reply|try another)|could not be read|\b[1-9]\d* (wrong|differed)|[1-9]\d* short read|read back wrong|refused|not every pattern|still wrong|first mismatch|first faded", O);
     private static readonly Regex Result = new(@"\bwrong\b|differed|verified|blocks|every (core|pass)|compared|passes=|tested=|frames=|check frames=|ran on \d|hot spot above|peak core|residual|locked in RAM|installed RAM tested|lost=|latency|jitter|FPS|dispatches=|core visits=|multiplies=|work per visit", O);
     private static readonly Regex Drive = new(@"^(?<name>.+?)(?: S/N (?<serial>.+?))?: (?<status>Healthy|Warning|Unhealthy|Unknown)(?<facts>(, .+)?)$", O);
     private static readonly Regex Nvme = new(@"^(?<name>.+) NVMe log: critical warning (?<warn>.+), media errors (?<media>\d+), spare (?<spare>\d+)% \(threshold (?<th>\d+)%\), used (?<used>\d+)%, unsafe shutdowns (?<unsafe>\d+), error-log entries (?<log>\d+)$", O);
