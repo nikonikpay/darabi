@@ -105,11 +105,11 @@ public sealed partial class WebBridge
 
         // Once per run of the app: a scene the user left switched on is put back without the page being opened. The tray does the same at sign-in; the two
         // find each other's server by its port.
-        if (scene.Enabled && RgbAutoStart.Allowed(scene))   // every time the window opens: the effects the tray ran are the app's again (never by itself on a laptop)
+        if (scene.Enabled)   // every time the window opens: the effects the tray ran are the app's again (never by itself on a laptop)
         {
             _ = Task.Run(async () =>
             {
-                if (Interlocked.CompareExchange(ref busy, 1, 0) != 0) return;
+                if (!RgbAutoStart.Allowed(scene) || Interlocked.CompareExchange(ref busy, 1, 0) != 0) return;
                 try { await Connect(true, scene.StopMakers).ConfigureAwait(false); }
                 catch (Exception e) when (e is System.Net.Sockets.SocketException or IOException or InvalidDataException or FormatException or OperationCanceledException) { _log.LogWarning(e, "The lights' scene was not put back"); client.Disconnect(); }
                 finally { Volatile.Write(ref busy, 0); }
