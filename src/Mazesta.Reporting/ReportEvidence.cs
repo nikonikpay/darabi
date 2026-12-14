@@ -70,7 +70,8 @@ internal static class ReportEvidence
             else if (at is not null && Verified.Match(part) is { Success: true } v) passes.Add((at, v.Groups[1].Value, v.Groups[2].Value));
             else
             {
-                var list = part.StartsWith("Mazesta's own load", StringComparison.Ordinal) ? own : Warning.IsMatch(part) ? warn : Result.IsMatch(part) ? results : method;
+                // A benchmark (it has run settings) passes nothing: its lines are how it was run.
+                var list = part.StartsWith("Mazesta's own load", StringComparison.Ordinal) ? own : Warning.IsMatch(part) ? warn : setup.Count == 0 && Result.IsMatch(part) ? results : method;
                 foreach (var line in explain?.Invoke(part) ?? [new(part, true)])
                 {
                     // A long sentence of the executor's own English is one fact to a line, not a paragraph.
@@ -123,7 +124,7 @@ internal static class ReportEvidence
 .ev-r>b{padding:4px 9px;font-size:11.5px;border-inline-start:4px solid var(--e);background:var(--eb);color:var(--e)}
 .ev-r>div{padding:3px 10px;min-width:0;overflow-x:auto}
 .ev-r.warn{--e:#a11a1a;--eb:#fdecec} .ev-r.ok{--e:#146c2e;--eb:#eaf7ee} .ev-r.drive{--e:#1d4fb8;--eb:#eaf0fd} .ev-r.how{--e:#4a5566;--eb:#f2f4f7} .ev-r.own{--e:#7a8594;--eb:#fafbfc;color:#6b7686;font-size:11px}
-.ev ul{margin:0;padding-inline-start:16px} .ev ul.two{columns:2;column-gap:28px} .ev li{break-inside:avoid;overflow-wrap:anywhere;border-bottom:1px dashed #dfe4ec;padding:1px 0} .ev li:last-child{border-bottom:0} .ev li[dir=ltr]{text-align:left}
+.ev ul{margin:0;padding:0;list-style:none} .ev ul.two{columns:2;column-gap:28px} .ev li{break-inside:avoid;overflow-wrap:anywhere;border-bottom:1px dashed #dfe4ec;padding:1px 0} .ev li:last-child{border-bottom:0} .ev li[dir=ltr]{text-align:left}
 .ev .kv{display:flex;flex-wrap:wrap;gap:3px 6px;padding:2px 0} .ev .kv span{border:1px solid #dfe4ec;border-radius:5px;padding:0 7px;background:#f8f9fb} .ev .kv i{font-style:normal;color:#6b7686;margin-inline-end:5px} .ev .kv bdi{font-weight:700}
 .ev table{font-size:11.5px} .ev th,.ev td{padding:2px 7px} .ev th{font-size:11px;white-space:nowrap} .ev tbody tr:nth-child(even){background:#f8f9fb} .ev tbody tr:last-child td{border-bottom:0}
 @media(max-width:640px){.ev-r{grid-template-columns:1fr} .ev ul.two{columns:1}}";
