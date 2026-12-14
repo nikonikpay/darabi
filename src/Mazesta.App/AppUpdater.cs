@@ -232,13 +232,13 @@ public sealed class AppUpdater
         Log($"Applying {staging} to {appDir}");
         try { using var old = Process.GetProcessById(pid); if (!old.WaitForExit(60_000)) Log("The old app did not end within a minute; trying anyway"); }
         catch (ArgumentException) { }   // already gone
-        bool tray = false;
+        bool tray = Core.Tray.OverlaySignals.TrayIsRunning();   // the wallpaper runs from the same exe and must not count as the tray
         foreach (var p in Process.GetProcessesByName(Core.Tray.OverlaySignals.TrayProcess))
             using (p)
             {
                 string? path = null; try { path = p.MainModule?.FileName; } catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException) { }
                 if (path is not null && !path.StartsWith(appDir + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) continue;
-                try { p.Kill(); p.WaitForExit(5000); tray = true; } catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException) { Log($"Tray not stopped: {e.Message}"); }
+                try { p.Kill(); p.WaitForExit(5000); } catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException) { Log($"Tray not stopped: {e.Message}"); }
             }
         EndProgramsIn(appDir, Log);   // the lights' OpenRGB (the tray keeps it running after the window closes) holds its folder: without this the files cannot be moved aside
         bool ok;

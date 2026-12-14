@@ -4689,4 +4689,72 @@ Cancel: stop.</value></data>
   <data name="Checks_Mic_Saved" xml:space="preserve"><value>Kept recording · {0} · {1}</value></data>
   <data name="Checks_Webcam_Missing" xml:space="preserve"><value>No webcam detected</value></data>
   <data name="Checks_Webcam_Virtual" xml:space="preserve"><value>Only a software camera was found ({0}); no real webcam is connected.</value></data>
+  <data name="Nav_Wallpaper" xml:space="preserve"><value>Live wallpaper</value></data>
+  <data name="Wp_Lede" xml:space="preserve"><value>Your own video, GIF or picture behind the desktop icons. It goes on when the app is closed and stands still when nobody can see it.</value></data>
+  <data name="Wp_On" xml:space="preserve"><value>Live wallpaper on</value></data>
+  <data name="Wp_Pause" xml:space="preserve"><value>Pause</value></data>
+  <data name="Wp_Resume" xml:space="preserve"><value>Resume</value></data>
+  <data name="Wp_Add" xml:space="preserve"><value>Add videos or pictures</value></data>
+  <data name="Wp_Filter" xml:space="preserve"><value>Videos and pictures</value></data>
+  <data name="Wp_Screens_Title" xml:space="preserve"><value>Screens</value></data>
+  <data name="Wp_Screens_Sub" xml:space="preserve"><value>What each screen shows</value></data>
+  <data name="Wp_Library_Title" xml:space="preserve"><value>Library</value></data>
+  <data name="Wp_Library_Sub" xml:space="preserve"><value>Click one to put it on the desktop</value></data>
+  <data name="Wp_Library_Note" xml:space="preserve"><value>Files are read where they are, not copied; removing one only takes it off this list. MP4 with H.264 plays everywhere; other formats depend on the codecs Windows has.</value></data>
+  <data name="Wp_Settings_Title" xml:space="preserve"><value>Settings</value></data>
+  <data name="Wp_Settings_Sub" xml:space="preserve"><value>Fit, sound, speed and pausing</value></data>
+  <data name="Wp_Mode" xml:space="preserve"><value>Layout</value></data>
+  <data name="Wp_Mode_Same" xml:space="preserve"><value>Same on all</value></data>
+  <data name="Wp_Mode_Each" xml:space="preserve"><value>One per screen</value></data>
+  <data name="Wp_Mode_Span" xml:space="preserve"><value>Across all</value></data>
+  <data name="Wp_Fit" xml:space="preserve"><value>Fit</value></data>
+  <data name="Wp_Fit_Fill" xml:space="preserve"><value>Fill</value></data>
+  <data name="Wp_Fit_Fit" xml:space="preserve"><value>Fit</value></data>
+  <data name="Wp_Fit_Stretch" xml:space="preserve"><value>Stretch</value></data>
+  <data name="Wp_Fit_Center" xml:space="preserve"><value>Center</value></data>
+  <data name="Wp_Volume" xml:space="preserve"><value>Sound</value></data>
+  <data name="Wp_Muted" xml:space="preserve"><value>Muted</value></data>
+  <data name="Wp_Speed" xml:space="preserve"><value>Playback speed</value></data>
+  <data name="Wp_Rotate" xml:space="preserve"><value>Change automatically</value></data>
+  <data name="Wp_Rotate_Never" xml:space="preserve"><value>Never</value></data>
+  <data name="Wp_Rotate_Minutes" xml:space="preserve"><value>Every {0} minutes</value></data>
+  <data name="Wp_PauseMax" xml:space="preserve"><value>Pause under a maximised window</value></data>
+  <data name="Wp_PauseMax_Note" xml:space="preserve"><value>While a window takes the whole screen, that screen's wallpaper stands still.</value></data>
+  <data name="Wp_PauseBattery" xml:space="preserve"><value>Pause on battery</value></data>
+  <data name="Wp_PauseBattery_Note" xml:space="preserve"><value>For a laptop with the charger out.</value></data>
+  <data name="Wp_Always_Note" xml:space="preserve"><value>It always pauses for a full-screen game or film, a locked or switched-off screen, remote desktop, and while a test, benchmark, GPU tuning or AI model of this app runs.</value></data>
+  <data name="Wp_Screen" xml:space="preserve"><value>Screen {0}</value></data>
+  <data name="Wp_Primary" xml:space="preserve"><value>Primary</value></data>
+  <data name="Wp_Each_Note" xml:space="preserve"><value>The library chooses for screen {0}; click another screen in the picture above to choose for it.</value></data>
+  <data name="Wp_Span_One" xml:space="preserve"><value>One screen is connected; this differs with two or more.</value></data>
+  <data name="Wp_Playing" xml:space="preserve"><value>Playing</value></data>
+  <data name="Wp_Off" xml:space="preserve"><value>Off</value></data>
+  <data name="Wp_Nothing" xml:space="preserve"><value>Nothing chosen</value></data>
+  <data name="Wp_Blocked" xml:space="preserve"><value>Standing aside</value></data>
+  <data name="Wp_Paused_Manual" xml:space="preserve"><value>Paused by hand</value></data>
+  <data name="Wp_Paused_Locked" xml:space="preserve"><value>Paused: locked</value></data>
+  <data name="Wp_Paused_Display" xml:space="preserve"><value>Paused: display off</value></data>
+  <data name="Wp_Paused_Remote" xml:space="preserve"><value>Paused: remote desktop</value></data>
+  <data name="Wp_Paused_Busy" xml:space="preserve"><value>Paused: a test or benchmark is running</value></data>
+  <data name="Wp_Paused_Battery" xml:space="preserve"><value>Paused: on battery</value></data>
+  <data name="Wp_Paused_Full" xml:space="preserve"><value>Paused: a full-screen program</value></data>
+  <data name="Wp_Paused_Covered" xml:space="preserve"><value>Paused: under a maximised window</value></data>
+  <data name="Wp_Err_Missing" xml:space="preserve"><value>File not found</value></data>
+  <data name="Wp_Err_Unsupported" xml:space="preserve"><value>Windows cannot play this format</value></data>
+  <data name="Wp_Conflict" xml:space="preserve"><value>Another wallpaper program ({0}) is running. Both draw on the same desktop layer, so Mazesta's stands aside; close it and this one starts.</value></data>
+  <data name="Wp_Empty" xml:space="preserve"><value>No files added yet.</value></data>
+  <data name="Wp_Kind_Video" xml:space="preserve"><value>Video</value></data>
+  <data name="Wp_Kind_Gif" xml:space="preserve"><value>GIF</value></data>
+  <data name="Wp_Kind_Image" xml:space="preserve"><value>Picture</value></data>
+  <data name="Wp_Remove" xml:space="preserve"><value>Remove from the list</value></data>
+  <data name="Wp_NoExe" xml:space="preserve"><value>MazestaTray.exe is not beside the app; install the app again.</value></data>
+  <data name="Wp_Failed" xml:space="preserve"><value>The wallpaper did not start: {0}</value></data>
+  <data name="Help_Nav_Wallpaper" xml:space="preserve"><value>Puts your own video, GIF or picture behind the desktop icons. Add a file and click it. The wallpaper is a small process of its own that goes on when Mazesta is closed and, while on, starts with Windows; the switch at the top turns it off.</value></data>
+  <data name="Help_Wp_Screens_Title" xml:space="preserve"><value>The screens as Windows places them. Same on all, one per screen (click a screen, then pick from the library) or one across all. Each says whether it is playing or why it is paused.</value></data>
+  <data name="Help_Wp_Library_Title" xml:space="preserve"><value>The videos and pictures you added. Clicking one puts it on the desktop; the cross only removes it from the list, the file stays.</value></data>
+  <data name="Help_Wp_Settings_Title" xml:space="preserve"><value>How the picture fits, sound (muted by default; only one screen plays it), speed, changing between the library's files, and when to pause. Pausing for games, tests and benchmarks cannot be switched off, so results are not skewed.</value></data>
+  <data name="HelpHow_Nav_Wallpaper" xml:space="preserve"><value>Press Add videos or pictures.|Click a file in the library.|Switch it off at the top of the page.</value></data>
+  <data name="HelpHow_Wp_Screens_Title" xml:space="preserve"><value>Choose the layout.|With one per screen, click a screen.|Pick its file from the library.</value></data>
+  <data name="HelpHow_Wp_Library_Title" xml:space="preserve"><value>Add files.|Click one to show it.|Remove it with the cross.</value></data>
+  <data name="HelpHow_Wp_Settings_Title" xml:space="preserve"><value>Change fit, speed or sound.|The desktop follows at once.</value></data>
 </root>

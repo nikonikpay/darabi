@@ -31,6 +31,7 @@ internal sealed class Program : ApplicationContext
     /// <summary>Ends the app the way closing it from its window does (the update hands over to the new release this way).</summary>
     internal static void Shutdown() => Application.Exit();
 
+    private EventWaitHandle? _busy;
     private UsageUploader? _usageUploader; private EventWaitHandle? _activate, _toggle, _move, _layout, _preset, _shown; private RegisteredWaitHandle? _activateWait, _toggleWait, _moveWait, _layoutWait, _presetWait;
     private ServiceProvider? _services;
     private AppPaths? _paths; private AppConfig? _config; private JsonStore<AppConfig>? _store; private bool _configCorrupt; private ILogger? _log;
@@ -202,6 +203,7 @@ internal sealed class Program : ApplicationContext
         if (SelfTest.Requested() is { } selfTest) SelfTest.Run(selfTest, _services, paths, _ui, log);
         if (!overlayOnly && config.TrayWithApp) StartTray(log);
         if (!overlayOnly) RegisterTrayAtLogon(log);
+        if (!overlayOnly) StartWallpaper(paths, log);
     }
 
     /// <summary>The users' edition starts the tray with Windows from its first run (the owner's choice: on by default); the settings page turns it off, and
@@ -292,17 +294,27 @@ internal sealed class Program : ApplicationContext
         _log?.LogInformation("Overlay shown, {Seconds:F1} s after the app started", (DateTime.Now - me.StartTime).TotalSeconds);
     }
 
-    private static bool TrayRunning()
+    private static bool TrayRunning() => OverlaySignals.TrayIsRunning();
+
+    /// <summary>The live wallpaper, if it is on, is put back (an update or a restart of the tray ended it); and it is told while the machine is taken.</summary>
+    private void StartWallpaper(AppPaths paths, ILogger log)
     {
-        var found = System.Diagnostics.Process.GetProcessesByName(OverlaySignals.TrayProcess);
-        foreach (var p in found) p.Dispose();
-        return found.Length > 0;
+        var gate = _services!.GetRequiredService<Mazesta.Diagnostics.WorkloadGate>();
+        try
+        {
+            _busy = new EventWaitHandle(false, EventResetMode.ManualReset, Mazesta.Core.Wallpaper.WallpaperSignals.Busy);
+            gate.Changed += holder => { if (holder is null) _busy?.Reset(); else _busy?.Set(); };
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or WaitHandleCannotBeOpenedException) { log.LogWarning(e, "The busy signal for the wallpaper is not available"); }
+        if (paths.Flash) return;
+        var settings = WallpaperStore.Load(paths);
+        if (settings.Enabled && !WallpaperControl.Running()) WallpaperControl.Apply(paths, settings, log);
     }
 
     private void End()
     {
         _activateWait?.Unregister(null); _activate?.Dispose();
-        _toggleWait?.Unregister(null); _toggle?.Dispose(); _moveWait?.Unregister(null); _move?.Dispose(); _layoutWait?.Unregister(null); _layout?.Dispose(); _presetWait?.Unregister(null); _preset?.Dispose(); _shown?.Dispose();
+        _toggleWait?.Unregister(null); _toggle?.Dispose(); _moveWait?.Unregister(null); _move?.Dispose(); _layoutWait?.Unregister(null); _layout?.Dispose(); _presetWait?.Unregister(null); _preset?.Dispose(); _shown?.Dispose(); _busy?.Reset(); _busy?.Dispose();
         if (_config is not null) _store?.Save(_config);   // the overlay's last state, when the app ended from the tray with no window to save it
         _usageUploader?.SendAsync().Wait(TimeSpan.FromSeconds(4)); _usageUploader?.Dispose(); Inbox?.Dispose();   // what is left is sent on the way out, if the site answers quickly
         _fans?.Dispose(); _gpuFan?.Dispose(); Recorder?.Dispose();

@@ -1482,6 +1482,23 @@ body.popout .chart { height: 100%; min-height: 120px; }
 .chk-cam[hidden], .chk-nocam[hidden] { display: none; }
 .chk-nocam { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; aspect-ratio: 16 / 9; color: #c9c6bc; font-size: 14px; }
 .chk-nocam svg { width: 55%; fill: var(--yellow); }
+.wp-on { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.wp-line { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 12px; }
+.wp-label { min-width: 150px; color: var(--paper-2); font-size: 13px; }
+.wp-range { width: 220px; max-width: 100%; accent-color: var(--yellow); }
+.wp-desk { position: relative; width: 100%; margin: 4px auto 14px; direction: ltr; }
+.wp-screen { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 2px solid var(--rule-2); border-radius: 6px; background: var(--well) center / cover no-repeat; color: #fff; text-shadow: 0 1px 4px #000; cursor: pointer; }
+.wp-screen b { font-size: 22px; }
+.wp-screen[aria-pressed="true"] { border-color: var(--yellow); }
+.wp-library { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+.wp-cell { position: relative; min-width: 0; }
+.wp-item { display: flex; flex-direction: column; gap: 4px; width: 100%; padding: 6px; border: 1px solid var(--rule); border-radius: var(--r-panel); background: var(--well); color: var(--paper); text-align: start; cursor: pointer; font: inherit; }
+.wp-item[aria-pressed="true"] { border-color: var(--yellow); box-shadow: 0 0 0 1px var(--yellow); }
+.wp-item:disabled { opacity: 0.5; cursor: default; }
+.wp-item img, .wp-nothumb { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 4px; background: #000; display: grid; place-items: center; }
+.wp-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.wp-item small { color: var(--paper-3); font-size: 11px; }
+.wp-cell .wp-remove { position: absolute; top: 10px; inset-inline-end: 10px; background: rgb(0 0 0 / 0.65); color: #fff; padding: 4px 6px; }
 .chk-mouse { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
 .kb-wrap { overflow-x: auto; margin-top: 12px; direction: ltr; }
 .kb { display: grid; gap: 5px; min-width: 860px; }

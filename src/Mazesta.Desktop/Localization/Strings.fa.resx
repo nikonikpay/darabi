@@ -4689,4 +4689,72 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Checks_Mic_Saved" xml:space="preserve"><value>صدای ضبط‌شده · {0} · {1}</value></data>
   <data name="Checks_Webcam_Missing" xml:space="preserve"><value>وب‌کم شناسایی نشد</value></data>
   <data name="Checks_Webcam_Virtual" xml:space="preserve"><value>فقط دوربین مجازی نرم‌افزاری پیدا شد ({0})؛ وب‌کم واقعی وصل نیست.</value></data>
+  <data name="Nav_Wallpaper" xml:space="preserve"><value>والپیپر زنده</value></data>
+  <data name="Wp_Lede" xml:space="preserve"><value>فیلم، GIF یا عکس خودتان پشت آیکن‌های دسکتاپ. با بسته شدن برنامه ادامه دارد و وقتی دیده نمی‌شود متوقف است.</value></data>
+  <data name="Wp_On" xml:space="preserve"><value>والپیپر زنده روشن باشد</value></data>
+  <data name="Wp_Pause" xml:space="preserve"><value>توقف</value></data>
+  <data name="Wp_Resume" xml:space="preserve"><value>ادامه</value></data>
+  <data name="Wp_Add" xml:space="preserve"><value>افزودن فیلم یا عکس</value></data>
+  <data name="Wp_Filter" xml:space="preserve"><value>فیلم و عکس</value></data>
+  <data name="Wp_Screens_Title" xml:space="preserve"><value>نمایشگرها</value></data>
+  <data name="Wp_Screens_Sub" xml:space="preserve"><value>هر نمایشگر چه نشان می‌دهد</value></data>
+  <data name="Wp_Library_Title" xml:space="preserve"><value>کتابخانه</value></data>
+  <data name="Wp_Library_Sub" xml:space="preserve"><value>روی هر کدام بزنید تا روی دسکتاپ برود</value></data>
+  <data name="Wp_Library_Note" xml:space="preserve"><value>فایل‌ها از همان جای خودشان خوانده می‌شوند و کپی نمی‌شوند؛ «حذف» فقط از این فهرست برمی‌دارد. MP4 با H.264 روی همهٔ سیستم‌ها پخش می‌شود؛ قالب‌های دیگر به کدک ویندوز بستگی دارند.</value></data>
+  <data name="Wp_Settings_Title" xml:space="preserve"><value>تنظیمات</value></data>
+  <data name="Wp_Settings_Sub" xml:space="preserve"><value>جا دادن، صدا، سرعت و توقف</value></data>
+  <data name="Wp_Mode" xml:space="preserve"><value>چیدمان</value></data>
+  <data name="Wp_Mode_Same" xml:space="preserve"><value>یکی روی همه</value></data>
+  <data name="Wp_Mode_Each" xml:space="preserve"><value>هر نمایشگر جدا</value></data>
+  <data name="Wp_Mode_Span" xml:space="preserve"><value>کشیده روی همه</value></data>
+  <data name="Wp_Fit" xml:space="preserve"><value>جا دادن</value></data>
+  <data name="Wp_Fit_Fill" xml:space="preserve"><value>پر کردن</value></data>
+  <data name="Wp_Fit_Fit" xml:space="preserve"><value>کامل</value></data>
+  <data name="Wp_Fit_Stretch" xml:space="preserve"><value>کشیدن</value></data>
+  <data name="Wp_Fit_Center" xml:space="preserve"><value>وسط</value></data>
+  <data name="Wp_Volume" xml:space="preserve"><value>صدا</value></data>
+  <data name="Wp_Muted" xml:space="preserve"><value>بی‌صدا</value></data>
+  <data name="Wp_Speed" xml:space="preserve"><value>سرعت پخش</value></data>
+  <data name="Wp_Rotate" xml:space="preserve"><value>عوض شدن خودکار</value></data>
+  <data name="Wp_Rotate_Never" xml:space="preserve"><value>هرگز</value></data>
+  <data name="Wp_Rotate_Minutes" xml:space="preserve"><value>هر {0} دقیقه</value></data>
+  <data name="Wp_PauseMax" xml:space="preserve"><value>توقف زیر پنجرهٔ بزرگ‌شده</value></data>
+  <data name="Wp_PauseMax_Note" xml:space="preserve"><value>وقتی پنجره‌ای کل نمایشگر را گرفته، والپیپر آن نمایشگر می‌ایستد.</value></data>
+  <data name="Wp_PauseBattery" xml:space="preserve"><value>توقف روی باتری</value></data>
+  <data name="Wp_PauseBattery_Note" xml:space="preserve"><value>برای لپ‌تاپ وقتی شارژر وصل نیست.</value></data>
+  <data name="Wp_Always_Note" xml:space="preserve"><value>همیشه متوقف می‌شود: بازی و فیلم تمام‌صفحه، قفل یا خاموش بودن صفحه، ریموت دسکتاپ، و هنگام تست، بنچمارک، تنظیم کارت گرافیک یا کار مدل هوش مصنوعی در همین برنامه.</value></data>
+  <data name="Wp_Screen" xml:space="preserve"><value>نمایشگر {0}</value></data>
+  <data name="Wp_Primary" xml:space="preserve"><value>اصلی</value></data>
+  <data name="Wp_Each_Note" xml:space="preserve"><value>کتابخانه برای نمایشگر {0} انتخاب می‌کند؛ برای نمایشگر دیگر روی آن در تصویر بالا بزنید.</value></data>
+  <data name="Wp_Span_One" xml:space="preserve"><value>یک نمایشگر وصل است؛ این حالت با دو نمایشگر یا بیشتر فرق می‌کند.</value></data>
+  <data name="Wp_Playing" xml:space="preserve"><value>در حال پخش</value></data>
+  <data name="Wp_Off" xml:space="preserve"><value>خاموش</value></data>
+  <data name="Wp_Nothing" xml:space="preserve"><value>چیزی انتخاب نشده</value></data>
+  <data name="Wp_Blocked" xml:space="preserve"><value>کنار گذاشته شده</value></data>
+  <data name="Wp_Paused_Manual" xml:space="preserve"><value>متوقف (دستی)</value></data>
+  <data name="Wp_Paused_Locked" xml:space="preserve"><value>متوقف: سیستم قفل است</value></data>
+  <data name="Wp_Paused_Display" xml:space="preserve"><value>متوقف: صفحه خاموش است</value></data>
+  <data name="Wp_Paused_Remote" xml:space="preserve"><value>متوقف: ریموت دسکتاپ</value></data>
+  <data name="Wp_Paused_Busy" xml:space="preserve"><value>متوقف: تست یا بنچمارک در حال اجراست</value></data>
+  <data name="Wp_Paused_Battery" xml:space="preserve"><value>متوقف: روی باتری</value></data>
+  <data name="Wp_Paused_Full" xml:space="preserve"><value>متوقف: برنامهٔ تمام‌صفحه</value></data>
+  <data name="Wp_Paused_Covered" xml:space="preserve"><value>متوقف: پنجرهٔ بزرگ روی آن است</value></data>
+  <data name="Wp_Err_Missing" xml:space="preserve"><value>فایل پیدا نشد</value></data>
+  <data name="Wp_Err_Unsupported" xml:space="preserve"><value>ویندوز این قالب را پخش نمی‌کند</value></data>
+  <data name="Wp_Conflict" xml:space="preserve"><value>برنامهٔ والپیپر دیگری ({0}) باز است. هر دو روی یک لایهٔ دسکتاپ می‌کشند، پس والپیپر مازستا کنار ایستاده؛ آن را ببندید تا این یکی شروع شود.</value></data>
+  <data name="Wp_Empty" xml:space="preserve"><value>هنوز فایلی اضافه نشده است.</value></data>
+  <data name="Wp_Kind_Video" xml:space="preserve"><value>فیلم</value></data>
+  <data name="Wp_Kind_Gif" xml:space="preserve"><value>GIF</value></data>
+  <data name="Wp_Kind_Image" xml:space="preserve"><value>عکس</value></data>
+  <data name="Wp_Remove" xml:space="preserve"><value>حذف از فهرست</value></data>
+  <data name="Wp_NoExe" xml:space="preserve"><value>فایل MazestaTray.exe کنار برنامه نیست؛ برنامه را دوباره نصب کنید.</value></data>
+  <data name="Wp_Failed" xml:space="preserve"><value>والپیپر راه نیفتاد: {0}</value></data>
+  <data name="Help_Nav_Wallpaper" xml:space="preserve"><value>فیلم، GIF یا عکس خودتان را پشت آیکن‌های دسکتاپ می‌گذارد. با «افزودن» فایل را انتخاب کنید و روی آن بزنید. والپیپر برنامهٔ کوچک جدایی است که با بسته شدن مازستا ادامه می‌دهد و اگر روشن باشد با ویندوز هم شروع می‌شود؛ با کلید بالای صفحه خاموش می‌شود.</value></data>
+  <data name="Help_Wp_Screens_Title" xml:space="preserve"><value>نمایشگرها همان‌طور که ویندوز چیده است. «یکی روی همه»، «هر نمایشگر جدا» (روی نمایشگر بزنید و از کتابخانه انتخاب کنید) یا «کشیده روی همه». کنار هر کدام نوشته شده در حال پخش است یا چرا متوقف.</value></data>
+  <data name="Help_Wp_Library_Title" xml:space="preserve"><value>فیلم‌ها و عکس‌هایی که اضافه کرده‌اید. کلیک روی هر کدام آن را روی دسکتاپ می‌گذارد؛ ضربدر فقط از فهرست برمی‌دارد و فایل پاک نمی‌شود.</value></data>
+  <data name="Help_Wp_Settings_Title" xml:space="preserve"><value>طرز جا گرفتن تصویر، صدا (پیش‌فرض بی‌صدا؛ فقط یک نمایشگر صدا دارد)، سرعت، عوض شدن خودکار بین فایل‌های کتابخانه و زمان‌های توقف. توقف هنگام بازی، تست و بنچمارک خاموش‌شدنی نیست تا نتیجه‌ها خراب نشوند.</value></data>
+  <data name="HelpHow_Nav_Wallpaper" xml:space="preserve"><value>«افزودن فیلم یا عکس» را بزنید.|روی فایل در کتابخانه بزنید.|برای خاموش کردن، کلید بالای صفحه را ببندید.</value></data>
+  <data name="HelpHow_Wp_Screens_Title" xml:space="preserve"><value>چیدمان را انتخاب کنید.|در «هر نمایشگر جدا» روی نمایشگر بزنید.|فایلش را از کتابخانه بردارید.</value></data>
+  <data name="HelpHow_Wp_Library_Title" xml:space="preserve"><value>با «افزودن» فایل بیاورید.|روی آن بزنید تا نمایش داده شود.|با ضربدر از فهرست بردارید.</value></data>
+  <data name="HelpHow_Wp_Settings_Title" xml:space="preserve"><value>«جا دادن»، سرعت یا صدا را عوض کنید.|تغییر همان لحظه روی دسکتاپ اعمال می‌شود.</value></data>
 </root>

@@ -19,7 +19,7 @@ public sealed partial class WebBridge
         var session = new RgbSession(AppContext.BaseDirectory, Path.Combine(_paths.DataRoot, "openrgb"), _log); var client = session.Client; var conflicts = session.Conflicts;
         var scene = RgbSceneStore.Read(_paths); int busy = 0, starting = 0; object? report = null, scan = null;   // busy: a call is being served; starting: the server is being brought up (not the same: a state call is busy too)
         void Save() { try { RgbSceneStore.Write(_paths, scene); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { _log.LogWarning(e, "Could not keep the lights' scene"); } }
-        static bool TrayRuns() { var p = Process.GetProcessesByName(OverlaySignals.TrayProcess); foreach (var x in p) x.Dispose(); return p.Length > 0; }
+        static bool TrayRuns() => OverlaySignals.TrayIsRunning();
         _cleanup.Add(() => session.Release(leaveRunning: scene.Enabled && TrayRuns()));
         // Who runs the effects the devices lack: while this window is open the app (it writes its pid to rgb-owner.pid); once it is closed the tray takes over, even though the process may live on
         // in the background. A choice made in the tray's menu puts rgb-tray-owns.flag down, so the app stands aside until the page is used again.

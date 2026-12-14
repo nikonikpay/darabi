@@ -69,7 +69,7 @@ public sealed class TrayController : ITrayController
 
     private static bool IsRegistered() => StartupTask.IsRegistered(RunSchtasks(StartupTask.QueryArguments()).Output);
 
-    private static bool IsRunning() => Process.GetProcessesByName(ProcessName).Length > 0;
+    private static bool IsRunning() => OverlaySignals.TrayIsRunning();
 
     private static string? Start()
     {
@@ -80,7 +80,8 @@ public sealed class TrayController : ITrayController
 
     private static void Stop()
     {
-        foreach (var p in Process.GetProcessesByName(ProcessName)) using (p) { p.Kill(); p.WaitForExit(3000); }
+        int wallpaper = Mazesta.Persistence.WallpaperStore.State(Mazesta.Persistence.AppPaths.Detect())?.ProcessId ?? 0;
+        foreach (var p in Process.GetProcessesByName(ProcessName)) using (p) if (p.Id != wallpaper) { p.Kill(); p.WaitForExit(3000); }
     }
 
     private static (int ExitCode, string Output) RunSchtasks(string arguments)

@@ -19,4 +19,11 @@ public static class OverlaySignals
     /// take time from the run.</summary>
     public const string BenchmarkBusy = @"Local\Mazesta.Benchmark.Busy";
     public const string TrayProcess = "MazestaTray";
+    /// <summary>Held by the running tray. The process name alone would not say: the live wallpaper runs from the same exe.</summary>
+    public const string TrayMutex = @"Local\MazestaTray";
+    public static bool TrayIsRunning()
+    {
+        if (!Mutex.TryOpenExisting(TrayMutex, out var m)) return false;
+        m.Dispose(); return true;
+    }
 }

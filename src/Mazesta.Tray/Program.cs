@@ -9,6 +9,8 @@ internal static class Program
     {
         // Explorer's right-click entry for one file: started without administrator rights (the manifest asks for none), it hands the path over and ends
         if (args.Length == 3 && args[0] == Mazesta.Core.Tray.ShellFiles.Argument) { Shell.ShellInbox.Send(args[1], args[2]); return; }
+        // The live wallpaper: a process of its own, without administrator rights (see Wallpaper/WallpaperHost)
+        if (args.Length == 1 && args[0] == Mazesta.Core.Wallpaper.WallpaperSignals.Argument) { Wallpaper.WallpaperHost.Run(); return; }
         // Every other start needs the rights for the sensors and the drives' tables: the logon task and the app start it elevated; a plain double-click asks once.
         if (!new System.Security.Principal.WindowsPrincipal(System.Security.Principal.WindowsIdentity.GetCurrent()).IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator))
         {

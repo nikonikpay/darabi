@@ -111,7 +111,7 @@ public sealed partial class WebBridge
         // each program's volume: the panel lives in the tray (it works with the app closed too)
         Method("mixer.open", _ => new { open = SignalTray(Mazesta.Core.Tray.FileSearchSignals.Mixer) });
         Method("search.state", _ => new { on = _config.FileSearch, key = Mazesta.Core.Tray.Hotkey.Normalize(_config.FileSearchKey) ?? Mazesta.Core.Tray.FileSearchSignals.DefaultKey,
-            tray = System.Diagnostics.Process.GetProcessesByName(Mazesta.Core.Tray.OverlaySignals.TrayProcess).Length > 0 });
+            tray = Mazesta.Core.Tray.OverlaySignals.TrayIsRunning() });
 
         // ——— Where the disk space went: a window of the tray's (an NTFS drive read from its file table in seconds), so it works with the app closed too ———
         Method("space.open", _ => new { open = SignalTray(Mazesta.Core.Tray.FileSearchSignals.Space) });

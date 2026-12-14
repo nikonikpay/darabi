@@ -41,6 +41,7 @@ internal static class Uninstaller
             catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException) { }
         try { using var p = Process.Start(new ProcessStartInfo("schtasks.exe", StartupTask.DeleteArguments()) { CreateNoWindow = true, UseShellExecute = false }); p?.WaitForExit(10000); }
         catch (System.ComponentModel.Win32Exception) { }
+        using (var run = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true)) run?.DeleteValue(Mazesta.Core.Wallpaper.WallpaperSignals.RunValue, false);
         foreach (var desktop in new[] { Environment.SpecialFolder.CommonDesktopDirectory, Environment.SpecialFolder.DesktopDirectory })
             try { File.Delete(Path.Combine(Environment.GetFolderPath(desktop), ShortcutName + ".lnk")); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         foreach (var programs in new[] { Environment.SpecialFolder.CommonPrograms, Environment.SpecialFolder.Programs })

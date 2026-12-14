@@ -32,6 +32,7 @@ export const PAGES = [
   { id: "play", key: "Nav_Gaming", load: () => import("./pages/play.js") },
   { id: "help", key: "Nav_Help", load: () => import("./pages/help.js") },
   { id: "tools", key: "Nav_WindowsTools", load: () => import("./pages/tools.js") },
+  { id: "wallpaper", key: "Nav_Wallpaper", load: () => import("./pages/wallpaper.js") },
   { id: "tweaks", key: "Nav_Tweaks", load: () => import("./pages/tweaks.js") },
   { id: "wake", key: "Nav_Wake", load: () => import("./pages/wake.js") },
   { id: "autorun", key: "Nav_Autorun", load: () => import("./pages/autorun.js") },
@@ -56,7 +57,7 @@ export const FAMILIES = [
   { key: "Nav_Group_Gaming", icon: "gamepad", pages: ["play", "games", "overlay"] },
   { key: "Nav_Tuning", icon: "sliders", pages: ["tuning"] },
   { key: "Nav_Group_Lights", icon: "bolt", pages: ["lights", "fans"] },
-  { key: "Nav_Group_Windows", icon: "win", pages: ["tools", "tweaks", "wake", "autorun", "shield", "updates", "drivers"] },
+  { key: "Nav_Group_Windows", icon: "win", pages: ["tools", "tweaks", "wallpaper", "wake", "autorun", "shield", "updates", "drivers"] },
   { key: "Nav_Reports", icon: "doc", pages: ["reports"] },
   { key: "Nav_Messages", icon: "mail", pages: ["messages"], badge: "messages" },
   { key: "Nav_Settings", icon: "gear", pages: ["settings", "appupdate"] },
@@ -65,9 +66,9 @@ export const FAMILIES = [
 // each tab in a colour of its own (neighbours in a family never share one), so the tabs read as buttons, not a grey line
 const TAB_HUE = { monitoring: "#4fd68a", system: "#d9ccb0", cpu: "#5ba8ff", gpu: "#b38bff", ram: "#35d0e0", storage: "#ff9a4d", network: "#ff78b9",
   tests: "#4fd68a", benchmarks: "#fdd400", checkup: "#5ba8ff", checks: "#35d0e0", apps: "#5ba8ff", ai: "#b38bff", play: "#fdd400", games: "#ff78b9", overlay: "#b38bff",
-  lights: "#fdd400", fans: "#35d0e0", tools: "#5ba8ff", tweaks: "#b38bff", wake: "#fdd400", autorun: "#ff9a4d", shield: "#4fd68a", updates: "#35d0e0", drivers: "#ff78b9",
+  lights: "#fdd400", fans: "#35d0e0", tools: "#5ba8ff", tweaks: "#b38bff", wallpaper: "#ff78b9", wake: "#fdd400", autorun: "#ff9a4d", shield: "#4fd68a", updates: "#35d0e0", drivers: "#ff78b9",
   settings: "#9fb6cf", appupdate: "#4fd68a" };
-export const TAB_ICON = { autorun: "play",  monitoring: "pulse", ram: "ram", tests: "flask", benchmarks: "trophy", checkup: "check", ai: "chat", apps: "apps", games: "gamepad", play: "bolt", checks: "eye", system: "board", cpu: "cpu", gpu: "gpu", storage: "drive", network: "net", overlay: "overlay", tuning: "sliders", lights: "bulb", fans: "fan", tools: "wrench", tweaks: "layers", wake: "bolt", shield: "shield", updates: "update", drivers: "board", settings: "gear", appupdate: "update" };
+export const TAB_ICON = { autorun: "play",  monitoring: "pulse", ram: "ram", tests: "flask", benchmarks: "trophy", checkup: "check", ai: "chat", apps: "apps", games: "gamepad", play: "bolt", checks: "eye", system: "board", cpu: "cpu", gpu: "gpu", storage: "drive", network: "net", overlay: "overlay", tuning: "sliders", lights: "bulb", fans: "fan", tools: "wrench", tweaks: "layers", wallpaper: "play", wake: "bolt", shield: "shield", updates: "update", drivers: "board", settings: "gear", appupdate: "update" };
 const familyOf = (id) => FAMILIES.find((f) => f.pages.includes(id)) || FAMILIES[0];
 const lastInFamily = new Map();   // the page last open in each family, so its entry returns there
 
