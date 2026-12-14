@@ -253,7 +253,10 @@ public sealed class TestEngine(IEnumerable<ITestExecutor> executors, JsonStore<T
             Emit(result.Id, events.Count > 0 ? TestLogLevel.Error : TestLogLevel.Info, "Log_Whea", $"System log, provider Microsoft-Windows-WHEA-Logger, since {since.ToLocalTime():HH:mm:ss}", events.Count);
             if (events.Count == 0) return result;
             string ids = string.Join(", ", events.Select(e => e.EventId).Distinct().Order());
-            return result.Combine(new(result.Id, TestOutcome.Failed, since, clock.UtcNow, events.Count, $"WHEA logged {events.Count} hardware error record(s) during this test (event ids {ids}): {events[0].Summary}"));
+            // Said apart from what the test itself compared: a system record (PCIe, processor, ...) is not by itself a wrong word of a RAM module.
+            string whea = $"separately from the test's own checks ({result.ErrorCount} error(s) there): WHEA logged {events.Count} hardware error record(s) during this test (event ids {ids}): {events[0].Summary}; the record names its own source, and a PCIe or processor record is not a fault of a RAM module";
+            var failed = result.Combine(new(result.Id, TestOutcome.Failed, since, clock.UtcNow, events.Count, whea));
+            return failed with { Detail = SensorEvidence.Join(result.Detail, whea) };
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

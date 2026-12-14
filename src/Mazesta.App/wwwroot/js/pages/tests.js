@@ -31,6 +31,16 @@ export function mount(el) {
   const blocked = h("div", { class: "banner", role: "status", hidden: true });
   // Ready-made selections: each picks its tests and their lengths; the note says what it covers and what it leaves out.
   const profiles = h("div", { class: "profiles", role: "group", "aria-label": t("Profile_Title") }), profileNote = h("p", { class: "caption profile-note", hidden: true });
+  // The exit observation: for a machine that blue-screens as the program closes. Only ever on the user's own press, after a confirmation.
+  const exitLast = h("p", { class: "caption", hidden: true }), exitHint = h("p", { class: "caption" });
+  const exitGo = h("button", { class: "btn", type: "button", onclick: () => { if (confirm(t("Exit_Confirm"))) call("exit.start").then((r) => { if (r && r.say) { exitLast.hidden = false; exitLast.textContent = r.say; } }); } }, t("Exit_Start"));
+  const exitBox = h("div", { class: "profile-bar", "data-a": "exit" }, h("span", { class: "caption" }, t("Exit_Title")), exitGo, exitHint, exitLast);
+  call("exit.state").then((s) => {
+    if (!s) return;
+    exitHint.textContent = t("Exit_Hint", s.minutes);
+    const l = s.last; if (!l) return;
+    exitLast.hidden = false; exitLast.textContent = [l.at, l.status, l.code, l.closed, l.note].filter(Boolean).join(" — ");
+  });
   // Start goes to the live monitor as soon as the queue is really running; a row with a bad field keeps the page here, where its error shows.
   let toMonitor = false;
   const start = h("button", { class: "btn go", "data-a": "start", onclick: () => { toMonitor = true; call("tests.exec", { cmd: "start" }).finally(() => { toMonitor = false; }); } }, icon("play"), t("Test_Start"));
@@ -44,7 +54,7 @@ export function mount(el) {
   const thermal = h("label", { class: "run-follow", "data-a": "tests-thermal" }, thermalBox, t("Test_Thermal"));
   el.append(
     h("header", { class: "page-head" }, h("div", {}, h("h1", { class: "page-title" }, t("Nav_Tests")), h("p", { class: "page-lede" }, t("Web_Tests_Lede")))),
-    notice, blocked, h("div", { class: "profile-bar" }, h("span", { class: "caption" }, t("Profile_Title")), profiles), profileNote, list,
+    notice, blocked, h("div", { class: "profile-bar" }, h("span", { class: "caption" }, t("Profile_Title")), profiles), profileNote, exitBox, list,
     h("div", { class: "dock" }, h("span", { class: "dock-set" }, start, cancel, watch), h("span", { class: "dock-set" }, together, thermal), h("span", { class: "grow" }),
       // One length for every test at once (each can still be changed after); the box goes back to its title so it can be picked again.
       h("select", { class: "field dock-len", "aria-label": t("Test_DurationAll"), title: t("Test_DurationAll"), onchange: (e) => { if (e.target.value) call("tests.exec", { cmd: "durationAll", value: e.target.value }); e.target.value = ""; } },
@@ -99,6 +109,7 @@ export function mount(el) {
       p.name, p.minutes ? h("span", { class: "chip-len" }, t("Web_Minutes", p.minutes)) : null)));   // (no "·" before it: in Persian it reads as a zero)
     for (const b of profiles.children) b.disabled = s.running;
     profileNote.hidden = !s.profileNote; profileNote.textContent = s.profileNote || "";
+    exitGo.disabled = s.running;
     start.disabled = !s.canStart; cancel.disabled = !s.running; watch.hidden = !s.running;
     togetherBox.checked = !!s.together; togetherBox.disabled = s.running;
     thermalBox.checked = !!s.thermalStop; thermalBox.disabled = s.running;

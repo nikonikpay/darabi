@@ -12,6 +12,9 @@ public static class TestProfiles
 {
     private static IReadOnlyDictionary<string, string> Preset(string name) => new Dictionary<string, string> { ["preset"] = name };
 
+    private static IReadOnlyList<ProfileTest> Ram(int pattern, int sequence, int fade, int cycles) =>
+        [new("memory.pattern", pattern), new("memory.sequence", sequence, Preset("all")), new("memory.bitfade", fade), new("memory.cycle", cycles)];
+
     public static IReadOnlyList<TestProfile> All { get; } =
     [
         // The owner's choice: two minutes a test, one for the drive, and the 3D garden for one whole walk (162 s). On 64 GB of RAM two minutes may
@@ -30,6 +33,12 @@ public static class TestProfiles
         new("everyday", "Profile_Everyday", "Profile_Everyday_Note",
             [new("system.daily", 1380), new("storage.daily", 600), new("cpu.cycle", 540, Preset("transient")), new("gpu.cycle", 540, Preset("transient")),
              new("memory.sequence", 300, Preset("spike")), new("gpu.thermal", 120), new("storage.smart", 5)]),
+        // The RAM alone, for a machine that passes and then blue-screens when the program is closed. The tests' sum plus about three minutes of
+        // allocation and, for the long ones, five of watching the program's exit (asked for on the Tests page afterwards) is the whole time.
+        new("ram10", "Profile_Ram10", "Profile_Ram10_Note", Ram(120, 240, 150, 90)),
+        new("bsod60", "Profile_Bsod60", "Profile_Bsod_Note", Ram(480, 1440, 210, 990)),
+        new("bsod90", "Profile_Bsod90", "Profile_Bsod_Note", Ram(720, 2400, 300, 1500)),
+        new("bsod120", "Profile_Bsod120", "Profile_Bsod_Note", Ram(1020, 3240, 360, 2100)),
         new("osstorage", "Profile_OsStorage", "Profile_OsStorage_Note",
             [new("storage.sequential", 120), new("storage.random4k", 120), new("storage.smart", 5), new("windows.dism", 120), new("windows.sfc", 240)]),
     ];

@@ -1905,7 +1905,7 @@
 آزمایش بعدی: در صفحهٔ ابزارهای ویندوز DISM /RestoreHealth را اجرا کنید و سپس دوباره sfc؛ RAM و درایو ویندوز را آزمون کنید.</value></data>
   <data name="Advice_Inconclusive" xml:space="preserve"><value>خطایی دیده نشد، اما آزمون نتوانست همهٔ آنچه خواسته شده بود را پوشش دهد؛ نتیجه نه قبول است نه رد. در جزئیات ببینید چه چیزی پوشش داده نشد و با زمان بیشتر تکرار کنید.</value></data>
   <data name="Advice_Inconclusive_Cores" xml:space="preserve"><value>هیچ هسته‌ای اشتباه محاسبه نکرد، اما همهٔ هسته‌ها آزمون نشدند (زمان تمام شد یا ویندوز رشته را روی هسته نگه نداشت). به هر هسته دست‌کم چند ثانیه بدهید: مدت آزمون باید دست‌کم تعداد هسته‌ها ضرب در ثانیه برای هر هسته باشد.</value></data>
-  <data name="Advice_Inconclusive_Memory" xml:space="preserve"><value>هیچ خطایی در رم دیده نشد و این نتیجه ایراد رم نیست؛ فقط زمان آزمون برای رسیدن به همهٔ الگوها کافی نبود، برای همین نمی‌شود آن را «قبول» نوشت. مدت آزمون را بیشتر کنید تا نتیجه قطعی شود؛ در جزئیات می‌بینید چند الگو اجرا شد.</value></data>
+  <data name="Advice_Inconclusive_Memory" xml:space="preserve"><value>خطایی دیده نشد، اما این تأیید کامل نیست. دلیل را در جزئیات بخوانید: زمان برای یک دور کامل کافی نبوده، حجم خواسته‌شده یا نصف رم در اختیار آزمون قرار نگرفته، یا ویندوز همهٔ بلوک‌ها را قفل نکرده است. برنامه‌های دیگر را ببندید و ۶۰ تا ۱۲۰ دقیقه اجرا کنید.</value></data>
   <data name="Advice_Inconclusive_BitFade" xml:space="preserve"><value>هیچ بیتی نپرید و خطایی دیده نشد، اما نتیجه کامل نیست و این ایراد رم نیست. یکی از دو دلیل است: هر الگو کمتر از ۶۰ ثانیه نگه داشته شد (مدت آزمون را بیشتر کنید؛ هر الگو نیمی از آن را می‌گیرد)، یا ویندوز قفل‌کردن بخشی از رم را نپذیرفت و آن بخش آزمون نشد. جزئیات می‌گوید کدام بوده؛ برنامه‌های دیگر را ببندید و دوباره اجرا کنید.</value></data>
   <data name="Advice_Inconclusive_Network" xml:space="preserve"><value>هیچ پاسخ اکویی برنگشت. ممکن است فایروال یا مقصد ICMP را مسدود کند؛ این خرابی کارت شبکه نیست. به روتر یا مقصد دیگری پینگ بگیرید؛ بنچمارک سرعت اینترنت اتصال را از راه دیگری بررسی می‌کند.</value></data>
   <data name="Advice_Error" xml:space="preserve"><value>خود آزمون با خطای برنامه متوقف شد؛ از این اجرا چیزی دربارهٔ قطعه معلوم نیست. دوباره اجرا کنید؛ اگر تکرار شد، گزارش برنامه (در تنظیمات) را برای پشتیبانی مازستا بفرستید.</value></data>
@@ -4763,4 +4763,33 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Rgb_Identify_Done" xml:space="preserve"><value>تمام</value></data>
   <data name="Rgb_Identify_None" xml:space="preserve"><value>چیزی روشن نشد؛ خاموشش کن</value></data>
   <data name="Rgb_Zone_Unset" xml:space="preserve"><value>{0} فقط تعداد پیش‌فرض است. با «شناسایی» خروجی را پیدا کنید و با «تشخیص خودکار» چراغ‌ها را بشمارید.</value></data>
+  <data name="Test_Memory_Cycle" xml:space="preserve"><value>رم · چرخه‌های بار، رها کردن و شروع دوباره (خرابی هنگام پایان)</value></data>
+  <data name="Log_MemCycle_Start" xml:space="preserve"><value>چرخهٔ {0} از {1}: پردازشی جدا {2} مگابایت می‌گیرد.</value></data>
+  <data name="Log_MemCycle_Phase" xml:space="preserve"><value>چرخهٔ {0}: {1}</value></data>
+  <data name="Log_MemCycle_Fault" xml:space="preserve"><value>گزارش کارگر: {0}</value></data>
+  <data name="Test_MemPreset_all" xml:space="preserve"><value>جامع: هر پنج پیش‌تنظیم</value></data>
+  <data name="Test_Option_MemTrim" xml:space="preserve"><value>حافظهٔ برنامه‌های دیگر</value></data>
+  <data name="Test_MemTrim_off" xml:space="preserve"><value>دست نخورد (عادی)</value></data>
+  <data name="Test_MemTrim_on" xml:space="preserve"><value>اول خالی شود (برای مقایسه)</value></data>
+  <data name="Profile_Ram10" xml:space="preserve"><value>رم، بررسی کوتاه</value></data>
+  <data name="Profile_Ram10_Note" xml:space="preserve"><value>حدود ده دقیقه از چهار آزمون رم: همهٔ نوع عملیات با شدت کمتر امتحان می‌شوند. دیده‌نشدن خطا تأیید کامل نیست؛ برای بررسی عمیق‌تر ۶۰ تا ۱۲۰ دقیقه پیشنهاد می‌شود.</value></data>
+  <data name="Profile_Bsod60" xml:space="preserve"><value>عیب‌یابی صفحه آبی، ۱ ساعت</value></data>
+  <data name="Profile_Bsod90" xml:space="preserve"><value>عیب‌یابی صفحه آبی، ۹۰ دقیقه (پیشنهادی)</value></data>
+  <data name="Profile_Bsod120" xml:space="preserve"><value>عیب‌یابی صفحه آبی، ۲ ساعت</value></data>
+  <data name="Profile_Bsod_Note" xml:space="preserve"><value>برای دستگاهی که تست‌ها را پاس می‌کند و با بستن برنامه صفحهٔ آبی می‌دهد: الگوها، توالی جامع، Bit Fade و چرخه‌های بار و رها کردن. بعد از پایان، دکمهٔ «خروج و مشاهده» پایین را بزنید؛ با آماده‌سازی و آن پنج دقیقه، کل زمان همان است که روی دکمه آمده.</value></data>
+  <data name="Exit_Title" xml:space="preserve"><value>مشاهدهٔ خروج برنامه</value></data>
+  <data name="Exit_Hint" xml:space="preserve"><value>کل برنامه بسته می‌شود و یک پردازش کوچک جدا سیستم را {0} دقیقه زیر نظر می‌گیرد. برای دیدن نتیجه برنامه را دوباره باز کنید.</value></data>
+  <data name="Exit_Start" xml:space="preserve"><value>خروج و مشاهده</value></data>
+  <data name="Exit_Confirm" xml:space="preserve"><value>برنامه الان کامل بسته می‌شود (پروفایل فنی که برنامه نگه داشته رها می‌شود). اول کارهایتان را ذخیره کنید. ادامه می‌دهید؟</value></data>
+  <data name="Exit_Stays" xml:space="preserve"><value>اورلی یا پروفایل فن برنامه را باز نگه می‌دارد، پس خروج کامل آزمودنی نیست. آن را خاموش کنید و دوباره بزنید.</value></data>
+  <data name="Exit_Status_Pending" xml:space="preserve"><value>در حال مشاهده</value></data>
+  <data name="Exit_Status_Survived" xml:space="preserve"><value>برنامه عادی خارج شد و در بازهٔ مشاهده اتفاقی نیفتاد</value></data>
+  <data name="Exit_Status_AppCrashed" xml:space="preserve"><value>برنامه هنگام بسته شدن خراب شد</value></data>
+  <data name="Exit_Status_SystemCrash" xml:space="preserve"><value>ویندوز صفحهٔ آبی ثبت کرده است</value></data>
+  <data name="Exit_Status_Interrupted" xml:space="preserve"><value>قطع شد: راه‌اندازی دوباره بدون ثبت صفحهٔ آبی</value></data>
+  <data name="Exit_Status_Inconclusive" xml:space="preserve"><value>بدون نتیجه</value></data>
+  <data name="Exit_Status_NotTested" xml:space="preserve"><value>خروج کامل آزموده نشد</value></data>
+  <data name="Help_Exit_Title" xml:space="preserve"><value>برای دستگاهی که درست موقع بستن برنامه صفحهٔ آبی می‌دهد: برنامه واقعاً خارج می‌شود و یک پردازش کوچک جدا ثبت می‌کند بعدش چه شد.</value></data>
+  <data name="HelpHow_Exit_Title" xml:space="preserve"><value>اول آزمون‌های رم را اجرا کنید.|اورلی و پروفایل فن را خاموش کنید.|«خروج و مشاهده» را بزنید و پنج دقیقه به سیستم دست نزنید.|برنامه را دوباره باز کنید و نتیجه را در صفحهٔ آزمون‌ها ببینید.</value></data>
+  <data name="Done_Memory_Short" xml:space="preserve"><value>{0}: در زمان انتخابی خطایی مشاهده نشد. برای بررسی عمیق‌تر ۶۰ تا ۱۲۰ دقیقه پیشنهاد می‌شود (این تأیید کامل نیست).</value></data>
 </root>

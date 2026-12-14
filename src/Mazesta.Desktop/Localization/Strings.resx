@@ -1905,7 +1905,7 @@ Likely causes: an interrupted update; disk errors; failing storage or RAM.
 Next: run DISM /RestoreHealth on the Windows Tools page, then sfc again; test the RAM and the Windows drive.</value></data>
   <data name="Advice_Inconclusive" xml:space="preserve"><value>No error was seen, but the test could not cover everything it was asked to; the result is neither a pass nor a fail. See the detail for what was left out, and repeat with more time.</value></data>
   <data name="Advice_Inconclusive_Cores" xml:space="preserve"><value>No core computed wrongly, but not every core was tested (the time ran out, or Windows would not keep the thread on a core). Give each core at least a few seconds: the length should be at least the number of cores × seconds per core.</value></data>
-  <data name="Advice_Inconclusive_Memory" xml:space="preserve"><value>No error was found in the RAM and this is not a fault of the RAM: the test simply did not have time to reach every pattern, so it cannot honestly be called a pass. Run it longer for a firm result; the detail shows how many patterns ran.</value></data>
+  <data name="Advice_Inconclusive_Memory" xml:space="preserve"><value>No error was seen, but this is not a full confirmation. The details say why: the time was too short for a whole round, the asked size or half the RAM could not be held, or Windows did not lock every block. Close other programs and run 60 to 120 minutes.</value></data>
   <data name="Advice_Inconclusive_BitFade" xml:space="preserve"><value>No bit faded and no error was seen, but the result is not complete, and it is not a RAM fault. Either each pattern was held for less than 60 s (run it longer; each pattern gets half of the run), or Windows would not lock part of the RAM and that part was not tested. The detail says which; close other programs and run it again.</value></data>
   <data name="Advice_Inconclusive_Network" xml:space="preserve"><value>Not one echo reply came back. A firewall or the target may drop ICMP - that is not a fault of the network card. Ping the router or another target; the internet speed benchmark checks the connection another way.</value></data>
   <data name="Advice_Error" xml:space="preserve"><value>The test itself stopped with a program error; this run says nothing about the part. Run it again; if it repeats, send the app's log (in Settings) to Mazesta support.</value></data>
@@ -4763,4 +4763,33 @@ Cancel: stop.</value></data>
   <data name="Rgb_Identify_Done" xml:space="preserve"><value>Done</value></data>
   <data name="Rgb_Identify_None" xml:space="preserve"><value>Nothing lit: switch it off</value></data>
   <data name="Rgb_Zone_Unset" xml:space="preserve"><value>{0} LEDs is only the default. Use "Identify" to find the socket and "Detect" to count its LEDs.</value></data>
+  <data name="Test_Memory_Cycle" xml:space="preserve"><value>RAM · Load and let-go cycles (crash at exit)</value></data>
+  <data name="Log_MemCycle_Start" xml:space="preserve"><value>Cycle {0} of {1}: a process of its own takes {2} MiB.</value></data>
+  <data name="Log_MemCycle_Phase" xml:space="preserve"><value>Cycle {0}: {1}</value></data>
+  <data name="Log_MemCycle_Fault" xml:space="preserve"><value>Worker reported: {0}</value></data>
+  <data name="Test_MemPreset_all" xml:space="preserve"><value>Comprehensive: all five presets</value></data>
+  <data name="Test_Option_MemTrim" xml:space="preserve"><value>Other programs' memory</value></data>
+  <data name="Test_MemTrim_off" xml:space="preserve"><value>Left alone (normal)</value></data>
+  <data name="Test_MemTrim_on" xml:space="preserve"><value>Trim first (for comparison)</value></data>
+  <data name="Profile_Ram10" xml:space="preserve"><value>RAM, short check</value></data>
+  <data name="Profile_Ram10_Note" xml:space="preserve"><value>About ten minutes of the four RAM tests: every operation is tried with less intensity. No error seen is not a full confirmation; 60 to 120 minutes are recommended for a deeper check.</value></data>
+  <data name="Profile_Bsod60" xml:space="preserve"><value>Blue-screen hunt, 1 hour</value></data>
+  <data name="Profile_Bsod90" xml:space="preserve"><value>Blue-screen hunt, 90 min (recommended)</value></data>
+  <data name="Profile_Bsod120" xml:space="preserve"><value>Blue-screen hunt, 2 hours</value></data>
+  <data name="Profile_Bsod_Note" xml:space="preserve"><value>For a machine that passes and blue-screens when the program is closed: pattern, the comprehensive sequence, bit fade, and load and let-go cycles. When it ends, press “Close and watch” below; with preparation and those five minutes the whole time is the one on the button.</value></data>
+  <data name="Exit_Title" xml:space="preserve"><value>Watch the program's exit</value></data>
+  <data name="Exit_Hint" xml:space="preserve"><value>Closes the whole program and watches the machine for {0} minutes from a small separate process. Open the program again to read the result.</value></data>
+  <data name="Exit_Start" xml:space="preserve"><value>Close and watch</value></data>
+  <data name="Exit_Confirm" xml:space="preserve"><value>The program will close completely now (fan profiles held by it are released). Save your work first. Continue?</value></data>
+  <data name="Exit_Stays" xml:space="preserve"><value>The overlay or a fan profile keeps the program running, so the full exit cannot be tested. Turn it off and try again.</value></data>
+  <data name="Exit_Status_Pending" xml:space="preserve"><value>Being watched</value></data>
+  <data name="Exit_Status_Survived" xml:space="preserve"><value>The program exited normally and nothing happened in the window</value></data>
+  <data name="Exit_Status_AppCrashed" xml:space="preserve"><value>The program crashed while closing</value></data>
+  <data name="Exit_Status_SystemCrash" xml:space="preserve"><value>Windows recorded a blue screen</value></data>
+  <data name="Exit_Status_Interrupted" xml:space="preserve"><value>Interrupted: restart with no blue-screen record</value></data>
+  <data name="Exit_Status_Inconclusive" xml:space="preserve"><value>Inconclusive</value></data>
+  <data name="Exit_Status_NotTested" xml:space="preserve"><value>The full exit was not tested</value></data>
+  <data name="Help_Exit_Title" xml:space="preserve"><value>For a machine that blue-screens right when the program closes: the program exits for real and a separate small process records what happens next.</value></data>
+  <data name="HelpHow_Exit_Title" xml:space="preserve"><value>Run the RAM tests first.|Turn the overlay and fan profiles off.|Press “Close and watch” and leave the machine alone for five minutes.|Open the program again and read the result on the Tests page.</value></data>
+  <data name="Done_Memory_Short" xml:space="preserve"><value>{0}: no error seen in the chosen time. 60 to 120 minutes are recommended for a deeper check (not a full confirmation).</value></data>
 </root>

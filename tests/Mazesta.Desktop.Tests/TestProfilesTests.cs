@@ -23,13 +23,24 @@ public class TestProfilesTests
     }
 
     [Fact] public void Every_profile_with_a_graphics_test_also_runs_the_graphics_temperature_test()
-        => Assert.All(TestProfiles.All.Where(p => p.Id != "osstorage"), p => Assert.Contains(p.Tests, t => t.TestId == "gpu.thermal"));
+        => Assert.All(TestProfiles.All.Where(p => p.Tests.Any(t => t.TestId.StartsWith("gpu."))), p => Assert.Contains(p.Tests, t => t.TestId == "gpu.thermal"));
 
     [Fact] public void Everyday_and_the_Windows_drive_profile_stay_within_their_hours()
     {
         Assert.InRange(TestProfiles.All.Single(p => p.Id == "everyday").Tests.Sum(t => t.Seconds), 1, 3600);
         Assert.InRange(TestProfiles.All.Single(p => p.Id == "osstorage").Tests.Sum(t => t.Seconds), 570, 630);
         Assert.All(TestProfiles.All.SelectMany(p => p.Tests).Where(t => t.Options is not null), t => Assert.True(t.Options!.ContainsKey("preset")));
+    }
+
+    [Fact] public void The_blue_screen_profiles_leave_room_for_preparing_and_watching_the_exit_inside_their_time()
+    {
+        foreach (var (id, minutes) in new[] { ("bsod60", 60), ("bsod90", 90), ("bsod120", 120) })
+        {
+            var p = TestProfiles.All.Single(x => x.Id == id);
+            Assert.Equal((minutes - 8) * 60, p.Tests.Sum(t => t.Seconds));   // about three minutes of allocation and five of watching
+            Assert.Equal("all", p.Tests.Single(t => t.TestId == "memory.sequence").Options!["preset"]);
+        }
+        Assert.Equal(600, TestProfiles.All.Single(x => x.Id == "ram10").Tests.Sum(t => t.Seconds));
     }
 
     private sealed class Stub(TestDefinition d) : ITestExecutor

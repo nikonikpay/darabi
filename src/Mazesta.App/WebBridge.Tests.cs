@@ -136,10 +136,16 @@ public sealed partial class WebBridge
             string level = failed > 0 || stopped || findings.Any(f => f.Level == Mazesta.Core.Health.Checkup.FindingLevel.Problem) ? "Problem"
                 : unsure || findings.Any(f => f.Level == Mazesta.Core.Health.Checkup.FindingLevel.Attention) ? "Attention" : "Good";
             // Only too little time (nothing failed, no finding to look at): say so in plain words and how long a full run takes, instead of "needs review".
-            bool partial = level == "Attention" && failed == 0 && !findings.Any(f => f.Level == Mazesta.Core.Health.Checkup.FindingLevel.Attention)
+            // A RAM result short of a pass may be short of RAM or of locked pages, not only of time: it is never shown as passed.
+            bool partial = g.Key != "Memory" && level == "Attention" && failed == 0 && !findings.Any(f => f.Level == Mazesta.Core.Health.Checkup.FindingLevel.Attention)
                 && g.All(r => r.Outcome is TestOutcome.Passed or TestOutcome.Inconclusive);
             var timeNotes = partial ? g.Where(r => r.Outcome == TestOutcome.Inconclusive && j.Queue.Any(q => q.Definition.Id == r.Id)).Select(r =>
                 Loc.Format("Done_NeedTime", Name(r.Id), Math.Ceiling(j.Queue.First(q => q.Definition.Id == r.Id).Definition.DefaultDurationSeconds / 60.0), Math.Max(1, Math.Round(((r.FinishedAt - r.StartedAt)?.TotalMinutes ?? 0))))).ToList() : null;
+            if (g.Key == "Memory" && failed == 0 && !stopped)
+            {
+                var unsureTests = g.Where(r => r.Outcome == TestOutcome.Inconclusive).Select(r => Loc.Format("Done_Memory_Short", Name(r.Id))).ToList();
+                if (unsureTests.Count > 0) timeNotes = unsureTests;
+            }
             return new
             {
                 partial, timeNotes,

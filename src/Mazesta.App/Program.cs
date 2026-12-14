@@ -52,6 +52,10 @@ internal sealed class Program : ApplicationContext
         // The setup (already elevated) asks for the driver to be checked and put in, as a part of installing or updating: no window, no services; exit 0 when PawnIO is in place.
         if (args.Length == 1 && args[0] == InstallDriverArgument)
             return Mazesta.Hardware.Lhm.PawnIoDriver.EnsureInstalled(true, Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance) is Mazesta.Hardware.Lhm.PawnIoInstallResult.AlreadyInstalled or Mazesta.Hardware.Lhm.PawnIoInstallResult.Installed ? 0 : 1;
+        // One cycle of the RAM's load-and-let-go test in a process of its own, and the watcher of this program's own exit: no window, no services, no
+        // sensors, and before the single-instance check, or they would only bring the running window forward.
+        if (args.Length == 4 && args[0] == Mazesta.Diagnostics.Memory.MemoryCycleWorker.Argument) return Mazesta.Diagnostics.Memory.MemoryCycleWorker.Main(args);
+        if (args.Length == 2 && args[0] == Mazesta.Diagnostics.ExitWatch.Argument) return Mazesta.Diagnostics.ExitWatch.Watch(args[1], since => new Mazesta.Diagnostics.Whea.WheaErrorSource().Since(since).Count);
         // Explorer's right-click entries (block a program in the firewall, exclude a folder from the antivirus): one change, one box, no window of the app.
         if (ShieldCli.Is(args)) return ShieldCli.Run(args, ConfiguredLanguage());
         // A downloaded release, started by the running app to put itself in place: no window, no services; see AppUpdater.Apply.
@@ -76,7 +80,7 @@ internal sealed class Program : ApplicationContext
         Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
         Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
         Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
-        using var app = new Program();
+        using var app = new Program(); s_app = app;
         Thread.CurrentThread.Priority = ThreadPriority.AboveNormal;   // the overlay is drawn here; it must keep up while other programs load every core
         try { app.Start(overlayOnly, background); Application.Run(app); }
         catch (Exception e) { app._log?.LogCritical(e, "The app could not start"); Fatal(e, app._paths); return 1; }
@@ -84,6 +88,9 @@ internal sealed class Program : ApplicationContext
         return 0;
     }
 
+    private static Program? s_app;
+    /// <summary>Whether closing the window now would leave the process running (the overlay or a fan profile, with the tray).</summary>
+    internal static bool StaysWithoutWindow => s_app?.KeepAlive() == true;
     private static int s_fatal;
     /// <summary>A start that fails says so and leaves its reason in Data\logs (or the temp folder when Data cannot be written), never a silent exit: on
     /// older Windows 10 a closed app with no window was all a user saw. No box in an unattended self-test: nobody is there to close it.</summary>
@@ -311,12 +318,24 @@ internal sealed class Program : ApplicationContext
         if (settings.Enabled && !WallpaperControl.Running()) WallpaperControl.Apply(paths, settings, log);
     }
 
+    /// <summary>A test still running when the program ends is cancelled and waited for: it frees its memory and writes its checkpoint first.</summary>
+    private void StopTests()
+    {
+        if (_services?.GetService<Mazesta.Diagnostics.TestEngine>() is not { State: Mazesta.Diagnostics.TestEngineState.Running } tests) return;
+        _log?.LogInformation("The program is ending while tests run; they are cancelled first");
+        tests.RequestCancel();
+        var waited = System.Diagnostics.Stopwatch.StartNew();
+        while (tests.State == Mazesta.Diagnostics.TestEngineState.Running && waited.Elapsed < TimeSpan.FromSeconds(45)) Thread.Sleep(50);
+        if (tests.State == Mazesta.Diagnostics.TestEngineState.Running) _log?.LogWarning("The tests had not stopped after 45 seconds; ending all the same");
+    }
+
     private void End()
     {
         _activateWait?.Unregister(null); _activate?.Dispose();
         _toggleWait?.Unregister(null); _toggle?.Dispose(); _moveWait?.Unregister(null); _move?.Dispose(); _layoutWait?.Unregister(null); _layout?.Dispose(); _presetWait?.Unregister(null); _preset?.Dispose(); _shown?.Dispose(); _busy?.Reset(); _busy?.Dispose();
         if (_config is not null) _store?.Save(_config);   // the overlay's last state, when the app ended from the tray with no window to save it
         _usageUploader?.SendAsync().Wait(TimeSpan.FromSeconds(4)); _usageUploader?.Dispose(); Inbox?.Dispose();   // what is left is sent on the way out, if the site answers quickly
+        StopTests();   // before anything a running test reads or writes is taken away under it
         _fans?.Dispose(); _gpuFan?.Dispose(); Recorder?.Dispose();
         if (_services is not null) { _services.GetRequiredService<PollingEngine>().Dispose(); _services.Dispose(); }
         LogProvider?.Dispose();
