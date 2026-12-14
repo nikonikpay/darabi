@@ -57,7 +57,8 @@ public sealed class ReportText
 
     /// <summary>The one highlighted line: how much more time a deeper check takes; null when time is not what was short.</summary>
     public string? MoreTime(ShortReason reason, bool memory, double seconds, double? full)
-        => !reason.HasFlag(ShortReason.Time) ? null
+        // RAM: a run under an hour is short for a deeper check even when every pattern got through once.
+        => !reason.HasFlag(ShortReason.Time) && !(memory && seconds < 3600) ? null
          : memory ? IsRtl ? "برای بررسی دقیق‌تر زمان بیشتری لازم است (۶۰ تا ۱۲۰ دقیقه)." : "A deeper check needs more time (60 to 120 minutes)."
          : full is { } f && f > seconds + 1 ? ShortRun(ReportFormat.Duration(seconds), ReportFormat.Duration(f))
          : IsRtl ? "برای بررسی دقیق‌تر زمان بیشتری لازم است." : "A deeper check needs more time.";

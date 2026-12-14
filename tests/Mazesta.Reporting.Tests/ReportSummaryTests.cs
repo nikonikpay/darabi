@@ -217,7 +217,8 @@ public class CleanButShortTests
         var run = report.Tests[0];
         Assert.Contains("زمان بیشتری", ReportText.Persian.MoreTime(run)); Assert.DoesNotContain("گیگابایت", ReportText.Persian.MoreTime(run));
         Assert.Contains("گیگابایت", ReportText.Persian.Plain(run)); Assert.Contains("بررسی نشد", ReportText.Persian.Coverage(run));
-        Assert.Null(ReportText.Persian.MoreTime(Ram(5, ShortReason.Coverage)));
+        Assert.NotNull(ReportText.Persian.MoreTime(Ram(5, ShortReason.Coverage)));   // a minute of RAM testing is short, whatever else is missing
+        Assert.Null(ReportText.Persian.MoreTime(Ram(5, ShortReason.Coverage) with { DurationSeconds = 3600 }));
         Assert.Contains("<div class=\"advice\">" + ReportText.Persian.MoreTime(run) + "</div>", full);
         Assert.Contains(ReportText.Persian.VerdictPassed, ReportPlainText.Write(report, ReportText.Persian));
     }
