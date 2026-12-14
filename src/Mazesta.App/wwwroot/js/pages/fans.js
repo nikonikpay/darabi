@@ -88,6 +88,8 @@ export function curveEditor({ onChange }) {
   return { svg, set(points, f, c) { pts = points.map((p) => [p[0], p[1]]); floor = f; ceil = c; draw(); }, get: () => pts.map((p) => [...p]), live(temp) { now = temp; draw(); }, readOnly(v) { readOnly = v; svg.classList.toggle("ro", v); draw(); } };
 }
 
+const settingsOf = (c) => JSON.stringify([c.mode, c.manual, c.source, c.points]);
+
 export function mount(el) {
   const cards = new Map();   // channel id → its card, kept so the live values change without drawing the editors again
   let guard = 85, floor = 20, timer = 0, saveTimer = 0, last = null;
@@ -159,7 +161,14 @@ export function mount(el) {
     sync();
     const el = box({ cls: "p-cpu", ico: "fan", title: c.name, sub: c.part, extra: "fan-card", a: "fans",
       body: [h("div", { class: "fan-head" }, wheel, h("div", { class: "fan-top" }, h("div", { class: "fan-read" }, duty, rpm), bar)), modes, fixedBox, curveBox, held, details] });
-    return { el, wheel, name, duty, rpm, gauge, held, editor, mine, source, sync, modes, sig: `${c.name}|${c.kind}` };
+    // What a profile, the tray or "back to automatic" changed is drawn too; only a change on the host's side is taken, so a choice in the middle of being made stays.
+    let known = settingsOf(c);
+    function take(ch) {
+      const next = settingsOf(ch); if (next === known) return; known = next;
+      editor.set(ch.points, ch.min, ch.max); source.value = ch.source;
+      fixed.value = Math.max(ch.min, Math.round(ch.manual)); fixedOut.textContent = `${fixed.value}%`;
+    }
+    return { el, wheel, name, duty, rpm, gauge, held, editor, mine, source, sync, modes, take, sig: `${c.name}|${c.kind}` };
   }
 
   function render(s) {
@@ -175,7 +184,7 @@ export function mount(el) {
     for (const ch of s.channels) {
       let card = cards.get(ch.id);
       if (!card) { card = build(ch); cards.set(ch.id, card); grid.append(card.el); }
-      else if (card.mine.mode !== ch.mode) { card.mine.mode = ch.mode; card.sync(); }
+      else { card.take(ch); if (card.mine.mode !== ch.mode) { card.mine.mode = ch.mode; card.sync(); } }
       card.el.hidden = !ch.wired && !showUnwired;
       card.duty.textContent = ch.percent != null ? `${Math.round(ch.percent)}%` : "—"; card.rpm.textContent = ch.rpm != null ? `${Math.round(ch.rpm)} ${t("Fans_Rpm")}` : "";
       // The drawing turns with the measured speed (slowed so the eye can follow it), and stands still when there is none.
