@@ -1,10 +1,10 @@
 using Mazesta.Core.Providers; using System.Security.Principal; using LibreHardwareMonitor.Hardware; using LibreHardwareMonitor.Hardware.Storage; using LibreHardwareMonitor.PawnIo;
 using Mazesta.Core.Hardware; using Mazesta.Core.Time; using Microsoft.Extensions.Logging;
 namespace Mazesta.Hardware.Lhm;
-public sealed class LibreHardwareMonitorProvider : ISensorProvider, IFanControlSource
+public sealed class LibreHardwareMonitorProvider : ISensorProvider, IFanControlSource, IProcessorReport
 {
     public const string ReasonPawnIoMissing = "Provider.PawnIoMissing", ReasonNotElevated = "Provider.NotElevated", ReasonOpenFailed = "Provider.OpenFailed", ReasonNoHardware = "Provider.NoHardware", ReasonCpuSensorsUnread = "Provider.CpuSensorsUnread";
-    private sealed class NodeState(MappedNode mapped) { public MappedNode Mapped = mapped; public DateTimeOffset? LastOk; public DateTimeOffset LastSlowLog; public string? Failure; public DateTimeOffset? FailingSince; public int ConsecutiveFailures; }
+    private sealed class NodeState(MappedNode mapped) { public MappedNode Mapped = mapped; public int SensorCount = mapped.Source.Sensors.Length; public DateTimeOffset? LastOk; public DateTimeOffset LastSlowLog; public string? Failure; public DateTimeOffset? FailingSince; public int ConsecutiveFailures; }
     private readonly ILhmComputer _computer; private readonly Func<bool> _pawnIo, _elevated; private readonly IClock _clock; private readonly ILogger _log;
     private readonly Action? _beforeOpen; private readonly Func<string>? _describe; private readonly Func<bool>? _restart;
     private readonly LhmHardwareMapper _mapper; private readonly List<NodeState> _nodes = [];
@@ -210,6 +210,38 @@ public sealed class LibreHardwareMonitorProvider : ISensorProvider, IFanControlS
         catch (Exception ex) { _log.LogWarning(ex, "Late hardware could not be added; tried again at the next read"); }
     }
 
+    /// <summary>The driver switches some sensors on only once they first give a value, after the part was listed: they are added here, and <see cref="Hardware"/> is
+    /// a new list so that whoever shows it reads it again.</summary>
+    private void AddLateSensors()
+    {
+        bool added = false;
+        foreach (var n in _nodes)
+        {
+            try
+            {
+                int count = n.Mapped.Source.Sensors.Length;
+                if (count == n.SensorCount) continue;
+                n.SensorCount = count;
+                if (LhmHardwareMapper.Remap(n.Mapped) is not { } next) continue;
+                _log.LogInformation("Node {Node}: {Count} sensor(s) switched on after the start", n.Mapped.Node.Id, next.Sensors.Count - n.Mapped.Sensors.Count);
+                n.Mapped = next; added = true;
+            }
+            catch (Exception ex) { _log.LogWarning(ex, "Late sensors of {Node} could not be added", n.Mapped.Node.Id); }
+        }
+        if (added) Hardware = _nodes.Select(n => n.Mapped.Node).ToList();
+    }
+
+    /// <summary>The driver's own dump of the processor (model-specific registers, and on AMD the SMU table's version and whether its layout is known):
+    /// what tells why a model shows no PPT, TDC or EDC. For the diagnostics zip.</summary>
+    public string ProcessorReport()
+    {
+        var text = new System.Text.StringBuilder();
+        foreach (var n in _nodes.Where(n => n.Mapped.Node.Kind == HardwareKind.Cpu))
+            try { text.AppendLine(n.Mapped.Source.GetReport()); }
+            catch (Exception ex) { _log.LogWarning(ex, "Processor report failed"); text.AppendLine(ex.Message); }
+        return text.ToString();
+    }
+
     public PollResult Poll(PollRequest request)
     {
         if (_computer.Revision != _seenRevision) JoinLate();
@@ -234,6 +266,7 @@ public sealed class LibreHardwareMonitorProvider : ISensorProvider, IFanControlS
             // here is a cheap already-zero check per sensor and catches every sensor LHM ever exposes.
             DisableSensorHistory(n.Mapped.Source);
         }
+        AddLateSensors();
         var readings = new List<SensorReading>(_nodes.Sum(n => n.Mapped.Sensors.Count));
         var status = new Dictionary<HardwareId, NodeStatus>(_nodes.Count);
         foreach (var n in _nodes)

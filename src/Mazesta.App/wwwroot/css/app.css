@@ -479,6 +479,8 @@ a.tile:hover { background: var(--ink-3); border-color: var(--rule-2); border-inl
 .fam-fold[aria-expanded="true"] svg { transform: none; }
 .fam-count { margin-inline-start: 8px; color: var(--paper-3); font-weight: 400; font-size: 11px; }
 .sensor-name { font-family: var(--lat); direction: ltr; unicode-bidi: isolate; }
+.sensor-raw { margin-inline-start: 8px; opacity: .6; font-size: .8em; }
+.group-note { margin: 0; padding: 8px 12px; }
 
 /* The chart column: a range bar, then the charts stacked, newest on top; it stays in view while the table scrolls. */
 .chart-col { position: sticky; top: 56px; max-height: calc(100vh - 160px); overflow-y: auto; overscroll-behavior: contain; padding-inline-end: 4px; scrollbar-gutter: stable; }

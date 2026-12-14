@@ -6,7 +6,7 @@ namespace Mazesta.Hardware.Nvidia;
 /// the counters the driver keeps (<see cref="NvmlPcieCounters"/>) and their total. A card is matched to its node by name, in order among cards of
 /// the same name. Everything else passes through untouched.
 /// </summary>
-public sealed class NvidiaPcieSensors : ISensorProvider, IFanControlSource
+public sealed class NvidiaPcieSensors : ISensorProvider, IFanControlSource, IProcessorReport
 {
     private sealed record Attached(PcieCard Card, SensorDefinition? Total, IReadOnlyList<SensorDefinition> Sensors);
     private readonly ISensorProvider inner;
@@ -17,6 +17,7 @@ public sealed class NvidiaPcieSensors : ISensorProvider, IFanControlSource
     public IReadOnlyList<FanChannel> Fans() => inner is IFanControlSource f ? f.Fans() : [];
     public bool SetManual(string id, double percent) => inner is IFanControlSource f && f.SetManual(id, percent);
     public bool SetAuto(string id) => inner is IFanControlSource f && f.SetAuto(id);
+    public string ProcessorReport() => inner is IProcessorReport r ? r.ProcessorReport() : "";
     public string Name => inner.Name;
     public ProviderStatus Status => inner.Status;
     // The inner provider says Ready inside its Start, before the cards' counters are added here; listeners read Hardware on it, so the
@@ -60,8 +61,8 @@ public sealed class NvidiaPcieSensors : ISensorProvider, IFanControlSource
     public PollResult Poll(PollRequest request)
     {
         var result = inner.Poll(request);
-        // Hardware that joined after the start (late drives, the overlay-only start's memory) is added to what is listed here.
-        if (!ReferenceEquals(inner.Hardware, _inner)) { _inner = inner.Hardware; var known = Hardware.Select(n => n.Id).ToHashSet(); Hardware = [.. Hardware, .. _inner.Where(n => !known.Contains(n.Id))]; }
+        // Hardware that joined after the start (late drives, the overlay-only start's memory) and sensors switched on later are taken over; the cards' own counters stay.
+        if (!ReferenceEquals(inner.Hardware, _inner)) { _inner = inner.Hardware; Hardware = _inner.Select(WithCounters).ToList(); }
         if (_cards.Count == 0) return result;
         var readings = result.Readings.ToList();
         foreach (var a in _cards)
@@ -76,6 +77,12 @@ public sealed class NvidiaPcieSensors : ISensorProvider, IFanControlSource
             }
         }
         return result with { Readings = readings };
+    }
+
+    private HardwareNode WithCounters(HardwareNode node)
+    {
+        var mine = _cards.FirstOrDefault(a => a.Sensors.Count > 0 && a.Sensors[0].Hardware == node.Id);
+        return mine is null ? node : node with { Sensors = [.. node.Sensors, .. mine.Total is null ? [] : new[] { mine.Total }, .. mine.Sensors] };
     }
 
     private SensorReading Reading(SensorDefinition s, double? v, DateTimeOffset now) => new(s.Id, v, now, ReadingValidator.Validate(s.Kind, v), "NVML");

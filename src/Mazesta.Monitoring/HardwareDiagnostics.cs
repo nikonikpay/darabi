@@ -36,8 +36,8 @@ public static class HardwareDiagnosticsReport
             foreach (var missing in Missing(n)) lines.Add($"{n.Kind} '{n.Name}': no {missing} sensor");
         foreach (var n in nodes)
         {
-            int unmapped = n.Sensors.Count(s => s.Role == SensorRole.None);
-            if (unmapped > 0) lines.Add($"{n.Kind} '{n.Name}': {unmapped} sensor(s) without a role: {string.Join(", ", n.Sensors.Where(s => s.Role == SensorRole.None).Select(s => $"'{s.Name}'").Take(8))}");
+            int unmapped = n.Sensors.Count(s => s.Role == SensorRole.None && !s.Hidden);
+            if (unmapped > 0) lines.Add($"{n.Kind} '{n.Name}': {unmapped} sensor(s) without a role: {string.Join(", ", n.Sensors.Where(s => s.Role == SensorRole.None && !s.Hidden).Select(s => $"'{s.Name}'").Take(8))}");
             foreach (var s in NeverGood(n, tallies))
                 if (Explain(n, s, tallies) is null) lines.Add($"{n.Kind} '{n.Name}': '{s.Name}' ({s.Id.Value}) never read a good value, last {tallies[s.Id].Last}");
         }
@@ -50,7 +50,7 @@ public static class HardwareDiagnosticsReport
         => [.. nodes.SelectMany(n => NeverGood(n, tallies).Select(s => Explain(n, s, tallies) is { } why ? $"{n.Kind} '{n.Name}': '{s.Name}' {why}" : null)).OfType<string>()];
 
     private static IEnumerable<SensorDefinition> NeverGood(HardwareNode n, IReadOnlyDictionary<SensorId, SensorTally> tallies)
-        => n.Sensors.Where(s => !Specs.Contains(s.Role) && tallies.TryGetValue(s.Id, out var t) && t.Good == 0 && t.Bad > 0);
+        => n.Sensors.Where(s => !s.Hidden && !Specs.Contains(s.Role) && tallies.TryGetValue(s.Id, out var t) && t.Good == 0 && t.Bad > 0);
 
     private static string? Explain(HardwareNode n, SensorDefinition s, IReadOnlyDictionary<SensorId, SensorTally> tallies)
     {

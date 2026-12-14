@@ -1023,6 +1023,9 @@ The reason was saved in this file; send it to Mazesta:
   <data name="Web_Chart_Hint" xml:space="preserve"><value>Double-click a sensor to add its chart.</value></data>
   <data name="Web_Chart_Max" xml:space="preserve"><value>At most {0} charts can be open. Remove one first.</value></data>
   <data name="Web_Sensors_Count" xml:space="preserve"><value>{0} sensors</value></data>
+  <data name="Web_Sensor_Raw" xml:space="preserve"><value>raw input</value></data>
+  <data name="Web_Sensor_Raw_Tip" xml:space="preserve"><value>The driver hides this input by default: it has no name for it and nothing may be wired to it.</value></data>
+  <data name="Web_Sensors_NoAmdLimits" xml:space="preserve"><value>{0}: not read on this processor model.</value></data>
   <data name="Web_Group_SelectAll" xml:space="preserve"><value>Select the whole group</value></data>
   <data name="Web_Group_Count" xml:space="preserve"><value>{0} items · {1} selected</value></data>
   <data name="Web_Bench_Best" xml:space="preserve"><value>Best on this system</value></data>

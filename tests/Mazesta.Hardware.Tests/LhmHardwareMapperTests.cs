@@ -45,10 +45,12 @@ public class LhmHardwareMapperTests
         Assert.Equal(nodes[0].Node.Id, nodes[1].Node.ParentId);
         Assert.Equal(HardwareKind.Motherboard, nodes[1].Node.Kind);
     }
-    [Fact] public void Hidden_sensors_are_skipped()
+    [Fact] public void Hidden_sensors_are_listed_as_hidden_with_no_role()
     {
         var mem = new FakeHardware(HardwareType.Memory, "/memory/dimm/0", "DIMM"); mem.Add("Thermal Sensor Low Limit", SensorType.Temperature, 2, 0, hidden: true); mem.Add("DIMM #1", SensorType.Temperature, 0, 38);
-        Assert.Single(Mapper().Map([mem])[0].Sensors);
+        var sensors = Mapper().Map([mem])[0].Sensors.Select(s => s.Definition).ToList();
+        Assert.Equal([false, true], sensors.Select(s => s.Hidden));
+        Assert.Equal(SensorRole.None, sensors[1].Role);
     }
 
     // Regression: an NVIDIA driver reported two loads with the same identifier; the duplicate key crashed the whole Monitoring page.

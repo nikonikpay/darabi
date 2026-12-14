@@ -28,6 +28,11 @@ on("snapshot", (d) => {
   for (const fn of subs) fn(d.t);
 });
 
+// A part or a sensor that came after the list was read: it is read again, then the pages that list sensors redraw.
+const hwSubs = new Set();
+export function onHardware(fn) { hwSubs.add(fn); return () => hwSubs.delete(fn); }
+on("hardwareChanged", async () => { await loadHardware().catch(() => {}); for (const fn of hwSubs) fn(); });
+
 export function subscribe(fn) { subs.add(fn); return () => subs.delete(fn); }
 
 export function value(id) { const r = id && readings.get(id); return r && r.q === "Ok" ? r.v : null; }

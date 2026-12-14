@@ -24,9 +24,18 @@ internal sealed class LhmHardwareMapper(Func<IHardware, string?> storageSerialRe
         // The provider can name two parts alike: on a Gigabyte X299 AORUS Gaming 7 each memory module came twice under /memory/dimm/N (once with
         // its thermal sensor, once without), and the one clash stopped every sensor of the machine. The later one takes a numbered id.
         for (int n = 2; !taken.Add(id); n++) id = HardwareId.FromProviderPath(kind, $"{path}/{n}");
+        var sensors = SensorsOf(hw, id);
+        var node = new HardwareNode(id, kind, VendorOf(hw.HardwareType, path), hw.Name, parentId, serial is not null || kind != HardwareKind.Storage, sensors.Select(m => m.Definition).ToList());
+        into.Add(new MappedNode(node, hw, sensors));
+        foreach (var sub in hw.SubHardware) Visit(sub, id, into, taken);
+    }
+    /// <summary>Every sensor the part exposes now, the ones the driver hides by default too.</summary>
+    private static List<MappedSensor> SensorsOf(IHardware hw, HardwareId id)
+    {
         var sensors = new List<MappedSensor>();
+        string path = hw.Identifier.ToString();
         int ordinal = 0; var seen = new HashSet<SensorId>();
-        foreach (var s in hw.Sensors.Where(s => !s.IsDefaultHidden).OrderBy(s => s.SensorType).ThenBy(s => s.Index))
+        foreach (var s in hw.Sensors.OrderBy(s => s.SensorType).ThenBy(s => s.Index))
         {
             bool gpuData = s.SensorType == SensorType.Data && hw.HardwareType is HardwareType.GpuNvidia or HardwareType.GpuAmd or HardwareType.GpuIntel;
             var sensorKind = gpuData ? SensorKind.SmallData : SensorKindOf(s.SensorType);
@@ -35,13 +44,22 @@ internal sealed class LhmHardwareMapper(Func<IHardware, string?> storageSerialRe
             string name = SensorNameCatalog.Resolve(hw, s);
             var sensorId = SensorId.Create(id, sensorPath);
             if (!seen.Add(sensorId)) continue;   // a driver can report the same identifier twice; ids key every dictionary downstream, so the first one wins
-            var def = new SensorDefinition(sensorId, id, name, sensorKind, Units.ForKind(sensorKind),
-                SensorRoleMap.Resolve(hw.HardwareType, s.SensorType, name, path), ordinal++);
+            var role = s.IsDefaultHidden ? SensorRole.None : SensorRoleMap.Resolve(hw.HardwareType, s.SensorType, name, path);
+            var def = new SensorDefinition(sensorId, id, name, sensorKind, Units.ForKind(sensorKind), role, ordinal++) { Hidden = s.IsDefaultHidden };
             sensors.Add(new MappedSensor(def, s, scale));
         }
-        var node = new HardwareNode(id, kind, VendorOf(hw.HardwareType, path), hw.Name, parentId, serial is not null || kind != HardwareKind.Storage, sensors.Select(m => m.Definition).ToList());
-        into.Add(new MappedNode(node, hw, sensors));
-        foreach (var sub in hw.SubHardware) Visit(sub, id, into, taken);
+        return sensors;
+    }
+    /// <summary>A part's sensors read again, for the ones the driver only switches on once they first give a value (an AMD processor's PPT, TDC and EDC,
+    /// a chip's voltage inputs). Null when there is nothing new; a sensor the driver has since dropped stays listed.</summary>
+    public static MappedNode? Remap(MappedNode old)
+    {
+        var fresh = SensorsOf(old.Source, old.Node.Id);
+        var known = old.Sensors.Select(m => m.Definition.Id).ToHashSet();
+        if (fresh.All(m => known.Contains(m.Definition.Id))) return null;
+        var listed = fresh.Select(m => m.Definition.Id).ToHashSet();
+        var sensors = fresh.Concat(old.Sensors.Where(m => !listed.Contains(m.Definition.Id))).Select((m, i) => m with { Definition = m.Definition with { Ordinal = i } }).ToList();
+        return old with { Node = old.Node with { Sensors = sensors.Select(m => m.Definition).ToList() }, Sensors = sensors };
     }
     private static string? Normalize(string? serial) => string.IsNullOrWhiteSpace(serial) ? null : serial.Trim();
     public static HardwareKind KindOf(HardwareType t) => t switch

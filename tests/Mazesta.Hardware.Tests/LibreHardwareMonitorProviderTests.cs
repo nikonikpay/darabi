@@ -21,6 +21,17 @@ public class LibreHardwareMonitorProviderTests
         c.Roots.Add(Disk()); c.Revision = 1; p.Poll(new(T0, new HashSet<HardwareId>()));
         Assert.Equal(2, p.Hardware.Count);
     }
+    [Fact] public void A_sensor_switched_on_after_the_start_is_added_and_read()
+    {
+        var (p, c, _) = Build(); var cpu = new FakeHardware(HardwareType.Cpu, "/amdcpu/0", "AMD Ryzen 7 7700X"); cpu.Add("CPU Package", SensorType.Power, 0, 60); c.Roots.Add(cpu); p.Start();
+        var before = p.Hardware; var all = new PollRequest(T0, before.Select(n => n.Id).ToHashSet());
+        p.Poll(all); Assert.Same(before, p.Hardware);
+        cpu.OnUpdate = () => { if (cpu.Sensors.Length == 1) cpu.Add("EDC", SensorType.Current, 1, 90); };
+        var result = p.Poll(all);
+        Assert.NotSame(before, p.Hardware);
+        var edc = Assert.Single(p.Hardware[0].Sensors, s => s.Name == "EDC");
+        Assert.Equal(90, Assert.Single(result.Readings, r => r.Id == edc.Id).Value);
+    }
     [Fact] public void Start_ready_when_open_succeeds_and_driver_present()
     {
         var (p, c, _) = Build(); c.Roots.Add(Gpu()); p.Start();

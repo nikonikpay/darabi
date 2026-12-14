@@ -5,7 +5,7 @@
 import { call, live } from "../bridge.js";
 import { t, fa } from "../i18n.js";
 import { fmt } from "../format.js";
-import { hw, value, quality, stats, subscribe, net, netRank } from "../store.js";
+import { hw, value, quality, stats, subscribe, onHardware, net, netRank } from "../store.js";
 import { h, icon, toast } from "../ui.js";
 import { part } from "../parts.js";
 import { chartCard, RANGES } from "../chartcard.js";
@@ -46,11 +46,14 @@ export function mount(el, _, opts = null) {
   const openFamilies = new Set(remember(FAMILY_KEY, []));   // the families the viewer opened; the rest stay folded
   const cells = [];   // [sensor, current, min, avg, max, row, searchText, toggle, group]
   const bySensor = new Map();
-  let i = 0;
   // The processor first, then the graphics card, then the board (its Super I/O chips follow it); every other part after them, as found.
   const RANK = { Cpu: 0, Gpu: 1, Motherboard: 2 };
   const root = (n) => { while (n.parent) { const up = hw.nodes.find((x) => x.id === n.parent); if (!up) break; n = up; } return n; };
   // Network adapters: the one the internet goes through first, then the other connected ones (an unplugged port reads all zeros).
+  // PPT, TDC and EDC come only from the AMD models whose power table the sensor driver knows: a model that gives none, or only some, says which.
+  const missingLimits = (n) => n.kind === "Cpu" && n.vendor === "Amd" ? ["PPT", "TDC", "EDC"].filter((w) => !n.sensors.some((s) => new RegExp(`\\b${w}\\b`).test(s.name))) : [];
+  function build() {
+  let i = 0;
   const nodes = hw.nodes.map((n, at) => ({ n, at, r: RANK[root(n).kind] ?? 3, w: n.kind === "Network" ? netRank(n) : 0 })).sort((a, b) => a.r - b.r || a.w - b.w || a.at - b.at).map((x) => x.n);
   for (const node of nodes) {
     if (focusKinds && !focusKinds.includes(node.kind)) continue;
@@ -66,7 +69,8 @@ export function mount(el, _, opts = null) {
         h("span", { class: "ico" }, icon(p.icon)),
         h("div", { class: "ttl" }, h("h2", { class: "panel-title lat" }, node.name), h("div", { class: "panel-sub fa" }, t(`Web_Kind_${node.kind}`))),
         h("span", { class: "group-count" }, t("Web_Sensors_Count", fa(node.sensors.length))), fold),
-      h("div", { class: "group-body" }, h("div", {}, table)));
+      h("div", { class: "group-body" }, h("div", {}, missingLimits(node).length ? h("p", { class: "caption group-note" }, t("Web_Sensors_NoAmdLimits", missingLimits(node).join("، "))) : null, table)));
+    group.dataset.node = node.id;
     groups.append(group);
     const byKind = new Map();
     for (const s of node.sensors) { if (!byKind.has(s.kind)) byKind.set(s.kind, []); byKind.get(s.kind).push({ ...s, node }); }
@@ -78,7 +82,7 @@ export function mount(el, _, opts = null) {
         const toggle = h("button", { class: "icon-btn", type: "button", title: t("Web_Chart_Add"), "aria-label": `${t("Web_Chart_Add")}: ${s.name}`, "aria-pressed": "false",
           onclick: (e) => { e.stopPropagation(); flip(s); } }, icon("chart"));
         const row = h("tr", { class: `row ${cls}`, tabindex: "0", ondblclick: () => flip(s), onkeydown: (e) => { if (e.key === "Enter") flip(s); } },
-          h("td", {}, lead, h("span", { class: "sensor-name" }, s.name)), ...c, h("td", { class: "c" }, toggle));
+          h("td", {}, lead, h("span", { class: "sensor-name" }, s.name), s.hidden ? h("small", { class: "sensor-raw", title: t("Web_Sensor_Raw_Tip") }, t("Web_Sensor_Raw")) : null), ...c, h("td", { class: "c" }, toggle));
         tbody.append(row);
         const cell = [s, ...c, row, `${node.name} ${s.name}`.toLowerCase(), toggle, group];
         cells.push(cell); bySensor.set(s.id, cell);
@@ -102,6 +106,18 @@ export function mount(el, _, opts = null) {
       }
     }
   }
+  }
+  build();
+
+  // A new hardware list: the tables are built again, the charts, the search and what was folded stay.
+  function rebuild() {
+    const was = new Map([...groups.children].map((g) => [g.dataset.node, g.classList.contains("shut")]));
+    groups.replaceChildren(); cells.length = 0; bySensor.clear(); folded.clear();
+    build();
+    for (const g of groups.children) if (was.has(g.dataset.node)) setShut(g, was.get(g.dataset.node));
+    for (const id of cards.keys()) mark(id, true);
+    search(); tick();
+  }
 
   function tick() {
     for (const [s, cur, mn, av, mx] of cells) {
@@ -112,12 +128,13 @@ export function mount(el, _, opts = null) {
     }
     for (const c of cards.values()) { c.update(); c.refresh(); }
   }
-  filter.addEventListener("input", () => {
+  filter.addEventListener("input", search);
+  function search() {
     const q = filter.value.trim().toLowerCase();
     groups.classList.toggle("searching", !!q);   // a search shows the folded sensors that match
     for (const [, , , , , row, text] of cells) row.hidden = q && !text.includes(q);
     for (const g of groups.children) g.hidden = q && ![...g.querySelectorAll("tr.row")].some((r) => !r.hidden);
-  });
+  }
 
   function mark(id, on) {
     const cell = bySensor.get(id); if (!cell) return;
@@ -173,9 +190,10 @@ export function mount(el, _, opts = null) {
 
   tick();
   const off = subscribe(tick);
+  const offHw = onHardware(rebuild);
   let raf = 0;
   const onResize = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { for (const c of cards.values()) c.redraw(); }); };
   window.addEventListener("resize", onResize);
   const ro = new ResizeObserver(onResize); ro.observe(stack);
-  return () => { off(); run.off(); window.removeEventListener("resize", onResize); ro.disconnect(); };
+  return () => { off(); offHw(); run.off(); window.removeEventListener("resize", onResize); ro.disconnect(); };
 }
