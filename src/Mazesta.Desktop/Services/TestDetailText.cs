@@ -106,6 +106,7 @@ public static partial class TestDetailText
         // ——— memory ———
         R(@"RAM pattern test", "Detail_Mem_Pattern"),
         R(@"tested=(\d+) MiB", "Detail_Mem_Tested"),
+        R(@"held=(\d+) MiB", "Detail_Mem_HeldSize"),
         R(@"passes=(\d+) of (\d+) patterns", "Detail_Mem_Passes"),
         R(@"passes=(\d+) of (\d+) patterns \(not every pattern ran; a longer run covers them all\)", "Detail_Mem_PassesShort"),
         R(@"moving inversions ×(\d+), block move ×(\d+), stride ×(\d+)", "Detail_Mem_Algorithms"),

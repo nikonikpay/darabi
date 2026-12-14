@@ -72,4 +72,23 @@ public class MemorySequenceTests
         long rounds = long.Parse(System.Text.RegularExpressions.Regex.Match(d, @"rounds=(\d+)").Groups[1].Value), checks = long.Parse(System.Text.RegularExpressions.Regex.Match(d, @"(\d+) checks").Groups[1].Value);
         Assert.True(rounds > 0 && checks >= 2 * rounds, d);   // the one before the second fill, and the step's own
     }
+
+    /// <summary>The run is cut inside its first chain over a window: only that window is checked, again and again at most, and only it is claimed.</summary>
+    [Fact] public async Task A_run_cut_short_over_a_window_counts_only_the_blocks_it_compared_each_once()
+    {
+        int started = 0;
+        var exec = new MemorySequenceExecutor(new FixedProbe(64L << 30, 60L << 30))
+        {
+            Timer = () =>
+            {
+                if (started++ == 0) return () => TimeSpan.FromSeconds(1000);   // the fill "took" so long that a chain gets one block at a time
+                int reads = 0; return () => TimeSpan.FromMilliseconds(150 * reads++);   // each look at the clock is 150 ms later
+            },
+        };
+        var options = new TestOptions(MemorySequenceExecutor.Definition, new Dictionary<string, string> { [MemoryPatternExecutor.SizeOption] = "256", [MemorySequenceExecutor.PresetOption] = "spike" });
+        var result = await exec.RunAsync(new(1, new FakeClock(T0), null, null, options), CancellationToken.None);
+        Assert.True(result.Checks > 0, result.Detail); Assert.Equal(64L << 20, result.TestedBytes);
+        Assert.Contains("tested=64 MiB; held=256 MiB", result.Detail); Assert.Contains("4 of 4 blocks locked in RAM", result.Detail);
+        Assert.True(result.Short.HasFlag(Mazesta.Core.Testing.ShortReason.Time));
+    }
 }

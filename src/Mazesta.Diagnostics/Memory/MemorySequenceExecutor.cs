@@ -27,6 +27,9 @@ public sealed class MemorySequenceExecutor(IMemoryProbe probe) : ITestExecutor
     ]);
     TestDefinition ITestExecutor.Definition => Definition;
 
+    /// <summary>Starts a timer and returns its elapsed time; a test puts its own here to stop a run at a chosen point.</summary>
+    internal Func<Func<TimeSpan>> Timer { get; init; } = () => { var watch = Stopwatch.StartNew(); return () => watch.Elapsed; };
+
     private const int BlockBytes = MemoryPatternExecutor.BlockBytes;
 
     /// <summary>The groups the options ask for: one preset, all five, or the typed sequence.</summary>
@@ -48,17 +51,17 @@ public sealed class MemorySequenceExecutor(IMemoryProbe probe) : ITestExecutor
         long budget = MemoryPatternExecutor.Budget(status, asked);
         if (budget < BlockBytes) return Task.FromResult(TestRunResult.Unsupported(Definition.Id, started, $"Only {budget >> 20} MiB of free RAM is available above the OS reserve; at least {BlockBytes >> 20} MiB is needed."));
         bool trimmed = options.Get(MemoryPatternExecutor.TrimOption) == "on";
-        return Task.Run(() => new Run(request, options.Get(PresetOption), groups, budget, status.TotalBytes, asked, trimmed, started, ct).Go(), CancellationToken.None);
+        return Task.Run(() => new Run(request, options.Get(PresetOption), groups, budget, status.TotalBytes, asked, trimmed, started, ct, Timer).Go(), CancellationToken.None);
     }
 
-    private sealed class Run(TestExecutionRequest request, string preset, IReadOnlyList<SequenceGroup> groups, long budget, long total, int asked, bool trimmed, DateTimeOffset started, CancellationToken ct) : ISequenceRunner
+    private sealed class Run(TestExecutionRequest request, string preset, IReadOnlyList<SequenceGroup> groups, long budget, long total, int asked, bool trimmed, DateTimeOffset started, CancellationToken ct, Func<Func<TimeSpan>> timer) : ISequenceRunner
     {
         private readonly List<NativeBlock> _blocks = []; private RamLock? _held;
         private long Tested => (long)_blocks.Count * BlockBytes;
         private readonly HashSet<int> _compared = [];   // each block that was really compared, once: a short run may hold far more than it gets to check
         private long Compared => (long)_compared.Count * BlockBytes;
         private readonly MemorySequence.Expected _expected = new();
-        private readonly Stopwatch _timed = new();
+        private Func<TimeSpan> _timed = () => TimeSpan.Zero;
         private readonly ParallelOptions _parallel = new() { CancellationToken = ct, MaxDegreeOfParallelism = Environment.ProcessorCount };
         private readonly IReadOnlyList<MemorySequence.Step> _all = [.. groups.SelectMany(g => g.Steps)];
         private SequenceCost _cost = null!;
@@ -67,13 +70,13 @@ public sealed class MemorySequenceExecutor(IMemoryProbe probe) : ITestExecutor
         private SequenceScheduler.Outcome? _plan;
         private readonly HashSet<MemorySequence.Step> _done = new(ReferenceEqualityComparer.Instance);   // every step (by place in the sequence) that ran to its end
 
-        public TimeSpan Elapsed => _timed.Elapsed;
+        public TimeSpan Elapsed => _timed();
 
         public TestRunResult Go()
         {
             try
             {
-                var filling = Stopwatch.StartNew();
+                var filling = timer();
                 for (long allocated = 0; allocated + BlockBytes <= budget; allocated += BlockBytes)
                 {
                     ct.ThrowIfCancellationRequested();
@@ -85,11 +88,11 @@ public sealed class MemorySequenceExecutor(IMemoryProbe probe) : ITestExecutor
                 _expected.Filled(MemorySequence.Pattern.Random, 0);
                 _count = _blocks.Count;
                 // The first guess of what a pass over a block takes: the single-threaded fill just made, spread over the threads. The run corrects it.
-                _cost = new(filling.Elapsed.TotalSeconds / _blocks.Count / Math.Clamp(Environment.ProcessorCount / 2, 1, 8));
+                _cost = new(filling().TotalSeconds / _blocks.Count / Math.Clamp(Environment.ProcessorCount / 2, 1, 8));
                 request.Note("Log_MemSeq_Start", string.Join("; ", Flatten(_all)), preset, Tested >> 20);
                 var duration = TimeSpan.FromSeconds(request.DurationSeconds);
-                _timed.Restart();
-                if (preset == MemorySequence.Custom) { while (_timed.Elapsed < duration && RunRound(duration)) { } }
+                _timed = timer();
+                if (preset == MemorySequence.Custom) { while (_timed() < duration && RunRound(duration)) { } }
                 else _plan = SequenceScheduler.Run(groups, _blocks.Count, duration, _cost, this);
                 if (_dirty) Check("end of run");   // the last steps are checked too
             }
@@ -98,7 +101,10 @@ public sealed class MemorySequenceExecutor(IMemoryProbe probe) : ITestExecutor
             request.Progress?.Invoke(new TestProgress(1, "Test_Status_Running"));
             bool complete = _rounds >= 1 && _checks > 0 && Leaves(_all).All(_done.Contains) && _plan?.ShortComplete != false;
             return Result(MemoryRules.Judge(_errors, complete, Tested, total, asked, _held.Locked, _blocks.Count))
-                with { Checks = _held.Locked > 0 ? _checks : 0, TestedBytes = _held.Locked > 0 ? Compared : 0, Short = MemoryRules.Shortfall(_held.Locked > 0 ? _checks : 0, complete, Compared, total, asked, _held.Locked, _blocks.Count) };
+                with { Checks = _held.Locked > 0 ? _checks : 0, TestedBytes = _held.Locked > 0 ? Compared : 0,
+                    // What could not be held is coverage; what was held and never compared ran out of time.
+                    Short = MemoryRules.Shortfall(_held.Locked > 0 ? _checks : 0, complete && Compared == Tested, Tested, total, asked, _held.Locked, _blocks.Count)
+                        | (Compared < Tested && !MemoryRules.Enough(Compared, total, asked) ? Mazesta.Core.Testing.ShortReason.Coverage : 0) };
         }
 
         public bool RunUnit(IReadOnlyList<SequenceLeaf> leaves, int first, int count, TimeSpan deadline)
@@ -118,7 +124,7 @@ public sealed class MemorySequenceExecutor(IMemoryProbe probe) : ITestExecutor
             if (!_uniform && SequenceScheduler.Leaves(_all, false)[0].Origin.Op != MemorySequence.Op.Fill && !Step(new(new(MemorySequence.Op.Fill, Fill: MemorySequence.Pattern.Random), 1), deadline)) return false;
             _uniform = true;
             if (!RunSteps(_all, deadline)) return false;
-            _rounds++; _firstRound ??= _timed.Elapsed;
+            _rounds++; _firstRound ??= _timed();
             request.Note("Log_MemSeq_Round", null, _rounds, _checks, _errors);
             return true;
         }
@@ -139,7 +145,7 @@ public sealed class MemorySequenceExecutor(IMemoryProbe probe) : ITestExecutor
         private bool Step(SequenceLeaf leaf, TimeSpan deadline)
         {
             var s = leaf.Origin;
-            if (_timed.Elapsed >= deadline) return false;
+            if (_timed() >= deadline) return false;
             ct.ThrowIfCancellationRequested();
             switch (s.Op)
             {
@@ -148,7 +154,7 @@ public sealed class MemorySequenceExecutor(IMemoryProbe probe) : ITestExecutor
                 default: if (!Sweep(s, leaf.Passes, deadline)) return false; break;
             }
             _done.Add(s);
-            request.Progress?.Invoke(new TestProgress(Math.Clamp(_timed.Elapsed / TimeSpan.FromSeconds(request.DurationSeconds), 0, 1), "Test_Status_Running"));
+            request.Progress?.Invoke(new TestProgress(Math.Clamp(_timed() / TimeSpan.FromSeconds(request.DurationSeconds), 0, 1), "Test_Status_Running"));
             return true;
         }
 
@@ -164,8 +170,8 @@ public sealed class MemorySequenceExecutor(IMemoryProbe probe) : ITestExecutor
             var (a, b) = MemorySequence.ArithConstants(s); ulong seed = s.Op == MemorySequence.Op.Fill ? ++_fills : 0;
             for (int pass = 0; pass < passes; pass++)
             {
-                if (_timed.Elapsed >= deadline) { _dirty |= pass > 0; return false; }   // the expectation follows each finished pass, so a step may stop between any two
-                var from = _timed.Elapsed;
+                if (_timed() >= deadline) { _dirty |= pass > 0; return false; }   // the expectation follows each finished pass, so a step may stop between any two
+                var from = _timed();
                 // A read is checked as it is read, and a fill after the first compares each word before writing it: a word that was wrong once is not lost.
                 bool verify = s.Op == MemorySequence.Op.Read || s.Op == MemorySequence.Op.Fill && pass > 0;
                 long words = 0, bits = 0;
@@ -187,7 +193,7 @@ public sealed class MemorySequenceExecutor(IMemoryProbe probe) : ITestExecutor
                 }, _ => { });
                 if (verify) for (int k = 0; k < _count; k++) _compared.Add((_first + k) % _blocks.Count);
                 _sweeps++; _swept += _count;
-                _cost?.Learn(s.Op, _count, (_timed.Elapsed - from).TotalSeconds);
+                _cost?.Learn(s.Op, _count, (_timed() - from).TotalSeconds);
                 if (verify && words > 0) Count(s.ToString(), words, bits);
                 switch (s.Op)
                 {
@@ -208,14 +214,14 @@ public sealed class MemorySequenceExecutor(IMemoryProbe probe) : ITestExecutor
 
         private void Check(string after)
         {
-            long words = 0, bits = 0; var from = _timed.Elapsed;
+            long words = 0, bits = 0; var from = _timed();
             Over(i =>
             {
                 var (w, b) = MemorySequence.Check(Words(i), _expected, i, out var wrong);
                 if (wrong is not { } f) return;
                 Keep(i, f, "check after " + after); Interlocked.Add(ref words, w); Interlocked.Add(ref bits, b);
             });
-            _cost?.Learn(MemorySequence.Op.Check, _count, (_timed.Elapsed - from).TotalSeconds);
+            _cost?.Learn(MemorySequence.Op.Check, _count, (_timed() - from).TotalSeconds);
             for (int k = 0; k < _count; k++) _compared.Add((_first + k) % _blocks.Count);
             _checks++; _dirty = false;
             if (words > 0) Count(after, words, bits);
@@ -223,11 +229,11 @@ public sealed class MemorySequenceExecutor(IMemoryProbe probe) : ITestExecutor
 
         private TestRunResult Result(TestOutcome outcome)
         {
-            double gbps = _swept * (double)BlockBytes / 1e9 / Math.Max(0.001, _timed.Elapsed.TotalSeconds);
+            double gbps = _swept * (double)BlockBytes / 1e9 / Math.Max(0.001, _timed().TotalSeconds);
             bool all = Leaves(_all).All(_done.Contains);
             string shares = _plan is null ? "" : "; groups: " + string.Join(", ", groups.Select((g, i) => $"{g.Name} {_plan.Covered[i]}/{_plan.Units[i]} chains over {_plan.Blocks[i].Count}/{_blocks.Count} blocks"))
                 + (_plan.Window < _blocks.Count ? $" (too little time for the whole RAM in every chain: each took {(long)_plan.Window * BlockBytes >> 20} MiB in turn)" : "");
-            string detail = $"RAM sequence test, preset '{preset}'; tested={Compared >> 20} MiB; rounds={_rounds}"
+            string detail = $"RAM sequence test, preset '{preset}'; tested={Compared >> 20} MiB; held={Tested >> 20} MiB; rounds={_rounds}"
                 + (_firstRound is { } r ? $" (first whole round done at {r.TotalSeconds:0} s)" : " (no whole round as written)")
                 + (all ? "" : $"; incomplete: {Leaves(_all).Count(_done.Contains)} of {Leaves(_all).Count()} steps ran to their end{(_checks == 0 ? ", nothing was checked" : "")}")
                 + shares
@@ -235,7 +241,7 @@ public sealed class MemorySequenceExecutor(IMemoryProbe probe) : ITestExecutor
                 + $"; {_sweeps} sweeps, {_checks} checks, ~{gbps:F1} GB/s of sweeps; {_errors} wrong word(s), {_bits} wrong bit(s); "
                 + "covers only the RAM Windows let the test have, addressed by buffer offset, not physical address or slot"
                 + (_fault is null ? "" : $"; {_fault}");
-            detail = SensorEvidence.Join(detail, MemoryRules.Coverage(Compared, total, Compared < Tested ? 0 : asked), _held is null ? null : MemoryPatternExecutor.Locks(_held.Locked, _blocks.Count), MemoryRules.TrimNote(trimmed),
+            detail = SensorEvidence.Join(detail, Compared < Tested && total > 0 ? $"{Compared * 100 / total}% of the {total >> 20} MiB installed RAM tested" : MemoryRules.Coverage(Compared, total, asked), _held is null ? null : MemoryPatternExecutor.Locks(_held.Locked, _blocks.Count), MemoryRules.TrimNote(trimmed),
                 SensorEvidence.Read(request.Engine, HardwareKind.Memory, SensorRole.DimmTemp, started, request.Clock.UtcNow)?.Format("RAM temperature", "°C", includeMax: true));
             return new(Definition.Id, outcome, started, request.Clock.UtcNow, _errors, detail);
         }

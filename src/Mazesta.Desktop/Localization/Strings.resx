@@ -3319,7 +3319,7 @@ Next: repeat with another cable and port; connect the two computers directly; up
   <data name="Detail_Mem_PassesShort" xml:space="preserve"><value>Passes: {0} of {1} patterns (not every pattern ran; a longer run covers them all)</value></data>
   <data name="Detail_Mem_Pattern" xml:space="preserve"><value>Memory pattern test</value></data>
   <data name="Detail_Mem_RunLonger" xml:space="preserve"><value>Run it longer for a result</value></data>
-  <data name="Detail_Mem_Tested" xml:space="preserve"><value>Memory tested: {0} MiB</value></data>
+  <data name="Detail_Mem_Tested" xml:space="preserve"><value>Memory really compared: {0} MiB</value></data>
   <data name="Detail_Net_Icmp" xml:space="preserve"><value>Ping (ICMP) to {0}</value></data>
   <data name="Detail_Net_Jitter" xml:space="preserve"><value>Jitter: {0} ms</value></data>
   <data name="Detail_Net_Lan" xml:space="preserve"><value>LAN test with {0}: upload {1} Mbit/s ({2} MB sent, {3} MB received by the partner, {4} wrong), download {5} Mbit/s ({6} MB, {7} wrong)</value></data>
@@ -4794,4 +4794,5 @@ Cancel: stop.</value></data>
   <data name="Detail_Mem_ShareShort" xml:space="preserve"><value>Installed RAM: {1} MiB; {3} MiB of the {2} MiB chosen was checked</value></data>
   <data name="Detail_Mem_LeftAlone" xml:space="preserve"><value>Other programs' memory was left alone</value></data>
   <data name="Detail_Mem_Trimmed" xml:space="preserve"><value>Other programs' working sets were trimmed before the test (chosen)</value></data>
+  <data name="Detail_Mem_HeldSize" xml:space="preserve"><value>Memory held for the test: {0} MiB</value></data>
 </root>
