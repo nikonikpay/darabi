@@ -13,10 +13,10 @@ public static class FrameTimeStats
 {
     public const double LowWindowSeconds = 10, StaleSeconds = 2.5;
     public const int MinFramesForLow = 100;
-    /// <summary>The 0.1% low (the 99.9th-percentile frame time) looks back further and needs a thousand frame intervals before it is given: a
+    /// <summary>The 0.1% low (the 99.9th-percentile frame time) looks back a minute and needs 500 frame intervals before it is given: a
     /// single hitch in a short window would otherwise be the whole "0.1%".</summary>
-    public const double Low01WindowSeconds = 30;
-    public const int MinFramesForLow01 = 1000;
+    public const double Low01WindowSeconds = 60;
+    public const int MinFramesForLow01 = 500;   // 1000 within 30 s needed over 33 fps for 30 s, so it stayed a dash on slower games
 
     /// <param name="presents">Present times in seconds, ascending.</param>
     /// <param name="now">The current time on the same clock; the newest frame must be within <see cref="StaleSeconds"/> of it (events arrive
