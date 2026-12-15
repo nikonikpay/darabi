@@ -253,7 +253,7 @@ public sealed class LibreHardwareMonitorProvider : ISensorProvider, IFanControlS
             var took = System.Diagnostics.Stopwatch.StartNew();
             try
             {
-                lock (_reading) n.Mapped.Source.Update();
+                lock (_reading) { n.Mapped.Source.Update(); AmdPmTable.For(n.Mapped.Source)?.Update(); }
                 // Stamped when it was read, not when the poll began: one slow node must not make the ones read just now look old.
                 n.LastOk = _clock.UtcNow; n.Failure = null; n.FailingSince = null; n.ConsecutiveFailures = 0;
                 if (took.ElapsedMilliseconds > SlowNodeMs && n.LastSlowLog + TimeSpan.FromMinutes(1) < n.LastOk) { n.LastSlowLog = n.LastOk.Value; _log.LogWarning("Sensor node {Node} took {Ms} ms to update", n.Mapped.Node.Id, took.ElapsedMilliseconds); }

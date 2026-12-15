@@ -35,7 +35,7 @@ internal sealed class LhmHardwareMapper(Func<IHardware, string?> storageSerialRe
         var sensors = new List<MappedSensor>();
         string path = hw.Identifier.ToString();
         int ordinal = 0; var seen = new HashSet<SensorId>();
-        foreach (var s in hw.Sensors.OrderBy(s => s.SensorType).ThenBy(s => s.Index))
+        foreach (var s in hw.Sensors.Concat(AmdPmTable.For(hw)?.Sensors ?? []).OrderBy(s => s.SensorType).ThenBy(s => s.Index))
         {
             bool gpuData = s.SensorType == SensorType.Data && hw.HardwareType is HardwareType.GpuNvidia or HardwareType.GpuAmd or HardwareType.GpuIntel;
             var sensorKind = gpuData ? SensorKind.SmallData : SensorKindOf(s.SensorType);
