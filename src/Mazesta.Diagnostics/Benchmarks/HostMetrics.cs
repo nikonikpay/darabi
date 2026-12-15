@@ -53,7 +53,7 @@ public static class HostMetrics
         for (int g = 0; g < groups.Count; g++) if (groups[g].Group == core.Group && (groups[g].Mask & core.Mask) != 0) return g + 1;
         return null;
     }
-    private static readonly Regex CoreNumber = new(@"^Core #(\d+)", RegexOptions.Compiled);
+    private static readonly Regex CoreNumber = new(@"^Core #(\d+)\b", RegexOptions.Compiled);
 
     /// <summary>The RAM in use over the run (GB, average and peak), its load, and what it runs at; <paramref name="facts"/> may be null.</summary>
     public static void AddRam(List<BenchmarkMetric> metrics, TestExecutionRequest request, DateTimeOffset from, DateTimeOffset to, MemoryFacts? facts)

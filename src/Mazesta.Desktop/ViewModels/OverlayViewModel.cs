@@ -126,9 +126,10 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
         _ => null,
     };
     /// <summary>The whole of the memory in use figures ("23.5 / 64 GB"), for the designed looks; null when the machine does not report it.</summary>
-    internal string? RamTotalText => Total(_ramTotal);
+    internal string? RamTotalText => Total(_ramTotal) ?? (Now(_ramUsed) is { } u && Now(_ramFree) is { } f ? Format(u + f, _ramUsed!.Unit) : null);   // most boards report no total: in use and available are the whole
     internal string? VramTotalText => Total(_vramTotal);
-    private SensorDefinition? _ramTotal, _vramTotal;
+    private SensorDefinition? _ramTotal, _vramTotal, _ramUsed, _ramFree;
+    private double? Now(SensorDefinition? s) => s is null ? null : _latest.GetValueOrDefault(s.Id);
     private string? Total(SensorDefinition? s) => s is not null && _latest.GetValueOrDefault(s.Id) is { } v ? Format(v, s.Unit) : null;
     /// <summary>"list": one column of boxes; "columns": two boxes side by side; "line": everything in one row along the screen's edge, as a strip.</summary>
     /// <summary>No plate and no boxes: the text alone, outlined, the numbers in the part's colour.</summary>
@@ -174,7 +175,9 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
         {
             _ramTotal = OverlayCatalog.Resolve(new("ram.total", OverlayPart.Memory, "", [SensorRole.RamTotal]), engine.Hardware).FirstOrDefault();
             _vramTotal = OverlayCatalog.Resolve(new("gpu.vramtotal", OverlayPart.Gpu, "", [SensorRole.GpuVramTotal]), engine.Hardware).FirstOrDefault();
-            foreach (var s in new[] { _ramTotal, _vramTotal }) if (s is not null) _wanted.Add(s.Id);
+            _ramUsed = OverlayCatalog.Resolve(new("ram.inuse", OverlayPart.Memory, "", [SensorRole.RamUsed]), engine.Hardware).FirstOrDefault();
+            _ramFree = OverlayCatalog.Resolve(new("ram.free", OverlayPart.Memory, "", [SensorRole.RamFree]), engine.Hardware).FirstOrDefault();
+            foreach (var s in new[] { _ramTotal, _vramTotal, _ramUsed, _ramFree }) if (s is not null) _wanted.Add(s.Id);
         }
         NeedsFrames = Sections.Any(s => s.Part == OverlayPart.Gaming); NeedsPing = Sections.Any(s => s.Rows.Any(r => r.Item.IsPingItem));
         Blocks = [.. Sections.Where(s => s.Part != OverlayPart.Gaming)];

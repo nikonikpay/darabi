@@ -702,7 +702,7 @@ public sealed partial class WebBridge
     private const double StaleSeconds = 10;
     /// <summary>The checkup's findings that speak of heat, by their code.</summary>
     private static readonly System.Text.RegularExpressions.Regex HeatCodes = new("Heat|TjMax|Thermal|Hot|Ceiling");
-    private static readonly System.Text.RegularExpressions.Regex NotAReading = new(@"Resolution|Critical|Warning|Limit|Threshold|Low|High", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+    private static readonly System.Text.RegularExpressions.Regex NotAReading = new(@"Resolution|Critical|Warning|Limit|Threshold|\bLow\b|\bHigh\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
     private static readonly JsonSerializerOptions Json_ = new() {
         // Persian goes to the model as letters: escaped (پ…) the model can not read it and makes words up in its place.

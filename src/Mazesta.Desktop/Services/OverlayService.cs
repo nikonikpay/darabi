@@ -19,7 +19,12 @@ public sealed class OverlayService(PollingEngine engine, AppConfig config, IFram
     private Task<Core.Inventory.MemoryFacts?>? _facts;
     /// <summary>The text of a fixed fact the overlay can show (the RAM's speed), or null while it is not known.</summary>
     public string? StaticText(string id) => id == "ram.speed" && Facts()?.SpeedMts is { } mts ? $"{mts} MT/s" : null;
-    private Core.Inventory.MemoryFacts? Facts() { _facts ??= Task.Run(() => memory?.Invoke()); return _facts.IsCompletedSuccessfully ? _facts.Result : null; }
+    private Core.Inventory.MemoryFacts? Facts() 
+    {
+        // An answer of "not known" is asked again: the inventory may still be loading when the overlay comes on with the app (the source keeps a real answer itself).
+        if (_facts is null || _facts is { IsCompletedSuccessfully: true, Result: null }) _facts = Task.Run(() => memory?.Invoke());
+        return _facts.IsCompletedSuccessfully ? _facts.Result : null;
+    }
     public static readonly string[] Corners = ["TopLeft", "TopRight", "BottomLeft", "BottomRight"];
     // Alt+O shows or hides it, Alt+M puts it in the mode where the mouse moves and resizes it; Ctrl+Shift+O, the shortcut of the earlier releases, still works.
     private const int HotkeyId = 0x4D5A, AltOId = 0x4D5B, AltMId = 0x4D5C, LayoutId = 0x4D5D, PresetId = 0x4D5E, MenuId = 0x4D5F, WmHotkey = 0x0312, ModAlt = 0x1, ModControl = 0x2, ModShift = 0x4, ModNoRepeat = 0x4000, VkO = 0x4F, VkM = 0x4D;
