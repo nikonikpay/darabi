@@ -193,12 +193,12 @@ export function mount(el) {
   function current(it) {
     if (it.id === "ram.speed") return it.fixedText ? { v: 0, text: it.fixedText } : null;   // what the RAM is set to run at: a fact, not a sensor
     if (it.frame) {
-      const v = frames && { fps: frames.fps, low1: frames.low1, low01: frames.low01, appfps: frames.appfps, fgx: frames.fgx, frametime: frames.frametime, "fps.avg": frames.avg, "fps.min": frames.min, "fps.max": frames.max,
+      const v = frames && { fps: frames.fps, low1: frames.low1, low01: frames.low01, appfps: frames.appfps, fgx: frames.fgx, frametime: frames.frametime, appft: frames.appft, "fps.avg": frames.avg, "fps.min": frames.min, "fps.max": frames.max,
         "net.ping": frames.ping, "net.loss": frames.loss, "net.jitter": frames.jitter }[it.id];
       if (v === null || v === undefined) return null;
       // The link's figures come from the echoes the overlay sends while it is on screen: ping and jitter in ms, loss in percent.
       if (it.id.startsWith("net.")) return { v, text: it.id === "net.loss" ? `${Math.round(v)} %` : `${it.id === "net.jitter" ? v.toFixed(1) : Math.round(v)} ms` };
-      return { v, text: it.id === "frametime" ? `${v.toFixed(1)} ms` : `${Math.round(v)} FPS` };
+      return { v, text: it.id === "frametime" || it.id === "appft" ? `${v.toFixed(1)} ms` : it.id === "fgx" ? `×${v.toFixed(1)}` : `${Math.round(v)} FPS` };
     }
     // A share of a whole (graphics memory in use): the first sensor over the second, as a percentage; nothing when either is missing.
     if (it.aggregate === "Share") {

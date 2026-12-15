@@ -82,6 +82,7 @@ public class OverlayTests
         Assert.Equal(40, r.AppFps!.Value, 0); Assert.Equal(3.0, r.Multiplier!.Value, 1);
         var none = FrameTimeStats.Compute(shown, shown[^1], 1, null)!;
         Assert.Null(none.AppFps); Assert.Null(none.Multiplier);
+        Assert.Equal(25, r.AppFrameTimeMs!.Value, 0); Assert.Null(none.AppFrameTimeMs);   // the game's frames, not the presented ones
     }
     [Fact] public void Too_few_frames_give_no_low_and_old_frames_give_nothing()
     {

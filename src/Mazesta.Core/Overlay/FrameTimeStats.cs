@@ -5,7 +5,11 @@ namespace Mazesta.Core.Overlay;
 /// <param name="AppFps">The frames the game itself rendered (from its latency markers), null when it sends none. With frame generation
 /// <see cref="Fps"/> counts what was presented, generated frames included.</param>
 /// <param name="Multiplier">Presented frames per game frame, measured from both rates; null unless both were measured. Never a guessed x2/x3/x4.</param>
-public sealed record FrameRateReading(double Fps, double? Low1Fps, double FrameTimeMs, int ProcessId, string? App, double? Low01Fps = null, double? AppFps = null, double? Multiplier = null);
+public sealed record FrameRateReading(double Fps, double? Low1Fps, double FrameTimeMs, int ProcessId, string? App, double? Low01Fps = null, double? AppFps = null, double? Multiplier = null)
+{
+    /// <summary>The game's own frame time, generated frames left out; <see cref="FrameTimeMs"/> is between presented frames.</summary>
+    public double? AppFrameTimeMs => AppFps > 0 ? 1000 / AppFps : null;
+}
 
 /// <summary>
 /// Frame statistics from present times (seconds, ascending). FPS and frame time are over the last second of frames; the 1% low is the rate of

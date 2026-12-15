@@ -3401,6 +3401,7 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Overlay_Low01" xml:space="preserve"><value>0.1% low</value></data>
   <data name="Overlay_AppFps" xml:space="preserve"><value>فریم خام بازی (بدون جنریت‌شده)</value></data>
   <data name="Overlay_FgX" xml:space="preserve"><value>ضریب فریم جنریشن</value></data>
+  <data name="Overlay_AppFrameTime" xml:space="preserve"><value>زمان فریم خام (بدون جنریت‌شده)</value></data>
   <data name="Overlay_PClock" xml:space="preserve"><value>فرکانس P-Core</value></data>
   <data name="Overlay_EClock" xml:space="preserve"><value>فرکانس E-Core</value></data>
   <data name="Web_Overlay_Agg_Average" xml:space="preserve"><value>میانگین</value></data>
