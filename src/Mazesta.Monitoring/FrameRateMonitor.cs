@@ -60,7 +60,9 @@ public sealed class FrameRateMonitor(ILogger log) : IFrameRateSource, IDisposabl
                 foreach (var (provider, keywords) in new[] { (DxgiProvider, 0UL), (D3D9Provider, 0UL), (DxgKrnlProvider, DxgKrnlPresentKeyword), (PclProvider, 0UL), (IntelPresentMonProvider, 1UL) })
                 {
                     var g = provider;
-                    uint e = EnableTraceEx2(_session, ref g, EnableProvider, 4, keywords, 0, 0, IntPtr.Zero);
+                    // TraceLogging events with no level of their own are verbose (5): at 4 not one latency marker arrives.
+                    byte level = g == PclProvider || g == IntelPresentMonProvider ? (byte)5 : (byte)4;
+                    uint e = EnableTraceEx2(_session, ref g, EnableProvider, level, keywords, 0, 0, IntPtr.Zero);
                     if (e != 0) log.LogWarning("Frame rate: provider {Provider} not enabled ({Status})", provider, e);
                 }
                 _excluded.Clear(); _excluded.Add(Environment.ProcessId);
