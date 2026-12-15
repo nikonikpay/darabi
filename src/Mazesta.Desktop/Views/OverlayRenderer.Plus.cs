@@ -18,6 +18,14 @@ public static partial class OverlayRenderer
         /// <summary>The order the two processor columns list their readings in.</summary>
         private static readonly string[] Order = [".load", ".temp", ".clock", ".pclock", ".eclock", ".power", ".voltage", ".hotspot", ".vramtemp", ".vram", ".vramload", ".memclock", ".fan", ".fanrpm", ".hotcore"];
         private static int Rank(OverlayRow r) { int i = Array.FindIndex(Order, r.Id.EndsWith); return i < 0 ? Order.Length : i; }
+        /// <summary>The frame figures: the lows and the session's first, then the frame-generation ones, those only while frames are being generated.</summary>
+        private IEnumerable<OverlayRow> FrameRows(OverlaySection s)
+        {
+            string[] first = ["low1", "low01", "fps.avg", "fps.min", "fps.max"];
+            bool generating = Fg().Length > 0;
+            return s.Rows.Where(r => generating || r.Id is not ("appfps" or "fgx" or "appft" or "inputlag"))
+                .OrderBy(r => Array.IndexOf(first, r.Id) is var i && i < 0 ? first.Length : i);
+        }
         private IEnumerable<OverlaySection> InOrder(params OverlayPart[] parts) => vm.Sections.Where(s => parts.Contains(s.Part)).OrderBy(s => Array.IndexOf(parts, s.Part));
         private static float Gigabytes(string? text) => text is not null && float.TryParse(text.Split(' ')[0], NumberStyles.Float, CultureInfo.InvariantCulture, out var v)
             ? text.EndsWith("MB", StringComparison.Ordinal) ? v / 1024 : v : 0;
@@ -78,7 +86,7 @@ public static partial class OverlayRenderer
 
             foreach (var s in InOrder(OverlayPart.Gaming))
             {
-                var rows = s.Rows.Where(r => !inRings.Contains(r.Id)).ToList(); if (rows.Count == 0) continue;
+                var rows = FrameRows(s).Where(r => !inRings.Contains(r.Id)).ToList(); if (rows.Count == 0) continue;
                 y += 9;
                 foreach (var r in rows.Where(Charted)) Reading(r, x + 8, w - 16, r.Id == "frametime" ? "Frame time" : null);
                 Tiles([.. rows.Where(r => !Charted(r))], 5);
@@ -180,7 +188,7 @@ public static partial class OverlayRenderer
                 y += 23;
             }
             foreach (var s in InOrder(OverlayPart.Gaming))
-                foreach (var r in s.Rows.Where(r => !used.Contains(r.Id))) Reading(r, x, w, gold);
+                foreach (var r in FrameRows(s).Where(r => !used.Contains(r.Id))) Reading(r, x, w, gold);
             y += 6;
             // The gold flash between the frame figures and the parts.
             if (_g is not null) { using var b = new SolidBrush(gold); _g.FillPolygon(b, [new PointF(0, y), new(Wd * 0.43f, y), new(Wd * 0.46f, y + 6), new(0, y + 6)]); }

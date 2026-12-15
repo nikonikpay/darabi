@@ -367,7 +367,8 @@ export function mount(el) {
     tick();
   }
 
+  call("overlay.preview", { on: true });
   call("overlay.state").then(update);
   const offs = [on("overlayState", update), on("overlayFrames", (f) => { frames = f; }), on("overlayImage", (p) => { picture.src = p.src; picture.style.width = `${p.width}px`; }), subscribe(tick)];
-  return () => { offs.forEach((off) => off()); el.classList.remove("ov-off"); };
+  return () => { offs.forEach((off) => off()); el.classList.remove("ov-off"); call("overlay.preview", { on: false }); };
 }

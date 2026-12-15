@@ -71,6 +71,8 @@ public class ViewLoadTests
         var c = new Mazesta.Monitoring.Tests.Fakes.FakeClock(DateTimeOffset.UnixEpoch); var p = new Mazesta.Monitoring.Tests.Fakes.FakeSensorProvider();
         var e = new Mazesta.Monitoring.PollingEngine(p, c, new Mazesta.Monitoring.MonitoringOptions(), new Mazesta.Monitoring.BoundedEventLog(c, Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance)); e.PrepareForManualTicks();
         using var overlay = new Mazesta.Desktop.Services.OverlayService(e, new Mazesta.Persistence.AppConfig(), new Frames());
+        // A set of the user's own brings back the look it was saved with.
+        overlay.SetLayout("vector"); Assert.True(overlay.SavePreset("mine")); overlay.SetLayout("orbit"); overlay.UsePreset("user:mine"); Assert.Equal("vector", overlay.Layout);
         foreach (var lang in new[] { "fa", "en" })
         {
             Mazesta.Desktop.Localization.Loc.SetLanguage(lang);

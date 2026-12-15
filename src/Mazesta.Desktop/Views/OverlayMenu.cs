@@ -135,7 +135,7 @@ public sealed class OverlayMenu : Form
         set.Click += (_, _) => Drop(set, sets, _overlay.Preset, id => _overlay.UsePreset(id));
         y += Px(36);
 
-        var box = Put(new TextBox { Text = _name, PlaceholderText = T("Web_Overlay_Preset_Name"), MaxLength = 40, BackColor = Field, ForeColor = Ink, BorderStyle = BorderStyle.FixedSingle, RightToLeft = _rtl ? RightToLeft.Yes : RightToLeft.No }, "name", 0, wide - Px(90), Px(30));
+        var box = Put(new TextBox { Text = _name, PlaceholderText = (_rtl ? "  " : "") + T("Web_Overlay_Preset_Name"), MaxLength = 40, BackColor = Field, ForeColor = Ink, BorderStyle = BorderStyle.FixedSingle, RightToLeft = _rtl ? RightToLeft.Yes : RightToLeft.No }, "name", 0, wide - Px(90), Px(30));
         box.TextChanged += (_, _) => _name = box.Text;
         var save = Put(new Pill(this, Kind.Chip, T("Overlay_Menu_Save")), "save", wide - Px(84), Px(84), box.Height);
         void Keep() { if (_overlay.SavePreset(_name)) { _name = ""; Apply(() => { }); } else { box.Text = ""; box.PlaceholderText = T("Web_Overlay_Preset_NameBad"); box.Focus(); } }
@@ -214,6 +214,8 @@ public sealed class OverlayMenu : Form
     {
         var flags = TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix
             | (centred ? TextFormatFlags.HorizontalCenter : _rtl ? TextFormatFlags.Right : TextFormatFlags.Left) | (_rtl ? TextFormatFlags.RightToLeft : 0);
+        // A right-to-left run that opens with a Latin figure or word ("1% low") would be drawn back to front.
+        if (_rtl && text.Length > 0 && char.IsAsciiLetterOrDigit(text[0])) text = "\u200E" + text;
         TextRenderer.DrawText(g, text, font, box, color, flags);
     }
 

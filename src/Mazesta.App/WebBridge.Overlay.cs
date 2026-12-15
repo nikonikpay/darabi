@@ -105,10 +105,11 @@ public sealed partial class WebBridge
         Method("overlay.preset.save", p => { if (!overlay.SavePreset(Str(p, "name"))) throw new ArgumentException(Loc.Get("Web_Overlay_Preset_NameBad")); Save(); return null; });
         Method("overlay.preset.delete", p => { overlay.DeletePreset(Str(p, "name")); Save(); return null; });
 
+        bool watching = false;   // the overlay page is open
         // The frame rate the overlay measured at its last update, for the page's preview (sensor items the page reads from the snapshots itself).
         void OnUpdated(Desktop.ViewModels.OverlayViewModel vm)
         {
-            if (vm.IsThemed) PushImage(vm);
+            if (watching && vm.IsThemed) PushImage(vm);
             if (!vm.NeedsFrames && !vm.NeedsPing) return;
             var f = vm.Frames; var link = vm.Ping;
             Push("overlayFrames", new { fps = f?.Fps, low1 = f?.Low1Fps, low01 = f?.Low01Fps, appfps = f?.AppFps, fgx = f?.Multiplier, frametime = f?.FrameTimeMs, appft = f?.AppFrameTimeMs, inputlag = f?.InputLagMs,app = f?.App, avg = vm.SessionAverage, min = vm.SessionMin, max = vm.SessionMax,
@@ -116,7 +117,9 @@ public sealed partial class WebBridge
         }
         overlay.Updated += OnUpdated; _cleanup.Add(() => overlay.Updated -= OnUpdated);
 
-        // A designed look is drawn only by the overlay's own painter, so the page's preview is that picture.
+        // A designed look is drawn only by the overlay's own painter, so the page's preview is that picture - made only while that page is open,
+        // never on each reading behind a game.
+        Method("overlay.preview", p => { watching = Bool(p, "on"); return null; });
         void PushImage(Desktop.ViewModels.OverlayViewModel vm)
         {
             using var bmp = Desktop.Views.OverlayRenderer.Render(vm, false, 2);
