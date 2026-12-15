@@ -47,8 +47,8 @@ window.deskSelfTest = async (server, user, pass) => {
       set(jf.querySelector('input[name=labor]'), '1000000'); set(jf.querySelector('input[name=paid]'), '300000'); set(jf.querySelector('input[name=discount]'), '100000'); set(jf.querySelector('input[name=paid_note]'), 'پیک');
       const tot = jf.querySelector('.sum.big b'), sp = [...jf.querySelectorAll('.sum')].find(x => x.textContent.startsWith('سود خدمات'));
       ok('customer pays services - discount (paid-out not on the bill); services profit = services - discount - paid-out', tot && tot.textContent === money(900000) && sp && sp.querySelector('b').textContent === money(600000), (tot && tot.textContent) + ' / ' + (sp && sp.textContent));
-      const payBox = [...jf.querySelectorAll('.wide')].find(d => d.querySelector('datalist#acclist')); [...payBox.querySelectorAll('button')].find(b => b.textContent.includes('ردیف')).click();
-      ok('the payment account suggests the site\'s accounts and takes any text', payBox.querySelector('input[name=account]').getAttribute('list') === 'acclist' && payBox.querySelectorAll('datalist option').length === (S.cfg.accounts || []).length, (S.cfg.accounts || []).join(' / '));
+      const payBox = [...jf.querySelectorAll('.wide')].find(d => d.querySelector(':scope > label')?.textContent === 'دریافت‌های مشتری'); [...payBox.querySelectorAll('button')].find(b => b.textContent.includes('ردیف')).click();
+      ok('the service receipt picks its account from the company\'s list', payBox.querySelector('select[name=account]').options.length === (S.cfg.accounts || []).length + 1, (S.cfg.accounts || []).join(' / '));
     }
     const softBox = [...jf.querySelectorAll('.wide')].find(d => d.querySelector('datalist#softlist')); [...softBox.querySelectorAll('button')].find(b => b.textContent.includes('ردیف')).click();
     set(softBox.querySelector('input[name=name]'), 'Blender'); ok('the software box suggests from the shop list', softBox.querySelector('input[name=name]').getAttribute('list') === 'softlist' && softBox.querySelectorAll('datalist option').length > 10);
@@ -206,6 +206,27 @@ window.deskSelfTest = async (server, user, pass) => {
     ok('the program\'s own typeface is loaded and used', own, face());
     applyFont('Tahoma'); const chosen = face(); applyFont(was);
     ok('Windows fonts are listed and a chosen one is used', fonts.length > 10 && fonts.includes('Tahoma') && /^"?Tahoma/.test(chosen), fonts.length + ' ' + chosen);
+    // the company's money accounts: added in the settings, picked in a payment, renamed with their money, removed from the choices without touching what was recorded
+    if (can('accounting', 2)) {
+      const shut = () => document.querySelectorAll('.backdrop').forEach(b => b.remove());
+      const openModal = async (fn, sel) => { shut(); fn(); return await wait(() => document.querySelector('.modal ' + sel) && document.querySelector('.modal')); };
+      const saveSettings = async edit => { const m = await openModal(settingsDialog, '.row.end'); edit(m); [...m.querySelectorAll('button')].find(b => b.textContent === 'ذخیره').click(); await wait(() => !document.querySelector('.modal')); };
+      const name = 'حساب آزمون ' + mobile.slice(-4), renamed = name + ' تازه';
+      await saveSettings(m => { [...m.querySelectorAll('button')].find(b => b.textContent === '+ حساب').click(); set([...m.querySelectorAll('input[name=account_name]')].pop(), name); });
+      ok('an account added in the settings is offered', (S.cfg.accounts || []).includes(name), (S.cfg.accounts || []).join(' / '));
+      let m = await openModal(() => paymentDialog({ direction: 'in', expense: true }), 'select[name=account]'); const box = m.querySelector('select[name=account]');
+      ok('the payment form picks the account from the list, not typed', box.options.length === S.cfg.accounts.length + 1 && !m.querySelector('input[name=account]'));
+      box.value = name; set(m.querySelector('input[name=amount]'), '4321'); [...m.querySelectorAll('button')].find(b => b.textContent === 'ثبت').click(); await wait(() => !document.querySelector('.modal'));
+      const paid = async a => (await GET('staff/payments' + qs({ account: a }))).items;
+      ok('the payment is saved under the picked account', (await paid(name)).length === 1);
+      await saveSettings(x => set([...x.querySelectorAll('input[name=account_name]')].find(i => i.value === name), renamed));
+      ok('renaming an account takes its payments with it', (await paid(renamed)).length === 1 && (await paid(name)).length === 0 && S.cfg.accounts.includes(renamed));
+      await saveSettings(x => [...x.querySelectorAll('input[name=account_name]')].find(i => i.value === renamed).parentElement.querySelector('button').click());
+      const kept = (await paid(renamed))[0];
+      ok('a removed account is no longer offered and its payment keeps the name', !S.cfg.accounts.includes(renamed) && !!kept);
+      if (kept) { m = await openModal(() => paymentDialog({ payment: kept }), 'select[name=account]'); ok('editing that payment keeps its account chosen', m.querySelector('select[name=account]').value === renamed); }
+      shut();
+    }
     await bridge.logout(); const s = await bridge.session(); ok('sign-out clears the token', s.data && s.data.signedIn === false);
     r = await bridge.api('GET', 'staff/me'); ok('after sign-out the site refuses', r.status === 401);
   } catch (e) { bad++; log.push('FAIL exception ' + e.message + '\n' + (e.stack || '')); }

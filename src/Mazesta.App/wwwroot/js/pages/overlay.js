@@ -3,7 +3,7 @@
 // the arrows), its look (one column or two, corner, size, opacity), and a live preview drawn from the same snapshots the overlay reads. Items
 // this machine has no sensor for say so and cannot be turned on; the frame rate is measured only while the overlay is on screen.
 import { call, on } from "../bridge.js";
-import { t, fa } from "../i18n.js";
+import { t, fa, rtl } from "../i18n.js";
 import { fmt } from "../format.js";
 import { hw, value, subscribe } from "../store.js";
 import { h, icon, toast } from "../ui.js";
@@ -342,7 +342,7 @@ export function mount(el) {
     state = s;
     bare.checked = s.bare; english.checked = !!s.english; preview.classList.toggle("bare", !!s.bare);
     show.checked = s.visible; hotkey.textContent = s.hotkey;
-    if (!refresh.options.length) refresh.replaceChildren(h("option", { value: "0" }, t("Web_Overlay_Refresh_App")), ...(s.refreshChoices || []).map((n) => h("option", { value: String(n) }, t("Web_Overlay_Refresh_Seconds", fa(n === 0.5 ? "0.5" : n).replace(".", "٫")))));
+    if (!refresh.options.length) refresh.replaceChildren(h("option", { value: "0" }, t("Web_Overlay_Refresh_App")), ...(s.refreshChoices || []).map((n) => h("option", { value: String(n) }, t("Web_Overlay_Refresh_Seconds", fa(n === 0.5 ? "0.5" : n).replace(".", rtl ? "٫" : ".")))));
     if (document.activeElement !== refresh) refresh.value = String(s.refresh || 0);
     if (!corner.options.length) corner.replaceChildren(...s.corners.map((c) => h("option", { value: c.value }, c.label)));
     corner.value = s.corner;

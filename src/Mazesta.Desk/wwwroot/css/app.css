@@ -133,3 +133,4 @@ header.top { flex-wrap: wrap; } .quick { flex-wrap: wrap; }
 .results.busy { opacity: .5; pointer-events: none; }
 
 input.price{width:7.5em;text-align:end}
+.acct{display:flex;align-items:center;gap:8px;margin-block-end:6px}.acct input{flex:1}.block{display:block;margin-block-start:6px}

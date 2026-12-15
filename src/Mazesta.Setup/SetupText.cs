@@ -35,6 +35,7 @@ internal static class SetupText
     public static string NotEmptyAsk => T("این پوشه خالی نیست و برنامه‌ی مازستا در آن نصب نشده.\n\nاگر ادامه بدهید فایل‌های برنامه داخل آن کپی می‌شود و فایل‌های هم‌نام جایگزین می‌شوند؛ بقیه‌ی فایل‌های پوشه دست‌نخورده می‌ماند.\n\nدر همین پوشه نصب شود؟",
         "This folder is not empty and Mazesta is not installed in it.\n\nIf you continue, the program's files are copied into it and files with the same name are replaced; everything else in the folder is left as it is.\n\nInstall into this folder?");
     public static string Running => T("مازستا تست در حال اجراست. آن را ببندید (نوار کنار ساعت هم) و دوباره نصب را بزنید.", "Mazesta Test is running. Close it (also in the tray) and install again.");
+    public static string Needs64 => T("مازستا تست فقط روی ویندوز ۶۴ بیتی اجرا می‌شود.", "Mazesta Test needs 64-bit Windows.");
     public static string NoPayload => T("این فایل نصب ناقص است (برنامه داخلش نیست).", "This installer is incomplete (the program is not inside it).");
     public static string Preparing => T("آماده‌سازی…", "Preparing…");
     public static string Copying => T("در حال کپی فایل‌ها…", "Copying files…");

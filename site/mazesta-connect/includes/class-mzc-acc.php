@@ -46,6 +46,30 @@ final class MZC_Acc
         $db->query($db->prepare('REPLACE INTO `' . self::t('meta') . "` (k, v) VALUES ('acc', %s)", wp_json_encode($s, JSON_UNESCAPED_UNICODE)));
     }
 
+    /**
+     * The company's money accounts (cash box, card reader, bank accounts): $rows of {name, was}, `was` being the name a row had before. A renamed account takes its
+     * money with it (payments, cheques and service receipts hold the name); a row left out is only no longer offered, what was recorded under it keeps its name.
+     */
+    public static function save_accounts($rows)
+    {
+        $db = MZC_Crm_Db::db(); if (!$db) { return; }
+        $names = array(); $renames = array();
+        foreach ($rows as $r) {
+            $n = is_array($r) && isset($r['name']) ? trim(self::clip($r['name'], 80)) : ''; if ($n === '') { continue; }
+            $names[] = $n; $was = isset($r['was']) ? trim(self::clip($r['was'], 120)) : '';
+            if ($was !== '' && $was !== $n) { $renames[$was] = $n; }
+        }
+        // every row is found before any is changed, so names swapped or merged between two accounts do not run into each other
+        if ($renames) { $db->query('START TRANSACTION'); }
+        foreach ($renames ? array('payments', 'cheques', 'job_pays') : array() as $tb) {
+            $ids = array();
+            foreach ($renames as $was => $n) { $ids[$was] = $db->get_col($db->prepare('SELECT id FROM `' . self::t($tb) . '` WHERE account = %s', $was)) ?: array(); }
+            foreach ($ids as $was => $list) { foreach ($list as $id) { $db->update(self::t($tb), array('account' => $renames[$was]), array('id' => (int) $id)); } }
+        }
+        MZC_Crm::save_software_catalog(implode("\n", $names), 'accounts');
+        if ($renames) { $db->query('COMMIT'); }
+    }
+
     public static function expense_heads() { return array_values(array_filter(array_map('trim', explode("\n", (string) self::settings()['expenses'])))); }
 
     /* ---------- invoices ---------- */
