@@ -85,8 +85,8 @@ public sealed class OverlayService(PollingEngine engine, AppConfig config, IFram
     {
         if (_menu is not null) { _menu.Close(); return; }
         SetVisible(true); if (!IsVisible) return;
-        _menu = new OverlayMenu(this); _menu.FormClosed += (_, _) => { _menu?.Dispose(); _menu = null; };
-        _menu.Show(); _menu.Activate(); SetForegroundWindow(_menu.Handle);
+        _menu = new OverlayMenu(this); _menu.FormClosed += (_, _) => { if (_window is not null) _window.Under = 0; _menu?.Dispose(); _menu = null; };
+        _menu.Show(); _menu.Activate(); SetForegroundWindow(_menu.Handle); _window!.Under = _menu.Handle;
     }
     public event Action<bool>? VisibilityChanged;
     /// <summary>The overlay was moved or resized with the mouse and the mode has ended: the place is in the settings, to be saved.</summary>

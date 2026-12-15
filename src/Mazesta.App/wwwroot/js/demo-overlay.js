@@ -17,7 +17,7 @@ const CATALOG = [
   ["net.ping", "Network", "Overlay_Ping", []], ["net.loss", "Network", "Overlay_Loss", []], ["net.jitter", "Network", "Overlay_Jitter", []],
 ];
 const PRESETS = {
-  game: "fps:c low1 fps.avg fps.min fps.max frametime:c gpu.temp gpu.load gpu.clock gpu.vram gpu.power cpu.temp cpu.load cpu.maxthread ram.used net.ping net.loss net.jitter net.down net.up",
+  game: "fps:c low1 fps.avg fps.min fps.max frametime:c gpu.temp gpu.load gpu.clock gpu.vram gpu.power cpu.temp cpu.load cpu.maxthread ram.used ram.load net.ping net.loss net.jitter net.down net.up",
   render: "cpu.load:c cpu.temp:c cpu.clock cpu.power gpu.load:c gpu.temp gpu.power gpu.vram gpu.vramtemp ram.used:c ram.load storage.read storage.write storage.activity",
   troubleshoot: "cpu.load cpu.temp:c cpu.hotcore cpu.clock cpu.maxclock cpu.power cpu.voltage cpu.fan gpu.load gpu.temp:c gpu.hotspot gpu.vram gpu.vramtemp gpu.clock gpu.power gpu.voltage gpu.fanrpm ram.load storage.temp storage.read storage.write storage.activity",
 };
@@ -40,7 +40,7 @@ function resolve(hw, [, part, , roles, agg = "First", device]) {
 }
 
 export function overlay(m, p, hw, strings, emit) {
-  const state = () => ({ visible, corner, opacity, scale, preset, layout, english, userPresets: [...userPresets].map(([name, items]) => ({ id: "user:" + name, name, count: items.length })), hotkey: "Ctrl+Shift+O", frameProblem: null, pingTarget,
+  const state = () => ({ looks: ["list", "columns", "line", "compact"].map((v) => ({ value: v, label: strings[`Overlay_Look_${v}`] || v })), visible, corner, opacity, scale, preset, layout, english, userPresets: [...userPresets].map(([name, items]) => ({ id: "user:" + name, name, count: items.length })), hotkey: "Ctrl+Shift+O", frameProblem: null, pingTarget,
     corners: ["TopLeft", "TopRight", "BottomLeft", "BottomRight"].map((c) => ({ value: c, label: strings[`Overlay_Corner_${c}`] })),
     presets: Object.entries(PRESETS).map(([id, spec]) => ({ id, count: parse(spec).length })), order: chosen.map((c) => c.id),
     items: [...CATALOG, ...drives(hw)].map((c) => { const sensors = resolve(hw, c), ch = chosen.find((x) => x.id === c[0]);

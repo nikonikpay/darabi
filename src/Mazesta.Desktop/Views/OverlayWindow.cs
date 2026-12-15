@@ -30,7 +30,9 @@ public sealed class OverlayWindow : Form
         _raise = new System.Windows.Forms.Timer { Interval = 400 }; _raise.Tick += (_, _) => Raise();
     }
     private readonly System.Windows.Forms.Timer _raise;
-    private void Raise() { if (IsHandleCreated && Visible) SetWindowPos(Handle, HwndTopmost, 0, 0, 0, 0, SwpNoSize | SwpNoMove | SwpNoActivate | SwpNoOwnerZOrder); }
+    /// <summary>The overlay's own menu while it is open: the overlay raises itself to just under it, never over it.</summary>
+    public nint Under;
+    private void Raise() { if (IsHandleCreated && Visible) SetWindowPos(Handle, Under != 0 ? Under : HwndTopmost, 0, 0, 0, 0, SwpNoSize | SwpNoMove | SwpNoActivate | SwpNoOwnerZOrder); }
     protected override void OnVisibleChanged(EventArgs e) { base.OnVisibleChanged(e); _raise.Enabled = Visible; if (Visible) Raise(); }
 
     protected override CreateParams CreateParams
