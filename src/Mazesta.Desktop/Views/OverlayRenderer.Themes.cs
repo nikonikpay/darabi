@@ -39,7 +39,7 @@ public static partial class OverlayRenderer
             _m = m; _g = g; _size = size;
             return vm.Layout switch
             {
-                "orbit" => Orbit(), "load" => Load(), "frametime" => FrameTime(), "bar" => Bar(), "performance" => Performance(), "table" => Table(), "thermals" => Thermals(), "sensors" => Sensors(),
+                "orbit" => OrbitPlus(), "load" => Load(), "frametime" => RacingPlus(), "bar" => Bar(), "performance" => Performance(), "table" => Table(), "thermals" => Thermals(), "sensors" => Sensors(),
                 "vector" => Studio(Look.Vector), "ledger" => Studio(Look.Ledger), "relay" => Studio(Look.Relay), "mosaic" => Studio(Look.Mosaic), "twin" => Studio(Look.Twin), "compare" => Studio(Look.Compare),
                 "inline" => Inline(), "sprint" => Sprint(),
                 "strip-light" => Strip(Cream, CreamInk, CreamGrey, Rust, Rust, null, false),
@@ -147,17 +147,6 @@ public static partial class OverlayRenderer
             float step = w / n; int lit = (int)Math.Round(n * Math.Clamp(share, 0, 1));
             for (int i = 0; i < n; i++) Box(new RectangleF(x + i * step, y, step - 2, h), i < lit ? on : off, 1);
         }
-        private void Gauge(float cx, float cy, float r, double share, Color on, Color off)
-        {
-            if (_g is null) return;
-            const int n = 30; int lit = (int)Math.Round(n * Math.Clamp(share, 0, 1));
-            for (int i = 0; i < n; i++)
-            {
-                double a = (140 + i * (260.0 / (n - 1))) * Math.PI / 180; float c = (float)Math.Cos(a), s = (float)Math.Sin(a);
-                using var p = new Pen(i < lit ? on : off, 4);
-                _g.DrawLine(p, cx + c * (r - 8), cy + s * (r - 8), cx + c * r, cy + s * r);
-            }
-        }
         /// <summary>The rate big, "FPS" by it, its frame time's last minute beside it and the frame time under the trace.</summary>
         private void FrameRow(float x, float y, float w, Color ink, Color accent, float big)
         {
@@ -166,47 +155,6 @@ public static partial class OverlayRenderer
             float gx = x + Math.Max(nw + 6 + fw + 14, 108);
             Graph(new RectangleF(gx, y + 6, x + w - gx, 30), Trend("frametime"), accent, fill: true, dot: true);
             if (Has("frametime")) T(V("frametime"), 12, accent, x + w, y + 47, 1, num: true);
-        }
-
-        // ——— Orbit: rings on a dark panel, the frame figures in a grid, then the chosen readings by part ———
-        private SizeF Orbit()
-        {
-            const float Wd = 310, x = 14, w = Wd - 28;
-            Card(Cream, 16);
-            float y = Header(x, 12, w, CreamInk, "ORBIT", CreamGrey) + 10;
-            y = Rings(x, y, w, dots: false, fgLine: false) + 8;
-            var grid = new[] { ("frametime", "Frame time"), ("low1", "1% Low"), ("low01", "0.1% Low"), ("fps.avg", "Avg"), ("fps.min", "Min"), ("fps.max", "Max"), ("appfps", "Raw FPS"), ("fgx", "Frame gen"), ("appft", "Raw frame time"), ("inputlag", "Input lag") }
-                .Where(c => Has(c.Item1) && !(c.Item1 == "frametime" && R("frametime")!.HasChart)).ToList();
-            for (int i = 0; i < grid.Count; i++)
-            {
-                var (id, label) = grid[i]; float cx = x + 6 + i % 3 * (w / 3), cy = y + i / 3 * 36;
-                if (i % 3 > 0) Rule(cx - 8, cy + 2, cx - 8, cy + 30, CreamRule);
-                T(label, 10.5f, CreamGrey, cx, cy + 8, bold: false);
-                T(Cell(id), 15, CreamInk, cx, cy + 24, num: true);
-            }
-            y += (grid.Count + 2) / 3 * 36;
-            foreach (var s in vm.Sections)
-            {
-                var rows = s.Rows.Where(r => s.Part == OverlayPart.Gaming ? r.Id == "frametime" && r.HasChart : r.Id is not ("gpu.load" or "cpu.load" or "ram.load")).ToList();
-                if (rows.Count == 0) continue;
-                y += 4; Rule(x, y, x + w, y, CreamRule); y += 3;
-                if (s.Part != OverlayPart.Gaming)
-                {
-                    float tw = T(s.Title, 12.5f, CreamInk, x + 4, y + 11);
-                    T(s.Subtitle, 10.5f, CreamGrey, x + w - 4, y + 11, 1, false, max: w - tw - 24);
-                    y += 22;
-                }
-                foreach (var r in rows)
-                {
-                    bool hot = r.Id == "gpu.hotspot";
-                    if (hot) Box(new RectangleF(x - 2, y, w + 4, 22), Hex("#FFDFCB"), 5);
-                    T(r.Label, 12, hot ? Rust : CreamInk, x + 4, y + 11, bold: false, max: 118);
-                    if (r.HasChart) Chart(new RectangleF(x + 128, y + 4, 76, 14), r, hot ? Rust : Teal);
-                    T(V(r.Id), 14.5f, hot ? Rust : CreamInk, x + w - 4, y + 11, 1, num: true);
-                    y += 22;
-                }
-            }
-            return new SizeF(Wd, y + 12);
         }
 
         /// <summary>The dark panel of rings: graphics, processor and memory load around the frame rate, their figures beside them.</summary>
@@ -268,70 +216,6 @@ public static partial class OverlayRenderer
                     if (!Has(id)) continue;
                     T(label, 11.5f, CreamGrey, x + 8, y + 11, bold: false); Columns(new RectangleF(x + 56, y + 3, 128, 16), Trend(id), hue); T(V(id), 13, CreamInk, x + w - 6, y + 11, 1, num: true); y += 23;
                 }
-            }
-            return new SizeF(Wd, y + 8);
-        }
-
-        // ——— Frame time: the trace on top, an arc gauge for each processor, the memories as segments, the link ———
-        private SizeF FrameTime()
-        {
-            const float Wd = 300, x = 14, w = Wd - 28;
-            Color bg = Hex("#1D232F"), band = Hex("#11151C"), blue = Hex("#93BCFF"), off = Hex("#3A4252");
-            if (_g is not null)
-            {
-                float wd = _size.Width, ht = _size.Height, c = 16;
-                using var shape = new GraphicsPath(); shape.AddPolygon([new PointF(0, 0), new(wd - c, 0), new(wd, c), new(wd, ht - c), new(wd - c, ht), new(0, ht)]);
-                using (var b = new SolidBrush(Plate(bg))) _g.FillPath(b, shape);
-                var saved = _g.Save(); _g.SetClip(shape);
-                using (var head = new SolidBrush(Plate(band))) _g.FillRectangle(head, 0, 0, wd, 152);
-                Rule(0, 153, 132, 153, Yellow, 4);
-                _g.Restore(saved);
-            }
-            Header(x, 7, w, Color.White, "FRAME TIME", Yellow);
-            float y = 46;
-            if (Has("fps")) FrameRow(x, y, w, Color.White, Yellow, 44);
-            y += 64;
-            var stats = new[] { ("low1", "1% LOW"), ("low01", "0.1% LOW"), ("fps.avg", "AVG") }.Where(s => Has(s.Item1)).ToList();
-            for (int i = 0; i < stats.Count; i++)
-            {
-                float cx = x + i * (w / 3);
-                if (i > 0) Rule(cx - 8, y + 10, cx - 8, y + 28, off);
-                float tw = T(stats[i].Item2, 9.5f, Soft, cx, y + 19); T(N(stats[i].Item1), 16, Color.White, cx + tw + 7, y + 19, num: true);
-            }
-            y = 160;
-            if (Fg() is var fg && fg.Length > 0) { T(fg, 10.5f, Yellow, Wd / 2, y + 6, 2); y += 16; }
-            float top = y, bottom = y;
-            foreach (var (part, p, hue, col) in new[] { (OverlayPart.Cpu, "cpu", blue, 0), (OverlayPart.Gpu, "gpu", Yellow, 1) })
-            {
-                float cx = x + w / 4 + col * (w / 2), cy = top;
-                T(Name(part), 12, Color.White, cx, cy + 12, 2, max: w / 2 - 10); cy += 26;
-                if (Has(p + ".load")) { Gauge(cx, cy + 46, 46, Share(p + ".load"), hue, off); T(V(p + ".load"), 23, Color.White, cx, cy + 44, 2, num: true); T(p.ToUpperInvariant(), 11, hue, cx, cy + 66, 2); cy += 86; }
-                float lx = x + col * (w / 2) + 4, rx = lx + w / 2 - 14;
-                foreach (var (k, label) in new[] { ("temp", "Temp"), ("clock", "Clock"), ("power", "Power") })
-                {
-                    if (!Has($"{p}.{k}")) continue;
-                    T(label, 11.5f, Soft, lx, cy + 10, bold: false); T(V($"{p}.{k}"), 14, Color.White, rx, cy + 10, 1, num: true); cy += 21;
-                }
-                bottom = Math.Max(bottom, cy);
-            }
-            Rule(x + w / 2, top + 30, x + w / 2, bottom - 4, off);
-            y = bottom + 10;
-            Rule(0, y, Wd, y, Hex("#2C3444")); y += 6;
-            foreach (var (used, load, label, total, hue) in new[] { ("ram.used", "ram.load", "RAM", vm.RamTotalText, blue), ("gpu.vram", "gpu.vramload", "VRAM", vm.VramTotalText, Yellow) })
-            {
-                if (!Has(used)) continue;
-                T(label, 12, hue, x, y + 12);
-                if (Has(load)) Segments(x + 52, y + 6, 118, 12, 18, Share(load), hue, off);
-                T(Of(used, total), 13, Color.White, x + w, y + 12, 1, num: true); y += 28;
-            }
-            if (Has("net.ping"))
-            {
-                Rule(x, y + 4, x + w, y + 4, off); y += 12;
-                T("PING", 10, Soft, x, y + 8); T(V("net.ping"), 20, Color.White, x, y + 32, num: true);
-                Graph(new RectangleF(x + 74, y + 8, 100, 34), Trend("net.ping"), Mint, fill: true, dot: true);
-                if (Has("net.jitter")) T("Jitter  " + V("net.jitter"), 11.5f, Color.White, x + w, y + 13, 1);
-                if (Has("net.loss")) T("Loss  " + V("net.loss"), 11.5f, Color.White, x + w, y + 34, 1);
-                y += 48;
             }
             return new SizeF(Wd, y + 8);
         }

@@ -140,7 +140,7 @@ public static class OverlayCatalog
     {
         // Playing: the frame rate first and charted with its session average, lowest and highest, then what limits it, then the link an online
         // game depends on: ping, packet loss, jitter and the traffic now.
-        ["game"] = Choices("fps:c low1 low01 appfps fgx fps.avg fps.min fps.max frametime:c appft inputlag gpu.temp gpu.hotspot gpu.vramtemp gpu.load:r gpu.clock gpu.vram gpu.power cpu.temp cpu.load:r cpu.clock cpu.pclock cpu.eclock cpu.ccd1 cpu.ccd2 cpu.ccd3 cpu.ccd4 cpu.ccd5 cpu.ccd6 cpu.ccd7 cpu.ccd8 cpu.power cpu.maxthread ram.used ram.load:r ram.speed net.ping net.loss net.jitter net.down net.up"),
+        ["game"] = Choices("fps low1 low01 appfps fgx fps.avg fps.min fps.max frametime:c appft inputlag gpu.load:r gpu.temp gpu.clock gpu.power gpu.voltage gpu.hotspot:c gpu.vramtemp:c gpu.vram gpu.fanrpm cpu.load:r cpu.temp cpu.clock cpu.pclock cpu.eclock cpu.power cpu.voltage cpu.hotcore:c cpu.ccd1 cpu.ccd2 cpu.ccd3 cpu.ccd4 cpu.ccd5 cpu.ccd6 cpu.ccd7 cpu.ccd8 cpu.maxthread:b ram.load:r ram.used ram.temp ram.speed storage.temp storage.read:b storage.write:b net.ping:c net.jitter net.loss net.down net.up"),
         // Rendering: how busy and how hot the processors stay over a long job, memory, and the drive being written.
         ["render"] = Choices("cpu.load:c cpu.temp:c cpu.clock cpu.power gpu.load:c gpu.temp gpu.power gpu.vram gpu.vramload gpu.vramtemp ram.used:c ram.load storage.read storage.write storage.activity"),
         // Troubleshooting: everything the processor, graphics card, memory and drives report - every temperature (each CCD's too), clock,
@@ -163,7 +163,7 @@ public static class OverlayCatalog
         return walk[(at + 1) % walk.Count];
     }
 
-    private static OverlayChoice[] Choices(string spec) => [.. spec.Split(' ').Select(s => s.EndsWith(":c", StringComparison.Ordinal) ? new OverlayChoice(s[..^2], true) : s.EndsWith(":r", StringComparison.Ordinal) ? new OverlayChoice(s[..^2], true, "ring") : new OverlayChoice(s, false))];
+    private static OverlayChoice[] Choices(string spec) => [.. spec.Split(' ').Select(s => s.EndsWith(":c", StringComparison.Ordinal) ? new OverlayChoice(s[..^2], true) : s.EndsWith(":r", StringComparison.Ordinal) ? new OverlayChoice(s[..^2], true, "ring") : s.EndsWith(":b", StringComparison.Ordinal) ? new OverlayChoice(s[..^2], true, "bars") : new OverlayChoice(s, false))];
 
     /// <summary>The sensors an item reads on this machine; empty when it has none (or it is a frame item). For First, the first role found on
     /// the first device of the part that has any of them (for the GPU, the one with a core temperature first: the discrete card); for Max and

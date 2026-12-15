@@ -114,12 +114,11 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
     public static readonly string[] Layouts = ["list", "columns", "line", "compact", .. Themes];
     public bool IsThemed => Themes.Contains(Layout);
     /// <summary>The looks that draw a ring beside a percentage when the user picks one; the others have no place for it.</summary>
-    public static bool DrawsRing(string layout) => layout is "vector" or "ledger" or "relay" or "mosaic" or "twin" or "compare";
+    public static bool DrawsRing(string layout) => layout is "vector" or "ledger" or "relay" or "mosaic" or "twin" or "compare" or "orbit" or "frametime";
     public static bool HasFixedSet(string layout) => ThemeSet(layout) is not null;
     private static string? ThemeSet(string layout) => layout switch
     {
         "load" => "fps fgx cpu.load cpu.temp cpu.clock cpu.power cpu.voltage gpu.load gpu.temp gpu.clock gpu.power gpu.voltage gpu.vram gpu.fanrpm ram.load ram.used storage.temp storage.read storage.write",
-        "frametime" => "fps low1 low01 fps.avg fgx frametime cpu.load cpu.temp cpu.clock cpu.power gpu.load gpu.temp gpu.clock gpu.power ram.used ram.load gpu.vram gpu.vramload net.ping net.jitter net.loss",
         "bar" => "fps fgx frametime gpu.load gpu.temp gpu.power cpu.load cpu.temp cpu.power ram.used net.ping net.down net.up",
         "performance" or "table" => "fps low1 low01 fgx frametime gpu.load gpu.temp gpu.power cpu.load cpu.temp cpu.power gpu.vram gpu.vramload ram.used ram.load net.ping net.down net.up",
         "thermals" => "cpu.temp cpu.hotcore cpu.tctl cpu.ccdtemp1 cpu.ccdtemp2 cpu.ccdtemp3 cpu.ccdtemp4 cpu.ccdtemp5 cpu.ccdtemp6 cpu.ccdtemp7 cpu.ccdtemp8 gpu.hotspot gpu.temp gpu.vramtemp ram.temp storage.temp",

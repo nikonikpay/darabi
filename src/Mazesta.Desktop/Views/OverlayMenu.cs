@@ -162,7 +162,7 @@ public sealed class OverlayMenu : Form
                 var styles = new List<Choice> { new("", T("Overlay_Chart_None")), new("line", T("Overlay_Chart_Line")), new("bars", T("Overlay_Chart_Bars")) };
                 string style = choice is { Chart: true } ? choice.Style ?? "line" : "";
                 // Offered where the look draws it; a ring already chosen stays named under another look.
-                if (item.FixedMax is not null && (OverlayViewModel.DrawsRing(_overlay.Layout) || style == "ring" || (_overlay.Layout == "orbit" && item.Id is "gpu.load" or "cpu.load" or "ram.load"))) styles.Add(new("ring", T("Overlay_Chart_Ring")));
+                if (item.FixedMax is not null && (OverlayViewModel.DrawsRing(_overlay.Layout) || style == "ring")) styles.Add(new("ring", T("Overlay_Chart_Ring")));
                 void Set(bool on, string s) => _overlay.SetItem(item.Id, on, s.Length > 0, s.Length > 0 ? s : null);
                 var tick = Put(new Tick(this) { Text = label, Checked = choice is not null, Enabled = !fixedSet }, "i:" + item.Id, 0, wide - Px(116), Px(30));
                 tick.CheckedChanged += (_, _) => Apply(() => Set(tick.Checked, style));

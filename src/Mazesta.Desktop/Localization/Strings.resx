@@ -4822,12 +4822,12 @@ Cancel: stop.</value></data>
   <data name="Overlay_Look_compare" xml:space="preserve"><value>Compare</value></data>
   <data name="Overlay_Look_inline" xml:space="preserve"><value>Inline</value></data>
   <data name="Overlay_Look_sprint" xml:space="preserve"><value>Sprint</value></data>
-  <data name="Overlay_Look_orbit" xml:space="preserve"><value>Orbit</value></data>
+  <data name="Overlay_Look_orbit" xml:space="preserve"><value>Orbit +</value></data>
   <data name="Overlay_Look_strip-light" xml:space="preserve"><value>Light strip</value></data>
   <data name="Overlay_Look_strip-dark" xml:space="preserve"><value>Dark strip</value></data>
   <data name="Overlay_Look_strip-tiles" xml:space="preserve"><value>Tile strip</value></data>
   <data name="Overlay_Look_load" xml:space="preserve"><value>System load</value></data>
-  <data name="Overlay_Look_frametime" xml:space="preserve"><value>Frame time</value></data>
+  <data name="Overlay_Look_frametime" xml:space="preserve"><value>Racing +</value></data>
   <data name="Overlay_Look_bar" xml:space="preserve"><value>Wide bar</value></data>
   <data name="Overlay_Look_performance" xml:space="preserve"><value>Performance</value></data>
   <data name="Overlay_Look_table" xml:space="preserve"><value>Device table</value></data>

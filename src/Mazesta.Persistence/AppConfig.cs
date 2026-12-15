@@ -161,7 +161,7 @@ public sealed class Migration4To5 : IMigration
     public JsonObject Apply(JsonObject d) { var o = (JsonObject)d.DeepClone(); if (o["trayIdleIntervalMinutes"] is JsonValue v && v.TryGetValue<int>(out int n) && n == 60) o["trayIdleIntervalMinutes"] = 10; return o; }
 }
 /// <summary>The overlay now starts as Orbit with the processor, graphics card and memory loads as rings. A look still on the old default moves; the game set
-/// (never a hand-picked one) gets the rings.</summary>
+/// (never a hand-picked one) is the new default one.</summary>
 public sealed class Migration5To6 : IMigration
 {
     public int From => 5;
@@ -169,14 +169,8 @@ public sealed class Migration5To6 : IMigration
     {
         var o = (JsonObject)d.DeepClone();
         if (o["overlayLayout"] is JsonValue l && l.TryGetValue<string>(out var look) && look == "list") o["overlayLayout"] = "orbit";
-        if (o["overlayPreset"]?.ToString() is not (null or "game") || o["overlayItems"] is not JsonArray { Count: > 0 } items) return o;
-        foreach (var id in new[] { "gpu.load", "cpu.load", "ram.load" })
-        {
-            var item = items.OfType<JsonObject>().FirstOrDefault(i => i["id"]?.ToString() == id);
-            if (item is null) items.Add(item = new JsonObject { ["id"] = id });
-            else if (item["chart"]?.GetValue<bool>() == true) continue;
-            item["chart"] = true; item["style"] = "ring";
-        }
+        // The game set, never hand-picked, takes the new one with its charts and rings.
+        if (o["overlayPreset"]?.ToString() is null or "game") o.Remove("overlayItems");
         return o;
     }
 }
