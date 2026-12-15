@@ -478,6 +478,9 @@ a.tile:hover { background: var(--ink-3); border-color: var(--rule-2); border-inl
 .fam-fold svg { width: 12px; height: 12px; stroke: currentColor; transition: transform var(--fast); transform: rotate(90deg); }
 .fam-fold[aria-expanded="true"] svg { transform: none; }
 .fam-count { margin-inline-start: 8px; color: var(--paper-3); font-weight: 400; font-size: 11px; }
+.kind-ico { display: inline-block; vertical-align: -2px; margin-inline-end: 6px; opacity: .85; }
+.kind-ico svg { inline-size: 14px; block-size: 14px; stroke: currentColor; }
+.table tr.row .kind-ico { color: var(--yellow); }
 .sensor-name { font-family: var(--lat); direction: ltr; unicode-bidi: isolate; }
 .sensor-raw { margin-inline-start: 8px; opacity: .6; font-size: .8em; }
 .group-note { margin: 0; padding: 8px 12px; }

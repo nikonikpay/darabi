@@ -15,6 +15,9 @@ import { families } from "../families.js";
 const KIND_ORDER = ["Temperature", "Load", "Clock", "Power", "Voltage", "Current", "Fan", "Control", "Data", "SmallData", "Throughput", "Level", "Energy", "Timespan", "Factor", "Frequency", "Timing", "Noise", "Flow", "Humidity", "Conductivity"];
 const MAX_CHARTS = 10;
 const FAMILY_KEY = "mazesta.sensors.openFamilies";
+// The mark beside a kind and each of its sensors, as in HWiNFO: a thermometer, a bolt, a clock.
+const KIND_ICON = { Temperature: "temp", Voltage: "bolt", Current: "bolt", Power: "bolt", Energy: "bolt", Clock: "clock", Frequency: "clock", Load: "pulse", Level: "pulse", Factor: "pulse",
+  Fan: "fan", Control: "fan", Flow: "drop", Data: "ram", SmallData: "ram", Throughput: "net", Timing: "stopwatch", Timespan: "stopwatch" };
 // Which charts are open is a per-viewer convenience: kept in the browser profile, and the page works the same without it.
 const remember = (key, fallback) => { try { const v = JSON.parse(localStorage.getItem(key)); return v ?? fallback; } catch { return fallback; } };
 const keep = (key, v) => { try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* private profile: nothing is kept */ } };
@@ -82,7 +85,7 @@ export function mount(el, _, opts = null) {
         const toggle = h("button", { class: "icon-btn", type: "button", title: t("Web_Chart_Add"), "aria-label": `${t("Web_Chart_Add")}: ${s.name}`, "aria-pressed": "false",
           onclick: (e) => { e.stopPropagation(); flip(s); } }, icon("chart"));
         const row = h("tr", { class: `row ${cls}`, tabindex: "0", ondblclick: () => flip(s), onkeydown: (e) => { if (e.key === "Enter") flip(s); } },
-          h("td", {}, lead, h("span", { class: "sensor-name" }, s.name), s.hidden ? h("small", { class: "sensor-raw", title: t("Web_Sensor_Raw_Tip") }, t("Web_Sensor_Raw")) : null), ...c, h("td", { class: "c" }, toggle));
+          h("td", {}, lead, h("span", { class: "kind-ico" }, icon(KIND_ICON[s.kind] || "pulse")), h("span", { class: "sensor-name" }, s.name), s.hidden ? h("small", { class: "sensor-raw", title: t("Web_Sensor_Raw_Tip") }, t("Web_Sensor_Raw")) : null), ...c, h("td", { class: "c" }, toggle));
         tbody.append(row);
         const cell = [s, ...c, row, `${node.name} ${s.name}`.toLowerCase(), toggle, group];
         cells.push(cell); bySensor.set(s.id, cell);
