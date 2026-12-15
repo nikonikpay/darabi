@@ -81,7 +81,8 @@ public static partial class OverlayRenderer
         private void Box(RectangleF r, Color fill, float radius) { if (_g is null || fill.A == 0) return; using var p = Rounded(r, radius); using var b = new SolidBrush(fill); _g.FillPath(b, p); }
         private void Rule(float x1, float y1, float x2, float y2, Color c, float width = 1) { if (_g is null) return; using var p = new Pen(c, width); _g.DrawLine(p, x1, y1, x2, y2); }
         private void Dot(float cx, float cy, float r, Color c) { if (_g is null) return; using var b = new SolidBrush(c); _g.FillEllipse(b, cx - r, cy - r, 2 * r, 2 * r); }
-        private Color Plate(Color c) => Color.FromArgb((int)Math.Round(vm.Opacity * 255), c);
+        /// <summary>A light plate lets through a third as much as a dark one: its dark text is unreadable over whatever shows behind it.</summary>
+        private Color Plate(Color c) => Color.FromArgb((int)Math.Round((c.GetBrightness() > 0.7f ? 1 - (1 - vm.Opacity) / 3 : vm.Opacity) * 255), c);
         private void Card(Color c, float radius) => Box(new RectangleF(0, 0, _size.Width, _size.Height), Plate(c), radius);
 
         /// <summary>The Mazesta mark: its wordmark in ink on the yellow disc.</summary>
