@@ -165,6 +165,8 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
     {
         _memory = memory; Layout = Layouts.Contains(layout) ? layout : Layouts[0]; English = english || IsThemed;   // the designed looks are Latin, left to right
         if (ThemeSet(Layout) is { } set) items = [.. set.Split(' ').Select(id => new OverlayChoice(id, false))];
+        // A look with no place for a ring shows that reading as its number and bar, never as a line the user did not ask for.
+        if (items is not null && !DrawsRing(Layout)) items = [.. items.Select(c => c.Style == "ring" ? new OverlayChoice(c.Id, false) : c)];
         _engine = engine; _dispatch = dispatch; _frames = frames; _ping = ping;
         Opacity = Math.Clamp(opacity, 0.5, 1); Scale = Math.Clamp(scale, 0.7, 1.6);
         Sections = Build(engine.Hardware, items ?? OverlayCatalog.Presets[OverlayCatalog.DefaultPreset], English);

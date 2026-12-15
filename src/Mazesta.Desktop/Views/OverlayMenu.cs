@@ -15,7 +15,8 @@ public sealed class OverlayMenu : Form
     /// <summary>The sections left open, kept while the program runs so the menu comes back as it was left.</summary>
     private static readonly HashSet<string> s_open = ["look", nameof(OverlayPart.Gaming), nameof(OverlayPart.Gpu)];
     private const int Head = 54, Pad = 14;
-    private readonly OverlayService _overlay; private readonly float _k; private readonly bool _rtl = Loc.IsRtl;
+    private readonly OverlayService _overlay; private readonly float _k; private readonly bool _rtl;
+    private string _name = "";
     private readonly Panel _body = new() { AutoScroll = true };
     private readonly Font _bold, _latin;
     private ContextMenuStrip? _drop;
@@ -23,7 +24,8 @@ public sealed class OverlayMenu : Form
     public OverlayMenu(OverlayService overlay)
     {
         _overlay = overlay;
-        Text = Loc.Get("Overlay_Menu_Title"); BackColor = Ground; ForeColor = Ink;
+        _rtl = overlay.Language == "fa";
+        Text = T("Overlay_Menu_Title"); BackColor = Ground; ForeColor = Ink;
         Font = _rtl && OverlayRenderer.PersianFace is { } fa ? new Font(fa, 9.5f) : new Font("Bahnschrift", 10f);   // a family Windows lacks falls back by itself
         _bold = new Font(Font, FontStyle.Bold); _latin = new Font("Bahnschrift", 9.5f);
         KeyPreview = true; DoubleBuffered = true;
@@ -42,6 +44,7 @@ public sealed class OverlayMenu : Form
         Fill();
     }
 
+    private string T(string key) => Loc.GetIn(_overlay.Language, key);
     private int Px(int dips) => (int)Math.Round(dips * _k);
     /// <summary>A place counted from the reading side: from the right in Persian, from the left in English.</summary>
     private int X(int start, int width, int within) => _rtl ? within - start - width : start;
@@ -64,7 +67,7 @@ public sealed class OverlayMenu : Form
         _body.AutoScrollPosition = Point.Empty;
 
         int inner = _body.Width - SystemInformation.VerticalScrollBarWidth, wide = inner - 2 * Px(Pad), y = Px(2);
-        T Put<T>(T control, string name, int start, int width, int height) where T : Control
+        TControl Put<TControl>(TControl control, string name, int start, int width, int height) where TControl : Control
         {
             control.Name = name; control.Bounds = new Rectangle(X(Px(Pad) + start, width, inner), y, width, height);
             _body.Controls.Add(control); return control;
@@ -77,12 +80,17 @@ public sealed class OverlayMenu : Form
             y += Px(36); return open;
         }
 
-        if (Section("look", Loc.Get("Overlay_Menu_Look"), Loc.Get("Overlay_Look_" + _overlay.Layout)))
+        var move = Put(new Pill(this, Kind.Chip, T(_overlay.Editing ? "Overlay_Menu_MoveDone" : "Overlay_Menu_Move")) { On = _overlay.Editing }, "move", 0, wide, Px(32));
+        // The menu gets out of the way: the overlay is then dragged and sized with the mouse.
+        move.Click += (_, _) => BeginInvoke(() => { _overlay.ToggleMove(); _overlay.NotifyChanged(); if (_overlay.Editing) Close(); else Fill(); });
+        y += Px(40);
+
+        if (Section("look", T("Overlay_Menu_Look"), T("Overlay_Look_" + _overlay.Layout)))
         {
             int at = 0;
             foreach (var look in OverlayViewModel.Layouts)
             {
-                string name = Loc.Get("Overlay_Look_" + look);
+                string name = T("Overlay_Look_" + look);
                 int width = Math.Min(wide, TextRenderer.MeasureText(name, Font).Width + Px(18));
                 if (at + width > wide) { at = 0; y += Px(34); }
                 var chip = Put(new Pill(this, Kind.Chip, name) { On = look == _overlay.Layout }, "l:" + look, at, width, Px(30));
@@ -92,9 +100,9 @@ public sealed class OverlayMenu : Form
             y += Px(40);
         }
 
-        void Caption(string key) => Put(new Label { Text = Loc.Get(key), ForeColor = Muted, TextAlign = _rtl ? ContentAlignment.MiddleRight : ContentAlignment.MiddleLeft, RightToLeft = RightToLeft.No }, "", 0, Px(84), Px(30));
+        void Caption(string key) => Put(new Label { Text = T(key), ForeColor = Muted, TextAlign = _rtl ? ContentAlignment.MiddleRight : ContentAlignment.MiddleLeft, RightToLeft = RightToLeft.No }, "", 0, Px(84), Px(30));
         Caption("Web_Overlay_Size");
-        Choice[] sizes = [new("0.85", Loc.Get("Web_Overlay_Small")), new("1", Loc.Get("Web_Overlay_Normal")), new("1.2", Loc.Get("Web_Overlay_Large")), new("1.5", Loc.Get("Web_Overlay_XLarge"))];
+        Choice[] sizes = [new("0.85", T("Web_Overlay_Small")), new("1", T("Web_Overlay_Normal")), new("1.2", T("Web_Overlay_Large")), new("1.5", T("Web_Overlay_XLarge"))];
         int part4 = (wide - Px(84) - 3 * Px(4)) / 4; string scale = _overlay.Scale.ToString(System.Globalization.CultureInfo.InvariantCulture);
         for (int i = 0; i < sizes.Length; i++)
         {
@@ -104,17 +112,41 @@ public sealed class OverlayMenu : Form
         }
         y += Px(36);
 
+        void Row(string id, int count, Func<int, (string Text, bool On, Action Click)> chipAt)
+        {
+            int width = (wide - Px(84) - (count - 1) * Px(4)) / count;
+            for (int i = 0; i < count; i++)
+            {
+                var (text, on, click) = chipAt(i);
+                var chip = Put(new Pill(this, Kind.Chip, text) { On = on }, id + i, Px(84) + i * (width + Px(4)), width, Px(30));
+                chip.Click += (_, _) => click();
+            }
+            y += Px(36);
+        }
+        Caption("Web_Overlay_Opacity");
+        Row("o:", 6, i => { double v = (5 + i) / 10d; return ($"{v * 100:0}%", Math.Abs(_overlay.Opacity - v) < 0.05, () => Apply(() => _overlay.SetOpacity(v))); });
+        Caption("Settings_Language");
+        Row("g:", 2, i => { var code = i == 0 ? "fa" : "en"; return (i == 0 ? "فارسی" : "English", _overlay.Language == code, () => BeginInvoke(() => { _overlay.SetLanguage(code); _overlay.NotifyChanged(); _overlay.ReopenMenu(); })); });
+
         Caption("Overlay_Menu_Set");
-        var sets = OverlayCatalog.Presets.Keys.Select(p => new Choice(p, Loc.Get("Web_Overlay_Preset_" + p))).Concat(_overlay.UserPresets.Select(n => new Choice("user:" + n, n))).ToList();
-        if (_overlay.Preset == "custom") sets.Add(new Choice("custom", Loc.Get("Web_Overlay_Preset_custom")));
-        var set = Put(new Pill(this, Kind.Select, sets.FirstOrDefault(s => s.Id == _overlay.Preset)?.Name ?? "") { AccessibleName = Loc.Get("Overlay_Menu_Set") }, "set", Px(84), wide - Px(84), Px(30));
+        var sets = OverlayCatalog.Presets.Keys.Select(p => new Choice(p, T("Web_Overlay_Preset_" + p))).Concat(_overlay.UserPresets.Select(n => new Choice("user:" + n, n))).ToList();
+        if (_overlay.Preset == "custom") sets.Add(new Choice("custom", T("Web_Overlay_Preset_custom")));
+        var set = Put(new Pill(this, Kind.Select, sets.FirstOrDefault(s => s.Id == _overlay.Preset)?.Name ?? "") { AccessibleName = T("Overlay_Menu_Set") }, "set", Px(84), wide - Px(84), Px(30));
         set.Click += (_, _) => Drop(set, sets, _overlay.Preset, id => _overlay.UsePreset(id));
+        y += Px(36);
+
+        var box = Put(new TextBox { Text = _name, PlaceholderText = T("Web_Overlay_Preset_Name"), MaxLength = 40, BackColor = Field, ForeColor = Ink, BorderStyle = BorderStyle.FixedSingle, RightToLeft = _rtl ? RightToLeft.Yes : RightToLeft.No }, "name", 0, wide - Px(90), Px(30));
+        box.TextChanged += (_, _) => _name = box.Text;
+        var save = Put(new Pill(this, Kind.Chip, T("Overlay_Menu_Save")), "save", wide - Px(84), Px(84), box.Height);
+        void Keep() { if (_overlay.SavePreset(_name)) { _name = ""; Apply(() => { }); } else { box.Text = ""; box.PlaceholderText = T("Web_Overlay_Preset_NameBad"); box.Focus(); } }
+        save.Click += (_, _) => Keep();
+        box.KeyDown += (_, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; Keep(); } };
         y += Px(40);
 
         bool fixedSet = OverlayViewModel.HasFixedSet(_overlay.Layout);
         if (fixedSet)
         {
-            var note = Put(new Label { Text = Loc.Get("Overlay_Menu_Fixed"), ForeColor = Yellow, TextAlign = _rtl ? ContentAlignment.MiddleRight : ContentAlignment.MiddleLeft }, "", 0, wide, Px(48));
+            var note = Put(new Label { Text = T("Overlay_Menu_Fixed"), ForeColor = Yellow, TextAlign = _rtl ? ContentAlignment.MiddleRight : ContentAlignment.MiddleLeft }, "", 0, wide, Px(48));
             note.RightToLeft = _rtl ? RightToLeft.Yes : RightToLeft.No; if (_rtl) note.TextAlign = ContentAlignment.MiddleLeft;   // a right-to-left label mirrors its own alignment
             y += Px(52);
         }
@@ -123,14 +155,14 @@ public sealed class OverlayMenu : Form
         foreach (var group in _overlay.Available().GroupBy(i => i.Item.Part).OrderBy(g => g.Key))
         {
             string count = $"{group.Count(g => chosen.Any(c => c.Id == g.Item.Id))} / {group.Count()}";
-            if (!Section(group.Key.ToString(), Loc.Get("Overlay_Part_" + group.Key), count)) continue;
+            if (!Section(group.Key.ToString(), T("Overlay_Part_" + group.Key), count)) continue;
             foreach (var (item, label) in group)
             {
                 var choice = chosen.FirstOrDefault(c => c.Id == item.Id);
-                var styles = new List<Choice> { new("", Loc.Get("Overlay_Chart_None")), new("line", Loc.Get("Overlay_Chart_Line")), new("bars", Loc.Get("Overlay_Chart_Bars")) };
+                var styles = new List<Choice> { new("", T("Overlay_Chart_None")), new("line", T("Overlay_Chart_Line")), new("bars", T("Overlay_Chart_Bars")) };
                 string style = choice is { Chart: true } ? choice.Style ?? "line" : "";
                 // Offered where the look draws it; a ring already chosen stays named under another look.
-                if (item.FixedMax is not null && (OverlayViewModel.DrawsRing(_overlay.Layout) || style == "ring")) styles.Add(new("ring", Loc.Get("Overlay_Chart_Ring")));
+                if (item.FixedMax is not null && (OverlayViewModel.DrawsRing(_overlay.Layout) || style == "ring" || (_overlay.Layout == "orbit" && item.Id is "gpu.load" or "cpu.load" or "ram.load"))) styles.Add(new("ring", T("Overlay_Chart_Ring")));
                 void Set(bool on, string s) => _overlay.SetItem(item.Id, on, s.Length > 0, s.Length > 0 ? s : null);
                 var tick = Put(new Tick(this) { Text = label, Checked = choice is not null, Enabled = !fixedSet }, "i:" + item.Id, 0, wide - Px(116), Px(30));
                 tick.CheckedChanged += (_, _) => Apply(() => Set(tick.Checked, style));

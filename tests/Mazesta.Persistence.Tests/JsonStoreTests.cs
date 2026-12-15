@@ -76,3 +76,18 @@ public class JsonStoreTests : IDisposable
         Assert.Null(ex); Assert.Equal(LoadOutcome.Corrupt, result.Outcome);
     }
 }
+
+public class OverlayDefaultsMigrationTests
+{
+    [Fact] public void Old_default_look_and_game_set_get_orbit_and_load_rings()
+    {
+        var o = new Migration5To6().Apply(System.Text.Json.Nodes.JsonNode.Parse("""{"overlayLayout":"list","overlayPreset":"game","overlayItems":[{"id":"gpu.load","chart":false},{"id":"cpu.load","chart":true,"style":"bars"}]}""")!.AsObject());
+        Assert.Equal("orbit", o["overlayLayout"]!.ToString());
+        Assert.Equal(["ring", "bars", "ring"], o["overlayItems"]!.AsArray().Select(i => i!["style"]!.ToString()));
+    }
+    [Fact] public void A_picked_look_and_a_hand_picked_set_stay()
+    {
+        var o = new Migration5To6().Apply(System.Text.Json.Nodes.JsonNode.Parse("""{"overlayLayout":"vector","overlayPreset":"custom","overlayItems":[{"id":"gpu.load","chart":false}]}""")!.AsObject());
+        Assert.Equal("vector", o["overlayLayout"]!.ToString()); Assert.False(o["overlayItems"]![0]!["chart"]!.GetValue<bool>());
+    }
+}

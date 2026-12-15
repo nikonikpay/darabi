@@ -1,11 +1,12 @@
 using System.Text.Json.Nodes;
 namespace Mazesta.Persistence;
 public sealed record WindowPlacement(double Left, double Top, double Width, double Height, bool Maximized);
+public sealed record OverlaySetLook(string Layout, double Scale, double Opacity, bool Bare);
 public sealed record ChartWindowConfig(string SensorId, WindowPlacement? Placement, int WindowMinutes);
 public sealed class AppConfig : IVersionedDocument
 {
-    public const int CurrentSchemaVersion = 5;
-    public static IReadOnlyList<IMigration> Migrations { get; } = [new Migration0To1(), new Migration1To2(), new Migration2To3(), new Migration3To4(), new Migration4To5()];
+    public const int CurrentSchemaVersion = 6;
+    public static IReadOnlyList<IMigration> Migrations { get; } = [new Migration0To1(), new Migration1To2(), new Migration2To3(), new Migration3To4(), new Migration4To5(), new Migration5To6()];
     public int SchemaVersion { get; set; } = CurrentSchemaVersion;
     public string Language { get; set; } = "fa";
     /// <summary>Which install's language choice this user's settings have already taken over (see <see cref="SetupChoice"/>); empty for none.</summary>
@@ -90,11 +91,15 @@ public sealed class AppConfig : IVersionedDocument
     /// <summary>The overlay's size: 0.85 small, 1 normal, 1.2 large.</summary>
     public double OverlayScale { get; set; } = 1.0;
     /// <summary>"list" (one column) or "columns" (two blocks side by side, the denser layout of the first overlay). Absent in older files: list.</summary>
-    public string OverlayLayout { get; set; } = "list";
+    public string OverlayLayout { get; set; } = "orbit";
     /// <summary>The overlay's titles, labels and layout in English whatever language the app is in (the layout turns left to right). Absent in older files: on (English is the default).</summary>
     public bool OverlayEnglish { get; set; } = true;
     /// <summary>The sets of items the user saved under a name on the overlay page (the preset is then "user:" and the name). Absent in older files: none.</summary>
     public Dictionary<string, List<Mazesta.Core.Overlay.OverlayChoice>>? OverlayUserPresets { get; set; }
+    /// <summary>The look, size and opacity saved with each set of the user's own, put back when that set is picked. Absent in older files: none.</summary>
+    public Dictionary<string, OverlaySetLook>? OverlayUserLooks { get; set; }
+    /// <summary>"fa" or "en" for the overlay's menu and words, picked in the menu; null follows the app's language.</summary>
+    public string? OverlayLanguage { get; set; }
     /// <summary>The address (or name) the overlay's ping, packet loss and jitter are measured to. Absent in older files: Google's resolver.</summary>
     public string OverlayPingTarget { get; set; } = "8.8.8.8";
     /// <summary>How often the sensors are read while the overlay is shown, in seconds (0.5, 1, 2 or 5); 0: as often as the app reads them anyway. Older files, which had no choice of their own: 2.</summary>
@@ -154,4 +159,24 @@ public sealed class Migration4To5 : IMigration
 {
     public int From => 4;
     public JsonObject Apply(JsonObject d) { var o = (JsonObject)d.DeepClone(); if (o["trayIdleIntervalMinutes"] is JsonValue v && v.TryGetValue<int>(out int n) && n == 60) o["trayIdleIntervalMinutes"] = 10; return o; }
+}
+/// <summary>The overlay now starts as Orbit with the processor, graphics card and memory loads as rings. A look still on the old default moves; the game set
+/// (never a hand-picked one) gets the rings.</summary>
+public sealed class Migration5To6 : IMigration
+{
+    public int From => 5;
+    public JsonObject Apply(JsonObject d)
+    {
+        var o = (JsonObject)d.DeepClone();
+        if (o["overlayLayout"] is JsonValue l && l.TryGetValue<string>(out var look) && look == "list") o["overlayLayout"] = "orbit";
+        if (o["overlayPreset"]?.ToString() is not (null or "game") || o["overlayItems"] is not JsonArray { Count: > 0 } items) return o;
+        foreach (var id in new[] { "gpu.load", "cpu.load", "ram.load" })
+        {
+            var item = items.OfType<JsonObject>().FirstOrDefault(i => i["id"]?.ToString() == id);
+            if (item is null) items.Add(item = new JsonObject { ["id"] = id });
+            else if (item["chart"]?.GetValue<bool>() == true) continue;
+            item["chart"] = true; item["style"] = "ring";
+        }
+        return o;
+    }
 }

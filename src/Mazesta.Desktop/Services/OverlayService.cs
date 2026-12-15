@@ -29,6 +29,10 @@ public sealed class OverlayService(PollingEngine engine, AppConfig config, IFram
     public string Layout => config.OverlayLayout;
     public string Preset => config.OverlayPreset;
     public double Scale => config.OverlayScale;
+    public double Opacity => config.OverlayOpacity;
+    public void SetOpacity(double opacity) => SetAppearance(opacity, config.OverlayScale);
+    public string Language => config.OverlayLanguage ?? config.Language;
+    public void SetLanguage(string language) { config.OverlayLanguage = language; config.OverlayEnglish = language == "en"; Rebuild(); }
     public IEnumerable<string> UserPresets => (config.OverlayUserPresets ?? []).Keys.Order(StringComparer.CurrentCultureIgnoreCase);
     public void SetScale(double scale) => SetAppearance(config.OverlayOpacity, scale);
     /// <summary>A change made outside the app's own page: the settings are to be saved, and the page shows it.</summary>
@@ -42,7 +46,7 @@ public sealed class OverlayService(PollingEngine engine, AppConfig config, IFram
         {
             var sensors = item.IsMeasured ? [] : OverlayCatalog.Resolve(item, engine.Hardware);
             if (!item.IsMeasured && sensors.Count == 0) continue;
-            string label = item.SensorId is not null ? sensors[0].Name : Loc.Get(item.LabelKey);
+            string label = item.SensorId is not null ? sensors[0].Name : Loc.GetIn(Language, item.LabelKey);
             if (item.Device is not null) label += " · " + engine.Hardware.FirstOrDefault(n => n.Id.Value == item.Device)?.Name;
             yield return (item, label);
         }
@@ -64,11 +68,19 @@ public sealed class OverlayService(PollingEngine engine, AppConfig config, IFram
     public void UsePreset(string id)
     {
         var items = id == "custom" ? config.OverlayCustomItems : id.StartsWith("user:", StringComparison.Ordinal) ? config.OverlayUserPresets?.GetValueOrDefault(id[5..]) : OverlayCatalog.Presets.GetValueOrDefault(id);
-        if (items is { Count: > 0 }) Configure(items, id);
+        if (items is not { Count: > 0 }) return;
+        // A set of the user's own brings back the look it was saved with.
+        if (id.StartsWith("user:", StringComparison.Ordinal) && config.OverlayUserLooks?.GetValueOrDefault(id[5..]) is { } look)
+        {
+            if (Layouts.Contains(look.Layout)) config.OverlayLayout = look.Layout;
+            config.OverlayScale = Math.Clamp(look.Scale, 0.7, 1.6); config.OverlayOpacity = Math.Clamp(look.Opacity, 0.5, 1); config.OverlayBare = look.Bare;
+        }
+        Configure(items, id);
     }
 
     private OverlayMenu? _menu;
     /// <summary>The overlay's menu, over whatever is in front: shows the overlay too, so each change is seen.</summary>
+    public void ReopenMenu() { _menu?.Close(); ToggleMenu(); }
     public void ToggleMenu()
     {
         if (_menu is not null) { _menu.Close(); return; }
@@ -151,12 +163,14 @@ public sealed class OverlayService(PollingEngine engine, AppConfig config, IFram
     {
         name = name.Trim();
         if (name.Length is 0 or > 40 || OverlayCatalog.Presets.ContainsKey(name) || name.Equals("custom", StringComparison.OrdinalIgnoreCase)) return false;
-        (config.OverlayUserPresets ??= [])[name] = [.. Items]; config.OverlayPreset = "user:" + name; return true;
+        (config.OverlayUserPresets ??= [])[name] = [.. Items]; config.OverlayPreset = "user:" + name;
+        (config.OverlayUserLooks ??= [])[name] = new(config.OverlayLayout, config.OverlayScale, config.OverlayOpacity, config.OverlayBare); return true;
     }
 
     public void DeletePreset(string name)
     {
         if (config.OverlayUserPresets?.Remove(name) != true) return;
+        config.OverlayUserLooks?.Remove(name);
         if (config.OverlayPreset == "user:" + name) config.OverlayPreset = "custom";
     }
 
@@ -167,8 +181,7 @@ public sealed class OverlayService(PollingEngine engine, AppConfig config, IFram
     public string CyclePreset()
     {
         string next = OverlayCatalog.NextPreset(config.OverlayPreset, (config.OverlayUserPresets ?? []).Keys, config.OverlayCustomItems is { Count: > 0 } || config.OverlayPreset == "custom");
-        var items = next == "custom" ? config.OverlayCustomItems : next.StartsWith("user:", StringComparison.Ordinal) ? config.OverlayUserPresets?.GetValueOrDefault(next[5..]) : OverlayCatalog.Presets.GetValueOrDefault(next);
-        if (items is { Count: > 0 }) Configure(items, next);
+        UsePreset(next);
         return next;
     }
 
@@ -222,7 +235,7 @@ public sealed class OverlayService(PollingEngine engine, AppConfig config, IFram
             _window.SetPlace(config.OverlayX, config.OverlayY);
             _vm.SetActive(true); _window.SetCorner(Corners.Contains(config.OverlayCorner) ? config.OverlayCorner : Corners[0]); _window.Show();
         }
-        else { _window?.SetEditing(false); _vm?.SetActive(false); _window?.Hide(); }
+        else { _menu?.Close(); _window?.SetEditing(false); _vm?.SetActive(false); _window?.Hide(); }
         if (config.OverlayRefresh > 0) Pace(visible);
         config.OverlayVisible = visible;
         VisibilityChanged?.Invoke(visible);

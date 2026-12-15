@@ -97,10 +97,8 @@ public sealed partial class WebBridge
         Method("overlay.preset", p =>
         {
             string id = Str(p, "id");
-            IReadOnlyList<OverlayChoice>? items = null;
-            if (id.StartsWith("user:", StringComparison.Ordinal)) { if (_config.OverlayUserPresets?.TryGetValue(id[5..], out var mine) == true) items = mine; }
-            else OverlayCatalog.Presets.TryGetValue(id, out items);
-            overlay.Configure(items ?? throw new ArgumentException("unknown preset"), id);
+            if (!(id.StartsWith("user:", StringComparison.Ordinal) ? _config.OverlayUserPresets?.ContainsKey(id[5..]) == true : OverlayCatalog.Presets.ContainsKey(id))) throw new ArgumentException("unknown preset");
+            overlay.UsePreset(id);
             Save(); return null;
         });
         // The items shown now, kept under a name of the user's own; and taken away again.
@@ -118,26 +116,13 @@ public sealed partial class WebBridge
         }
         overlay.Updated += OnUpdated; _cleanup.Add(() => overlay.Updated -= OnUpdated);
 
-        // A designed look is drawn only by the overlay's own painter, so the page's preview is that picture: the overlay's while it is shown, else
-        // one drawn from a view model of its own (no frame tracing, no pings: those figures are dashes), kept only while the page is open.
-        Desktop.ViewModels.OverlayViewModel? preview = null;
+        // A designed look is drawn only by the overlay's own painter, so the page's preview is that picture.
         void PushImage(Desktop.ViewModels.OverlayViewModel vm)
         {
             using var bmp = Desktop.Views.OverlayRenderer.Render(vm, false, 2);
             using var png = new MemoryStream(); bmp.Save(png, System.Drawing.Imaging.ImageFormat.Png);
             Push("overlayImage", new { src = "data:image/png;base64," + Convert.ToBase64String(png.ToArray()), width = bmp.Width / 2 });
         }
-        void DropPreview() { preview?.SetActive(false); preview?.Dispose(); preview = null; }
-        _cleanup.Add(DropPreview);
-        Method("overlay.preview", p =>
-        {
-            DropPreview();
-            if (!Bool(p, "on") || overlay.IsVisible || !Desktop.ViewModels.OverlayViewModel.Themes.Contains(_config.OverlayLayout)) return null;
-            preview = overlay.CreatePreview();
-            var mine = preview; preview.Updated += () => PushImage(mine);
-            preview.SetActive(true);
-            return null;
-        });
         void OnVisible(bool _) => PushSoon("overlayState", State);
         overlay.VisibilityChanged += OnVisible; _cleanup.Add(() => overlay.VisibilityChanged -= OnVisible);
     }

@@ -28,7 +28,7 @@ export function blocksOf(items) {
 }
 
 export function mount(el) {
-  let state = null, frames = null, previewOf = "";
+  let state = null, frames = null;
   const picture = h("img", { class: "ov-picture", alt: t("Web_Overlay_Preview") });
   const history = new Map();   // item id -> recent values, for the preview's charts
 
@@ -278,7 +278,7 @@ export function mount(el) {
           b.items.map((it) => {
             const c = current(it), [num, unit] = split(c);
             return h("div", { class: "ov-line" }, h("div", { class: "ov-lv" }, h("span", {}, lab(it)), h("b", { class: "num" }, num, unit ? h("small", {}, unit) : null)),
-              it.chart ? spark(history.get(it.id) || [], hueOf(b.part))
+              it.chart && it.style !== "ring" ? spark(history.get(it.id) || [], hueOf(b.part))
                 : it.max && c ? h("div", { class: "ov-meter" }, h("i", { style: { "--p": Math.min(1, Math.max(0, c.v / it.max)) } })) : null);
           })))));
     if (!blocks.length) preview.append(h("p", { class: "caption" }, t("Web_Overlay_Empty")));
@@ -349,6 +349,7 @@ export function mount(el) {
     state = s;
     bare.checked = s.bare; english.checked = !!s.english; preview.classList.toggle("bare", !!s.bare);
     show.checked = s.visible; hotkey.textContent = s.hotkey;
+    el.classList.toggle("ov-off", !s.visible);   // the settings show only while the overlay is on
     if (!refresh.options.length) refresh.replaceChildren(h("option", { value: "0" }, t("Web_Overlay_Refresh_App")), ...(s.refreshChoices || []).map((n) => h("option", { value: String(n) }, t("Web_Overlay_Refresh_Seconds", fa(n === 0.5 ? "0.5" : n).replace(".", rtl ? "٫" : ".")))));
     if (document.activeElement !== refresh) refresh.value = String(s.refresh || 0);
     if (!corner.options.length) corner.replaceChildren(...s.corners.map((c) => h("option", { value: c.value }, c.label)));
@@ -357,9 +358,6 @@ export function mount(el) {
     for (const b of sizes.children) b.setAttribute("aria-pressed", String(Math.abs(+b.dataset.v - s.scale) < 0.01));
     if (!layouts.options.length) layouts.replaceChildren(...s.looks.map((l) => h("option", { value: l.value }, l.label)));
     layouts.value = s.layout;
-    // The picture of a designed look: asked for again when what it shows changes (the host draws it; the overlay's own while it is up).
-    const shows = JSON.stringify([s.layout, s.visible, s.opacity, s.items.filter((i) => i.on).map((i) => [i.id, i.chart, i.style]), s.order]);
-    if (shows !== previewOf) { previewOf = shows; call("overlay.preview", { on: !!s.themed }); }
     preview.style.setProperty("--ov-scale", s.scale);
     if (document.activeElement !== pingTarget) pingTarget.value = s.pingTarget || "";
     problem.hidden = !s.frameProblem; problem.textContent = s.frameProblem ? t("Web_Overlay_FrameProblem", s.frameProblem) : "";
@@ -371,5 +369,5 @@ export function mount(el) {
 
   call("overlay.state").then(update);
   const offs = [on("overlayState", update), on("overlayFrames", (f) => { frames = f; }), on("overlayImage", (p) => { picture.src = p.src; picture.style.width = `${p.width}px`; }), subscribe(tick)];
-  return () => { offs.forEach((off) => off()); call("overlay.preview", { on: false }); };
+  return () => { offs.forEach((off) => off()); el.classList.remove("ov-off"); };
 }
