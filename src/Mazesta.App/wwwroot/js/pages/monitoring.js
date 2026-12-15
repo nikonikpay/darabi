@@ -54,7 +54,7 @@ export function mount(el, _, opts = null) {
   const root = (n) => { while (n.parent) { const up = hw.nodes.find((x) => x.id === n.parent); if (!up) break; n = up; } return n; };
   // Network adapters: the one the internet goes through first, then the other connected ones (an unplugged port reads all zeros).
   // PPT, TDC and EDC come only from the AMD models whose power table the sensor driver knows: where none or only some are read, the panel says which.
-  const missingLimits = (n) => n.kind === "Cpu" && n.vendor === "Amd" ? ["PPT", "TDC", "EDC"].filter((w) => !n.sensors.some((s) => new RegExp(`\\b${w}\\b`).test(s.name))) : [];
+  const missingLimits = (n) => n.kind === "Cpu" && n.vendor === "Amd" ? ["PPT", "TDC", "EDC"].filter((w) => !n.sensors.some((s) => new RegExp(`\\b${w}\\b(?! Limit)`).test(s.name))) : [];
   function build() {
   let i = 0;
   const nodes = hw.nodes.map((n, at) => ({ n, at, r: RANK[root(n).kind] ?? 3, w: n.kind === "Network" ? netRank(n) : 0 })).sort((a, b) => a.r - b.r || a.w - b.w || a.at - b.at).map((x) => x.n);

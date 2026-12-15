@@ -2,12 +2,13 @@ using System.Reflection; using System.Runtime.CompilerServices; using LibreHardw
 namespace Mazesta.Hardware.Lhm;
 
 /// <summary>
-/// The Zen 2 (Matisse) power-management table: PPT, TDC, the EDC limit, the SVI2 currents and powers, fabric clocks and DRAM bandwidth, which
-/// LibreHardwareMonitor reads but does not name (0x240803, the two-CCD parts) or names only in part (0x240903).
-/// Places in the table: ryzen_smu's userspace/monitor_cpu.c (pm_table_0x240903), and ZenStates-Core's PowerTable.cs, which gives 0x240803 the
-/// same places for SoC voltage and the fabric clocks. Checked on a Ryzen 9 3950X (0x240803): its limits read 142 W / 95 A / 140 A / 95 °C / TDP 105,
-/// and current x voltage gives the power for both rails. That table differs from ryzen_smu's in one place: the core current and power sit one
-/// slot later (42 and 43). EDC's own value is not given: the table holds the limit there, and tools that show one compute an estimate.
+/// The two-CCD Zen 2 (Matisse, table 0x240803) power-management table: PPT, TDC, the EDC limit, the SVI2 currents and powers, fabric clocks and
+/// DRAM bandwidth, which LibreHardwareMonitor reads but does not name. Places in the table: ryzen_smu's userspace/monitor_cpu.c
+/// (pm_table_0x240903) and ZenStates-Core's PowerTable.cs, which gives 0x240803 the same places for SoC voltage and the fabric clocks. Checked on
+/// a Ryzen 9 3950X: its limits read 142 W / 95 A / 140 A / 95 °C / TDP 105, and current x voltage gives the power for both rails. This table
+/// differs from ryzen_smu's in slots 36-43 (36 is a frequency; 37-43 sit one later, so the core current and power are 42 and 43); from 44 on
+/// they agree. EDC's own value is not given: the table holds the limit there, and tools that show one compute an estimate.
+/// One-CCD Zen 2 (0x240903) is left to LHM, which names part of it: no machine to check it on.
 /// </summary>
 internal sealed class AmdPmTable
 {
@@ -22,15 +23,13 @@ internal sealed class AmdPmTable
     {
         // LHM keeps its SMU reader private; reading through it shares its driver handle and its bus lock.
         var smu = hw.GetType().GetField("_smu", BindingFlags.NonPublic | BindingFlags.Instance)?.GetValue(hw);
-        if (smu?.GetType().GetProperty("PmTableVersion")?.GetValue(smu) is not uint version || version is not (0x240803 or 0x240903)) return null;
-        return smu.GetType().GetMethod("GetPmTable")?.CreateDelegate<Func<float[]>>(smu) is { } read ? new AmdPmTable(hw, version, read) : null;
+        if (smu?.GetType().GetProperty("PmTableVersion")?.GetValue(smu) is not uint version || version != 0x240803) return null;
+        return smu.GetType().GetMethod("GetPmTable")?.CreateDelegate<Func<float[]>>(smu) is { } read ? new AmdPmTable(hw, read) : null;
     }
 
-    internal AmdPmTable(IHardware hw, uint version, Func<float[]> read)
+    internal AmdPmTable(IHardware hw, Func<float[]> read)
     {
         _read = read;
-        // 0x240903 (one CCD) is placed as ryzen_smu has it; it has not been checked on a machine here.
-        int coreCurrent = version == 0x240803 ? 42 : 41;
         var all = new List<(PmSensor, Func<float[], float?>)>();
         void Add(SensorType type, string name, Func<float[], float?> value) => all.Add((new PmSensor(hw, type, all.Count, name), value));
         static Func<float[], float?> At(int i, float scale = 1) => t => i < t.Length ? t[i] * scale : null;
@@ -44,11 +43,11 @@ internal sealed class AmdPmTable
         Add(SensorType.Load, "PPT Limit Used", Share(1, 0));
         Add(SensorType.Load, "TDC Limit Used", Share(3, 2));
         Add(SensorType.Load, "Thermal Limit Used", Share(5, 4));
-        Add(SensorType.Current, "Core (SVI2 TFN)", At(coreCurrent));
+        Add(SensorType.Current, "Core (SVI2 TFN)", At(42));
         Add(SensorType.Current, "SoC (SVI2 TFN)", At(46));
-        Add(SensorType.Power, "Core (SVI2 TFN)", At(coreCurrent + 1));
+        Add(SensorType.Power, "Core (SVI2 TFN)", At(43));
         Add(SensorType.Power, "SoC (SVI2 TFN)", At(47));
-        Add(SensorType.Power, "Core + SoC (SVI2 TFN)", t => coreCurrent + 1 < t.Length && 47 < t.Length ? t[coreCurrent + 1] + t[47] : null);
+        Add(SensorType.Power, "Core + SoC (SVI2 TFN)", t => 47 < t.Length ? t[43] + t[47] : null);
         Add(SensorType.Clock, "Infinity Fabric (FCLK)", At(48));
         Add(SensorType.Clock, "Memory Controller (UCLK)", At(50));
         Add(SensorType.Clock, "Memory (MCLK)", At(51));

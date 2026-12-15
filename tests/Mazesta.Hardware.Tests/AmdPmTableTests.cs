@@ -11,7 +11,7 @@ public class AmdPmTableTests
     }
     private static Dictionary<(SensorType, string), float?> Read(float[] table)
     {
-        var pm = new AmdPmTable(new FakeHardware(HardwareType.Cpu, "/amdcpu/0", "AMD Ryzen 9 3950X"), 0x240803, () => table);
+        var pm = new AmdPmTable(new FakeHardware(HardwareType.Cpu, "/amdcpu/0", "AMD Ryzen 9 3950X"), () => table);
         pm.Update();
         return pm.Sensors.ToDictionary(s => (s.SensorType, s.Name), s => s.Value);
     }
