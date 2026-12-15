@@ -116,6 +116,9 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
     internal string T(string key) => English ? Loc.GetEnglish(key) : Loc.Get(key);
     /// <summary>The widest the boxes have needed since the overlay came on: the panel only ever widens, so a figure gaining a digit does not make it jump back and forth.</summary>
     public float SeenWidth { get; set; }
+    private readonly Dictionary<string, float> _seen = [];
+    /// <summary>The widest <paramref name="key"/> has been since the overlay came on: the line mode keeps each figure's slot at that width, so the strip does not shrink and grow with every reading.</summary>
+    internal float Hold(string key, float width) { _seen.TryGetValue(key, out var w); return _seen[key] = Math.Max(w, width); }
     /// <summary>Each box keeps 4 px on every side and the list gives back 4 px at its edges: two boxes and the 8 px between them fill the panel.
     /// The strip has no fixed width: it is as long as what it shows.</summary>
     public double PanelWidth => IsLine ? double.NaN : TwoColumns ? SeenWidth * 2 + 8 : SeenWidth;
@@ -152,7 +155,7 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
         if (NeedsPing && _ping is not null) { if (active) _ping.Start(); else _ping.Stop(); }
         if (!active) return;
         foreach (var r in Sections.SelectMany(s => s.Rows)) { r.History.Clear(); r.Trend = []; }
-        _heroHistory.Clear(); HeroTrend = []; HeroLowValue = double.NaN; _session.Reset(); SeenWidth = 0;
+        _heroHistory.Clear(); HeroTrend = []; HeroLowValue = double.NaN; _session.Reset(); SeenWidth = 0; _seen.Clear();
     }
 
     /// <summary>The chosen items this machine can show, grouped into blocks (a part, or one drive's own block), the blocks in the order their first
@@ -206,7 +209,7 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
         _session.Add(Frames);
         foreach (var section in Sections)
         {
-            if (section.Part == OverlayPart.Gaming) { section.Subtitle = Frames?.App ?? ""; HeroApp = section.Subtitle; }
+            if (section.Part == OverlayPart.Gaming) { var app = Frames?.App ?? ""; section.Subtitle = app.Contains("claude", StringComparison.OrdinalIgnoreCase) ? "" : app; HeroApp = section.Subtitle; }
             else if (section.Part == OverlayPart.Memory) section.Subtitle = _memory?.Invoke()?.Type ?? "";
             foreach (var row in section.Rows)
             {

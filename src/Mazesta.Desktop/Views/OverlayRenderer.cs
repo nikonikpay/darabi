@@ -76,6 +76,34 @@ public static class OverlayRenderer
         return bmp;
     }
 
+    // The wordmark (no circle) from the logo's own paths, in a 564-unit-high box; the paths only use M, l, c and z.
+    private const float LogoH = 10, LogoW = LogoH * 2096.27f / 564.04f;
+    private static GraphicsPath? s_logo;
+    private static GraphicsPath Logo()
+    {
+        if (s_logo is not null) return s_logo;
+        var gp = new GraphicsPath(FillMode.Winding);
+        foreach (var d in Mazesta.Reporting.MazestaLogo.Paths)
+        {
+            var t = System.Text.RegularExpressions.Regex.Matches(d, @"[a-zA-Z]|-?\d*\.?\d+"); int i = 0;
+            float N() => float.Parse(t[i++].Value, CultureInfo.InvariantCulture);
+            PointF p = default, start = default; char cmd = 'M';
+            while (i < t.Count)
+            {
+                if (char.IsLetter(t[i].Value[0])) cmd = t[i++].Value[0];
+                switch (cmd)
+                {
+                    case 'M': gp.StartFigure(); p = start = new PointF(N(), N()); cmd = 'L'; break;
+                    case 'L': { var q = new PointF(N(), N()); gp.AddLine(p, q); p = q; break; }
+                    case 'l': { var q = new PointF(p.X + N(), p.Y + N()); gp.AddLine(p, q); p = q; break; }
+                    case 'c': { var a = new PointF(p.X + N(), p.Y + N()); var b = new PointF(p.X + N(), p.Y + N()); var e = new PointF(p.X + N(), p.Y + N()); gp.AddBezier(p, a, b, e); p = e; break; }
+                    default: gp.CloseFigure(); p = start; break;
+                }
+            }
+        }
+        return s_logo = gp;
+    }
+
     // ——— Stacked: the header, the frame-rate box, then the part boxes wrapping at the panel's width ———
     private static SizeF Stack(Graphics m, OverlayViewModel vm, bool rtl, float x0, float y0, Graphics? g)
     {
@@ -86,12 +114,13 @@ public static class OverlayRenderer
         {
             float barX = rtl ? x0 + W - 4 - 3 : x0 + 4;
             using (var b = new SolidBrush(Game)) g.FillRectangle(b, barX, hy + (head - 10) / 2, 3, 10);
-            var tag = Text(m, "MAZESTA", TagFace, 9, FontStyle.Bold);
-            float tagX = rtl ? barX - 7 - tag.Width : barX + 3 + 7;
-            Draw(g, "MAZESTA", TagFace, 9, FontStyle.Bold, Mark, tagX, hy + (head - tag.Height) / 2);
+            float tagX = rtl ? barX - 7 - LogoW : barX + 3 + 7;
+            var saved = g.Save(); g.TranslateTransform(tagX, hy + (head - LogoH) / 2); g.ScaleTransform(LogoH / 564.04f, LogoH / 564.04f);
+            using (var b = new SolidBrush(Mark)) g.FillPath(b, Logo());
+            g.Restore(saved);
             if (vm.HeroApp.Length > 0)
             {
-                float room = W - 8 - tag.Width - 3 - 7 - 10;
+                float room = W - 8 - LogoW - 3 - 7 - 10;
                 var app = Text(m, vm.HeroApp, NumFace, 10, FontStyle.Regular);
                 float aw = Math.Min(app.Width, room), ax = rtl ? x0 + 4 : x0 + W - 4 - aw;
                 DrawClipped(g, vm.HeroApp, NumFace, 10, FontStyle.Regular, Faint, new RectangleF(ax, hy + (head - app.Height) / 2, aw, app.Height));
@@ -414,7 +443,7 @@ public static class OverlayRenderer
             if (vm.HeroFps is { } fps)
             {
                 var n = Text(m, fps.Number, NumFace, 26, FontStyle.Bold); var t = Text(m, "FPS", TagFace, 10, FontStyle.Bold);
-                parts.Add((n.Width + 4 + t.Width + 12, (x, y, gg) =>
+                parts.Add((vm.Hold("hero/fps", n.Width + 4 + t.Width + 12), (x, y, gg) =>
                 {
                     Draw(gg, fps.Number, NumFace, 26, FontStyle.Bold, Num(Game), x, y + (inner - n.Height) / 2);
                     Draw(gg, "FPS", TagFace, 10, FontStyle.Bold, Game, x + n.Width + 4, y + (inner + n.Height) / 2 - t.Height - 4);
@@ -424,7 +453,7 @@ public static class OverlayRenderer
             for (int i = 0; i < stats.Count; i++)
             {
                 var (row, tag) = stats[i]; var t = Text(m, tag, TagFace, 9, FontStyle.Bold); var n = Text(m, row!.Number, NumFace, 15, FontStyle.Bold);
-                parts.Add((Math.Max(t.Width, n.Width) + (i < stats.Count - 1 ? 14 : 0), (x, y, gg) =>
+                parts.Add((vm.Hold("hero/" + tag, Math.Max(t.Width, n.Width)) + (i < stats.Count - 1 ? 14 : 0), (x, y, gg) =>
                 {
                     float top = y + (inner - tagH - numH) / 2;
                     Draw(gg, tag, TagFace, 9, FontStyle.Bold, Game, x, top); Draw(gg, row.Number, NumFace, 15, FontStyle.Bold, Num(Game), x, top + tagH);
@@ -450,7 +479,7 @@ public static class OverlayRenderer
             var rows = s.Rows.Select(r =>
             {
                 var l = Text(m, r.Label, TextFace, LineLabelSize, LabelStyle, rtl); var n = Text(m, r.Number, NumFace, 15, FontStyle.Bold); var u = Text(m, r.UnitText, NumFace, LineUnitSize, FontStyle.Bold);
-                return (Row: r, L: l, N: n, U: u, W: Math.Max(l.Width, n.Width + (r.UnitText.Length > 0 ? 2 + u.Width : 0)));
+                return (Row: r, L: l, N: n, U: u, W: vm.Hold(s.Title + "/" + r.Label, Math.Max(l.Width, n.Width + (r.UnitText.Length > 0 ? 2 + u.Width : 0))));
             }).ToList();
             float bw = 8 + chip.Width + 9 + rows.Sum(r => r.W) + 11 * Math.Max(0, rows.Count - 1) + 9;
             items.Add((bw + 6, (x, y, gg) =>
