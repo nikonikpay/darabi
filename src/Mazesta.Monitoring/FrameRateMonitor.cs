@@ -27,6 +27,12 @@ public sealed class FrameRateMonitor(ILogger log) : IFrameRateSource, IDisposabl
     private const string SessionName = "Mazesta-FrameRate";
     private static readonly Guid DxgiProvider = new("CA11C036-0102-4A2D-A6AD-F03CFED5D3C9"), D3D9Provider = new("783ACA0A-790E-4D7F-8451-AA850511C6B9"),
         DxgKrnlProvider = new("802EC45A-1E99-4B83-9920-87C98277BA9D");
+    // NVIDIA's PC-latency markers (Streamline / Reflex): a TraceLogging provider; a game with DLSS frame generation must send them, and
+    // their PresentStart marker is one per frame the game rendered. Intel-PresentMon labels generated frames (XeFG, AFMF, FSR FG).
+    private static readonly Guid PclProvider = new("0D216F06-82A6-4D49-BC4F-8F38AE56EFAB"), IntelPresentMonProvider = new("ECAA4712-4644-442F-B94C-A32F6CF8A499");
+    private const uint PclMarkerPresentStart = 4;
+    private readonly HashSet<string> _logged = [];
+    private readonly Dictionary<int, Queue<double>> _appFrames = [];
     private const ushort DxgiPresentStart = 42, D3D9PresentStart = 1, DxgKrnlPresent = 184;
     private const ulong DxgKrnlPresentKeyword = 0x8000000;
     private const int PropertiesSize = 120, NameBytes = 1024;
@@ -51,7 +57,7 @@ public sealed class FrameRateMonitor(ILogger log) : IFrameRateSource, IDisposabl
                 uint status = StartSession();
                 if (status == ErrorAlreadyExists) { ControlTraceW(0, SessionName, Properties(), ControlStop); status = StartSession(); }   // a session left by a crash
                 if (status != 0) return Fail($"StartTrace {status}{(status == ErrorAccessDenied ? " (needs administrator)" : "")}");
-                foreach (var (provider, keywords) in new[] { (DxgiProvider, 0UL), (D3D9Provider, 0UL), (DxgKrnlProvider, DxgKrnlPresentKeyword) })
+                foreach (var (provider, keywords) in new[] { (DxgiProvider, 0UL), (D3D9Provider, 0UL), (DxgKrnlProvider, DxgKrnlPresentKeyword), (PclProvider, 0UL), (IntelPresentMonProvider, 1UL) })
                 {
                     var g = provider;
                     uint e = EnableTraceEx2(_session, ref g, EnableProvider, 4, keywords, 0, 0, IntPtr.Zero);
@@ -102,6 +108,8 @@ public sealed class FrameRateMonitor(ILogger log) : IFrameRateSource, IDisposabl
     private void OnEvent(IntPtr record)
     {
         // EVENT_RECORD.EventHeader: ProcessId at 12, TimeStamp at 16, ProviderId at 24, EventDescriptor.Id at 40.
+        var from = Marshal.PtrToStructure<Guid>(record + 24);
+        if (from == PclProvider || from == IntelPresentMonProvider) { OnSideEvent(record, from); return; }
         ushort id = (ushort)Marshal.ReadInt16(record, 40);
         if (id != DxgiPresentStart && id != D3D9PresentStart && id != DxgKrnlPresent) return;
         var provider = Marshal.PtrToStructure<Guid>(record + 24);
@@ -118,6 +126,52 @@ public sealed class FrameRateMonitor(ILogger log) : IFrameRateSource, IDisposabl
             q.Enqueue(t);
             while (q.Count > 0 && t - q.Peek() > FrameTimeStats.Low01WindowSeconds + 1) q.Dequeue();
         }
+    }
+
+    /// <summary>The latency markers and the frame-type labels are TraceLogging events: named, with named fields, read through TDH. The first
+    /// sight of each (name, fields) is logged, so what a real game sends is on record; only a PresentStart marker counts as a game frame.</summary>
+    private void OnSideEvent(IntPtr record, Guid provider)
+    {
+        int pid = Marshal.ReadInt32(record, 12);
+        if (pid is 0 or 4) return;
+        uint size = 0;
+        IntPtr info = IntPtr.Zero;
+        try
+        {
+            if (TdhGetEventInformation(record, 0, IntPtr.Zero, IntPtr.Zero, ref size) != ErrorInsufficientBuffer) return;
+            info = Marshal.AllocHGlobal((int)size);
+            if (TdhGetEventInformation(record, 0, IntPtr.Zero, info, ref size) != 0) return;
+            int nameAt = Marshal.ReadInt32(info, 92);   // TRACE_EVENT_INFO.EventNameOffset
+            string name = nameAt > 0 ? Marshal.PtrToStringUni(info + nameAt) ?? "" : "";
+            bool pcl = provider == PclProvider;
+            long? marker = pcl ? Property(record, "Marker") : Property(record, "FrameType");
+            string key = $"{(pcl ? "pcl" : "frametype")}|{name}|{marker}";
+            lock (_lock)
+            {
+                if (_logged.Add(key + "|" + pid)) log.LogInformation("Frame rate side event: pid {Pid} {Provider} '{Name}' value {Value}", pid, pcl ? "PCL" : "Intel-PresentMon", name, marker);
+                if (!pcl || marker != PclMarkerPresentStart || !name.Contains("Stats", StringComparison.OrdinalIgnoreCase) || name.Contains("Init", StringComparison.OrdinalIgnoreCase)) return;
+                double t = Marshal.ReadInt64(record, 16) / 1e7;
+                if (!_appFrames.TryGetValue(pid, out var q)) _appFrames[pid] = q = new Queue<double>();
+                q.Enqueue(t);
+                while (q.Count > 0 && t - q.Peek() > 3) q.Dequeue();
+            }
+        }
+        catch (Exception e) when (e is ArgumentException or InvalidOperationException or AccessViolationException) { }
+        finally { if (info != IntPtr.Zero) Marshal.FreeHGlobal(info); }
+    }
+
+    private static long? Property(IntPtr record, string field)
+    {
+        IntPtr n = Marshal.StringToHGlobalUni(field), buf = IntPtr.Zero;
+        try
+        {
+            var d = new PropertyDataDescriptor { PropertyName = (ulong)n, ArrayIndex = uint.MaxValue };
+            if (TdhGetPropertySize(record, 0, IntPtr.Zero, 1, ref d, out uint len) != 0 || len is 0 or > 8) return null;
+            buf = Marshal.AllocHGlobal(8);
+            if (TdhGetProperty(record, 0, IntPtr.Zero, 1, ref d, len, buf) != 0) return null;
+            return len switch { 1 => Marshal.ReadByte(buf), 2 => Marshal.ReadInt16(buf), 4 => (uint)Marshal.ReadInt32(buf), 8 => Marshal.ReadInt64(buf), _ => null };
+        }
+        finally { Marshal.FreeHGlobal(n); if (buf != IntPtr.Zero) Marshal.FreeHGlobal(buf); }
     }
 
     public FrameRateReading? Read()
@@ -139,7 +193,8 @@ public sealed class FrameRateMonitor(ILogger log) : IFrameRateSource, IDisposabl
         int named = target.Link == FrameLink.Descendant ? foreground : target.Pid;
         string? name;
         lock (_lock) if (!_names.TryGetValue(named, out name)) _names[named] = name = Name(named);
-        return FrameTimeStats.Compute(frames[target.Pid], now, target.Pid, name);
+        double[]? app; lock (_lock) app = _appFrames.TryGetValue(target.Pid, out var aq) && aq.Count > 0 ? [.. aq] : null;
+        return FrameTimeStats.Compute(frames[target.Pid], now, target.Pid, name, app);
     }
 
     private static string? Name(int pid) { try { using var p = Process.GetProcessById(pid); return p.ProcessName; } catch (Exception e) when (e is ArgumentException or InvalidOperationException) { return null; } }
@@ -190,7 +245,7 @@ public sealed class FrameRateMonitor(ILogger log) : IFrameRateSource, IDisposabl
         if (_trace != 0 && _trace != InvalidHandle) CloseTrace(_trace);
         _trace = 0;
         if (_props != IntPtr.Zero) { Marshal.FreeHGlobal(_props); _props = IntPtr.Zero; }
-        _presents.Clear(); _kernelPresents.Clear(); _names.Clear();
+        _presents.Clear(); _kernelPresents.Clear(); _appFrames.Clear(); _names.Clear(); _logged.Clear();
         var thread = _thread; _thread = null;
         return thread;   // the callback stays referenced: the thread may still call it until it ends
     }
@@ -230,6 +285,11 @@ public sealed class FrameRateMonitor(ILogger log) : IFrameRateSource, IDisposabl
     [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)] private static extern ulong OpenTraceW(ref EventTraceLogfile logfile);
     [DllImport("advapi32.dll")] private static extern uint ProcessTrace(ulong[] handles, uint count, IntPtr start, IntPtr end);
     [DllImport("advapi32.dll")] private static extern uint CloseTrace(ulong handle);
+    private const uint ErrorInsufficientBuffer = 122;
+    [StructLayout(LayoutKind.Sequential)] private struct PropertyDataDescriptor { public ulong PropertyName; public uint ArrayIndex, Reserved; }
+    [DllImport("tdh.dll")] private static extern uint TdhGetEventInformation(IntPtr record, uint contextCount, IntPtr context, IntPtr buffer, ref uint size);
+    [DllImport("tdh.dll")] private static extern uint TdhGetPropertySize(IntPtr record, uint contextCount, IntPtr context, uint count, ref PropertyDataDescriptor d, out uint size);
+    [DllImport("tdh.dll")] private static extern uint TdhGetProperty(IntPtr record, uint contextCount, IntPtr context, uint count, ref PropertyDataDescriptor d, uint size, IntPtr buffer);
     [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint processId);
     private delegate bool EnumWindowsProc(IntPtr hwnd, IntPtr lParam);

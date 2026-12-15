@@ -2,7 +2,10 @@ namespace Mazesta.Core.Overlay;
 
 /// <summary>The frame rate of the program in front, from the times it presented frames. <see cref="Low1Fps"/> is null until there are enough
 /// frames to say what the slowest 1% were.</summary>
-public sealed record FrameRateReading(double Fps, double? Low1Fps, double FrameTimeMs, int ProcessId, string? App, double? Low01Fps = null);
+/// <param name="AppFps">The frames the game itself rendered (from its latency markers), null when it sends none. With frame generation
+/// <see cref="Fps"/> counts what was presented, generated frames included.</param>
+/// <param name="Multiplier">Presented frames per game frame, measured from both rates; null unless both were measured. Never a guessed x2/x3/x4.</param>
+public sealed record FrameRateReading(double Fps, double? Low1Fps, double FrameTimeMs, int ProcessId, string? App, double? Low01Fps = null, double? AppFps = null, double? Multiplier = null);
 
 /// <summary>
 /// Frame statistics from present times (seconds, ascending). FPS and frame time are over the last second of frames; the 1% low is the rate of
@@ -21,20 +24,28 @@ public static class FrameTimeStats
     /// <param name="presents">Present times in seconds, ascending.</param>
     /// <param name="now">The current time on the same clock; the newest frame must be within <see cref="StaleSeconds"/> of it (events arrive
     /// about a second late, so "the last second" is measured back from the newest frame, not from now).</param>
-    public static FrameRateReading? Compute(IReadOnlyList<double> presents, double now, int processId, string? app)
+    /// <param name="appFrames">Times of the game's own frames (latency markers), when it sends them.</param>
+    public static FrameRateReading? Compute(IReadOnlyList<double> presents, double now, int processId, string? app, IReadOnlyList<double>? appFrames = null)
     {
-        if (presents.Count < 2) return null;
+        if (now - (presents.Count > 0 ? presents[^1] : double.MinValue) > StaleSeconds || Rate(presents) is not { } fps) return null;
         double newest = presents[^1];
-        if (now - newest > StaleSeconds) return null;
-        int first = presents.Count - 1;
-        while (first > 0 && newest - presents[first - 1] <= 1.0) first--;
-        if (first == presents.Count - 1) first = presents.Count - 2;   // under 2 fps: the last interval alone
-        double span = newest - presents[first];
-        if (span <= 0) return null;
-        double fps = (presents.Count - 1 - first) / span;
+        double? appFps = appFrames is { Count: > 1 } a && now - a[^1] <= StaleSeconds ? Rate(a) : null;
+        double? multiplier = appFps is > 0 ? Math.Round(fps / appFps.Value, 1) : null;
 
         double? low = Low(presents, newest, LowWindowSeconds, MinFramesForLow, 0.99), low01 = Low(presents, newest, Low01WindowSeconds, MinFramesForLow01, 0.999);
-        return new FrameRateReading(fps, low, 1000 / fps, processId, app, low01);
+        return new FrameRateReading(fps, low, 1000 / fps, processId, app, low01, appFps, multiplier);
+    }
+
+    /// <summary>Frames per second over the last second before the newest time; null with under two times.</summary>
+    private static double? Rate(IReadOnlyList<double> times)
+    {
+        if (times.Count < 2) return null;
+        double newest = times[^1];
+        int first = times.Count - 1;
+        while (first > 0 && newest - times[first - 1] <= 1.0) first--;
+        if (first == times.Count - 1) first = times.Count - 2;   // under 2 fps: the last interval alone
+        double span = newest - times[first];
+        return span > 0 ? (times.Count - 1 - first) / span : null;
     }
 
     private static double? Low(IReadOnlyList<double> presents, double newest, double window, int minFrames, double percentile)

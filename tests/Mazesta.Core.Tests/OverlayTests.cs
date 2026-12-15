@@ -73,7 +73,15 @@ public class OverlayTests
         for (int i = 1; i < 2000; i++) f.Add(f[^1] + (i % 600 == 0 ? 0.1 : 0.01));   // 100 fps, three 100 ms hitches in 2000 frames (0.15%)
         var r = FrameTimeStats.Compute(f, f[^1], 1, null)!;
         Assert.Equal(10, r.Low01Fps!.Value, 1); Assert.True(r.Low1Fps!.Value > 90);
-        var few = Frames(100, 5); Assert.Null(FrameTimeStats.Compute(few, few[^1], 1, null)!.Low01Fps);
+        var few = Frames(100, 4); Assert.Null(FrameTimeStats.Compute(few, few[^1], 1, null)!.Low01Fps);   // 400 intervals: under the 500 needed
+    }
+    [Fact] public void The_multiplier_is_measured_from_both_rates_and_absent_without_game_frames()
+    {
+        var shown = Frames(120, 3); var game = Frames(40, 3);
+        var r = FrameTimeStats.Compute(shown, shown[^1], 1, null, game)!;
+        Assert.Equal(40, r.AppFps!.Value, 0); Assert.Equal(3.0, r.Multiplier!.Value, 1);
+        var none = FrameTimeStats.Compute(shown, shown[^1], 1, null)!;
+        Assert.Null(none.AppFps); Assert.Null(none.Multiplier);
     }
     [Fact] public void Too_few_frames_give_no_low_and_old_frames_give_nothing()
     {

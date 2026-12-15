@@ -54,7 +54,7 @@ public static class OverlayCatalog
     public static Func<string, int?> CcdOfCore { get; set; } = _ => null;
     public static readonly IReadOnlyList<OverlayItem> All =
     [
-        new("fps", OverlayPart.Gaming, "Overlay_Fps", []), new("low1", OverlayPart.Gaming, "Overlay_Low1", []), new("low01", OverlayPart.Gaming, "Overlay_Low01", []), new("frametime", OverlayPart.Gaming, "Overlay_FrameTime", []),
+        new("fps", OverlayPart.Gaming, "Overlay_Fps", []), new("low1", OverlayPart.Gaming, "Overlay_Low1", []), new("low01", OverlayPart.Gaming, "Overlay_Low01", []), new("appfps", OverlayPart.Gaming, "Overlay_AppFps", []), new("fgx", OverlayPart.Gaming, "Overlay_FgX", []), new("frametime", OverlayPart.Gaming, "Overlay_FrameTime", []),
         new("fps.avg", OverlayPart.Gaming, "Overlay_FpsAvg", []), new("fps.min", OverlayPart.Gaming, "Overlay_FpsMin", []), new("fps.max", OverlayPart.Gaming, "Overlay_FpsMax", []),
 
         new("gpu.temp", OverlayPart.Gpu, "Overlay_Temp", [SensorRole.GpuCoreTemp], FixedMax: Percent),
@@ -136,7 +136,7 @@ public static class OverlayCatalog
     {
         // Playing: the frame rate first and charted with its session average, lowest and highest, then what limits it, then the link an online
         // game depends on: ping, packet loss, jitter and the traffic now.
-        ["game"] = Choices("fps:c low1 low01 fps.avg fps.min fps.max frametime:c gpu.temp gpu.hotspot gpu.vramtemp gpu.load gpu.clock gpu.vram gpu.power cpu.temp cpu.load cpu.clock cpu.pclock cpu.eclock cpu.ccd1 cpu.ccd2 cpu.ccd3 cpu.ccd4 cpu.ccd5 cpu.ccd6 cpu.ccd7 cpu.ccd8 cpu.power cpu.maxthread ram.used ram.speed net.ping net.loss net.jitter net.down net.up"),
+        ["game"] = Choices("fps:c low1 low01 appfps fgx fps.avg fps.min fps.max frametime:c gpu.temp gpu.hotspot gpu.vramtemp gpu.load gpu.clock gpu.vram gpu.power cpu.temp cpu.load cpu.clock cpu.pclock cpu.eclock cpu.ccd1 cpu.ccd2 cpu.ccd3 cpu.ccd4 cpu.ccd5 cpu.ccd6 cpu.ccd7 cpu.ccd8 cpu.power cpu.maxthread ram.used ram.speed net.ping net.loss net.jitter net.down net.up"),
         // Rendering: how busy and how hot the processors stay over a long job, memory, and the drive being written.
         ["render"] = Choices("cpu.load:c cpu.temp:c cpu.clock cpu.power gpu.load:c gpu.temp gpu.power gpu.vram gpu.vramload gpu.vramtemp ram.used:c ram.load storage.read storage.write storage.activity"),
         // Troubleshooting: everything the processor, graphics card, memory and drives report - every temperature (each CCD's too), clock,
