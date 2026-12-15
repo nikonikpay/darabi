@@ -16,7 +16,7 @@ public static partial class OverlayRenderer
     private static readonly Color Ink = Color.FromArgb(0x0E, 0x10, 0x12), Label = Hex("#FFE6E9ED"), Faint = Hex("#FFB4BAC2"), Game = Hex("#FFFDD400"),
         GameEdge = Hex("#59FDD400"), GameTint = Hex("#14FDD400"), Mark = Hex("#FFA4A8AD");
     private static readonly FontFamily NumFace = Family("Bahnschrift SemiCondensed", "Bahnschrift", "Segoe UI"), TagFace = Family("Bahnschrift", "Segoe UI");
-    /// <summary>Labels and captions in the app's own face (IRANSansX, embedded for the reports too), else Segoe UI.</summary>
+    /// <summary>Persian labels and captions in the app's own face (Vazirmatn, as on its pages), else Segoe UI; figures are always set in the Latin face.</summary>
     private static readonly FontFamily PersianText = AppFace() ?? Family("Segoe UI Semibold", "Segoe UI"), PersianPlain = AppFace() ?? Family("Segoe UI");
     /// <summary>Latin words are set in Bahnschrift, else in the face used before it.</summary>
     private static readonly FontFamily LatinText = Family("Bahnschrift", PersianText.Name, "Segoe UI");
@@ -42,7 +42,7 @@ public static partial class OverlayRenderer
         try
         {
             var fonts = new System.Drawing.Text.PrivateFontCollection();
-            foreach (var file in new[] { "IRANSansXFaNum-Regular.ttf", "IRANSansXFaNum-Bold.ttf" })
+            foreach (var file in new[] { "Vazirmatn-Regular.ttf", "Vazirmatn-Bold.ttf" })
             {
                 using var stream = typeof(OverlayRenderer).Assembly.GetManifestResourceStream("Fonts." + file);
                 if (stream is null) return null;
@@ -51,6 +51,7 @@ public static partial class OverlayRenderer
                 nint at = System.Runtime.InteropServices.Marshal.AllocCoTaskMem(data.Length);
                 System.Runtime.InteropServices.Marshal.Copy(data, 0, at, data.Length);
                 fonts.AddMemoryFont(at, data.Length);
+                uint added = 0; _ = AddFontMemResourceEx(at, (uint)data.Length, 0, ref added);   // for the menu's controls, which draw with GDI
             }
             s_fonts = fonts;
             return fonts.Families.FirstOrDefault();
@@ -58,6 +59,8 @@ public static partial class OverlayRenderer
         catch (Exception e) when (e is IOException or ArgumentException or System.Runtime.InteropServices.ExternalException) { return null; }
     }
     private static readonly StringFormat Tight = MakeFormat(false), TightRtl = MakeFormat(true);
+    internal static FontFamily? PersianFace => AppFace();
+    [System.Runtime.InteropServices.DllImport("gdi32.dll")] private static extern nint AddFontMemResourceEx(nint data, uint size, nint reserved, ref uint count);
 
     /// <summary>The overlay at <paramref name="pixelsPerDip"/> (the screen's scale times the user's size), drawn premultiplied for a layered window.</summary>
     public static Bitmap Render(OverlayViewModel vm, bool rtl, float pixelsPerDip)

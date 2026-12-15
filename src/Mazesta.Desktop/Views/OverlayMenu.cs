@@ -16,7 +16,8 @@ public sealed class OverlayMenu : Form
     public OverlayMenu(OverlayService overlay)
     {
         _overlay = overlay;
-        Text = Loc.Get("Overlay_Menu_Title"); BackColor = Ground; ForeColor = Color.White; Font = new Font(Loc.IsRtl ? "Segoe UI" : "Bahnschrift", 9.5f);   // a family Windows lacks falls back by itself KeyPreview = true;
+        Text = Loc.Get("Overlay_Menu_Title"); BackColor = Ground; ForeColor = Color.White; Font = Loc.IsRtl && OverlayRenderer.PersianFace is { } fa ? new Font(fa, 9.5f) : new Font("Bahnschrift", 9.5f);   // a family Windows lacks falls back by itself
+        KeyPreview = true;
         FormBorderStyle = FormBorderStyle.SizableToolWindow; TopMost = true; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual;
         RightToLeft = Loc.IsRtl ? RightToLeft.Yes : RightToLeft.No; RightToLeftLayout = Loc.IsRtl; AutoScaleMode = AutoScaleMode.None;
         _k = DeviceDpi / 96f;
