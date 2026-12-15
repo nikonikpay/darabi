@@ -956,6 +956,9 @@ body.popout .chart { height: 100%; min-height: 120px; }
   display: grid; justify-items: start; align-content: start; font-size: calc(12px * var(--ov-scale)); direction: ltr; }
 .ov-preview > * { width: calc(244px * var(--ov-scale) + 24px); background: rgb(14 16 18 / var(--ov-alpha)); padding-inline: 12px; box-sizing: border-box; border-inline: 1px solid rgb(255 255 255 / 0.12); }
 .ov-preview.cols > * { width: calc(380px * var(--ov-scale) + 24px); }
+.ov-preview.themed > * { width: auto; max-width: 100%; height: auto; background: none; border: 0; padding: 0; margin-inline: auto; display: block; }
+.ov-preview.themed { overflow: auto; }
+.ov-style { width: 104px; padding-block: 2px; font-size: 12px; }
 .ov-preview.bare > * { background: none; border: 0; text-shadow: 0 0 2px #000, 0 0 2px #000, 1px 1px 1px #000; }
 .ov-preview > :first-child { border-radius: 8px 8px 0 0; padding-top: 9px; border-top: 1px solid rgb(255 255 255 / 0.12); }
 .ov-preview > :last-child { border-radius: 0 0 8px 8px; padding-bottom: 10px; border-bottom: 1px solid rgb(255 255 255 / 0.12); }

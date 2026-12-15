@@ -45,15 +45,19 @@ public sealed record Hotkey(int Modifiers, int VirtualKey)
     public static string? Normalize(string? text) => TryParse(text)?.ToString();
 }
 
-/// <summary>The overlay's four shortcuts: show or hide, move and resize, the next layout, the next set of items.</summary>
-public sealed record OverlayHotkeys(string Toggle = "Alt+O", string Move = "Alt+M", string Layout = "Alt+U", string Preset = "Alt+P")
+/// <summary>The overlay's five shortcuts: show or hide, move and resize, the next layout, the next set of items, its menu.</summary>
+public sealed record OverlayHotkeys(string Toggle = "Alt+O", string Move = "Alt+M", string Layout = "Alt+U", string Preset = "Alt+P", string Menu = "Alt+I")
 {
-    public IReadOnlyList<Hotkey> Parsed() => [Hotkey.TryParse(Toggle)!, Hotkey.TryParse(Move)!, Hotkey.TryParse(Layout)!, Hotkey.TryParse(Preset)!];
+    public IReadOnlyList<Hotkey> Parsed() => [Hotkey.TryParse(Toggle)!, Hotkey.TryParse(Move)!, Hotkey.TryParse(Layout)!, Hotkey.TryParse(Preset)!, Hotkey.TryParse(Menu)!];
 
     /// <summary>These four when every one is usable and no two are the same; otherwise the defaults, so a damaged setting never leaves the overlay without a key.</summary>
     public OverlayHotkeys Valid()
     {
         var all = new[] { Toggle, Move, Layout, Preset }.Select(Hotkey.Normalize).ToList();
-        return all.Any(a => a is null) || all.Distinct().Count() != 4 ? new() : new(all[0]!, all[1]!, all[2]!, all[3]!);
+        var four = all.Any(a => a is null) || all.Distinct().Count() != 4 ? new() : new OverlayHotkeys(all[0]!, all[1]!, all[2]!, all[3]!);
+        // The menu key came later: one that is unusable or taken by the other four moves aside, so their chosen keys are never lost.
+        string[] taken = [four.Toggle, four.Move, four.Layout, four.Preset];
+        var menu = Hotkey.Normalize(Menu) is { } m && !taken.Contains(m) ? m : new[] { "Alt+I", "Ctrl+Alt+I", "Ctrl+Alt+Shift+I" }.Select(k => Hotkey.Normalize(k)!).First(k => !taken.Contains(k));
+        return four with { Menu = menu };
     }
 }

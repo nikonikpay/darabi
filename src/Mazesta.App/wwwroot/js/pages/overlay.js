@@ -28,7 +28,8 @@ export function blocksOf(items) {
 }
 
 export function mount(el) {
-  let state = null, frames = null;
+  let state = null, frames = null, previewOf = "";
+  const picture = h("img", { class: "ov-picture", alt: t("Web_Overlay_Preview") });
   const history = new Map();   // item id -> recent values, for the preview's charts
 
   const show = h("input", { type: "checkbox", class: "switch", "aria-label": t("Web_Overlay_Show"), onchange: (e) => call("overlay.set", { field: "visible", value: e.target.checked }) });
@@ -38,7 +39,7 @@ export function mount(el) {
   const seg = (label, field, options) => h("div", { class: "seg", role: "group", "aria-label": label }, options.map(([v, k]) =>
     h("button", { type: "button", "data-v": v, onclick: () => call("overlay.set", { field, value: field === "scale" ? +v : v }) }, t(k))));
   const sizes = seg(t("Web_Overlay_Size"), "scale", [["0.85", "Web_Overlay_Small"], ["1", "Web_Overlay_Normal"], ["1.2", "Web_Overlay_Large"], ["1.5", "Web_Overlay_XLarge"]]);
-  const layouts = seg(t("Web_Overlay_Layout"), "layout", [["list", "Web_Overlay_Layout_List"], ["columns", "Web_Overlay_Layout_Columns"], ["line", "Web_Overlay_Layout_Line"], ["compact", "Web_Overlay_Layout_Compact"]]);
+  const layouts = h("select", { class: "field", "aria-label": t("Web_Overlay_Layout"), onchange: (e) => call("overlay.set", { field: "layout", value: e.target.value }) });
   // No plate and no boxes: only the text, outlined, in the parts' colours.
   const bare = h("input", { type: "checkbox", class: "switch", "aria-label": t("Web_Overlay_Bare"), title: t("Web_Overlay_Bare_Hint"), onchange: (e) => call("overlay.set", { field: "bare", value: e.target.checked }) });
   // The overlay's own words in English and its layout left to right, whatever the app's language is.
@@ -68,7 +69,7 @@ export function mount(el) {
     h("header", { class: "page-head" }, h("div", {}, h("h1", { class: "page-title" }, t("Nav_Overlay")), h("p", { class: "page-lede" }, t("Web_Overlay_Lede")))),
     h("section", { class: "ov-bar" },
       h("label", { class: "ov-show" }, show, h("span", {}, h("b", {}, t("Web_Overlay_Show")), h("small", {}, t("Web_Overlay_Hotkey"), " ", hotkey), h("small", {}, t("Web_Overlay_MoveHint")))),
-      h("div", { class: "ov-ctl" }, h("span", {}, t("Web_Overlay_Layout")), layouts),
+      h("label", { class: "ov-ctl" }, h("span", {}, t("Web_Overlay_Layout")), layouts),
       h("label", { class: "ov-ctl" }, h("span", {}, t("Overlay_Corner")), corner),
       h("div", { class: "ov-ctl" }, h("span", {}, t("Web_Overlay_Size")), sizes),
       h("label", { class: "ov-ctl" }, h("span", {}, t("Web_Overlay_PingTarget")), pingTarget),
@@ -111,13 +112,15 @@ export function mount(el) {
   function itemRow(it) {
     const val = h("span", { class: "ov-val num" });
     const onBox = h("input", { type: "checkbox", class: "switch", checked: it.on, disabled: !it.available, "aria-label": it.deviceName ? `${it.label} · ${it.deviceName}` : it.label,
-      onchange: (e) => call("overlay.item", { id: it.id, on: e.target.checked, chart: it.chart }) });
-    const chartBtn = h("button", { class: "icon-btn", type: "button", disabled: !it.available || !it.on, "aria-pressed": String(it.chart), title: t("Web_Overlay_ChartToggle"), "aria-label": `${t("Web_Overlay_ChartToggle")}: ${it.label}`,
-      onclick: () => call("overlay.item", { id: it.id, on: true, chart: !it.chart }) }, icon("chart"));
+      onchange: (e) => call("overlay.item", { id: it.id, on: e.target.checked, chart: it.chart, style: it.style }) });
+    const chartSel = h("select", { class: "field ov-style", disabled: !it.available || !it.on, "aria-label": `${t("Web_Overlay_Chart_Style")}: ${it.label}`,
+      onchange: (e) => call("overlay.item", { id: it.id, on: true, chart: e.target.value !== "", style: e.target.value || null }) },
+      [["", "None"], ["line", "Line"], ["bars", "Bars"], ...(it.max ? [["ring", "Ring"]] : [])].map(([v, k]) => h("option", { value: v }, t(`Overlay_Chart_${k}`))));
+    chartSel.value = it.chart ? it.style || "line" : "";
     rowEls.set(it.id, { it, val });
     return h("div", { class: `ov-row ${it.available ? "" : "na"} ${it.on ? "on" : ""}` },
       h("label", { class: "ov-name" }, onBox, h("span", {}, it.label, it.aggregate !== "First" && !it.frame ? h("small", {}, t(`Web_Overlay_Agg_${it.aggregate}`)) : null)),
-      it.available ? val : h("span", { class: "ov-na" }, t("Web_Overlay_NotHere")), chartBtn);
+      it.available ? val : h("span", { class: "ov-na" }, t("Web_Overlay_NotHere")), chartSel);
   }
   function renderItems(s) {
     groups.replaceChildren(); rowEls.clear();
@@ -231,6 +234,8 @@ export function mount(el) {
   function split(c) { if (!c) return ["—", ""]; const i = c.text.lastIndexOf(" "); return i > 0 ? [c.text.slice(0, i), c.text.slice(i + 1)] : [c.text, ""]; }
   const EXTRA = [["appfps", "RAW FPS"], ["fgx", "FG"], ["appft", "RAW MS"], ["inputlag", "LAG MS"]];
   function renderPreview() {
+    preview.classList.toggle("themed", !!state.themed);
+    if (state.themed) { if (picture.parentNode !== preview) preview.replaceChildren(picture); return; }
     const blocks = shownBlocks(), game = blocks.find((b) => b.part === "Gaming"), cards = blocks.filter((b) => b.part !== "Gaming");
     const line = state.layout === "line", compact = state.layout === "compact", lab = (it) => (state.english && it.labelEn) || it.label;
     preview.classList.toggle("cols", state.layout === "columns"); preview.classList.toggle("line", line); preview.classList.toggle("compact", compact);
@@ -338,7 +343,7 @@ export function mount(el) {
   }
 
   function update(s) {
-    const key = (x) => JSON.stringify(x.items.map((i) => [i.id, i.on, i.chart]));
+    const key = (x) => JSON.stringify(x.items.map((i) => [i.id, i.on, i.chart, i.style]));
     const rebuild = !state || key(s) !== key(state);
     const reorder = rebuild || JSON.stringify(s.order) !== JSON.stringify(state.order);
     state = s;
@@ -350,7 +355,11 @@ export function mount(el) {
     corner.value = s.corner;
     opacity.value = Math.round(s.opacity * 100); fill(opacity); preview.style.setProperty("--ov-alpha", s.opacity);
     for (const b of sizes.children) b.setAttribute("aria-pressed", String(Math.abs(+b.dataset.v - s.scale) < 0.01));
-    for (const b of layouts.children) b.setAttribute("aria-pressed", String(b.dataset.v === s.layout));
+    if (!layouts.options.length) layouts.replaceChildren(...s.looks.map((l) => h("option", { value: l.value }, l.label)));
+    layouts.value = s.layout;
+    // The picture of a designed look: asked for again when what it shows changes (the host draws it; the overlay's own while it is up).
+    const shows = JSON.stringify([s.layout, s.visible, s.opacity, s.items.filter((i) => i.on).map((i) => [i.id, i.chart, i.style]), s.order]);
+    if (shows !== previewOf) { previewOf = shows; call("overlay.preview", { on: !!s.themed }); }
     preview.style.setProperty("--ov-scale", s.scale);
     if (document.activeElement !== pingTarget) pingTarget.value = s.pingTarget || "";
     problem.hidden = !s.frameProblem; problem.textContent = s.frameProblem ? t("Web_Overlay_FrameProblem", s.frameProblem) : "";
@@ -361,6 +370,6 @@ export function mount(el) {
   }
 
   call("overlay.state").then(update);
-  const offs = [on("overlayState", update), on("overlayFrames", (f) => { frames = f; }), subscribe(tick)];
-  return () => offs.forEach((off) => off());
+  const offs = [on("overlayState", update), on("overlayFrames", (f) => { frames = f; }), on("overlayImage", (p) => { picture.src = p.src; picture.style.width = `${p.width}px`; }), subscribe(tick)];
+  return () => { offs.forEach((off) => off()); call("overlay.preview", { on: false }); };
 }

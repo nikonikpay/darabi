@@ -4114,7 +4114,7 @@ Cancel: stop.</value></data>
   <data name="Help_Gaming_GameMode" xml:space="preserve"><value>Shows whether Windows' Game Mode and hardware-accelerated GPU scheduling (HAGS) are on; the buttons open Windows' own settings to change them.</value></data>
   <data name="Help_GameBoost_Title" xml:space="preserve"><value>While it is on, the ticked background services (updates, downloads, telemetry, search indexing) are stopped so they take nothing from the game. Switching it off puts every service back as it was.</value></data>
   <data name="Help_Nav_Games" xml:space="preserve"><value>Games and whether this computer meets each one's minimum, recommended and high system, from the publisher's own tiers. No frame rate is guessed.</value></data>
-  <data name="Help_Nav_Overlay" xml:space="preserve"><value>Live numbers over games and programs: frame rate with its 1% and 0.1% lows, temperatures, loads, clocks and the internet link. Start from a preset, turn items and charts on or off, and pick the size and corner. Shortcuts show, hide and move it from inside a game.</value></data>
+  <data name="Help_Nav_Overlay" xml:space="preserve"><value>Live numbers over games and programs: frame rate with its 1% and 0.1% lows, temperatures, loads, clocks and the internet link. Start from a preset, turn items and charts on or off, and pick the size and corner. Shortcuts show, hide and move it from inside a game. There are many designed looks to pick from, and the Alt+I shortcut opens the overlay's menu over a game: look, items and each chart's type.</value></data>
   <data name="Help_Nav_Tuning" xml:space="preserve"><value>Overclock, undervolt, power limit and fan of the graphics card. Every setting is temporary: a restart or a driver reset puts the card back to factory settings.</value></data>
   <data name="Help_Tuning_Curve_Title" xml:space="preserve"><value>The card's factory voltage-frequency curve and the curve your settings make, side by side.</value></data>
   <data name="Help_Tuning_Profiles" xml:space="preserve"><value>Save a set of settings as a profile and apply it with one click. A profile is offered only on the card it was made on.</value></data>
@@ -4810,4 +4810,43 @@ Cancel: stop.</value></data>
   <data name="Fans_Problem_unmoved" xml:space="preserve"><value>The duty changed but the fan’s speed did not. Check this header’s PWM/DC mode in the BIOS.</value></data>
   <data name="Rgb_LaptopAuto" xml:space="preserve"><value>Search for lights by itself on this laptop</value></data>
   <data name="Rgb_LaptopNote" xml:space="preserve"><value>Off by default on laptops: the search reads a bus that some laptops’ touchpads are on too. The connect button still works.</value></data>
+  <data name="Overlay_Look_list" xml:space="preserve"><value>One column</value></data>
+  <data name="Overlay_Look_columns" xml:space="preserve"><value>Two columns</value></data>
+  <data name="Overlay_Look_line" xml:space="preserve"><value>Line</value></data>
+  <data name="Overlay_Look_compact" xml:space="preserve"><value>Compact</value></data>
+  <data name="Overlay_Look_vector" xml:space="preserve"><value>Vector</value></data>
+  <data name="Overlay_Look_ledger" xml:space="preserve"><value>Ledger</value></data>
+  <data name="Overlay_Look_relay" xml:space="preserve"><value>Relay</value></data>
+  <data name="Overlay_Look_mosaic" xml:space="preserve"><value>Mosaic</value></data>
+  <data name="Overlay_Look_twin" xml:space="preserve"><value>Twin</value></data>
+  <data name="Overlay_Look_compare" xml:space="preserve"><value>Compare</value></data>
+  <data name="Overlay_Look_inline" xml:space="preserve"><value>Inline</value></data>
+  <data name="Overlay_Look_sprint" xml:space="preserve"><value>Sprint</value></data>
+  <data name="Overlay_Look_orbit" xml:space="preserve"><value>Orbit</value></data>
+  <data name="Overlay_Look_strip-light" xml:space="preserve"><value>Light strip</value></data>
+  <data name="Overlay_Look_strip-dark" xml:space="preserve"><value>Dark strip</value></data>
+  <data name="Overlay_Look_strip-tiles" xml:space="preserve"><value>Tile strip</value></data>
+  <data name="Overlay_Look_load" xml:space="preserve"><value>System load</value></data>
+  <data name="Overlay_Look_frametime" xml:space="preserve"><value>Frame time</value></data>
+  <data name="Overlay_Look_bar" xml:space="preserve"><value>Wide bar</value></data>
+  <data name="Overlay_Look_performance" xml:space="preserve"><value>Performance</value></data>
+  <data name="Overlay_Look_table" xml:space="preserve"><value>Device table</value></data>
+  <data name="Overlay_Look_thermals" xml:space="preserve"><value>Thermals</value></data>
+  <data name="Overlay_Look_sensors" xml:space="preserve"><value>Full sensors</value></data>
+  <data name="Overlay_Menu_Title" xml:space="preserve"><value>Mazesta overlay</value></data>
+  <data name="Overlay_Menu_Look" xml:space="preserve"><value>Look</value></data>
+  <data name="Overlay_Menu_Set" xml:space="preserve"><value>Set</value></data>
+  <data name="Overlay_Menu_Fixed" xml:space="preserve"><value>This look has fixed places and shows its own set of readings.</value></data>
+  <data name="Overlay_Chart_None" xml:space="preserve"><value>Number only</value></data>
+  <data name="Overlay_Chart_Line" xml:space="preserve"><value>Line</value></data>
+  <data name="Overlay_Chart_Bars" xml:space="preserve"><value>Bars</value></data>
+  <data name="Overlay_Chart_Ring" xml:space="preserve"><value>Ring</value></data>
+  <data name="Overlay_Part_Gaming" xml:space="preserve"><value>Game</value></data>
+  <data name="Overlay_Part_Gpu" xml:space="preserve"><value>Graphics card</value></data>
+  <data name="Overlay_Part_Cpu" xml:space="preserve"><value>Processor</value></data>
+  <data name="Overlay_Part_Memory" xml:space="preserve"><value>Memory</value></data>
+  <data name="Overlay_Part_Storage" xml:space="preserve"><value>Drive</value></data>
+  <data name="Overlay_Part_Network" xml:space="preserve"><value>Network</value></data>
+  <data name="Settings_Keys_Menu" xml:space="preserve"><value>Open the overlay's menu</value></data>
+  <data name="Web_Overlay_Chart_Style" xml:space="preserve"><value>Chart type</value></data>
 </root>

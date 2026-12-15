@@ -62,7 +62,7 @@ public static class OverlayKeysFile
         {
             using var doc = JsonDocument.Parse(File.ReadAllText(configFile)); var root = doc.RootElement; var d = new AppConfig();
             string Get(string name, string fallback) => root.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() ?? fallback : fallback;
-            return new Mazesta.Core.Tray.OverlayHotkeys(Get("overlayKeyToggle", d.OverlayKeyToggle), Get("overlayKeyMove", d.OverlayKeyMove), Get("overlayKeyLayout", d.OverlayKeyLayout), Get("overlayKeyPreset", d.OverlayKeyPreset)).Valid();
+            return new Mazesta.Core.Tray.OverlayHotkeys(Get("overlayKeyToggle", d.OverlayKeyToggle), Get("overlayKeyMove", d.OverlayKeyMove), Get("overlayKeyLayout", d.OverlayKeyLayout), Get("overlayKeyPreset", d.OverlayKeyPreset), Get("overlayKeyMenu", d.OverlayKeyMenu)).Valid();
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException) { return new(); }
     }

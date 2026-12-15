@@ -80,6 +80,7 @@ public sealed class AppConfig : IVersionedDocument
     public string OverlayKeyMove { get; set; } = "Alt+M";
     public string OverlayKeyLayout { get; set; } = "Alt+U";
     public string OverlayKeyPreset { get; set; } = "Alt+P";
+    public string OverlayKeyMenu { get; set; } = "Alt+I";
     /// <summary>The user's own hand-picked set, kept when the shortcut (or a preset button) takes the overlay to another set, so cycling never throws it away.</summary>
     public List<Mazesta.Core.Overlay.OverlayChoice>? OverlayCustomItems { get; set; }
     /// <summary>The overlay panel's opacity, 0.5 to 1.</summary>

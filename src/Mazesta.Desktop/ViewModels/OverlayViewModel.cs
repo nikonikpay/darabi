@@ -113,6 +113,7 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
     public static readonly string[] Themes = ["vector", "ledger", "relay", "mosaic", "twin", "compare", "inline", "sprint", "orbit", "strip-light", "strip-dark", "strip-tiles", "load", "frametime", "bar", "performance", "table", "thermals", "sensors"];
     public static readonly string[] Layouts = ["list", "columns", "line", "compact", .. Themes];
     public bool IsThemed => Themes.Contains(Layout);
+    public static bool HasFixedSet(string layout) => ThemeSet(layout) is not null;
     private static string? ThemeSet(string layout) => layout switch
     {
         "load" => "fps fgx cpu.load cpu.temp cpu.clock cpu.power cpu.voltage gpu.load gpu.temp gpu.clock gpu.power gpu.voltage gpu.vram gpu.fanrpm ram.load ram.used storage.temp storage.read storage.write",

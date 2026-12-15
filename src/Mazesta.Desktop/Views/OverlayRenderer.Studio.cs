@@ -158,7 +158,7 @@ public static partial class OverlayRenderer
             foreach (var r in s.Rows)
             {
                 // One more on the line only while every tile on it still holds its label and value whole.
-                bool fits = lines.Count > 0 && lines[^1].Count < 3 && !lines[^1][0].HasChart && lines[^1].Append(r).All(k => W(k.Label, 11.5f) + W(V(k.Id), 14.5f, num: true) + 22 <= (w - 6 * lines[^1].Count) / (lines[^1].Count + 1));
+                bool fits = lines.Count > 0 && lines[^1].Count < 3 && !lines[^1][0].HasChart && lines[^1].Append(r).All(k => W(k.Label, 11.5f) + Math.Max(W(V(k.Id), 14.5f, num: true), 62) + 22 <= (w - 6 * lines[^1].Count) / (lines[^1].Count + 1));
                 if (r.HasChart || !fits) lines.Add([r]); else lines[^1].Add(r);
             }
             foreach (var line in lines)

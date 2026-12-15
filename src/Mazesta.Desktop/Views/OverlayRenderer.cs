@@ -17,7 +17,12 @@ public static partial class OverlayRenderer
         GameEdge = Hex("#59FDD400"), GameTint = Hex("#14FDD400"), Mark = Hex("#FFA4A8AD");
     private static readonly FontFamily NumFace = Family("Bahnschrift SemiCondensed", "Bahnschrift", "Segoe UI"), TagFace = Family("Bahnschrift", "Segoe UI");
     /// <summary>Labels and captions in the app's own face (IRANSansX, embedded for the reports too), else Segoe UI.</summary>
-    private static readonly FontFamily TextFace = AppFace() ?? Family("Segoe UI Semibold", "Segoe UI"), PlainFace = AppFace() ?? Family("Segoe UI");
+    private static readonly FontFamily PersianText = AppFace() ?? Family("Segoe UI Semibold", "Segoe UI"), PersianPlain = AppFace() ?? Family("Segoe UI");
+    /// <summary>Latin words are set in Bahnschrift, else in the face used before it.</summary>
+    private static readonly FontFamily LatinText = Family("Bahnschrift", PersianText.Name, "Segoe UI");
+    private static bool Latin => s_english || !Loc.IsRtl;
+    private static FontFamily TextFace => Latin ? LatinText : PersianText;
+    private static FontFamily PlainFace => Latin ? LatinText : PersianPlain;
     private static System.Drawing.Text.PrivateFontCollection? s_fonts;
     // Labels and captions are set heavier and larger than a plain "regular": thin strokes of Persian at the small size broke up against a game.
     private const float LabelSize = 12, LineLabelSize = 10.5f, CaptionSize = 10.5f, UnitSize = 10, LineUnitSize = 9.5f, ChartWordSize = 9;

@@ -4114,7 +4114,7 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Help_Gaming_GameMode" xml:space="preserve"><value>نشان می‌دهد Game Mode ویندوز و زمان‌بندی سخت‌افزاری GPU (HAGS) روشن‌اند یا نه؛ دکمه‌ها تنظیمات خود ویندوز را برای تغییرشان باز می‌کنند.</value></data>
   <data name="Help_GameBoost_Title" xml:space="preserve"><value>وقتی روشن است، سرویس‌های پس‌زمینه‌ی تیک‌خورده (آپدیت، دانلود، تله‌متری، ایندکس جستجو) متوقف می‌شوند تا چیزی از بازی نگیرند. با خاموش کردن، همه‌ی سرویس‌ها مثل قبل برمی‌گردند.</value></data>
   <data name="Help_Nav_Games" xml:space="preserve"><value>بازی‌ها و اینکه این سیستم حداقل، پیشنهادی و سطح بالای هر کدام را دارد یا نه، بر اساس اعلام ناشر. هیچ FPSی حدس زده نمی‌شود.</value></data>
-  <data name="Help_Nav_Overlay" xml:space="preserve"><value>عددهای زنده روی بازی و برنامه‌ها: FPS با 1% و 0.1% Low، دما، بار، فرکانس و وضعیت اینترنت. از یک پیش‌فرض شروع کنید، موارد و نمودارها را روشن یا خاموش کنید و اندازه و گوشه‌ی صفحه را انتخاب کنید. با میان‌برها وسط بازی هم نمایش، پنهان و جابه‌جا می‌شود.</value></data>
+  <data name="Help_Nav_Overlay" xml:space="preserve"><value>عددهای زنده روی بازی و برنامه‌ها: FPS با 1% و 0.1% Low، دما، بار، فرکانس و وضعیت اینترنت. از یک پیش‌فرض شروع کنید، موارد و نمودارها را روشن یا خاموش کنید و اندازه و گوشه‌ی صفحه را انتخاب کنید. با میان‌برها وسط بازی هم نمایش، پنهان و جابه‌جا می‌شود. چند ظاهر طراحی‌شده هم برای انتخاب هست، و با Alt+I منوی اورلی روی بازی باز می‌شود: ظاهر، آیتم‌ها و نوع نمودار هر کدام.</value></data>
   <data name="Help_Nav_Tuning" xml:space="preserve"><value>اورکلاک، آندرولت، محدودیت توان و فن کارت گرافیک. همه‌ی تنظیمات موقت‌اند: با ری‌استارت یا ریست درایور کارت به تنظیمات کارخانه برمی‌گردد.</value></data>
   <data name="Help_Tuning_Curve_Title" xml:space="preserve"><value>منحنی ولتاژ-فرکانس کارخانه‌ی کارت و منحنی‌ای که تنظیمات شما می‌سازد، کنار هم.</value></data>
   <data name="Help_Tuning_Profiles" xml:space="preserve"><value>مجموعه‌ای از تنظیمات را به‌صورت پروفایل ذخیره کنید و با یک کلیک اعمال کنید. هر پروفایل فقط روی همان کارتی که با آن ساخته شده پیشنهاد می‌شود.</value></data>
@@ -4810,4 +4810,43 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Fans_Problem_unmoved" xml:space="preserve"><value>درصد عوض شد ولی سرعت فن تغییر نکرد. حالت PWM/DC همین سوکت را در بایوس بررسی کنید.</value></data>
   <data name="Rgb_LaptopAuto" xml:space="preserve"><value>روی این لپ‌تاپ هنگام اجرا خودکار دنبال نورها بگرد</value></data>
   <data name="Rgb_LaptopNote" xml:space="preserve"><value>روی لپ‌تاپ این گزینه پیش‌فرض خاموش است، چون اسکن نور از گذرگاهی می‌خواند که تاچ‌پد بعضی لپ‌تاپ‌ها هم روی آن است. دکمهٔ اتصال همچنان کار می‌کند.</value></data>
+  <data name="Overlay_Look_list" xml:space="preserve"><value>یک ستون</value></data>
+  <data name="Overlay_Look_columns" xml:space="preserve"><value>دو ستون</value></data>
+  <data name="Overlay_Look_line" xml:space="preserve"><value>یک خط</value></data>
+  <data name="Overlay_Look_compact" xml:space="preserve"><value>فشرده</value></data>
+  <data name="Overlay_Look_vector" xml:space="preserve"><value>Vector</value></data>
+  <data name="Overlay_Look_ledger" xml:space="preserve"><value>Ledger</value></data>
+  <data name="Overlay_Look_relay" xml:space="preserve"><value>Relay</value></data>
+  <data name="Overlay_Look_mosaic" xml:space="preserve"><value>Mosaic</value></data>
+  <data name="Overlay_Look_twin" xml:space="preserve"><value>Twin</value></data>
+  <data name="Overlay_Look_compare" xml:space="preserve"><value>Compare</value></data>
+  <data name="Overlay_Look_inline" xml:space="preserve"><value>Inline</value></data>
+  <data name="Overlay_Look_sprint" xml:space="preserve"><value>Sprint</value></data>
+  <data name="Overlay_Look_orbit" xml:space="preserve"><value>Orbit</value></data>
+  <data name="Overlay_Look_strip-light" xml:space="preserve"><value>نوار روشن</value></data>
+  <data name="Overlay_Look_strip-dark" xml:space="preserve"><value>نوار تیره</value></data>
+  <data name="Overlay_Look_strip-tiles" xml:space="preserve"><value>نوار کاشی</value></data>
+  <data name="Overlay_Look_load" xml:space="preserve"><value>بار سیستم</value></data>
+  <data name="Overlay_Look_frametime" xml:space="preserve"><value>زمان فریم</value></data>
+  <data name="Overlay_Look_bar" xml:space="preserve"><value>نوار پهن</value></data>
+  <data name="Overlay_Look_performance" xml:space="preserve"><value>کارایی</value></data>
+  <data name="Overlay_Look_table" xml:space="preserve"><value>جدول قطعات</value></data>
+  <data name="Overlay_Look_thermals" xml:space="preserve"><value>دماها</value></data>
+  <data name="Overlay_Look_sensors" xml:space="preserve"><value>همهٔ سنسورها</value></data>
+  <data name="Overlay_Menu_Title" xml:space="preserve"><value>اورلی مازستا</value></data>
+  <data name="Overlay_Menu_Look" xml:space="preserve"><value>ظاهر</value></data>
+  <data name="Overlay_Menu_Set" xml:space="preserve"><value>مجموعه</value></data>
+  <data name="Overlay_Menu_Fixed" xml:space="preserve"><value>این ظاهر جاهای ثابت دارد و مجموعهٔ خودش را نشان می‌دهد.</value></data>
+  <data name="Overlay_Chart_None" xml:space="preserve"><value>فقط عدد</value></data>
+  <data name="Overlay_Chart_Line" xml:space="preserve"><value>خطی</value></data>
+  <data name="Overlay_Chart_Bars" xml:space="preserve"><value>ستونی</value></data>
+  <data name="Overlay_Chart_Ring" xml:space="preserve"><value>حلقه‌ای</value></data>
+  <data name="Overlay_Part_Gaming" xml:space="preserve"><value>بازی</value></data>
+  <data name="Overlay_Part_Gpu" xml:space="preserve"><value>کارت گرافیک</value></data>
+  <data name="Overlay_Part_Cpu" xml:space="preserve"><value>پردازنده</value></data>
+  <data name="Overlay_Part_Memory" xml:space="preserve"><value>حافظه</value></data>
+  <data name="Overlay_Part_Storage" xml:space="preserve"><value>درایو</value></data>
+  <data name="Overlay_Part_Network" xml:space="preserve"><value>شبکه</value></data>
+  <data name="Settings_Keys_Menu" xml:space="preserve"><value>باز کردن منوی اورلی</value></data>
+  <data name="Web_Overlay_Chart_Style" xml:space="preserve"><value>نوع نمودار</value></data>
 </root>

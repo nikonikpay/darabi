@@ -33,8 +33,8 @@ export function mount(el) {
   // copies share under the company's name, so they have no such field.
   // The overlay's global shortcuts: click a box and press the keys wanted (Alt, Ctrl or Win with a letter, digit or F-key). The app and the tray both hold them.
   const keyBoxes = {};
-  const KEYS = [["toggle", "Settings_Keys_Toggle"], ["move", "Settings_Keys_Move"], ["layout", "Settings_Keys_Layout"], ["preset", "Settings_Keys_Preset"]];
-  const DEFAULT_KEYS = { toggle: "Alt+O", move: "Alt+M", layout: "Alt+U", preset: "Alt+P" };
+  const KEYS = [["toggle", "Settings_Keys_Toggle"], ["move", "Settings_Keys_Move"], ["layout", "Settings_Keys_Layout"], ["preset", "Settings_Keys_Preset"], ["menu", "Settings_Keys_Menu"]];
+  const DEFAULT_KEYS = { toggle: "Alt+O", move: "Alt+M", layout: "Alt+U", preset: "Alt+P", menu: "Alt+I" };
   const keyName = (e) => /^Key[A-Z]$/.test(e.code) ? e.code[3] : /^Digit\d$/.test(e.code) ? e.code[5] : /^F\d{1,2}$/.test(e.code) ? e.code : ["Insert", "Delete", "Home", "End", "PageUp", "PageDown"].includes(e.code) ? e.code : null;
   const setKey = (name, value) => call("overlay.set", { field: "key." + name, value }).then(() => call("overlay.state").then(showKeys)).catch((x) => { toast(String(x.message || x), "fail"); call("overlay.state").then(showKeys); });
   for (const [name] of KEYS) keyBoxes[name] = h("input", { class: "field lat key-capture", readonly: "", "aria-label": name, onkeydown: (e) => {

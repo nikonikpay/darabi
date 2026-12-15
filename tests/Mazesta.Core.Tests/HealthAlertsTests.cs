@@ -82,6 +82,8 @@ public class HotkeyTests
         Assert.Equal(new OverlayHotkeys(), new OverlayHotkeys("Alt+O", "Alt+M", "x", "Alt+P").Valid());
         Assert.Equal(new OverlayHotkeys(), new OverlayHotkeys("Alt+O", "Alt+M", "Alt+O", "Alt+P").Valid());
         Assert.Equal("Ctrl+Alt+U", new OverlayHotkeys("Alt+O", "Alt+M", "alt+ctrl+u", "Alt+P").Valid().Layout);
+        // The menu key came later: a chosen Alt+I elsewhere is kept, and the menu takes another.
+        var mine = new OverlayHotkeys("Alt+I", "Alt+M", "Alt+U", "Alt+P").Valid(); Assert.Equal(("Alt+I", "Ctrl+Alt+I"), (mine.Toggle, mine.Menu));
     }
     [Fact] public void The_presets_are_walked_in_order_and_back_to_the_first()
     {

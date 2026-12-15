@@ -9,14 +9,14 @@ namespace Mazesta.Tray;
 /// </summary>
 internal sealed class OverlayKeys : IDisposable
 {
-    private const int WmHotkey = 0x0312, ModNoRepeat = 0x4000, IdToggle = 0x4D61, IdMove = 0x4D62, IdLayout = 0x4D63, IdPreset = 0x4D64;
+    private const int WmHotkey = 0x0312, ModNoRepeat = 0x4000, IdToggle = 0x4D61, IdMove = 0x4D62, IdLayout = 0x4D63, IdPreset = 0x4D64, IdMenu = 0x4D65;
     private readonly Window _window; private readonly IReadOnlyList<Mazesta.Core.Tray.Hotkey> _keys; private readonly HashSet<int> _missing = [];
     private readonly System.Windows.Forms.Timer _retry = new() { Interval = 10_000 };
-    private static readonly int[] Ids = [IdToggle, IdMove, IdLayout, IdPreset];
+    private static readonly int[] Ids = [IdToggle, IdMove, IdLayout, IdPreset, IdMenu];
 
-    public OverlayKeys(Mazesta.Core.Tray.OverlayHotkeys keys, Action toggle, Action move, Action layout, Action preset)
+    public OverlayKeys(Mazesta.Core.Tray.OverlayHotkeys keys, Action toggle, Action move, Action layout, Action preset, Action menu)
     {
-        _window = new Window(id => { switch (id) { case IdToggle: toggle(); break; case IdMove: move(); break; case IdLayout: layout(); break; default: preset(); break; } });
+        _window = new Window(id => { switch (id) { case IdToggle: toggle(); break; case IdMove: move(); break; case IdLayout: layout(); break; case IdMenu: menu(); break; default: preset(); break; } });
         _keys = keys.Parsed();
         _missing.UnionWith(Ids); _retry.Tick += (_, _) => Register(); Register();
     }

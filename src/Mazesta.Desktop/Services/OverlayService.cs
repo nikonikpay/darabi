@@ -12,7 +12,7 @@ namespace Mazesta.Desktop.Services;
 public sealed class OverlayService(PollingEngine engine, AppConfig config, IFrameRateSource? frames = null, IPingSource? ping = null, Core.Inventory.MemoryFactsSource? memory = null) : IDisposable
 {
     /// <summary>The overlay's shortcuts as set (a setting that is not usable, or two the same, gives the defaults).</summary>
-    public Core.Tray.OverlayHotkeys Keys => new Core.Tray.OverlayHotkeys(config.OverlayKeyToggle, config.OverlayKeyMove, config.OverlayKeyLayout, config.OverlayKeyPreset).Valid();
+    public Core.Tray.OverlayHotkeys Keys => new Core.Tray.OverlayHotkeys(config.OverlayKeyToggle, config.OverlayKeyMove, config.OverlayKeyLayout, config.OverlayKeyPreset, config.OverlayKeyMenu).Valid();
     public string HotkeyText => Keys.Toggle;
     public string MoveHotkeyText => Keys.Move;
     // What the RAM runs at: read once, off the UI thread (it asks the modules), and shown once it is there.
@@ -22,10 +22,60 @@ public sealed class OverlayService(PollingEngine engine, AppConfig config, IFram
     private Core.Inventory.MemoryFacts? Facts() { _facts ??= Task.Run(() => memory?.Invoke()); return _facts.IsCompletedSuccessfully ? _facts.Result : null; }
     public static readonly string[] Corners = ["TopLeft", "TopRight", "BottomLeft", "BottomRight"];
     // Alt+O shows or hides it, Alt+M puts it in the mode where the mouse moves and resizes it; Ctrl+Shift+O, the shortcut of the earlier releases, still works.
-    private const int HotkeyId = 0x4D5A, AltOId = 0x4D5B, AltMId = 0x4D5C, LayoutId = 0x4D5D, PresetId = 0x4D5E, WmHotkey = 0x0312, ModAlt = 0x1, ModControl = 0x2, ModShift = 0x4, ModNoRepeat = 0x4000, VkO = 0x4F, VkM = 0x4D;
+    private const int HotkeyId = 0x4D5A, AltOId = 0x4D5B, AltMId = 0x4D5C, LayoutId = 0x4D5D, PresetId = 0x4D5E, MenuId = 0x4D5F, WmHotkey = 0x0312, ModAlt = 0x1, ModControl = 0x2, ModShift = 0x4, ModNoRepeat = 0x4000, VkO = 0x4F, VkM = 0x4D;
     private OverlayWindow? _window; private OverlayViewModel? _vm; private HotkeyWindow? _source;
 
     public bool IsVisible => _window?.Visible == true;
+    public string Layout => config.OverlayLayout;
+    public string Preset => config.OverlayPreset;
+    public double Scale => config.OverlayScale;
+    public IEnumerable<string> UserPresets => (config.OverlayUserPresets ?? []).Keys.Order(StringComparer.CurrentCultureIgnoreCase);
+    public void SetScale(double scale) => SetAppearance(config.OverlayOpacity, scale);
+    /// <summary>A change made outside the app's own page: the settings are to be saved, and the page shows it.</summary>
+    public void NotifyChanged() => Saved?.Invoke();
+
+    /// <summary>Every item this machine can show, with its name: the catalog's, each drive's own, and any single sensor already chosen.</summary>
+    public IEnumerable<(OverlayItem Item, string Label)> Available()
+    {
+        var chosen = Items.Select(c => OverlayCatalog.Find(c.Id)).OfType<OverlayItem>().Where(i => i.SensorId is not null);
+        foreach (var item in OverlayCatalog.All.Concat(OverlayCatalog.ForDrives(engine.Hardware)).Concat(chosen))
+        {
+            var sensors = item.IsMeasured ? [] : OverlayCatalog.Resolve(item, engine.Hardware);
+            if (!item.IsMeasured && sensors.Count == 0) continue;
+            string label = item.SensorId is not null ? sensors[0].Name : Loc.Get(item.LabelKey);
+            if (item.Device is not null) label += " · " + engine.Hardware.FirstOrDefault(n => n.Id.Value == item.Device)?.Name;
+            yield return (item, label);
+        }
+    }
+
+    /// <summary>One item on or off, and how its chart is drawn: the list keeps its order, a new item goes to the end; the set becomes the user's own.</summary>
+    public void SetItem(string id, bool on, bool chart, string? style)
+    {
+        var item = OverlayCatalog.Find(id) ?? throw new ArgumentException("unknown item");
+        var list = Items.ToList();
+        int at = list.FindIndex(c => c.Id == item.Id);
+        var choice = new OverlayChoice(item.Id, chart, chart && style is not null && OverlayChoice.Styles.Contains(style) ? style : null);
+        if (!on) { if (at >= 0) list.RemoveAt(at); }
+        else if (at >= 0) list[at] = choice;
+        else list.Add(choice);
+        Configure(list, "custom");
+    }
+
+    public void UsePreset(string id)
+    {
+        var items = id == "custom" ? config.OverlayCustomItems : id.StartsWith("user:", StringComparison.Ordinal) ? config.OverlayUserPresets?.GetValueOrDefault(id[5..]) : OverlayCatalog.Presets.GetValueOrDefault(id);
+        if (items is { Count: > 0 }) Configure(items, id);
+    }
+
+    private OverlayMenu? _menu;
+    /// <summary>The overlay's menu, over whatever is in front: shows the overlay too, so each change is seen.</summary>
+    public void ToggleMenu()
+    {
+        if (_menu is not null) { _menu.Close(); return; }
+        SetVisible(true); if (!IsVisible) return;
+        _menu = new OverlayMenu(this); _menu.FormClosed += (_, _) => { _menu?.Dispose(); _menu = null; };
+        _menu.Show(); _menu.Activate(); SetForegroundWindow(_menu.Handle);
+    }
     public event Action<bool>? VisibilityChanged;
     /// <summary>The overlay was moved or resized with the mouse and the mode has ended: the place is in the settings, to be saved.</summary>
     public event Action? PlaceChanged;
@@ -125,6 +175,9 @@ public sealed class OverlayService(PollingEngine engine, AppConfig config, IFram
     public static readonly string[] Layouts = OverlayViewModel.Layouts;
     public void SetLayout(string layout) { if (!Layouts.Contains(layout)) return; config.OverlayLayout = layout; Rebuild(); }
 
+    /// <summary>A view model for the page's picture of the look while the overlay is not shown: the same items and look, no frame tracing and no pings.</summary>
+    public OverlayViewModel CreatePreview() => new(engine, UiDispatcher.Post, Items, null, config.OverlayOpacity, config.OverlayScale, config.OverlayLayout, null, true, Facts);
+
     private OverlayViewModel Create()
     {
         var vm = new OverlayViewModel(engine, UiDispatcher.Post, Items, frames, config.OverlayOpacity, config.OverlayScale, config.OverlayLayout, ping, config.OverlayEnglish, Facts) { Bare = config.OverlayBare };
@@ -191,12 +244,13 @@ public sealed class OverlayService(PollingEngine engine, AppConfig config, IFram
     /// show-or-hide key could not be had.</summary>
     public bool RegisterHotkey()
     {
-        _source ??= new HotkeyWindow(id => { switch (id) { case AltMId: ToggleMove(); break; case LayoutId: CycleLayout(); Saved?.Invoke(); break; case PresetId: CyclePreset(); Saved?.Invoke(); break; default: Toggle(); break; } });
-        foreach (int id in new[] { HotkeyId, AltOId, AltMId, LayoutId, PresetId }) UnregisterHotKey(_source.Handle, id);
+        _source ??= new HotkeyWindow(id => { switch (id) { case MenuId: ToggleMenu(); break; case AltMId: ToggleMove(); break; case LayoutId: CycleLayout(); Saved?.Invoke(); break; case PresetId: CyclePreset(); Saved?.Invoke(); break; default: Toggle(); break; } });
+        foreach (int id in new[] { HotkeyId, AltOId, AltMId, LayoutId, PresetId, MenuId }) UnregisterHotKey(_source.Handle, id);
         var k = Keys.Parsed();
         bool old = RegisterHotKey(_source.Handle, HotkeyId, ModControl | ModShift | ModNoRepeat, VkO);
         RegisterHotKey(_source.Handle, AltMId, k[1].Modifiers | ModNoRepeat, k[1].VirtualKey);   // (when the tray holds a shortcut, it signals the app: see OverlaySignals)
         RegisterHotKey(_source.Handle, LayoutId, k[2].Modifiers | ModNoRepeat, k[2].VirtualKey); RegisterHotKey(_source.Handle, PresetId, k[3].Modifiers | ModNoRepeat, k[3].VirtualKey);
+        RegisterHotKey(_source.Handle, MenuId, k[4].Modifiers | ModNoRepeat, k[4].VirtualKey);
         return RegisterHotKey(_source.Handle, AltOId, k[0].Modifiers | ModNoRepeat, k[0].VirtualKey) || old;
     }
 
@@ -208,9 +262,9 @@ public sealed class OverlayService(PollingEngine engine, AppConfig config, IFram
     {
         if (Core.Tray.Hotkey.Normalize(text) is not { } key) return false;
         var now = Keys;
-        var next = which switch { "toggle" => now with { Toggle = key }, "move" => now with { Move = key }, "layout" => now with { Layout = key }, "preset" => now with { Preset = key }, _ => null };
+        var next = which switch { "toggle" => now with { Toggle = key }, "move" => now with { Move = key }, "layout" => now with { Layout = key }, "preset" => now with { Preset = key }, "menu" => now with { Menu = key }, _ => null };
         if (next is null || next.Valid() != next) return false;
-        (config.OverlayKeyToggle, config.OverlayKeyMove, config.OverlayKeyLayout, config.OverlayKeyPreset) = (next.Toggle, next.Move, next.Layout, next.Preset);
+        (config.OverlayKeyToggle, config.OverlayKeyMove, config.OverlayKeyLayout, config.OverlayKeyPreset, config.OverlayKeyMenu) = (next.Toggle, next.Move, next.Layout, next.Preset, next.Menu);
         if (_source is not null) RegisterHotkey();
         return true;
     }
@@ -220,15 +274,16 @@ public sealed class OverlayService(PollingEngine engine, AppConfig config, IFram
     {
         private readonly Action<int> _pressed;
         public HotkeyWindow(Action<int> pressed) { _pressed = pressed; CreateHandle(new CreateParams { Caption = "Mazesta overlay hotkey", Parent = -3 /* HWND_MESSAGE */ }); }
-        protected override void WndProc(ref Message m) { if (m.Msg == WmHotkey && (int)m.WParam is HotkeyId or AltOId or AltMId or LayoutId or PresetId) { _pressed((int)m.WParam); return; } base.WndProc(ref m); }
+        protected override void WndProc(ref Message m) { if (m.Msg == WmHotkey && (int)m.WParam is HotkeyId or AltOId or AltMId or LayoutId or PresetId or MenuId) { _pressed((int)m.WParam); return; } base.WndProc(ref m); }
     }
 
     public void Dispose()
     {
-        if (_source is not null) { foreach (int id in new[] { HotkeyId, AltOId, AltMId, LayoutId, PresetId }) UnregisterHotKey(_source.Handle, id); _source.DestroyHandle(); }
-        _window?.Close(); _window?.Dispose(); _vm?.Dispose();
+        if (_source is not null) { foreach (int id in new[] { HotkeyId, AltOId, AltMId, LayoutId, PresetId, MenuId }) UnregisterHotKey(_source.Handle, id); _source.DestroyHandle(); }
+        _menu?.Close(); _window?.Close(); _window?.Dispose(); _vm?.Dispose();
     }
 
+    [DllImport("user32.dll")] private static extern bool SetForegroundWindow(nint hwnd);
     [DllImport("user32.dll", SetLastError = true)] private static extern bool RegisterHotKey(nint hWnd, int id, int modifiers, int vk);
     [DllImport("user32.dll", SetLastError = true)] private static extern bool UnregisterHotKey(nint hWnd, int id);
 }

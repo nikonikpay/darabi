@@ -18,7 +18,7 @@ public sealed partial class WebBridge
             return new
             {
                 visible = overlay.IsVisible, corner = _config.OverlayCorner, corners = OverlayService.Corners.Select(c => new { value = c, label = Loc.Get("Overlay_Corner_" + c) }),
-                opacity = _config.OverlayOpacity, scale = _config.OverlayScale, preset = _config.OverlayPreset, hotkey = overlay.HotkeyText, moveHotkey = overlay.MoveHotkeyText, keys = new { toggle = overlay.Keys.Toggle, move = overlay.Keys.Move, layout = overlay.Keys.Layout, preset = overlay.Keys.Preset }, editing = overlay.Editing, layout = _config.OverlayLayout, bare = _config.OverlayBare, english = _config.OverlayEnglish,
+                opacity = _config.OverlayOpacity, scale = _config.OverlayScale, preset = _config.OverlayPreset, hotkey = overlay.HotkeyText, moveHotkey = overlay.MoveHotkeyText, keys = new { toggle = overlay.Keys.Toggle, move = overlay.Keys.Move, layout = overlay.Keys.Layout, preset = overlay.Keys.Preset, menu = overlay.Keys.Menu }, editing = overlay.Editing, layout = _config.OverlayLayout, themed = Desktop.ViewModels.OverlayViewModel.Themes.Contains(_config.OverlayLayout), looks = Desktop.ViewModels.OverlayViewModel.Layouts.Select(l => new { value = l, label = Loc.Get("Overlay_Look_" + l) }), bare = _config.OverlayBare, english = _config.OverlayEnglish,
                 refresh = _config.OverlayRefresh, refreshChoices = MonitoringOptions.OverlayRefreshSeconds,
                 userPresets = (_config.OverlayUserPresets ?? []).OrderBy(p => p.Key).Select(p => new { id = "user:" + p.Key, name = p.Key, count = p.Value.Count }),
                 frameProblem = overlay.FrameSource?.Problem, pingTarget = overlay.PingSource?.Target,
@@ -34,7 +34,7 @@ public sealed partial class WebBridge
                     return new
                     {
                         id = i.Id, part = i.Part.ToString(), label = i.SensorId is null ? Loc.Get(i.LabelKey) : (sensors.FirstOrDefault()?.Name ?? i.SensorId) + (owner is null ? "" : " · " + owner), labelEn = i.SensorId is null ? Loc.GetEnglish(i.LabelKey) : (sensors.FirstOrDefault()?.Name ?? i.SensorId) + (owner is null ? "" : " · " + owner), sensor = i.SensorId is not null, frame = i.IsMeasured && !i.IsStatic, fixedText = i.IsStatic ? overlay.StaticText(i.Id) : null, available = i.IsMeasured || sensors.Count > 0,
-                        on = choice is not null, chart = choice?.Chart ?? false, aggregate = i.Of is not null ? "Share" : i.Aggregate.ToString(), max = i.FixedMax, sensors = sensors.Select(s => s.Id.Value),
+                        on = choice is not null, chart = choice?.Chart ?? false, style = choice?.Style, aggregate = i.Of is not null ? "Share" : i.Aggregate.ToString(), max = i.FixedMax, sensors = sensors.Select(s => s.Id.Value),
                         device = i.Device, deviceName = i.Device is null ? null : engine.Hardware.FirstOrDefault(n => n.Id.Value == i.Device)?.Name,
                     };
                 }),
@@ -59,7 +59,7 @@ public sealed partial class WebBridge
                 case "layout": overlay.SetLayout(Str(p, "value")); break;
                 case "refresh": overlay.SetRefresh(Num(p, "value") ?? 0); break;
                 // A shortcut chosen on the settings page: refused when it is not usable or another one already has it; the tray (which holds the same keys when the app is shut) restarts to pick it up.
-                case "key.toggle" or "key.move" or "key.layout" or "key.preset":
+                case "key.toggle" or "key.move" or "key.layout" or "key.preset" or "key.menu":
                     if (!overlay.SetKey(Str(p, "field")[4..], Str(p, "value"))) throw new ArgumentException(Loc.Get("Settings_Keys_Bad"));
                     var tray = _sp.GetRequiredService<ITrayController>(); _ = Task.Run(() => { if (tray.Query().Running) tray.Restart(); });
                     break;
@@ -76,17 +76,11 @@ public sealed partial class WebBridge
             }
             Save(); return null;
         });
-        // One item on or off, or its chart: the list keeps its order, a new item goes to the end of its part; the preset becomes "custom".
+        // One item on or off, or its chart (and how a designed look draws it): the preset becomes "custom".
         Method("overlay.item", p =>
         {
-            var item = OverlayCatalog.Find(Str(p, "id")) ?? throw new ArgumentException("unknown item");
-            var list = overlay.Items.ToList();
-            int at = list.FindIndex(c => c.Id == item.Id);
-            bool on = Bool(p, "on"), chart = Bool(p, "chart");
-            if (!on) { if (at >= 0) list.RemoveAt(at); }
-            else if (at >= 0) list[at] = new(item.Id, chart);
-            else list.Add(new(item.Id, chart));
-            overlay.Configure(list, "custom");
+            string? style = p.TryGetProperty("style", out var v) && v.ValueKind == System.Text.Json.JsonValueKind.String ? v.GetString() : null;
+            overlay.SetItem(Str(p, "id"), Bool(p, "on"), Bool(p, "chart"), style);
             Save(); return null;
         });
         // The order the technician dragged the shown items into (blocks follow their first item). Ids not shown now are ignored; shown ones
@@ -116,12 +110,34 @@ public sealed partial class WebBridge
         // The frame rate the overlay measured at its last update, for the page's preview (sensor items the page reads from the snapshots itself).
         void OnUpdated(Desktop.ViewModels.OverlayViewModel vm)
         {
+            if (vm.IsThemed) PushImage(vm);
             if (!vm.NeedsFrames && !vm.NeedsPing) return;
             var f = vm.Frames; var link = vm.Ping;
             Push("overlayFrames", new { fps = f?.Fps, low1 = f?.Low1Fps, low01 = f?.Low01Fps, appfps = f?.AppFps, fgx = f?.Multiplier, frametime = f?.FrameTimeMs, appft = f?.AppFrameTimeMs, inputlag = f?.InputLagMs,app = f?.App, avg = vm.SessionAverage, min = vm.SessionMin, max = vm.SessionMax,
                 ping = link?.PingMs, loss = link?.LossPercent, jitter = link?.JitterMs });
         }
         overlay.Updated += OnUpdated; _cleanup.Add(() => overlay.Updated -= OnUpdated);
+
+        // A designed look is drawn only by the overlay's own painter, so the page's preview is that picture: the overlay's while it is shown, else
+        // one drawn from a view model of its own (no frame tracing, no pings: those figures are dashes), kept only while the page is open.
+        Desktop.ViewModels.OverlayViewModel? preview = null;
+        void PushImage(Desktop.ViewModels.OverlayViewModel vm)
+        {
+            using var bmp = Desktop.Views.OverlayRenderer.Render(vm, false, 2);
+            using var png = new MemoryStream(); bmp.Save(png, System.Drawing.Imaging.ImageFormat.Png);
+            Push("overlayImage", new { src = "data:image/png;base64," + Convert.ToBase64String(png.ToArray()), width = bmp.Width / 2 });
+        }
+        void DropPreview() { preview?.SetActive(false); preview?.Dispose(); preview = null; }
+        _cleanup.Add(DropPreview);
+        Method("overlay.preview", p =>
+        {
+            DropPreview();
+            if (!Bool(p, "on") || overlay.IsVisible || !Desktop.ViewModels.OverlayViewModel.Themes.Contains(_config.OverlayLayout)) return null;
+            preview = overlay.CreatePreview();
+            var mine = preview; preview.Updated += () => PushImage(mine);
+            preview.SetActive(true);
+            return null;
+        });
         void OnVisible(bool _) => PushSoon("overlayState", State);
         overlay.VisibilityChanged += OnVisible; _cleanup.Add(() => overlay.VisibilityChanged -= OnVisible);
     }

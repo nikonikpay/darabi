@@ -80,7 +80,7 @@ internal sealed class TrayContext : ApplicationContext
         _gpuAtStart.Start();
         // the quick file search: its index read a minute after the first checks, unless the shortcut asks for it sooner
         _files = new FileSearch.FileSearchHost(paths.ConfigFile, TimeSpan.FromSeconds(intervals.FirstCheckSeconds + 60), Path.Combine(Path.GetDirectoryName(logFile) ?? "", "file-search.txt"));
-        _keys = new OverlayKeys(OverlayKeysFile.Read(paths.ConfigFile), ToggleOverlay, MoveOverlay, () => SignalApp(OverlaySignals.Layout), () => SignalApp(OverlaySignals.Preset));
+        _keys = new OverlayKeys(OverlayKeysFile.Read(paths.ConfigFile), ToggleOverlay, MoveOverlay, () => SignalApp(OverlaySignals.Layout), () => SignalApp(OverlaySignals.Preset), () => SignalApp(OverlaySignals.Menu));
     }
 
     /// <summary>The app is running a benchmark: a scheduled check waits a minute and asks again (one asked for from the menu still runs).</summary>

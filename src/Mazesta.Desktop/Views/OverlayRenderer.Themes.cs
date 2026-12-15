@@ -10,7 +10,7 @@ public static partial class OverlayRenderer
 {
     /// <summary>No shadow under the text: a designed look sits on its own plate (a shadow muddies colour on a light one).</summary>
     [ThreadStatic] private static bool s_flat;
-    private static readonly FontFamily Ui = Family("Segoe UI"), UiBold = Family("Segoe UI Semibold", "Segoe UI");
+    private static readonly FontFamily Ui = Family("Bahnschrift", "Segoe UI"), UiBold = Family("Bahnschrift", "Segoe UI Semibold", "Segoe UI");
     private static readonly Color Cream = Hex("#F4F3EE"), CreamInk = Hex("#17191C"), CreamGrey = Hex("#5A5F66"), CreamRule = Hex("#D5D3CC"),
         Dark = Hex("#1B1E23"), Yellow = Hex("#FFD814"), Coral = Hex("#FF8A5C"), Mint = Hex("#66EBC1"), Soft = Hex("#B9BFC8"), Teal = Hex("#0F7A68"), Rust = Hex("#B5441F");
 
@@ -73,7 +73,7 @@ public static partial class OverlayRenderer
         private float T(string s, float px, Color c, float x, float cy, int align = 0, bool bold = true, bool num = false, float max = 0)
         {
             var face = num ? NumFace : bold ? UiBold : Ui; var style = num ? FontStyle.Bold : FontStyle.Regular;
-            var z = Text(_m, s, face, px, style); if (num) cy += px * 0.13f;   // Bahnschrift's figures sit high in their line
+            var z = Text(_m, s, face, px, style); cy += px * 0.11f;   // Bahnschrift sits high in its line
             float w = max > 0 ? Math.Min(z.Width, max) : z.Width, at = align == 1 ? x - w : align == 2 ? x - w / 2 : x;
             if (_g is not null) { if (w < z.Width) DrawClipped(_g, s, face, px, style, c, new RectangleF(at, cy - z.Height / 2, w, z.Height)); else Draw(_g, s, face, px, style, c, at, cy - z.Height / 2); }
             return w;
