@@ -3401,6 +3401,7 @@ Next: repeat with another cable and port; connect the two computers directly; up
   <data name="Overlay_Low01" xml:space="preserve"><value>0.1% low</value></data>
   <data name="Overlay_AppFps" xml:space="preserve"><value>Game frames (without generated)</value></data>
   <data name="Overlay_FgX" xml:space="preserve"><value>Frame generation (×)</value></data>
+  <data name="Overlay_InputLag" xml:space="preserve"><value>Game input lag (to present)</value></data>
   <data name="Overlay_AppFrameTime" xml:space="preserve"><value>Game frame time (without generated)</value></data>
   <data name="Overlay_PClock" xml:space="preserve"><value>P-cores clock</value></data>
   <data name="Overlay_EClock" xml:space="preserve"><value>E-cores clock</value></data>

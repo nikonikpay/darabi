@@ -9,6 +9,8 @@ public sealed record FrameRateReading(double Fps, double? Low1Fps, double FrameT
 {
     /// <summary>The game's own frame time, generated frames left out; <see cref="FrameTimeMs"/> is between presented frames.</summary>
     public double? AppFrameTimeMs => AppFps > 0 ? 1000 / AppFps : null;
+    /// <summary>From a test input reaching the game to the present of the frame that took it; mouse and screen are not in it.</summary>
+    public double? InputLagMs { get; init; }
 }
 
 /// <summary>

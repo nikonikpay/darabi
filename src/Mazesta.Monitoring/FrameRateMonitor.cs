@@ -30,7 +30,11 @@ public sealed class FrameRateMonitor(ILogger log) : IFrameRateSource, IDisposabl
     // NVIDIA's PC-latency markers (Streamline / Reflex): a TraceLogging provider; a game with DLSS frame generation must send them, and
     // their PresentStart marker is one per frame the game rendered. Intel-PresentMon labels generated frames (XeFG, AFMF, FSR FG).
     private static readonly Guid PclProvider = new("0D216F06-82A6-4D49-BC4F-8F38AE56EFAB"), IntelPresentMonProvider = new("ECAA4712-4644-442F-B94C-A32F6CF8A499");
-    private const uint PclMarkerPresentStart = 4;
+    private const uint PclMarkerPresentStart = 4, PclMarkerPing = 8;
+    private const double LagWindowSeconds = 5;
+    private readonly Dictionary<int, double> _pings = [];
+    private readonly Dictionary<(int, long), double> _pinged = [];
+    private readonly Dictionary<int, Queue<(double At, double Ms)>> _lags = [];
     private readonly HashSet<string> _logged = [];
     private readonly Dictionary<int, Queue<double>> _appFrames = [];
     private const ushort DxgiPresentStart = 42, D3D9PresentStart = 1, DxgKrnlPresent = 184;
@@ -151,11 +155,26 @@ public sealed class FrameRateMonitor(ILogger log) : IFrameRateSource, IDisposabl
             lock (_lock)
             {
                 if (_logged.Add(key + "|" + pid)) log.LogInformation("Frame rate side event: pid {Pid} {Provider} '{Name}' value {Value}", pid, pcl ? "PCL" : "Intel-PresentMon", name, marker);
-                if (!pcl || marker != PclMarkerPresentStart || !name.Contains("Stats", StringComparison.OrdinalIgnoreCase) || name.Contains("Init", StringComparison.OrdinalIgnoreCase)) return;
+                if (!pcl || !name.Contains("Stats", StringComparison.OrdinalIgnoreCase) || name.Contains("Init", StringComparison.OrdinalIgnoreCase)) return;
                 double t = Marshal.ReadInt64(record, 16) / 1e7;
+                // Input lag: the markers' own thread posts a test input ("PCLStatsInput"), the game marks the frame that took it (8),
+                // and that frame's PresentStart ends the measurement.
+                if (name == "PCLStatsInput") { _pings[pid] = t; return; }
+                if (marker == PclMarkerPing && Property(record, "FrameID") is { } taken && _pings.Remove(pid, out double sent))
+                {
+                    if (_pinged.Count > 100) _pinged.Clear();   // frames that were never presented
+                    _pinged[(pid, taken)] = sent;
+                }
+                if (marker != PclMarkerPresentStart) return;
                 if (!_appFrames.TryGetValue(pid, out var q)) _appFrames[pid] = q = new Queue<double>();
                 q.Enqueue(t);
                 while (q.Count > 0 && t - q.Peek() > 3) q.Dequeue();
+                if (Property(record, "FrameID") is { } frame && _pinged.Remove((pid, frame), out double asked))
+                {
+                    if (!_lags.TryGetValue(pid, out var lags)) _lags[pid] = lags = new Queue<(double, double)>();
+                    lags.Enqueue((t, (t - asked) * 1000));
+                    while (lags.Count > 0 && t - lags.Peek().At > LagWindowSeconds) lags.Dequeue();
+                }
             }
         }
         catch (Exception e) when (e is ArgumentException or InvalidOperationException or AccessViolationException) { }
@@ -196,7 +215,9 @@ public sealed class FrameRateMonitor(ILogger log) : IFrameRateSource, IDisposabl
         string? name;
         lock (_lock) if (!_names.TryGetValue(named, out name)) _names[named] = name = Name(named);
         double[]? app; lock (_lock) app = _appFrames.TryGetValue(target.Pid, out var aq) && aq.Count > 0 ? [.. aq] : null;
-        return FrameTimeStats.Compute(frames[target.Pid], now, target.Pid, name, app);
+        double[] lag; lock (_lock) lag = _lags.TryGetValue(target.Pid, out var lq) ? [.. lq.Where(s => now - s.At <= LagWindowSeconds).Select(s => s.Ms).Order()] : [];
+        // The median of at least three test inputs; fewer say nothing.
+        return FrameTimeStats.Compute(frames[target.Pid], now, target.Pid, name, app) is { } reading ? reading with { InputLagMs = lag.Length >= 3 ? lag[lag.Length / 2] : null } : null;
     }
 
     private static string? Name(int pid) { try { using var p = Process.GetProcessById(pid); return p.ProcessName; } catch (Exception e) when (e is ArgumentException or InvalidOperationException) { return null; } }
@@ -247,7 +268,7 @@ public sealed class FrameRateMonitor(ILogger log) : IFrameRateSource, IDisposabl
         if (_trace != 0 && _trace != InvalidHandle) CloseTrace(_trace);
         _trace = 0;
         if (_props != IntPtr.Zero) { Marshal.FreeHGlobal(_props); _props = IntPtr.Zero; }
-        _presents.Clear(); _kernelPresents.Clear(); _appFrames.Clear(); _names.Clear(); _logged.Clear();
+        _presents.Clear(); _kernelPresents.Clear(); _appFrames.Clear(); _pings.Clear(); _pinged.Clear(); _lags.Clear(); _names.Clear(); _logged.Clear();
         var thread = _thread; _thread = null;
         return thread;   // the callback stays referenced: the thread may still call it until it ends
     }

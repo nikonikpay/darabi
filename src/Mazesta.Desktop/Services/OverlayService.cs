@@ -60,7 +60,7 @@ public sealed class OverlayService(PollingEngine engine, AppConfig config, IFram
             items.Insert(at >= 0 ? at + 1 : items.Count, new OverlayChoice(id, false));
         }
         if (!items.Any(c => c.Id == "low01")) Add("low01", "low1", "fps");
-        foreach (var id in new[] { "appfps", "fgx", "appft" }) if (!items.Any(c => c.Id == id)) Add(id, "low01", "low1", "fps");
+        foreach (var id in new[] { "appfps", "fgx", "appft", "inputlag" }) if (!items.Any(c => c.Id == id)) Add(id, "low01", "low1", "fps");
         if (!items.Any(c => c.Id == "gpu.hotspot")) Add("gpu.hotspot", "gpu.temp");
         foreach (var id in new[] { "cpu.clock", "cpu.pclock", "cpu.eclock", "cpu.power" })
             if (!items.Any(c => c.Id == id)) Add(id, id == "cpu.clock" ? "cpu.load" : id == "cpu.pclock" ? "cpu.clock" : id == "cpu.eclock" ? "cpu.pclock" : "cpu.eclock", "cpu.temp");

@@ -240,7 +240,7 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
     {
         // The session's numbers stay while the game is in front but has not drawn for a moment; the live ones do not.
         "fps.avg" => _session.Average, "fps.min" => _session.Min, "fps.max" => _session.Max,
-        _ => f is null ? null : id switch { "fps" => f.Fps, "low1" => f.Low1Fps, "low01" => f.Low01Fps, "appfps" => f.AppFps, "fgx" => f.Multiplier, "frametime" => f.FrameTimeMs, "appft" => f.AppFrameTimeMs, _ => null },
+        _ => f is null ? null : id switch { "fps" => f.Fps, "low1" => f.Low1Fps, "low01" => f.Low01Fps, "appfps" => f.AppFps, "fgx" => f.Multiplier, "frametime" => f.FrameTimeMs, "appft" => f.AppFrameTimeMs, "inputlag" => f.InputLagMs, _ => null },
     };
 
     private void Chart(OverlayRow row, double? value)
@@ -263,7 +263,7 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
     internal static string FormatPing(string id, double v) => id == "net.loss" ? v.ToString("F0", CultureInfo.InvariantCulture) + " %" : v.ToString(id == "net.jitter" ? "F1" : "F0", CultureInfo.InvariantCulture) + " ms";
     private static string Text(OverlayRow row, double v) => row.Item.IsStatic ? v.ToString("F0", CultureInfo.InvariantCulture) + " MT/s" : row.Item.IsFrameItem ? FormatFrame(row.Id, v) : row.Item.IsPingItem ? FormatPing(row.Id, v) : Format(v, row.Unit);
 
-    internal static string FormatFrame(string id, double v) => id == "fgx" ? "×" + v.ToString("F1", CultureInfo.InvariantCulture) : id is "frametime" or "appft" ? v.ToString("F1", CultureInfo.InvariantCulture) + " ms" : v.ToString("F0", CultureInfo.InvariantCulture) + " FPS";
+    internal static string FormatFrame(string id, double v) => id == "fgx" ? "×" + v.ToString("F1", CultureInfo.InvariantCulture) : id is "frametime" or "appft" or "inputlag" ? v.ToString("F1", CultureInfo.InvariantCulture) + " ms" : v.ToString("F0", CultureInfo.InvariantCulture) + " FPS";
 
     /// <summary>Short forms for a glance: whole numbers except voltage; memory in GB once it passes a gigabyte.</summary>
     internal static string Format(double v, Unit unit)
