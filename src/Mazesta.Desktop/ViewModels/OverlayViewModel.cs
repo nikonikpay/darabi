@@ -87,7 +87,9 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
     public OverlayRow? HeroAvg { get; }
     public OverlayRow? HeroMin { get; }
     public OverlayRow? HeroMax { get; }
-    public bool HasHero => HeroFps is not null || HeroLow is not null || HeroLow01 is not null || HeroFrameTime is not null || HasSessionStats;
+    /// <summary>The frame-generation and input-lag figures, each with its short tag. The frame-rate box draws only what is listed here or above.</summary>
+    public IReadOnlyList<(OverlayRow Row, string Tag)> HeroExtra { get; private set; } = [];
+    public bool HasHero => HeroFps is not null || HeroLow is not null || HeroLow01 is not null || HeroFrameTime is not null || HasSessionStats || HeroExtra.Count > 0;
     public bool HasSessionStats => HeroAvg is not null || HeroMin is not null || HeroMax is not null;
     private readonly FrameRateSession _session = new();
     /// <summary>The session's numbers for the web page's preview; null until the program in front has drawn.</summary>
@@ -144,6 +146,8 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
         var game = Sections.FirstOrDefault(s => s.Part == OverlayPart.Gaming)?.Rows ?? [];
         HeroFps = game.FirstOrDefault(r => r.Id == "fps"); HeroLow = game.FirstOrDefault(r => r.Id == "low1"); HeroLow01 = game.FirstOrDefault(r => r.Id == "low01"); HeroFrameTime = game.FirstOrDefault(r => r.Id == "frametime");
         HeroAvg = game.FirstOrDefault(r => r.Id == "fps.avg"); HeroMin = game.FirstOrDefault(r => r.Id == "fps.min"); HeroMax = game.FirstOrDefault(r => r.Id == "fps.max");
+        HeroExtra = [.. from x in new[] { ("appfps", "RAW FPS"), ("fgx", "FG"), ("appft", "RAW MS"), ("inputlag", "LAG MS") }
+                        let row = game.FirstOrDefault(r => r.Id == x.Item1) where row is not null select (row, x.Item2)];
         engine.SnapshotPublished += OnSnapshot;
     }
 

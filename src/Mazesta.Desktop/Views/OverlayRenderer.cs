@@ -157,6 +157,8 @@ public static class OverlayRenderer
             need = Math.Max(need, rate + side + 20);
             float stats = new[] { vm.HeroAvg, vm.HeroMin, vm.HeroMax }.Where(r => r is not null).Sum(r => Math.Max(Text(m, "AVG", TagFace, 9, FontStyle.Bold).Width, Text(m, r!.Number, NumFace, 17, FontStyle.Bold).Width) + 14);
             need = Math.Max(need, stats + 20);
+            float extra = vm.HeroExtra.Sum(p => Math.Max(Text(m, p.Tag, TagFace, 9, FontStyle.Bold).Width, Text(m, p.Row.Number, NumFace, 17, FontStyle.Bold).Width) + 14);
+            need = Math.Max(need, extra + 20);
         }
         foreach (var s in vm.Blocks)
         {
@@ -220,11 +222,13 @@ public static class OverlayRenderer
             }
         }
         y += gridH;
-        if (vm.HasSessionStats)
+        // A row of figures under the rate: the session's, then the frame-generation ones.
+        foreach (var figures in new[] { new[] { (vm.HeroAvg, "AVG"), (vm.HeroMin, "MIN"), (vm.HeroMax, "MAX") }, vm.HeroExtra.Select(p => ((OverlayRow?)p.Row, p.Tag)).ToArray() })
         {
+            if (figures.All(f => f.Item1 is null)) continue;
             y += 7;
             float sx = ix;
-            foreach (var (row, tag) in new[] { (vm.HeroAvg, "AVG"), (vm.HeroMin, "MIN"), (vm.HeroMax, "MAX") })
+            foreach (var (row, tag) in figures)
             {
                 if (row is null) continue;
                 var t = Text(m, tag, TagFace, 9, FontStyle.Bold); var n = Text(m, row.Number, NumFace, 17, FontStyle.Bold);
@@ -341,6 +345,7 @@ public static class OverlayRenderer
         if (vm.HeroLow is { } low) side.Add((low, "1% LOW"));
         if (vm.HeroLow01 is { } low01) side.Add((low01, "0.1% LOW"));
         if (vm.HeroFrameTime is { } ft) side.Add((ft, "MS"));
+        side.AddRange(vm.HeroExtra);
         foreach (var (row, tag) in new[] { (vm.HeroAvg, "AVG"), (vm.HeroMin, "MIN"), (vm.HeroMax, "MAX") }) if (row is not null) side.Add((row, tag));
         return side;
     }
@@ -449,7 +454,7 @@ public static class OverlayRenderer
                     Draw(gg, "FPS", TagFace, 10, FontStyle.Bold, Game, x + n.Width + 4, y + (inner + n.Height) / 2 - t.Height - 4);
                 }));
             }
-            var stats = new[] { (vm.HeroLow, "1% LOW"), (vm.HeroLow01, "0.1% LOW"), (vm.HeroAvg, "AVG"), (vm.HeroMin, "MIN"), (vm.HeroMax, "MAX"), (vm.HeroFrameTime, "MS") }.Where(p => p.Item1 is not null).ToList();
+            var stats = new[] { (vm.HeroLow, "1% LOW"), (vm.HeroLow01, "0.1% LOW"), (vm.HeroAvg, "AVG"), (vm.HeroMin, "MIN"), (vm.HeroMax, "MAX"), (vm.HeroFrameTime, "MS") }.Concat(vm.HeroExtra.Select(p => ((OverlayRow?)p.Row, p.Tag))).Where(p => p.Item1 is not null).ToList();
             for (int i = 0; i < stats.Count; i++)
             {
                 var (row, tag) = stats[i]; var t = Text(m, tag, TagFace, 9, FontStyle.Bold); var n = Text(m, row!.Number, NumFace, 15, FontStyle.Bold);

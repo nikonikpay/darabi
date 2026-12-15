@@ -229,6 +229,7 @@ export function mount(el) {
   // in the part's colour under its bold title, each reading's number with its unit small, a scale for a share of a fixed top or its trace.
   // As a line: the same boxes in one strip, each reading a label over its number ———
   function split(c) { if (!c) return ["—", ""]; const i = c.text.lastIndexOf(" "); return i > 0 ? [c.text.slice(0, i), c.text.slice(i + 1)] : [c.text, ""]; }
+  const EXTRA = [["appfps", "RAW FPS"], ["fgx", "FG"], ["appft", "RAW MS"], ["inputlag", "LAG MS"]];
   function renderPreview() {
     const blocks = shownBlocks(), game = blocks.find((b) => b.part === "Gaming"), cards = blocks.filter((b) => b.part !== "Gaming");
     const line = state.layout === "line", compact = state.layout === "compact", lab = (it) => (state.english && it.labelEn) || it.label;
@@ -243,7 +244,7 @@ export function mount(el) {
       preview.replaceChildren(h("div", { class: "ov-strip" },
         game ? h("div", { class: "ov-card p-game" },
           fps ? h("div", { class: "ov-fps" }, h("b", { class: "num" }, split(current(fps))[0]), h("small", {}, "FPS")) : null,
-          stat("low1", "1% LOW"), stat("low01", "0.1% LOW"), stat("fps.avg", "AVG"), stat("fps.min", "MIN"), stat("fps.max", "MAX"), stat("frametime", "MS")) : null,
+          stat("low1", "1% LOW"), stat("low01", "0.1% LOW"), stat("fps.avg", "AVG"), stat("fps.min", "MIN"), stat("fps.max", "MAX"), stat("frametime", "MS"), EXTRA.map(([id, tag]) => stat(id, tag))) : null,
         cards.map((b) => h("div", { class: `ov-card ${part(b.part).cls}` }, title(b), b.items.map((it) => {
           const [num, unit] = split(current(it));
           return h("div", { class: "ov-stat" }, h("small", {}, lab(it)), h("b", { class: "num" }, num, unit ? h("i", {}, unit) : null));
@@ -261,6 +262,7 @@ export function mount(el) {
           fps ? h("div", { class: "ov-fps" }, h("b", { class: "num" }, split(current(fps))[0]), h("small", {}, "FPS")) : h("span"),
           h("div", { class: "ov-hero-side" }, side(low, "1% LOW"), side(low01, "0.1% LOW"), side(ft, "MS"))),
         stats.length ? h("div", { class: "ov-stats" }, stats) : null,
+        EXTRA.some(([id]) => get(id)) ? h("div", { class: "ov-stats" }, EXTRA.map(([id, tag]) => stat(id, tag))) : null,
         fps ? frameChart(history.get("fps") || [], low ? current(low)?.v ?? null : null) : null);
     })();
     preview.replaceChildren(
@@ -281,7 +283,7 @@ export function mount(el) {
   const VRAM = ["gpu.vram", "gpu.vramload", "gpu.memclock", "gpu.vramtemp"];
   function renderCompact(blocks, game, cards) {
     const get = (id) => game?.items.find((x) => x.id === id), fps = get("fps"), low = get("low1");
-    const side = [["low1", "1% LOW"], ["low01", "0.1% LOW"], ["frametime", "MS"], ["fps.avg", "AVG"], ["fps.min", "MIN"], ["fps.max", "MAX"]].map(([id, tag]) => {
+    const side = [["low1", "1% LOW"], ["low01", "0.1% LOW"], ["frametime", "MS"], ...EXTRA, ["fps.avg", "AVG"], ["fps.min", "MIN"], ["fps.max", "MAX"]].map(([id, tag]) => {
       const it = get(id); return it ? h("div", { class: "ov-side-v" }, h("b", { class: "num" }, split(current(it))[0]), h("small", {}, tag)) : null;
     }).filter(Boolean);
     const lines = [];
