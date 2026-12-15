@@ -11,7 +11,7 @@ namespace Mazesta.Desktop.Views;
 /// strip, each reading a small label over its number, no charts. Numbers are set in Bahnschrift, the DIN face Windows ships. In a right-to-left
 /// language the boxes, labels and titles mirror; numbers and the frame-rate box read left to right. Sizes are in device-independent pixels.
 /// </summary>
-public static class OverlayRenderer
+public static partial class OverlayRenderer
 {
     private static readonly Color Ink = Color.FromArgb(0x0E, 0x10, 0x12), Label = Hex("#FFE6E9ED"), Faint = Hex("#FFB4BAC2"), Game = Hex("#FFFDD400"),
         GameEdge = Hex("#59FDD400"), GameTint = Hex("#14FDD400"), Mark = Hex("#FFA4A8AD");
@@ -57,6 +57,8 @@ public static class OverlayRenderer
     /// <summary>The overlay at <paramref name="pixelsPerDip"/> (the screen's scale times the user's size), drawn premultiplied for a layered window.</summary>
     public static Bitmap Render(OverlayViewModel vm, bool rtl, float pixelsPerDip)
     {
+        s_flat = false;
+        if (vm.IsThemed) { s_bare = false; s_english = true; return Themed(vm, pixelsPerDip); }
         s_bare = vm.Bare; s_english = vm.English;
         if (vm.IsCompact) rtl = false;   // its names and figures are Latin, and it reads from the left in either language
         using var probe = new Bitmap(1, 1); using var pg = Graphics.FromImage(probe);
@@ -602,7 +604,7 @@ public static class OverlayRenderer
     /// <summary>Under light text: a dark outline when the plate is gone (the text sits straight on the game), else a soft shadow. Dark text (on a title tag) gets none.</summary>
     private static void Halo(Graphics g, string text, Font font, Color color, RectangleF box, StringFormat fmt)
     {
-        if (color.GetBrightness() < 0.35f) return;
+        if (s_flat || color.GetBrightness() < 0.35f) return;
         using var dark = new SolidBrush(Color.FromArgb(s_bare ? 225 : 110, 0, 0, 0));
         foreach (var (dx, dy) in s_bare ? Outline : Shadow) g.DrawString(text, font, dark, new RectangleF(box.X + dx, box.Y + dy, box.Width, box.Height), fmt);
     }

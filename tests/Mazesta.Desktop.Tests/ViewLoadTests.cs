@@ -35,6 +35,35 @@ public class ViewLoadTests
             if (Environment.GetEnvironmentVariable("MAZESTA_RENDER_DIR") is { Length: > 0 } dir1) { using var one = OverlayRenderer.Render(vm, rtl, 1); one.Save(Path.Combine(dir1, $"overlay-{layout}{(rtl ? "-rtl" : "")}-1x.png")); }
         }
     }
+    /// <summary>Every designed look, on a machine that has the sensors its places need; with MAZESTA_RENDER_DIR set, saved as pictures.</summary>
+    [Fact]
+    public void Every_designed_look_draws()
+    {
+        var c = new Mazesta.Monitoring.Tests.Fakes.FakeClock(DateTimeOffset.UnixEpoch); var p = new Mazesta.Monitoring.Tests.Fakes.FakeSensorProvider();
+        void Node(string id, Mazesta.Core.Hardware.HardwareKind kind, string name, params (Mazesta.Core.Hardware.SensorRole Role, Mazesta.Core.Hardware.Unit Unit)[] sensors)
+        {
+            var h = new Mazesta.Core.Hardware.HardwareId(id);
+            p.Nodes.Add(new(h, kind, Mazesta.Core.Hardware.HardwareVendor.Nvidia, name, null, true,
+                [.. sensors.Select((s, i) => new Mazesta.Core.Hardware.SensorDefinition(Mazesta.Core.Hardware.SensorId.Create(h, "s" + i), h, "s" + i, Mazesta.Core.Hardware.SensorKind.Temperature, s.Unit, s.Role, i))]));
+        }
+        Mazesta.Core.Hardware.Unit C = Mazesta.Core.Hardware.Unit.Celsius, P = Mazesta.Core.Hardware.Unit.Percent, M = Mazesta.Core.Hardware.Unit.MegaHertz, W = Mazesta.Core.Hardware.Unit.Watt, G = Mazesta.Core.Hardware.Unit.Gigabyte, V = Mazesta.Core.Hardware.Unit.Volt;
+        Node("gpu/nvidia-0", Mazesta.Core.Hardware.HardwareKind.Gpu, "NVIDIA GeForce RTX 3090", (Mazesta.Core.Hardware.SensorRole.GpuCoreTemp, C), (Mazesta.Core.Hardware.SensorRole.GpuHotSpotTemp, C), (Mazesta.Core.Hardware.SensorRole.GpuVramTemp, C),
+            (Mazesta.Core.Hardware.SensorRole.GpuLoad3D, P), (Mazesta.Core.Hardware.SensorRole.GpuCoreClock, M), (Mazesta.Core.Hardware.SensorRole.GpuPower, W), (Mazesta.Core.Hardware.SensorRole.GpuVoltage, V), (Mazesta.Core.Hardware.SensorRole.GpuVramUsed, G), (Mazesta.Core.Hardware.SensorRole.GpuVramTotal, G), (Mazesta.Core.Hardware.SensorRole.GpuFanRpm, Mazesta.Core.Hardware.Unit.Rpm));
+        Node("cpu/amd-0", Mazesta.Core.Hardware.HardwareKind.Cpu, "AMD Ryzen 9 3950X 16-Core Processor", (Mazesta.Core.Hardware.SensorRole.CpuPackageTemp, C), (Mazesta.Core.Hardware.SensorRole.CpuTotalLoad, P), (Mazesta.Core.Hardware.SensorRole.CpuCoreClock, M), (Mazesta.Core.Hardware.SensorRole.CpuPackagePower, W), (Mazesta.Core.Hardware.SensorRole.CpuVcore, V), (Mazesta.Core.Hardware.SensorRole.CpuCoreTemp, C), (Mazesta.Core.Hardware.SensorRole.CpuTctlTdie, C));
+        Node("memory/0", Mazesta.Core.Hardware.HardwareKind.Memory, "Memory", (Mazesta.Core.Hardware.SensorRole.RamUsed, G), (Mazesta.Core.Hardware.SensorRole.RamTotal, G), (Mazesta.Core.Hardware.SensorRole.RamLoad, P));
+        Node("storage/0", Mazesta.Core.Hardware.HardwareKind.Storage, "Drive", (Mazesta.Core.Hardware.SensorRole.StorageTemp, C), (Mazesta.Core.Hardware.SensorRole.StorageReadRate, Mazesta.Core.Hardware.Unit.BytesPerSecond), (Mazesta.Core.Hardware.SensorRole.StorageWriteRate, Mazesta.Core.Hardware.Unit.BytesPerSecond));
+        var e = new Mazesta.Monitoring.PollingEngine(p, c, new Mazesta.Monitoring.MonitoringOptions(), new Mazesta.Monitoring.BoundedEventLog(c, Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance)); e.PrepareForManualTicks();
+        var items = Mazesta.Core.Overlay.OverlayCatalog.Presets["game"];
+        foreach (var look in OverlayViewModel.Themes)
+        {
+            var frames = new Frames();
+            var vm = new OverlayViewModel(e, a => { a(); return null!; }, items, frames, layout: look);
+            vm.SetActive(true); for (int i = 0; i < 60; i++) { frames.Fps = 120 + 20 * Math.Sin(i / 3.0); e.TickOnce(); }
+            using var bmp = OverlayRenderer.Render(vm, true, 2);
+            Assert.True(bmp.Width / 2 > 250 && bmp.Height / 2 > 40, $"{look} {bmp.Width}x{bmp.Height}");
+            if (Environment.GetEnvironmentVariable("MAZESTA_RENDER_DIR") is { Length: > 0 } dir) bmp.Save(Path.Combine(dir, $"look-{look}.png"));
+        }
+    }
     private sealed class Frames : Mazesta.Monitoring.IFrameRateSource
     {
         public double Fps = 120;

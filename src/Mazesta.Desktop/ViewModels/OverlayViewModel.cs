@@ -19,6 +19,9 @@ public sealed partial class OverlayRow : ObservableObject
     public bool HasChart { get; }
     public string Hue { get; }
     internal readonly Queue<double> History = new();
+    /// <summary>The highest reading since the overlay came on; null until there is one.</summary>
+    internal double? Peak;
+    internal string PeakText = OverlayViewModel.Missing;
     [ObservableProperty] private string _value = OverlayViewModel.Missing;
     /// <summary>The value split for drawing: the number big and white, its unit small in the part's colour.</summary>
     [ObservableProperty] private string _number = OverlayViewModel.Missing;
@@ -103,7 +106,25 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
     private readonly Queue<double> _heroHistory = new();
     public double Opacity { get; }
     public double Scale { get; }
-    public static readonly string[] Layouts = ["list", "columns", "line", "compact"];
+    /// <summary>The designed looks (<see cref="Views.OverlayRenderer"/>). "orbit" and the strips show the chosen items; the dashboards have fixed places, so each reads its own set.</summary>
+    public static readonly string[] Themes = ["orbit", "strip-light", "strip-dark", "strip-tiles", "load", "frametime", "bar", "performance", "table", "thermals", "sensors"];
+    public static readonly string[] Layouts = ["list", "columns", "line", "compact", .. Themes];
+    public bool IsThemed => Themes.Contains(Layout);
+    private static string? ThemeSet(string layout) => layout switch
+    {
+        "load" => "fps fgx cpu.load cpu.temp cpu.clock cpu.power cpu.voltage gpu.load gpu.temp gpu.clock gpu.power gpu.voltage gpu.vram gpu.fanrpm ram.load ram.used storage.temp storage.read storage.write",
+        "frametime" => "fps low1 low01 fps.avg fgx frametime cpu.load cpu.temp cpu.clock cpu.power gpu.load gpu.temp gpu.clock gpu.power ram.used ram.load gpu.vram gpu.vramload net.ping net.jitter net.loss",
+        "bar" => "fps fgx frametime gpu.load gpu.temp gpu.power cpu.load cpu.temp cpu.power ram.used net.ping net.down net.up",
+        "performance" or "table" => "fps low1 low01 fgx frametime gpu.load gpu.temp gpu.power cpu.load cpu.temp cpu.power gpu.vram gpu.vramload ram.used ram.load net.ping net.down net.up",
+        "thermals" => "cpu.temp cpu.hotcore cpu.tctl cpu.ccdtemp1 cpu.ccdtemp2 cpu.ccdtemp3 cpu.ccdtemp4 cpu.ccdtemp5 cpu.ccdtemp6 cpu.ccdtemp7 cpu.ccdtemp8 gpu.hotspot gpu.temp gpu.vramtemp ram.temp storage.temp",
+        "sensors" => "cpu.load cpu.maxthread cpu.temp cpu.hotcore cpu.tctl cpu.ccdtemp1 cpu.ccdtemp2 cpu.ccdtemp3 cpu.ccdtemp4 cpu.ccdtemp5 cpu.ccdtemp6 cpu.ccdtemp7 cpu.ccdtemp8 cpu.clock cpu.maxclock cpu.power cpu.voltage gpu.load gpu.temp gpu.hotspot gpu.vramtemp gpu.vram gpu.vramload gpu.clock gpu.memclock gpu.power gpu.voltage gpu.fan gpu.fanrpm ram.load ram.used ram.temp ram.speed storage.temp storage.activity storage.read storage.write",
+        _ => null,
+    };
+    /// <summary>The whole of the memory in use figures ("23.5 / 64 GB"), for the designed looks; null when the machine does not report it.</summary>
+    internal string? RamTotalText => Total(_ramTotal);
+    internal string? VramTotalText => Total(_vramTotal);
+    private SensorDefinition? _ramTotal, _vramTotal;
+    private string? Total(SensorDefinition? s) => s is not null && _latest.GetValueOrDefault(s.Id) is { } v ? Format(v, s.Unit) : null;
     /// <summary>"list": one column of boxes; "columns": two boxes side by side; "line": everything in one row along the screen's edge, as a strip.</summary>
     /// <summary>No plate and no boxes: the text alone, outlined, the numbers in the part's colour.</summary>
     public bool Bare { get; init; }
@@ -136,11 +157,18 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
     public OverlayViewModel(PollingEngine engine, Func<Action, object> dispatch, IReadOnlyList<OverlayChoice>? items = null, IFrameRateSource? frames = null, double opacity = 0.9, double scale = 1, string layout = "list",
         IPingSource? ping = null, bool english = false, Func<Core.Inventory.MemoryFacts?>? memory = null)
     {
-        English = english; _memory = memory;
+        _memory = memory; Layout = Layouts.Contains(layout) ? layout : Layouts[0]; English = english || IsThemed;   // the designed looks are Latin, left to right
+        if (ThemeSet(Layout) is { } set) items = [.. set.Split(' ').Select(id => new OverlayChoice(id, false))];
         _engine = engine; _dispatch = dispatch; _frames = frames; _ping = ping;
-        Opacity = Math.Clamp(opacity, 0.5, 1); Scale = Math.Clamp(scale, 0.7, 1.6); Layout = Layouts.Contains(layout) ? layout : Layouts[0];
-        Sections = Build(engine.Hardware, items ?? OverlayCatalog.Presets[OverlayCatalog.DefaultPreset], english);
+        Opacity = Math.Clamp(opacity, 0.5, 1); Scale = Math.Clamp(scale, 0.7, 1.6);
+        Sections = Build(engine.Hardware, items ?? OverlayCatalog.Presets[OverlayCatalog.DefaultPreset], English);
         _wanted = [.. Sections.SelectMany(s => s.Rows).SelectMany(r => r.Sensors)];
+        if (IsThemed)
+        {
+            _ramTotal = OverlayCatalog.Resolve(new("ram.total", OverlayPart.Memory, "", [SensorRole.RamTotal]), engine.Hardware).FirstOrDefault();
+            _vramTotal = OverlayCatalog.Resolve(new("gpu.vramtotal", OverlayPart.Gpu, "", [SensorRole.GpuVramTotal]), engine.Hardware).FirstOrDefault();
+            foreach (var s in new[] { _ramTotal, _vramTotal }) if (s is not null) _wanted.Add(s.Id);
+        }
         NeedsFrames = Sections.Any(s => s.Part == OverlayPart.Gaming); NeedsPing = Sections.Any(s => s.Rows.Any(r => r.Item.IsPingItem));
         Blocks = [.. Sections.Where(s => s.Part != OverlayPart.Gaming)];
         var game = Sections.FirstOrDefault(s => s.Part == OverlayPart.Gaming)?.Rows ?? [];
@@ -158,7 +186,7 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
         if (NeedsFrames && _frames is not null) { if (active) _frames.Start(); else _frames.Stop(); }
         if (NeedsPing && _ping is not null) { if (active) _ping.Start(); else _ping.Stop(); }
         if (!active) return;
-        foreach (var r in Sections.SelectMany(s => s.Rows)) { r.History.Clear(); r.Trend = []; }
+        foreach (var r in Sections.SelectMany(s => s.Rows)) { r.History.Clear(); r.Trend = []; r.Peak = null; r.PeakText = Missing; }
         _heroHistory.Clear(); HeroTrend = []; HeroLowValue = double.NaN; _session.Reset(); SeenWidth = 0; _seen.Clear();
     }
 
@@ -224,7 +252,8 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
                 int cut = row.Value.LastIndexOf(' ');
                 (row.Number, row.UnitText) = cut > 0 ? (row.Value[..cut], row.Value[(cut + 1)..]) : (row.Value, "");
                 row.Fraction = v is { } f && row.Item.FixedMax is { } top ? Math.Clamp(f / top, 0, 1) : 0;
-                if (row.HasChart) Chart(row, v);
+                if (row.HasChart || IsThemed) Chart(row, v);   // a designed look draws its own graphs, charted or not
+                if (v is { } seen && !(seen <= row.Peak)) { row.Peak = seen; row.PeakText = Text(row, seen); }
                 if (row == HeroFps)
                 {
                     // The frame-rate block always draws its last minute, charted or not: it is what the block is for.
