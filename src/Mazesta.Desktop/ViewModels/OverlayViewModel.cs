@@ -113,6 +113,8 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
     public static readonly string[] Themes = ["vector", "ledger", "relay", "mosaic", "twin", "compare", "inline", "sprint", "orbit", "strip-light", "strip-dark", "strip-tiles", "load", "frametime", "bar", "performance", "table", "thermals", "sensors"];
     public static readonly string[] Layouts = ["list", "columns", "line", "compact", .. Themes];
     public bool IsThemed => Themes.Contains(Layout);
+    /// <summary>The looks that draw a ring beside a percentage when the user picks one; the others have no place for it.</summary>
+    public static bool DrawsRing(string layout) => layout is "vector" or "ledger" or "relay" or "mosaic" or "twin" or "compare";
     public static bool HasFixedSet(string layout) => ThemeSet(layout) is not null;
     private static string? ThemeSet(string layout) => layout switch
     {

@@ -138,14 +138,25 @@ public static partial class OverlayRenderer
         private float RelayPart(Palette c, OverlaySection s, float x, float y, float w)
         {
             Rule(x, y + 3, x + w, y + 3, c.Edge); y += 10;
-            const float name = 44; float cw = (w - name - 8) / 4; int lines = (s.Rows.Count + 3) / 4;
-            Box(new RectangleF(x, y, name - 2, lines * 38 - 4), c.Tile, 6); T(s.Title, 11, c.Accent, x + (name - 2) / 2, y + (lines * 38 - 4) / 2, 2);
-            for (int i = 0; i < s.Rows.Count; i++)
+            const float name = 44; float cw = (w - name - 8) / 4;
+            // A ring takes two places, its dial before the label and number; the others take one.
+            var places = new List<(OverlayRow Row, bool Ring, int At)>(); int next = 0;
+            foreach (var r in s.Rows)
             {
-                var r = s.Rows[i]; float cx = x + name + 8 + i % 4 * cw, cy = y + i / 4 * 38; bool hot = r.Id == "gpu.hotspot";
-                T(r.Label, 10.5f, hot ? c.Hot : c.Muted, cx, cy + 8, max: cw - 6);
+                bool ring = r.Style == "ring" && r.HasChart && r.Item.FixedMax is not null;
+                if (ring && next % 4 == 3) next++;   // never split over two lines
+                places.Add((r, ring, next)); next += ring ? 2 : 1;
+            }
+            int lines = (next + 3) / 4;
+            Box(new RectangleF(x, y, name - 2, lines * 38 - 4), c.Tile, 6); T(s.Title, 11, c.Accent, x + (name - 2) / 2, y + (lines * 38 - 4) / 2, 2);
+            foreach (var (r, ring, at) in places)
+            {
+                float cx = x + name + 8 + at % 4 * cw, cy = y + at / 4 * 38; bool hot = r.Id == "gpu.hotspot";
+                float room = cw - 6;
+                if (ring) { Ring(cx + 16, cy + 17, 15, 5, Share(r.Id), c.Edge, hot ? c.Hot : c.Alt); cx += 40; room = cw * 2 - 46; }
+                T(r.Label, 10.5f, hot ? c.Hot : c.Muted, cx, cy + 8, max: room);
                 float vw = T(V(r.Id), 13.5f, hot ? c.Hot : c.Fg, cx, cy + 25, num: true);
-                if (r.HasChart && cw - vw > 22) Chart(new RectangleF(cx + vw + 4, cy + 17, cw - vw - 10, 16), r, hot ? c.Hot : c.Accent);
+                if (!ring && r.HasChart && cw - vw > 22) Chart(new RectangleF(cx + vw + 4, cy + 17, cw - vw - 10, 16), r, hot ? c.Hot : c.Accent);
             }
             return y + lines * 38;
         }

@@ -1,104 +1,308 @@
-using System.Drawing; using System.Windows.Forms;
+using System.Drawing; using System.Drawing.Drawing2D; using System.Runtime.InteropServices; using System.Windows.Forms;
 using Mazesta.Core.Overlay; using Mazesta.Desktop.Localization; using Mazesta.Desktop.Services; using Mazesta.Desktop.ViewModels;
 namespace Mazesta.Desktop.Views;
 
 /// <summary>
-/// The overlay's own menu, opened by its shortcut over a game (borderless or windowed): the look, the set of items, size and solidity, and each item
+/// The overlay's own menu, opened by its shortcut over a game (borderless or windowed): the look, the set of items and size, and each item
 /// on or off with the way its chart is drawn. Every change shows on the overlay at once and is saved. Esc or the shortcut again closes it.
+/// Drawn like the side panel of the designed overlays: it places and paints its own controls (Windows' own combo and scroll bar are light and
+/// break when mirrored), which stay real buttons and check boxes for the keyboard and screen readers.
 /// </summary>
 public sealed class OverlayMenu : Form
 {
-    private static readonly Color Ground = Color.FromArgb(0x18, 0x1E, 0x26), Field = Color.FromArgb(0x24, 0x2B, 0x36), Yellow = Color.FromArgb(0xFD, 0xD4, 0x00);
-    private readonly OverlayService _overlay; private readonly float _k;
-    private readonly ComboBox _look, _set, _size; private readonly FlowLayoutPanel _items; private readonly Label _note;
-    private bool _filling;
+    private static readonly Color Ground = Color.FromArgb(0x18, 0x1E, 0x26), Field = Color.FromArgb(0x1A, 0x20, 0x30), Edge = Color.FromArgb(0x3C, 0x44, 0x54),
+        Ink = Color.White, Muted = Color.FromArgb(0x8B, 0x94, 0xA5), Yellow = Color.FromArgb(0xFF, 0xDA, 0x00), Title = Color.FromArgb(0xFF, 0xEE, 0x91), OnYellow = Color.FromArgb(0x17, 0x19, 0x1E);
+    /// <summary>The sections left open, kept while the program runs so the menu comes back as it was left.</summary>
+    private static readonly HashSet<string> s_open = ["look", nameof(OverlayPart.Gaming), nameof(OverlayPart.Gpu)];
+    private const int Head = 54, Pad = 14;
+    private readonly OverlayService _overlay; private readonly float _k; private readonly bool _rtl = Loc.IsRtl;
+    private readonly Panel _body = new() { AutoScroll = true };
+    private readonly Font _bold, _latin;
+    private ContextMenuStrip? _drop;
 
     public OverlayMenu(OverlayService overlay)
     {
         _overlay = overlay;
-        Text = Loc.Get("Overlay_Menu_Title"); BackColor = Ground; ForeColor = Color.White; Font = Loc.IsRtl && OverlayRenderer.PersianFace is { } fa ? new Font(fa, 9.5f) : new Font("Bahnschrift", 9.5f);   // a family Windows lacks falls back by itself
-        KeyPreview = true;
-        FormBorderStyle = FormBorderStyle.SizableToolWindow; TopMost = true; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual;
-        RightToLeft = Loc.IsRtl ? RightToLeft.Yes : RightToLeft.No; RightToLeftLayout = Loc.IsRtl; AutoScaleMode = AutoScaleMode.None;
+        Text = Loc.Get("Overlay_Menu_Title"); BackColor = Ground; ForeColor = Ink;
+        Font = _rtl && OverlayRenderer.PersianFace is { } fa ? new Font(fa, 9.5f) : new Font("Bahnschrift", 10f);   // a family Windows lacks falls back by itself
+        _bold = new Font(Font, FontStyle.Bold); _latin = new Font("Bahnschrift", 9.5f);
+        KeyPreview = true; DoubleBuffered = true;
+        FormBorderStyle = FormBorderStyle.None; TopMost = true; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; AutoScaleMode = AutoScaleMode.None;
         _k = DeviceDpi / 96f;
         var area = Screen.PrimaryScreen?.WorkingArea ?? Screen.GetWorkingArea(Point.Empty);
-        ClientSize = new Size(Px(380), Math.Min(Px(700), area.Height - Px(80)));
-        Location = new Point(area.Right - Width - Px(16), area.Top + Px(40));
+        ClientSize = new Size(Px(430), Math.Min(Px(820), area.Height - Px(40)));
+        Location = new Point(area.Right - Width - Px(16), area.Top + Px(20));
 
-        var head = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 2, Padding = new Padding(Px(10), Px(8), Px(10), Px(4)) };
-        head.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize)); head.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        ComboBox Row(string key)
-        {
-            var box = Combo(); box.Anchor = AnchorStyles.Left | AnchorStyles.Right;
-            head.Controls.Add(new Label { Text = Loc.Get(key), AutoSize = true, Anchor = AnchorStyles.Left, Margin = new Padding(3, Px(6), Px(10), 3) });
-            head.Controls.Add(box); return box;
-        }
-        _look = Row("Overlay_Menu_Look"); _set = Row("Overlay_Menu_Set"); _size = Row("Web_Overlay_Size");
-        _note = new Label { AutoSize = true, ForeColor = Yellow, MaximumSize = new Size(Px(350), 0), Text = Loc.Get("Overlay_Menu_Fixed"), Margin = new Padding(3, Px(6), 3, 3) };
-        head.Controls.Add(_note); head.SetColumnSpan(_note, 2);
-        _items = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoScroll = true, FlowDirection = FlowDirection.TopDown, WrapContents = false, Padding = new Padding(Px(10), 0, Px(10), Px(10)) };
-        Controls.Add(_items); Controls.Add(head);
-
-        _look.SelectedIndexChanged += (_, _) => Apply(() => _overlay.SetLayout(((Choice)_look.SelectedItem!).Id));
-        _set.SelectedIndexChanged += (_, _) => Apply(() => _overlay.UsePreset(((Choice)_set.SelectedItem!).Id));
-        _size.SelectedIndexChanged += (_, _) => Apply(() => _overlay.SetScale(double.Parse(((Choice)_size.SelectedItem!).Id, System.Globalization.CultureInfo.InvariantCulture)));
+        var close = new Pill(this, Kind.Close, "✕") { AccessibleName = "Esc", Bounds = new Rectangle(X(ClientSize.Width - Px(42), Px(30), ClientSize.Width), Px(12), Px(30), Px(30)) };
+        close.Click += (_, _) => Close();
+        _body.Bounds = new Rectangle(1, Px(Head), ClientSize.Width - 2, ClientSize.Height - Px(Head) - Px(8));
+        _body.HandleCreated += (_, _) => _ = SetWindowTheme(_body.Handle, "DarkMode_Explorer", null);   // the dark scroll bar
+        Controls.Add(_body); Controls.Add(close);
         KeyDown += (_, e) => { if (e.KeyCode == Keys.Escape) Close(); };
         Fill();
     }
 
     private int Px(int dips) => (int)Math.Round(dips * _k);
-    private sealed record Choice(string Id, string Name) { public override string ToString() => Name; }
-    private static ComboBox Combo() => new() { DropDownStyle = ComboBoxStyle.DropDownList, FlatStyle = FlatStyle.Flat, BackColor = Field, ForeColor = Color.White };
+    /// <summary>A place counted from the reading side: from the right in Persian, from the left in English.</summary>
+    private int X(int start, int width, int within) => _rtl ? within - start - width : start;
+    private sealed record Choice(string Id, string Name);
 
     private void Apply(Action change)
     {
-        if (_filling) return;
         change(); _overlay.NotifyChanged();
         BeginInvoke(Fill);
-    }
-
-    private static void Pick(ComboBox box, IEnumerable<Choice> choices, string current)
-    {
-        box.Items.Clear();
-        foreach (var c in choices) box.Items.Add(c);
-        box.SelectedIndex = box.Items.Cast<Choice>().ToList().FindIndex(c => c.Id == current);
     }
 
     /// <summary>The controls as the settings are now.</summary>
     private void Fill()
     {
-        _filling = true;
-        Pick(_look, OverlayViewModel.Layouts.Select(l => new Choice(l, Loc.Get("Overlay_Look_" + l))), _overlay.Layout);
-        var sets = OverlayCatalog.Presets.Keys.Select(p => new Choice(p, Loc.Get("Web_Overlay_Preset_" + p))).Concat(_overlay.UserPresets.Select(n => new Choice("user:" + n, n)));
-        if (_overlay.Preset == "custom") sets = sets.Append(new Choice("custom", Loc.Get("Web_Overlay_Preset_custom")));
-        Pick(_set, sets, _overlay.Preset);
-        Pick(_size, [new("0.85", Loc.Get("Web_Overlay_Small")), new("1", Loc.Get("Web_Overlay_Normal")), new("1.2", Loc.Get("Web_Overlay_Large")), new("1.5", Loc.Get("Web_Overlay_XLarge"))],
-            _overlay.Scale.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        bool fixedSet = OverlayViewModel.HasFixedSet(_overlay.Layout);
-        _note.Visible = fixedSet;
+        string? focused = _body.Controls.Cast<Control>().FirstOrDefault(c => c.Focused)?.Name;
+        int scroll = -_body.AutoScrollPosition.Y;
+        if (_body.IsHandleCreated) SendMessage(_body.Handle, WmSetRedraw, 0, 0);
+        _body.SuspendLayout();
+        foreach (Control c in _body.Controls.Cast<Control>().ToList()) c.Dispose();
+        _body.AutoScrollPosition = Point.Empty;
 
-        int scroll = -_items.AutoScrollPosition.Y;
-        _items.SuspendLayout();
-        foreach (Control c in _items.Controls.Cast<Control>().ToList()) c.Dispose();
-        var chosen = _overlay.Items;
-        OverlayPart? part = null;
-        foreach (var (item, label) in _overlay.Available().OrderBy(i => i.Item.Part))
+        int inner = _body.Width - SystemInformation.VerticalScrollBarWidth, wide = inner - 2 * Px(Pad), y = Px(2);
+        T Put<T>(T control, string name, int start, int width, int height) where T : Control
         {
-            if (item.Part != part) { part = item.Part; _items.Controls.Add(new Label { Text = Loc.Get("Overlay_Part_" + part), AutoSize = true, ForeColor = Yellow, Font = new Font(Font, FontStyle.Bold), Margin = new Padding(3, Px(10), 3, Px(3)) }); }
-            var choice = chosen.FirstOrDefault(c => c.Id == item.Id);
-            var row = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0) };
-            var on = new CheckBox { Text = label, Checked = choice is not null, Width = Px(210), AutoEllipsis = true, Margin = new Padding(3, Px(4), 3, 0) };
-            var style = Combo(); style.Width = Px(110); style.Enabled = choice is not null;
-            var styles = new List<Choice> { new("", Loc.Get("Overlay_Chart_None")), new("line", Loc.Get("Overlay_Chart_Line")), new("bars", Loc.Get("Overlay_Chart_Bars")) };
-            if (item.FixedMax is not null) styles.Add(new("ring", Loc.Get("Overlay_Chart_Ring")));
-            Pick(style, styles, choice is { Chart: true } ? choice.Style ?? "line" : "");
-            void Changed() => Apply(() => { string s = style.SelectedItem is Choice k ? k.Id : ""; _overlay.SetItem(item.Id, on.Checked, s.Length > 0, s.Length > 0 ? s : null); });
-            on.CheckedChanged += (_, _) => Changed(); style.SelectedIndexChanged += (_, _) => Changed();
-            row.Controls.Add(on); row.Controls.Add(style); row.Enabled = !fixedSet;
-            _items.Controls.Add(row);
+            control.Name = name; control.Bounds = new Rectangle(X(Px(Pad) + start, width, inner), y, width, height);
+            _body.Controls.Add(control); return control;
         }
-        _items.ResumeLayout();
-        _items.AutoScrollPosition = new Point(0, scroll);
-        _filling = false;
+        bool Section(string key, string title, string count)
+        {
+            bool open = s_open.Contains(key);
+            var head = Put(new Pill(this, Kind.Section, title) { Value = count, On = open }, "s:" + key, 0, wide, Px(32));
+            head.Click += (_, _) => { if (!s_open.Remove(key)) s_open.Add(key); BeginInvoke(Fill); };
+            y += Px(36); return open;
+        }
+
+        if (Section("look", Loc.Get("Overlay_Menu_Look"), Loc.Get("Overlay_Look_" + _overlay.Layout)))
+        {
+            int at = 0;
+            foreach (var look in OverlayViewModel.Layouts)
+            {
+                string name = Loc.Get("Overlay_Look_" + look);
+                int width = Math.Min(wide, TextRenderer.MeasureText(name, Font).Width + Px(18));
+                if (at + width > wide) { at = 0; y += Px(34); }
+                var chip = Put(new Pill(this, Kind.Chip, name) { On = look == _overlay.Layout }, "l:" + look, at, width, Px(30));
+                chip.Click += (_, _) => Apply(() => _overlay.SetLayout(look));
+                at += width + Px(5);
+            }
+            y += Px(40);
+        }
+
+        void Caption(string key) => Put(new Label { Text = Loc.Get(key), ForeColor = Muted, TextAlign = _rtl ? ContentAlignment.MiddleRight : ContentAlignment.MiddleLeft, RightToLeft = RightToLeft.No }, "", 0, Px(84), Px(30));
+        Caption("Web_Overlay_Size");
+        Choice[] sizes = [new("0.85", Loc.Get("Web_Overlay_Small")), new("1", Loc.Get("Web_Overlay_Normal")), new("1.2", Loc.Get("Web_Overlay_Large")), new("1.5", Loc.Get("Web_Overlay_XLarge"))];
+        int part4 = (wide - Px(84) - 3 * Px(4)) / 4; string scale = _overlay.Scale.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        for (int i = 0; i < sizes.Length; i++)
+        {
+            var size = sizes[i];
+            var chip = Put(new Pill(this, Kind.Chip, size.Name) { On = size.Id == scale }, "z:" + size.Id, Px(84) + i * (part4 + Px(4)), part4, Px(30));
+            chip.Click += (_, _) => Apply(() => _overlay.SetScale(double.Parse(size.Id, System.Globalization.CultureInfo.InvariantCulture)));
+        }
+        y += Px(36);
+
+        Caption("Overlay_Menu_Set");
+        var sets = OverlayCatalog.Presets.Keys.Select(p => new Choice(p, Loc.Get("Web_Overlay_Preset_" + p))).Concat(_overlay.UserPresets.Select(n => new Choice("user:" + n, n))).ToList();
+        if (_overlay.Preset == "custom") sets.Add(new Choice("custom", Loc.Get("Web_Overlay_Preset_custom")));
+        var set = Put(new Pill(this, Kind.Select, sets.FirstOrDefault(s => s.Id == _overlay.Preset)?.Name ?? "") { AccessibleName = Loc.Get("Overlay_Menu_Set") }, "set", Px(84), wide - Px(84), Px(30));
+        set.Click += (_, _) => Drop(set, sets, _overlay.Preset, id => _overlay.UsePreset(id));
+        y += Px(40);
+
+        bool fixedSet = OverlayViewModel.HasFixedSet(_overlay.Layout);
+        if (fixedSet)
+        {
+            var note = Put(new Label { Text = Loc.Get("Overlay_Menu_Fixed"), ForeColor = Yellow, TextAlign = _rtl ? ContentAlignment.MiddleRight : ContentAlignment.MiddleLeft }, "", 0, wide, Px(48));
+            note.RightToLeft = _rtl ? RightToLeft.Yes : RightToLeft.No; if (_rtl) note.TextAlign = ContentAlignment.MiddleLeft;   // a right-to-left label mirrors its own alignment
+            y += Px(52);
+        }
+
+        var chosen = _overlay.Items;
+        foreach (var group in _overlay.Available().GroupBy(i => i.Item.Part).OrderBy(g => g.Key))
+        {
+            string count = $"{group.Count(g => chosen.Any(c => c.Id == g.Item.Id))} / {group.Count()}";
+            if (!Section(group.Key.ToString(), Loc.Get("Overlay_Part_" + group.Key), count)) continue;
+            foreach (var (item, label) in group)
+            {
+                var choice = chosen.FirstOrDefault(c => c.Id == item.Id);
+                var styles = new List<Choice> { new("", Loc.Get("Overlay_Chart_None")), new("line", Loc.Get("Overlay_Chart_Line")), new("bars", Loc.Get("Overlay_Chart_Bars")) };
+                string style = choice is { Chart: true } ? choice.Style ?? "line" : "";
+                // Offered where the look draws it; a ring already chosen stays named under another look.
+                if (item.FixedMax is not null && (OverlayViewModel.DrawsRing(_overlay.Layout) || style == "ring")) styles.Add(new("ring", Loc.Get("Overlay_Chart_Ring")));
+                void Set(bool on, string s) => _overlay.SetItem(item.Id, on, s.Length > 0, s.Length > 0 ? s : null);
+                var tick = Put(new Tick(this) { Text = label, Checked = choice is not null, Enabled = !fixedSet }, "i:" + item.Id, 0, wide - Px(116), Px(30));
+                tick.CheckedChanged += (_, _) => Apply(() => Set(tick.Checked, style));
+                var pick = Put(new Pill(this, Kind.Select, styles.First(s => s.Id == style).Name) { AccessibleName = label, Enabled = !fixedSet && choice is not null }, "c:" + item.Id, wide - Px(108), Px(108), Px(28));
+                pick.Click += (_, _) => Drop(pick, styles, style, s => Set(true, s));
+                y += Px(32);
+            }
+            y += Px(4);
+        }
+        Put(new Label(), "", 0, 1, Px(4));   // room under the last row
+
+        _body.ResumeLayout();
+        _body.AutoScrollPosition = new Point(0, scroll);
+        if (_body.IsHandleCreated) { SendMessage(_body.Handle, WmSetRedraw, 1, 0); _body.Invalidate(true); }
+        if (focused is { Length: > 0 }) _body.Controls.Find(focused, false).FirstOrDefault()?.Focus();
     }
+
+    private void Drop(Control under, IEnumerable<Choice> choices, string current, Action<string> picked)
+    {
+        _drop?.Dispose();
+        _drop = new ContextMenuStrip { Font = Font, BackColor = Field, ForeColor = Ink, ShowImageMargin = false, Renderer = new DropLook(), RightToLeft = _rtl ? RightToLeft.Yes : RightToLeft.No };
+        foreach (var c in choices)
+        {
+            var row = new ToolStripMenuItem(c.Name) { AutoSize = false, Size = new Size(Math.Max(under.Width, TextRenderer.MeasureText(c.Name, Font).Width + Px(24)), Px(30)), ForeColor = c.Id == current ? Yellow : Ink };
+            row.Click += (_, _) => Apply(() => picked(c.Id));
+            _drop.Items.Add(row);
+        }
+        _drop.Show(under, new Point(0, under.Height + 2), _rtl ? ToolStripDropDownDirection.BelowLeft : ToolStripDropDownDirection.BelowRight);
+        if (_rtl) _drop.Left = under.PointToScreen(new Point(under.Width, 0)).X - _drop.Width;
+    }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias;
+        int w = ClientSize.Width, logo = Px(44);
+        using (var path = (GraphicsPath)OverlayRenderer.Logo().Clone())
+        {
+            var box = path.GetBounds(); float k = logo / box.Width;
+            using var m = new Matrix(); m.Translate(X(Px(Pad), logo, w), (Px(Head) - box.Height * k) / 2); m.Scale(k, k); m.Translate(-box.X, -box.Y); path.Transform(m);
+            using var yellow = new SolidBrush(Yellow); g.FillPath(yellow, path);
+        }
+        Write(g, Text, _bold, Ink, new Rectangle(X(Px(Pad) + logo + Px(10), w - Px(150), w), 0, w - Px(150), Px(Head)));
+        using var line = new Pen(Edge);
+        g.DrawLine(line, Px(Pad), Px(Head) - 3, w - Px(Pad), Px(Head) - 3);
+        g.DrawRectangle(line, 0, 0, w - 1, ClientSize.Height - 1);
+    }
+
+    private void Write(Graphics g, string text, Font font, Color color, Rectangle box, bool centred = false)
+    {
+        var flags = TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix
+            | (centred ? TextFormatFlags.HorizontalCenter : _rtl ? TextFormatFlags.Right : TextFormatFlags.Left) | (_rtl ? TextFormatFlags.RightToLeft : 0);
+        TextRenderer.DrawText(g, text, font, box, color, flags);
+    }
+
+    private static GraphicsPath Round(Rectangle r, int radius)
+    {
+        var p = new GraphicsPath(); int d = radius * 2;
+        p.AddArc(r.X, r.Y, d, d, 180, 90); p.AddArc(r.Right - d, r.Y, d, d, 270, 90); p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90); p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+        p.CloseFigure(); return p;
+    }
+
+    private enum Kind { Chip, Select, Section, Close }
+
+    private sealed class Pill : Button
+    {
+        private readonly OverlayMenu _menu; private readonly Kind _kind; private bool _over;
+        /// <summary>The chosen chip, or the open section.</summary>
+        public bool On;
+        /// <summary>What a section says at its far end.</summary>
+        public string Value = "";
+        public Pill(OverlayMenu menu, Kind kind, string text) { _menu = menu; _kind = kind; Text = text; Cursor = Cursors.Hand; SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer, true); }
+        protected override void OnMouseEnter(EventArgs e) { _over = true; Invalidate(); base.OnMouseEnter(e); }
+        protected override void OnMouseLeave(EventArgs e) { _over = false; Invalidate(); base.OnMouseLeave(e); }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics; g.Clear(Ground); g.SmoothingMode = SmoothingMode.AntiAlias;
+            var r = new Rectangle(0, 0, Width - 1, Height - 1); int pad = _menu.Px(8), arrow = _menu.Px(16);
+            bool lit = (_over && Enabled) || (Focused && ShowFocusCues);
+            if (_kind != Kind.Section)
+            {
+                using var path = Round(r, _menu.Px(7));
+                using var fill = new SolidBrush(_kind == Kind.Chip && On ? Yellow : _kind == Kind.Close && !lit ? Ground : Field);
+                using var pen = new Pen(lit ? Yellow : _kind == Kind.Close ? Ground : Edge, lit ? 1.6f : 1f);
+                g.FillPath(fill, path); g.DrawPath(pen, path);
+            }
+            else
+            {
+                using var pen = new Pen(lit ? Yellow : Edge); g.DrawLine(pen, 0, Height - 1, Width, Height - 1);
+            }
+            switch (_kind)
+            {
+                case Kind.Chip: _menu.Write(g, Text, _menu.Font, On ? OnYellow : Ink, r, true); break;
+                case Kind.Close: _menu.Write(g, Text, _menu._latin, lit ? Yellow : Muted, r, true); break;
+                case Kind.Select:
+                    _menu.Write(g, Text, _menu.Font, Enabled ? Ink : Muted, new Rectangle(_menu.X(pad, Width - pad - arrow - pad, Width), 0, Width - pad - arrow - pad, Height));
+                    Chevron(g, _menu.X(Width - arrow - pad / 2, arrow, Width) + arrow / 2, Height / 2, false, Enabled ? Muted : Edge);
+                    break;
+                default:
+                    Chevron(g, _menu.X(0, arrow, Width) + arrow / 2, Height / 2, !On, Title);
+                    int room = Width - arrow - pad - _menu.Px(130);
+                    _menu.Write(g, Text, _menu._bold, Title, new Rectangle(_menu.X(arrow + pad, room, Width), 0, room, Height));
+                    bool figures = Value.Length > 0 && char.IsAsciiDigit(Value[0]);   // figures stay in the Latin face and order
+                    var end = new Rectangle(_menu.X(Width - _menu.Px(130), _menu.Px(130), Width), 0, _menu.Px(130), Height);
+                    TextRenderer.DrawText(g, Value, figures ? _menu._latin : _menu.Font, end, Muted,
+                        TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis | (_menu._rtl ? TextFormatFlags.Left : TextFormatFlags.Right) | (_menu._rtl && !figures ? TextFormatFlags.RightToLeft : 0));
+                    break;
+            }
+        }
+        /// <summary>Down when open, towards the text's end when closed.</summary>
+        private void Chevron(Graphics g, int cx, int cy, bool closed, Color color)
+        {
+            int s = _menu.Px(4), way = _menu._rtl ? -1 : 1;
+            using var pen = new Pen(color, 1.7f * _menu._k) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round };
+            g.DrawLines(pen, closed ? [new Point(cx - way * s / 2, cy - s), new Point(cx + way * s / 2, cy), new Point(cx - way * s / 2, cy + s)]
+                : new[] { new Point(cx - s, cy - s / 2), new Point(cx, cy + s / 2), new Point(cx + s, cy - s / 2) });
+        }
+    }
+
+    private sealed class Tick : CheckBox
+    {
+        private readonly OverlayMenu _menu;
+        public Tick(OverlayMenu menu) { _menu = menu; Cursor = Cursors.Hand; SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer, true); }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics; g.Clear(Ground); g.SmoothingMode = SmoothingMode.AntiAlias;
+            int s = _menu.Px(17), gap = _menu.Px(9);
+            var box = new Rectangle(_menu.X(1, s, Width), (Height - s) / 2, s, s);
+            using (var path = Round(box, _menu.Px(4)))
+            {
+                using var fill = new SolidBrush(Checked ? (Enabled ? Yellow : Muted) : Field);
+                using var pen = new Pen(Focused && ShowFocusCues ? Yellow : Checked ? fill.Color : Edge, Focused && ShowFocusCues ? 2f : 1f);
+                g.FillPath(fill, path); g.DrawPath(pen, path);
+            }
+            if (Checked)
+            {
+                using var tick = new Pen(OnYellow, 2f * _menu._k) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round };
+                g.DrawLines(tick, new PointF[] { new(box.X + s * .24f, box.Y + s * .52f), new(box.X + s * .43f, box.Y + s * .70f), new(box.X + s * .77f, box.Y + s * .32f) });
+            }
+            int room = Width - s - gap - 2;
+            _menu.Write(g, Text, _menu.Font, !Enabled ? Muted : Checked ? Ink : Color.FromArgb(0xC0, 0xC6, 0xD2), new Rectangle(_menu.X(s + gap, room, Width), 0, room, Height));
+        }
+    }
+
+    private sealed class DropLook : ToolStripProfessionalRenderer
+    {
+        protected override void OnRenderToolStripBackground(ToolStripRenderEventArgs e) => e.Graphics.Clear(Field);
+        protected override void OnRenderToolStripBorder(ToolStripRenderEventArgs e) { using var pen = new Pen(Edge); e.Graphics.DrawRectangle(pen, 0, 0, e.ToolStrip.Width - 1, e.ToolStrip.Height - 1); }
+        protected override void OnRenderMenuItemBackground(ToolStripItemRenderEventArgs e) { if (e.Item.Selected) { using var b = new SolidBrush(Edge); e.Graphics.FillRectangle(b, 2, 0, e.Item.Width - 4, e.Item.Height); } }
+        protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e) { e.TextColor = e.Item.ForeColor; base.OnRenderItemText(e); }
+    }
+
+    protected override void WndProc(ref Message m)
+    {
+        base.WndProc(ref m);
+        // Without a title bar, the header is what the menu is dragged by.
+        if (m.Msg == 0x84 && m.Result == 1 && PointToClient(new Point(unchecked((short)(long)m.LParam), unchecked((short)((long)m.LParam >> 16)))).Y < Px(Head)) m.Result = 2;
+    }
+
+    protected override void OnHandleCreated(EventArgs e)
+    {
+        base.OnHandleCreated(e);
+        int round = 2; _ = DwmSetWindowAttribute(Handle, 33, ref round, sizeof(int));   // Windows 11 rounds the corners; Windows 10 leaves them square
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing) { _drop?.Dispose(); _bold.Dispose(); _latin.Dispose(); }
+        base.Dispose(disposing);
+    }
+
+    private const int WmSetRedraw = 0x0B;
+    [DllImport("user32.dll")] private static extern nint SendMessage(nint window, int message, nint w, nint l);
+    [DllImport("uxtheme.dll", CharSet = CharSet.Unicode)] private static extern int SetWindowTheme(nint window, string? app, string? ids);
+    [DllImport("dwmapi.dll")] private static extern int DwmSetWindowAttribute(nint window, int attribute, ref int value, int size);
 }

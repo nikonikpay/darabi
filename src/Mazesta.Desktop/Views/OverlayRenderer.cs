@@ -89,7 +89,7 @@ public static partial class OverlayRenderer
     // The wordmark (no circle) from the logo's own paths, in a 564-unit-high box; the paths only use M, l, c and z.
     private const float LogoH = 10, LogoW = LogoH * 2096.27f / 564.04f;
     private static GraphicsPath? s_logo;
-    private static GraphicsPath Logo()
+    internal static GraphicsPath Logo()
     {
         if (s_logo is not null) return s_logo;
         var gp = new GraphicsPath(FillMode.Winding);

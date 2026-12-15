@@ -64,6 +64,25 @@ public class ViewLoadTests
             if (Environment.GetEnvironmentVariable("MAZESTA_RENDER_DIR") is { Length: > 0 } dir) bmp.Save(Path.Combine(dir, $"look-{look}.png"));
         }
     }
+    /// <summary>The overlay's own menu draws; with MAZESTA_RENDER_DIR set, saved as a picture.</summary>
+    [Fact]
+    public void Overlay_menu_draws()
+    {
+        var c = new Mazesta.Monitoring.Tests.Fakes.FakeClock(DateTimeOffset.UnixEpoch); var p = new Mazesta.Monitoring.Tests.Fakes.FakeSensorProvider();
+        var e = new Mazesta.Monitoring.PollingEngine(p, c, new Mazesta.Monitoring.MonitoringOptions(), new Mazesta.Monitoring.BoundedEventLog(c, Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance)); e.PrepareForManualTicks();
+        using var overlay = new Mazesta.Desktop.Services.OverlayService(e, new Mazesta.Persistence.AppConfig(), new Frames());
+        foreach (var lang in new[] { "fa", "en" })
+        {
+            Mazesta.Desktop.Localization.Loc.SetLanguage(lang);
+            using var menu = new OverlayMenu(overlay) { Location = new System.Drawing.Point(-4000, 0) };
+            menu.Show();
+            using var bmp = new System.Drawing.Bitmap(menu.Width, menu.Height);
+            menu.DrawToBitmap(bmp, new System.Drawing.Rectangle(0, 0, menu.Width, menu.Height));
+            Assert.True(menu.Controls.Count == 2 && bmp.Height > 300);
+            if (Environment.GetEnvironmentVariable("MAZESTA_RENDER_DIR") is { Length: > 0 } dir) bmp.Save(Path.Combine(dir, $"menu-{lang}.png"));
+        }
+        Mazesta.Desktop.Localization.Loc.SetLanguage("en");
+    }
     private sealed class Frames : Mazesta.Monitoring.IFrameRateSource
     {
         public double Fps = 120;
