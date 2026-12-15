@@ -29,7 +29,7 @@ public static partial class OverlayRenderer
 
     /// <summary>One drawing of a designed look. Run twice: without a picture to find the size, then onto it. Positions come only from the text
     /// measure, so both passes agree.</summary>
-    private sealed class Sheet(OverlayViewModel vm)
+    private sealed partial class Sheet(OverlayViewModel vm)
     {
         private Graphics _m = null!; private Graphics? _g; private SizeF _size;
         private readonly Dictionary<string, OverlayRow> _rows = vm.Sections.SelectMany(s => s.Rows).GroupBy(r => r.Id).ToDictionary(x => x.Key, x => x.First());
@@ -40,6 +40,8 @@ public static partial class OverlayRenderer
             return vm.Layout switch
             {
                 "orbit" => Orbit(), "load" => Load(), "frametime" => FrameTime(), "bar" => Bar(), "performance" => Performance(), "table" => Table(), "thermals" => Thermals(), "sensors" => Sensors(),
+                "vector" => Studio(Look.Vector), "ledger" => Studio(Look.Ledger), "relay" => Studio(Look.Relay), "mosaic" => Studio(Look.Mosaic), "twin" => Studio(Look.Twin), "compare" => Studio(Look.Compare),
+                "inline" => Inline(), "sprint" => Sprint(),
                 "strip-light" => Strip(Cream, CreamInk, CreamGrey, Rust, Rust, null, false),
                 "strip-dark" => Strip(Hex("#15171C"), Color.White, Soft, Yellow, Yellow, null, true),
                 _ => Strip(Color.Transparent, Color.White, Soft, Hex("#7CEBD3"), Hex("#5FF0CF"), Hex("#12262B"), false),
@@ -198,7 +200,7 @@ public static partial class OverlayRenderer
                     bool hot = r.Id == "gpu.hotspot";
                     if (hot) Box(new RectangleF(x - 2, y, w + 4, 22), Hex("#FFDFCB"), 5);
                     T(r.Label, 12, hot ? Rust : CreamInk, x + 4, y + 11, bold: false, max: 118);
-                    if (r.HasChart) Graph(new RectangleF(x + 128, y + 4, 76, 14), r.Trend, hot ? Rust : Teal, r.TrendMax);
+                    if (r.HasChart) Chart(new RectangleF(x + 128, y + 4, 76, 14), r, hot ? Rust : Teal);
                     T(V(r.Id), 14.5f, hot ? Rust : CreamInk, x + w - 4, y + 11, 1, num: true);
                     y += 22;
                 }

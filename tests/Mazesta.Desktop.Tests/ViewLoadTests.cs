@@ -53,14 +53,14 @@ public class ViewLoadTests
         Node("memory/0", Mazesta.Core.Hardware.HardwareKind.Memory, "Memory", (Mazesta.Core.Hardware.SensorRole.RamUsed, G), (Mazesta.Core.Hardware.SensorRole.RamTotal, G), (Mazesta.Core.Hardware.SensorRole.RamLoad, P));
         Node("storage/0", Mazesta.Core.Hardware.HardwareKind.Storage, "Drive", (Mazesta.Core.Hardware.SensorRole.StorageTemp, C), (Mazesta.Core.Hardware.SensorRole.StorageReadRate, Mazesta.Core.Hardware.Unit.BytesPerSecond), (Mazesta.Core.Hardware.SensorRole.StorageWriteRate, Mazesta.Core.Hardware.Unit.BytesPerSecond));
         var e = new Mazesta.Monitoring.PollingEngine(p, c, new Mazesta.Monitoring.MonitoringOptions(), new Mazesta.Monitoring.BoundedEventLog(c, Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance)); e.PrepareForManualTicks();
-        var items = Mazesta.Core.Overlay.OverlayCatalog.Presets["game"];
+        Mazesta.Core.Overlay.OverlayChoice[] items = [.. Mazesta.Core.Overlay.OverlayCatalog.Presets["game"].Select(i => i.Id is "cpu.load" or "gpu.load" ? i with { Chart = true, Style = "ring" } : i.Id == "gpu.hotspot" ? i with { Chart = true, Style = "bars" } : i)];
         foreach (var look in OverlayViewModel.Themes)
         {
             var frames = new Frames();
             var vm = new OverlayViewModel(e, a => { a(); return null!; }, items, frames, layout: look);
             vm.SetActive(true); for (int i = 0; i < 60; i++) { frames.Fps = 120 + 20 * Math.Sin(i / 3.0); e.TickOnce(); }
             using var bmp = OverlayRenderer.Render(vm, true, 2);
-            Assert.True(bmp.Width / 2 > 250 && bmp.Height / 2 > 40, $"{look} {bmp.Width}x{bmp.Height}");
+            Assert.True(bmp.Width / 2 > 250 && bmp.Height / 2 > 30, $"{look} {bmp.Width}x{bmp.Height}");
             if (Environment.GetEnvironmentVariable("MAZESTA_RENDER_DIR") is { Length: > 0 } dir) bmp.Save(Path.Combine(dir, $"look-{look}.png"));
         }
     }

@@ -6,8 +6,9 @@ namespace Mazesta.Desktop.ViewModels;
 /// right under its own label so a chart is never anonymous. The value is the not-available dash when there is no good reading.</summary>
 public sealed partial class OverlayRow : ObservableObject
 {
-    internal OverlayRow(OverlayItem item, string label, Unit unit, IReadOnlyList<SensorId> sensors, bool chart, string hue)
+    internal OverlayRow(OverlayItem item, string label, Unit unit, IReadOnlyList<SensorId> sensors, bool chart, string hue, string? style = null)
     {
+        Style = chart ? style ?? "line" : null;
         Item = item; Label = label; Unit = unit; Sensors = sensors; HasChart = chart; Hue = hue; _trendMax = item.FixedMax ?? 1;
     }
     internal OverlayItem Item { get; }
@@ -17,6 +18,8 @@ public sealed partial class OverlayRow : ObservableObject
     /// <summary>Usually one sensor; Max and Sum items read several (every core, drive or adapter).</summary>
     internal IReadOnlyList<SensorId> Sensors { get; }
     public bool HasChart { get; }
+    /// <summary>How a designed look draws the chart: "line", "bars" or "ring"; null without one.</summary>
+    public string? Style { get; }
     public string Hue { get; }
     internal readonly Queue<double> History = new();
     /// <summary>The highest reading since the overlay came on; null until there is one.</summary>
@@ -107,7 +110,7 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
     public double Opacity { get; }
     public double Scale { get; }
     /// <summary>The designed looks (<see cref="Views.OverlayRenderer"/>). "orbit" and the strips show the chosen items; the dashboards have fixed places, so each reads its own set.</summary>
-    public static readonly string[] Themes = ["orbit", "strip-light", "strip-dark", "strip-tiles", "load", "frametime", "bar", "performance", "table", "thermals", "sensors"];
+    public static readonly string[] Themes = ["vector", "ledger", "relay", "mosaic", "twin", "compare", "inline", "sprint", "orbit", "strip-light", "strip-dark", "strip-tiles", "load", "frametime", "bar", "performance", "table", "thermals", "sensors"];
     public static readonly string[] Layouts = ["list", "columns", "line", "compact", .. Themes];
     public bool IsThemed => Themes.Contains(Layout);
     private static string? ThemeSet(string layout) => layout switch
@@ -210,7 +213,7 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
                 else section.Subtitle = PartName(item.Part, hardware, sensors);
                 sections.Add(section);
             }
-            section.Rows.Add(new(item, item.SensorId is not null ? sensors[0].Name : english ? Loc.GetEnglish(item.LabelKey) : Loc.Get(item.LabelKey), item.IsMeasured ? Unit.None : item.Of is not null ? Unit.Percent : sensors[0].Unit, [.. sensors.Select(s => s.Id)], choice.Chart, section.Hue));
+            section.Rows.Add(new(item, item.SensorId is not null ? sensors[0].Name : english ? Loc.GetEnglish(item.LabelKey) : Loc.Get(item.LabelKey), item.IsMeasured ? Unit.None : item.Of is not null ? Unit.Percent : sensors[0].Unit, [.. sensors.Select(s => s.Id)], choice.Chart, section.Hue, choice.Style));
         }
         return sections;
     }

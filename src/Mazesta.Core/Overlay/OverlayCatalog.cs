@@ -38,8 +38,12 @@ public sealed record OverlayItem(string Id, OverlayPart Part, string LabelKey, S
     public int? Ccd { get; init; }
 }
 
-/// <summary>The item the overlay settings refer to by id, with its chart on or off.</summary>
-public sealed record OverlayChoice(string Id, bool Chart);
+/// <summary>The item the overlay settings refer to by id, with its chart on or off. <paramref name="Style"/> is how a designed look draws that chart:
+/// "line" (the default), "bars", or "ring" for a share of a whole.</summary>
+public sealed record OverlayChoice(string Id, bool Chart, string? Style = null)
+{
+    public static readonly IReadOnlyList<string> Styles = ["line", "bars", "ring"];
+}
 
 /// <summary>
 /// Every item the overlay can show, and the three ready-made sets (game, render, troubleshooting). The catalog names roles, never sensors: which
