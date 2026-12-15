@@ -118,12 +118,13 @@ public class OverlayViewModelTests
         Assert.Equal(("60", "60", "60"), (vm.HeroAvg.Number, vm.HeroMin.Number, vm.HeroMax.Number));
     }
 
-    [Fact] public void The_line_layout_has_no_fixed_width_and_an_unknown_layout_is_the_list()
+    [Fact] public void The_line_layout_has_no_fixed_width_and_an_unknown_layout_is_the_default_one()
     {
         var (vm, e, _, _) = Build();
         var line = new OverlayViewModel(e, a => { a(); return null!; }, [new("gpu.temp", false)], null, layout: "line");
         Assert.True(line.IsLine); Assert.False(line.IsStacked); Assert.True(double.IsNaN(line.PanelWidth));
-        Assert.Equal("list", new OverlayViewModel(e, a => { a(); return null!; }, [new("gpu.temp", false)], null, layout: "sideways").Layout);
+        Assert.Equal("orbit", new OverlayViewModel(e, a => { a(); return null!; }, [new("gpu.temp", false)], null, layout: "sideways").Layout);
+        Assert.Equal(["orbit", "frametime"], OverlayViewModel.Layouts.Take(2)); Assert.Equal(OverlayViewModel.Layouts.Length, OverlayViewModel.Layouts.Distinct().Count());
         Assert.Equal("#59B38BFF", vm.Blocks[0].HueEdge);
     }
 

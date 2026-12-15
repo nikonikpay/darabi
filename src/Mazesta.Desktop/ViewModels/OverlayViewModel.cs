@@ -111,7 +111,7 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
     public double Scale { get; }
     /// <summary>The designed looks (<see cref="Views.OverlayRenderer"/>). "orbit" and the strips show the chosen items; the dashboards have fixed places, so each reads its own set.</summary>
     public static readonly string[] Themes = ["vector", "ledger", "relay", "mosaic", "twin", "compare", "inline", "sprint", "orbit", "strip-light", "strip-dark", "strip-tiles", "load", "frametime", "bar", "performance", "table", "thermals", "sensors"];
-    public static readonly string[] Layouts = ["list", "columns", "line", "compact", .. Themes];
+    public static readonly string[] Layouts = ["orbit", "frametime", "list", "columns", "line", "compact", .. Themes.Except(["orbit", "frametime"])];   // the order the menu, the page and Alt+L offer them in
     public bool IsThemed => Themes.Contains(Layout);
     /// <summary>The looks that draw a ring beside a percentage when the user picks one; the others have no place for it.</summary>
     public static bool DrawsRing(string layout) => layout is "vector" or "ledger" or "relay" or "mosaic" or "twin" or "compare" or "orbit" or "frametime";
