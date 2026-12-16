@@ -64,7 +64,7 @@ public class ReportSummaryTests
         Assert.Equal(["Write", "Read", "Latency (RAM)"], row.Figures.Select(f => f.Name));
         Assert.Equal("پهنای‌باند حافظه", SummaryHtml.Short(row.Name)); Assert.Equal("Latency", SummaryHtml.Short("Latency (RAM)"));
         string html = SummaryHtml.Write(ReportSummary.Of(r));
-        Assert.Single(html.Split("<tr>").Skip(1), x => x.Contains("class=\"rn\""));   // one table row for the one benchmark
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(html, "class=\"rn\""));   // one line for the one benchmark
     }
     [Fact] public void A_full_benchmark_report_renders_on_one_sheet()
     {
@@ -92,16 +92,16 @@ public class ReportSummaryTests
         Assert.Equal("tight", SummaryHtml.Fit(s));
         if (Environment.GetEnvironmentVariable("MAZESTA_RENDER_DIR") is { Length: > 0 } dir) File.WriteAllText(Path.Combine(dir, "summary-bench.html"), SummaryHtml.Write(s));
     }
-    [Fact] public void The_machine_strip_carries_the_board_and_the_bios_and_the_memory_has_its_own_card()
+    [Fact] public void The_machine_strip_carries_the_bios_and_the_board_and_memory_have_their_own_cards()
     {
         var machine = HardwareInventory.Empty with
         {
             Motherboard = new MotherboardInfo("ASUSTeK", "PRIME B550M-A", null, null), Bios = new BiosInfo("ASUS", "3404", new DateTime(2023, 10, 7), null), TotalPhysicalMemoryBytes = 64L << 30,
         };
         string html = SummaryHtml.Write(ReportSummary.Of(Report() with { Machine = machine }), wording: SummaryText.English);
-        int board = html.IndexOf("PRIME B550M-A"), bios = html.IndexOf("3404"), ram = html.IndexOf("64 GB");
-        Assert.True(board > 0 && bios > board && ram > bios);
-        int strip = html.IndexOf("<section class=\"machine\">"); Assert.True(strip > 0 && strip < board && html.IndexOf("</section>", strip) > bios);   // board and BIOS sit in the machine strip, the memory in its card
+        int strip = html.IndexOf("<section class=\"machine\">"), end = html.IndexOf("</section>", strip), bios = html.IndexOf("3404");
+        Assert.True(strip > 0 && bios > strip && bios < end);   // the BIOS sits in the machine strip
+        Assert.True(html.IndexOf("64 GB") > end && html.IndexOf("PRIME B550M-A") > end);   // the memory and the board each have a card
     }
     [Fact] public void A_long_report_is_set_tighter_so_the_sheet_stays_one_page()
     {
