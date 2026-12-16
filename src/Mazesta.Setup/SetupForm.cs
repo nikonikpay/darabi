@@ -198,6 +198,10 @@ internal sealed class SetupForm : Form
         _busy = true; _done = false; _page = 2; _percent = 0; _status = SetupText.Preparing; _statusKind = ""; Rebuild();
         string folder = _folder; bool desktop = _desktop;
         var progress = new Progress<(int Percent, string Text)>(Progress);
+        Progress((1, SetupText.Restore));
+        if (!await Task.Run(RestorePoint.Create) && MessageBox.Show(this, SetupText.RestoreFailedAsk, SetupText.Title, MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2,
+                SetupText.English ? 0 : MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign) != DialogResult.Yes)
+        { _busy = false; _page = 1; Fail_(SetupText.RestoreStopped); return; }
         try
         {
             bool web = await Task.Run(() => Installer.Install(folder, desktop, foreign, progress));

@@ -38,7 +38,11 @@ internal static class SetupText
     public static string Needs64 => T("مازستا تست فقط روی ویندوز ۶۴ بیتی اجرا می‌شود.", "Mazesta Test needs 64-bit Windows.");
     public static string NoPayload => T("این فایل نصب ناقص است (برنامه داخلش نیست).", "This installer is incomplete (the program is not inside it).");
     public static string Preparing => T("آماده‌سازی…", "Preparing…");
-    public static string Copying => T("در حال کپی فایل‌ها…", "Copying files…");
+    public static string Restore => T("ثبت نقطه‌ی بازیابی ویندوز (Restore Point)… ممکن است چند دقیقه طول بکشد.", "Creating a Windows restore point… this can take a few minutes.");
+    public static string RestoreFailedAsk => T("نقطه‌ی بازیابی ویندوز ساخته نشد. بدون آن، اگر بعد از نصب مشکلی پیش بیاید برگرداندن سیستم ممکن نیست. با این حال نصب ادامه پیدا کند؟",
+        "The Windows restore point could not be created. Without it the PC cannot be rolled back if something goes wrong after installing. Install anyway?");
+    public static string RestoreStopped => T("نصب انجام نشد: نقطه‌ی بازیابی ساخته نشد.", "Not installed: no restore point could be created.");
+    public static string Copying =>T("در حال کپی فایل‌ها…", "Copying files…");
     public static string Moving => T("انتقال اطلاعات نسخه‌ی قبلی…", "Moving the earlier copy's data…");
     public static string Shortcuts => T("ساخت میان‌بر…", "Creating shortcuts…");
     public static string Registering => T("ثبت در برنامه‌های نصب‌شده‌ی ویندوز…", "Registering in Installed apps…");

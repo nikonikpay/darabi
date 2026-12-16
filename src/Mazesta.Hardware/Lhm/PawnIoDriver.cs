@@ -17,7 +17,10 @@ public static class PawnIoDriver
     public const string SetupSha256 = "1F519A22E47187F70A1379A48CA604981C4FCF694F4E65B734AAA74A9FBA3032";
     private const string UninstallKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\PawnIO", ServiceKey = @"SYSTEM\CurrentControlSet\Services\PawnIO";
 
-    public static string SetupPath => Path.Combine(AppContext.BaseDirectory, "Redist", SetupFileName);
+    /// <summary>PawnIO 2.x supports Windows 10 1809 (build 17763) and later; on older builds its driver can blue-screen at every start.</summary>
+    private static bool OsSupported => Environment.OSVersion.Version.Build >= 17763;
+
+    public static string SetupPath =>Path.Combine(AppContext.BaseDirectory, "Redist", SetupFileName);
 
     /// <summary>Read fresh every call: LHM's own <c>PawnIo.IsInstalled</c> is fixed at type load, so it stays false after an install in
     /// this process. The service key covers setups that register the driver without the uninstall entry.</summary>
@@ -98,6 +101,7 @@ public static class PawnIoDriver
     private static PawnIoInstallResult RunLocked(string setupPath, ILogger log)
     {
         bool before = IsInstalled();
+        if (!OsSupported) { log.LogWarning("Windows build {Build} is older than PawnIO supports; the driver is not set up", Environment.OSVersion.Version.Build); return before ? PawnIoInstallResult.AlreadyInstalled : PawnIoInstallResult.Failed; }
         if (!File.Exists(setupPath)) { log.LogWarning("{Setup} is missing; the PawnIO driver is {State}", setupPath, before ? "left as it is" : "not installed, so CPU sensors will be empty"); return PawnIoInstallResult.SetupMissing; }
         string hash; using (var fs = File.OpenRead(setupPath)) hash = Convert.ToHexString(SHA256.HashData(fs));
         if (!hash.Equals(SetupSha256, StringComparison.OrdinalIgnoreCase)) { log.LogError("{Setup} has hash {Hash}, not the official {Expected}; not running it", setupPath, hash, SetupSha256); return PawnIoInstallResult.SetupTampered; }
@@ -137,6 +141,7 @@ public static class PawnIoDriver
     public static bool LaunchSetup(ILogger log, string? setupPath = null)
     {
         setupPath ??= SetupPath;
+        if (!OsSupported) { log.LogWarning("Windows is older than PawnIO supports; its setup is not opened"); return false; }
         if (!File.Exists(setupPath)) { log.LogWarning("{Setup} is missing", setupPath); return false; }
         string hash; using (var fs = File.OpenRead(setupPath)) hash = Convert.ToHexString(SHA256.HashData(fs));
         if (!hash.Equals(SetupSha256, StringComparison.OrdinalIgnoreCase)) { log.LogError("{Setup} has hash {Hash}, not the official one; not running it", setupPath, hash); return false; }
