@@ -17,8 +17,8 @@ public static class PawnIoDriver
     public const string SetupSha256 = "1F519A22E47187F70A1379A48CA604981C4FCF694F4E65B734AAA74A9FBA3032";
     private const string UninstallKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\PawnIO", ServiceKey = @"SYSTEM\CurrentControlSet\Services\PawnIO";
 
-    /// <summary>PawnIO 2.x supports Windows 10 1809 (build 17763) and later; on older builds its driver can blue-screen at every start.</summary>
-    private static bool OsSupported => Environment.OSVersion.Version.Build >= 17763;
+    /// <summary>Windows 10 2004 (build 19041) and later, as the setup requires: PawnIO 2.1.0 blue-screened at every start on 1809 to 1909.</summary>
+    private static bool OsSupported => Environment.OSVersion.Version.Build >= 19041;
 
     public static string SetupPath =>Path.Combine(AppContext.BaseDirectory, "Redist", SetupFileName);
 

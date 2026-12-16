@@ -36,7 +36,9 @@ internal static class SetupText
         "This folder is not empty and Mazesta is not installed in it.\n\nIf you continue, the program's files are copied into it and files with the same name are replaced; everything else in the folder is left as it is.\n\nInstall into this folder?");
     public static string Running => T("مازستا تست در حال اجراست. آن را ببندید (نوار کنار ساعت هم) و دوباره نصب را بزنید.", "Mazesta Test is running. Close it (also in the tray) and install again.");
     public static string Needs64 => T("مازستا تست فقط روی ویندوز ۶۴ بیتی اجرا می‌شود.", "Mazesta Test needs 64-bit Windows.");
-    public static string NoPayload => T("این فایل نصب ناقص است (برنامه داخلش نیست).", "This installer is incomplete (the program is not inside it).");
+    public static string OldWindows => T("این نسخه‌ی ویندوز با مازستا تست سازگار نیست. ویندوز باید جدیدتر باشد (Windows 10 نسخه‌ی 2004 به بالا، یا Windows 11). چیزی نصب نشد.",
+        "This version of Windows is not compatible with Mazesta Test. A newer Windows is needed (Windows 10 version 2004 or later, or Windows 11). Nothing was installed.");
+    public static string NoPayload =>T("این فایل نصب ناقص است (برنامه داخلش نیست).", "This installer is incomplete (the program is not inside it).");
     public static string Preparing => T("آماده‌سازی…", "Preparing…");
     public static string Restore => T("ثبت نقطه‌ی بازیابی ویندوز (Restore Point)… ممکن است چند دقیقه طول بکشد.", "Creating a Windows restore point… this can take a few minutes.");
     public static string RestoreFailedAsk => T("نقطه‌ی بازیابی ویندوز ساخته نشد. بدون آن، اگر بعد از نصب مشکلی پیش بیاید برگرداندن سیستم ممکن نیست. با این حال نصب ادامه پیدا کند؟",
