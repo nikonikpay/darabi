@@ -24,7 +24,7 @@ const PRESETS = {
 // The items with a fixed 0-100 top (percentages and temperatures), as FixedMax in the catalog.
 const HUNDRED = new Set(["gpu.temp", "gpu.hotspot", "gpu.vramtemp", "gpu.load", "gpu.fan", "cpu.temp", "cpu.hotcore", "cpu.load", "cpu.maxthread", "ram.load", "ram.temp", "storage.temp", "storage.activity", "net.loss"]);
 const parse = (spec) => spec.split(" ").map((s) => ({ id: s.replace(":c", ""), chart: s.endsWith(":c") }));
-let chosen = parse(PRESETS.game), preset = "game", visible = false, corner = "TopLeft", opacity = 0.9, scale = 1, layout = "list", pingTarget = "8.8.8.8", english = false; const userPresets = new Map();
+let chosen = parse(PRESETS.game), preset = "game", visible = false, corner = "TopLeft", opacity = 0.9, scale = 1, layout = "list", pingTarget = "8.8.8.8", english = true; const userPresets = new Map();
 const PER_DRIVE = ["storage.read", "storage.write", "storage.temp", "storage.activity"];
 // Each drive's own items, as OverlayCatalog.ForDrives makes them: "base@device", the base item read on that drive only.
 function drives(hw) {

@@ -36,7 +36,7 @@ public sealed class OverlayService(PollingEngine engine, AppConfig config, IFram
     public double Scale => config.OverlayScale;
     public double Opacity => config.OverlayOpacity;
     public void SetOpacity(double opacity) => SetAppearance(opacity, config.OverlayScale);
-    public string Language => config.OverlayLanguage ?? config.Language;
+    public string Language => config.OverlayLanguage ?? "en";   // English until Persian is chosen, whatever the app's language is
     public void SetLanguage(string language) { config.OverlayLanguage = language; config.OverlayEnglish = language == "en"; Rebuild(); }
     public IEnumerable<string> UserPresets => (config.OverlayUserPresets ?? []).Keys.Order(StringComparer.CurrentCultureIgnoreCase);
     public void SetScale(double scale) => SetAppearance(config.OverlayOpacity, scale);
@@ -161,7 +161,7 @@ public sealed class OverlayService(PollingEngine engine, AppConfig config, IFram
     }
 
     /// <summary>The overlay's own language: English titles and a left-to-right layout whatever the app's language is.</summary>
-    public void SetEnglish(bool english) { config.OverlayEnglish = english; Rebuild(); }
+    public void SetEnglish(bool english) => SetLanguage(english ? "en" : "fa");
 
     /// <summary>The current items kept under a name (a saved set of the user's own); the preset becomes that set. False for a name that is empty, too long or a ready-made one.</summary>
     public bool SavePreset(string name)
@@ -198,7 +198,7 @@ public sealed class OverlayService(PollingEngine engine, AppConfig config, IFram
 
     private OverlayViewModel Create()
     {
-        var vm = new OverlayViewModel(engine, UiDispatcher.Post, Items, frames, config.OverlayOpacity, config.OverlayScale, config.OverlayLayout, ping, config.OverlayEnglish || Language != "fa", Facts) { Bare = config.OverlayBare };
+        var vm = new OverlayViewModel(engine, UiDispatcher.Post, Items, frames, config.OverlayOpacity, config.OverlayScale, config.OverlayLayout, ping, Language != "fa", Facts) { Bare = config.OverlayBare };
         int listed = engine.Hardware.Count;
         // Hardware that joined after the rows were made (the memory and drives of an overlay-only start) gets its rows.
         vm.Updated += () => { Updated?.Invoke(vm); if (vm == _vm && engine.Hardware.Count != listed) { listed = engine.Hardware.Count; UiDispatcher.Post(Rebuild); } };
