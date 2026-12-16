@@ -75,7 +75,7 @@ public static class AiAssistantPolicy
         "mode chosen (a ray-tracing tag when it is on). the on-screen overlay has four sizes (small, medium, large, extra large) and a panel as narrow as its rows, and its game preset shows the " +
         "frame rate with its 1% and 0.1% lows, GPU temperature, hot spot, load, clock, memory and power, and CPU temperature, load, clock, power and busiest thread, plus the average clock of the P-cores and " +
         "of the E-cores on an Intel CPU that has both; the benchmarks include the memory's access latency at several sizes and the Iranian-garden 3D scenes (normal and ray-traced), which walk the " +
-        "garden once at walking pace with no setting; a report's summary is one A5 sheet (the highest temperatures in one row, one line a test with its main figures, the system and drive health, and a " +
+        "garden once at walking pace with no setting; a report's summary is one A4 sheet (the highest temperatures in one row, one line a test with its main figures, the system and drive health, and a " +
         "note that Mazesta Test is installed on the customer's system so the full results are in the app); the company's copy sends a report to the site only with a service number, and the site keeps " +
         "both the summary and the whole report; the staff program (MazestaDesk) is the shop's own tool: each person signs in with their own account on the company's site and, by their roles, registers customers, new computers and service jobs, attaches the app's reports, and prints labels and receipts; the users' edition has an installer " +
         "(MazestaTestSetup) that adds Start menu and desktop shortcuts and an entry in Installed apps. " +

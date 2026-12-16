@@ -86,7 +86,7 @@ public sealed partial class ReportsViewModel : ObservableObject, IDisposable
     private bool CanSummarize(ReportRowViewModel? row) => !IsMakingSummary;
 
     /// <summary>The one-page summary of this report (its verdict, each test's result and the highest temperatures while it ran), printed to an
-    /// A5 PDF next to the report and opened.</summary>
+    /// A4 PDF next to the report and opened.</summary>
     [RelayCommand(CanExecute = nameof(CanSummarize))]
     private async Task Summarize(ReportRowViewModel row)
     {
@@ -94,7 +94,7 @@ public sealed partial class ReportsViewModel : ObservableObject, IDisposable
         try
         {
             string html = _service.CreateSummary(row.Report), pdf = Path.ChangeExtension(html, ".pdf");
-            await PdfExporter.ExportAsync(html, pdf, Loc.Get("Reports_SummaryBusy"), Composition.UiDispatcher.Owner, _service.BrowserDataDir, a5: true);
+            await PdfExporter.ExportAsync(html, pdf, Loc.Get("Reports_SummaryBusy"), Composition.UiDispatcher.Owner, _service.BrowserDataDir);
             Status = Loc.Get("Reports_SummaryDone"); _open(pdf);
         }
         catch (Exception e) { Status = Loc.Format("Reports_SummaryFailed", e.Message); }

@@ -518,7 +518,7 @@
   <data name="Reports_PdfFailed" xml:space="preserve"><value>Could not create the PDF: {0}</value></data>
   <data name="Reports_Created" xml:space="preserve"><value>Report saved.</value></data>
   <data name="Reports_Verdict_Benchmark" xml:space="preserve"><value>Benchmark</value></data>
-  <data name="Reports_Summary" xml:space="preserve"><value>Summary (A5 PDF)</value></data>
+  <data name="Reports_Summary" xml:space="preserve"><value>Summary (A4 PDF)</value></data>
   <data name="Reports_Verdict_Passed" xml:space="preserve"><value>Passed</value></data>
   <data name="Reports_Verdict_Failed" xml:space="preserve"><value>Needs attention</value></data>
   <data name="Reports_Verdict_Incomplete" xml:space="preserve"><value>Incomplete</value></data>

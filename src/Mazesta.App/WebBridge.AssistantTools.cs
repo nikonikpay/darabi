@@ -293,7 +293,7 @@ public sealed partial class WebBridge
                             case "summary":
                                 {
                                     string html = service.CreateSummary(stored), pdf = Path.ChangeExtension(html, ".pdf");
-                                    await Desktop.Services.PdfExporter.ExportAsync(html, pdf, Desktop.Localization.Loc.Get("Reports_SummaryBusy"), _window, service.BrowserDataDir, a5: true);
+                                    await Desktop.Services.PdfExporter.ExportAsync(html, pdf, Desktop.Localization.Loc.Get("Reports_SummaryBusy"), _window, service.BrowserDataDir);
                                     return pdf;
                                 }
                             default:

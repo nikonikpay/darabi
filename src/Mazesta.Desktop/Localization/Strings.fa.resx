@@ -518,7 +518,7 @@
   <data name="Reports_PdfFailed" xml:space="preserve"><value>ساخت PDF ممکن نشد: {0}</value></data>
   <data name="Reports_Created" xml:space="preserve"><value>گزارش ذخیره شد.</value></data>
   <data name="Reports_Verdict_Benchmark" xml:space="preserve"><value>بنچمارک</value></data>
-  <data name="Reports_Summary" xml:space="preserve"><value>خلاصه (PDF در قطع A5)</value></data>
+  <data name="Reports_Summary" xml:space="preserve"><value>خلاصه (PDF در قطع A4)</value></data>
   <data name="Reports_Verdict_Passed" xml:space="preserve"><value>موفق</value></data>
   <data name="Reports_Verdict_Failed" xml:space="preserve"><value>نیازمند بررسی</value></data>
   <data name="Reports_Verdict_Incomplete" xml:space="preserve"><value>ناقص</value></data>
