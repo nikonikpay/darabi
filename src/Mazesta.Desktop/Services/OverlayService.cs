@@ -198,7 +198,7 @@ public sealed class OverlayService(PollingEngine engine, AppConfig config, IFram
 
     private OverlayViewModel Create()
     {
-        var vm = new OverlayViewModel(engine, UiDispatcher.Post, Items, frames, config.OverlayOpacity, config.OverlayScale, config.OverlayLayout, ping, config.OverlayEnglish, Facts) { Bare = config.OverlayBare };
+        var vm = new OverlayViewModel(engine, UiDispatcher.Post, Items, frames, config.OverlayOpacity, config.OverlayScale, config.OverlayLayout, ping, config.OverlayEnglish || Language != "fa", Facts) { Bare = config.OverlayBare };
         int listed = engine.Hardware.Count;
         // Hardware that joined after the rows were made (the memory and drives of an overlay-only start) gets its rows.
         vm.Updated += () => { Updated?.Invoke(vm); if (vm == _vm && engine.Hardware.Count != listed) { listed = engine.Hardware.Count; UiDispatcher.Post(Rebuild); } };

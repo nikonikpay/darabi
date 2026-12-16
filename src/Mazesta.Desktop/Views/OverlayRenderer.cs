@@ -20,7 +20,7 @@ public static partial class OverlayRenderer
     private static readonly FontFamily PersianText = AppFace() ?? Family("Segoe UI Semibold", "Segoe UI"), PersianPlain = AppFace() ?? Family("Segoe UI");
     /// <summary>Latin words are set in Bahnschrift, else in the face used before it.</summary>
     private static readonly FontFamily LatinText = Family("Bahnschrift", PersianText.Name, "Segoe UI");
-    private static bool Latin => s_english || !Loc.IsRtl;
+    private static bool Latin => s_english;
     private static FontFamily TextFace => Latin ? LatinText : PersianText;
     private static FontFamily PlainFace => Latin ? LatinText : PersianPlain;
     private static System.Drawing.Text.PrivateFontCollection? s_fonts;
@@ -33,7 +33,7 @@ public static partial class OverlayRenderer
     [ThreadStatic] private static bool s_bare;
     /// <summary>The overlay's own words in English whatever the app's language is (set by <see cref="Render"/> like <see cref="s_bare"/>).</summary>
     [ThreadStatic] private static bool s_english;
-    private static string Tr(string key) => s_english ? Loc.GetEnglish(key) : Loc.Get(key);
+    private static string Tr(string key) => Loc.GetIn(s_english ? "en" : "fa", key);
     private static Color Num(Color hue) => s_bare ? hue : Color.White;
 
     private static FontFamily? AppFace()
@@ -66,7 +66,7 @@ public static partial class OverlayRenderer
     public static Bitmap Render(OverlayViewModel vm, bool rtl, float pixelsPerDip)
     {
         s_flat = false;
-        if (vm.IsThemed) { s_bare = false; s_english = true; return Themed(vm, pixelsPerDip); }
+        if (vm.IsThemed) { s_bare = false; s_english = vm.English; return Themed(vm, pixelsPerDip); }
         s_bare = vm.Bare; s_english = vm.English;
         if (vm.IsCompact) rtl = false;   // its names and figures are Latin, and it reads from the left in either language
         using var probe = new Bitmap(1, 1); using var pg = Graphics.FromImage(probe);
@@ -617,10 +617,10 @@ public static partial class OverlayRenderer
         foreach (var (dx, dy) in s_bare ? Outline : Shadow) g.DrawString(text, font, dark, new RectangleF(box.X + dx, box.Y + dy, box.Width, box.Height), fmt);
     }
     private static readonly (float, float)[] Outline = [(-1, 0), (1, 0), (0, -1), (0, 1), (1, 1), (-1, 1)], Shadow = [(0, 1)];
-    private static void DrawClipped(Graphics g, string text, FontFamily face, float size, FontStyle style, Color color, RectangleF r)
+    private static void DrawClipped(Graphics g, string text, FontFamily face, float size, FontStyle style, Color color, RectangleF r, bool rtl = false)
     {
         using var font = new Font(face, size, Usable(face, style), GraphicsUnit.Pixel); using var b = new SolidBrush(color);
-        using var f = (StringFormat)Tight.Clone(); f.Trimming = StringTrimming.EllipsisCharacter; f.FormatFlags |= StringFormatFlags.NoWrap;
+        using var f = (StringFormat)(rtl ? TightRtl : Tight).Clone(); f.Trimming = StringTrimming.EllipsisCharacter; f.FormatFlags |= StringFormatFlags.NoWrap;
         var box = new RectangleF(r.X, r.Y, r.Width + 1, r.Height + 1);
         Halo(g, text, font, color, box, f);
         g.DrawString(text, font, b, box, f);

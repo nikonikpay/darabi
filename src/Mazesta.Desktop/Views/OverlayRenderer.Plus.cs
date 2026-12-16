@@ -36,7 +36,7 @@ public static partial class OverlayRenderer
             const float Wd = 354, x = 10, w = Wd - 2 * x;
             Color cream = Hex("#F2EFE7"), ink = Hex("#181A1E"), muted = Hex("#50545C"), rule = Hex("#CCC9C1"), box = Hex("#E0DED6"), line = Hex("#00796C"), hotInk = Hex("#A0390F"), hotLine = Hex("#AD461C"), hotBox = Hex("#FFE0C8");
             Card(cream, 16);
-            Badge(x + 6, 11, 28); T("MAZESTA", 16, ink, x + 42, 25); T("SYSTEM LOAD", 12, muted, x + w - 6, 25, 1, false);
+            Badge(x + 6, 11, 28); T("MAZESTA", 16, ink, x + 42, 25); T(Say("SystemLoad"), 12, muted, x + w - 6, 25, 1, false);
             float y = 49;
 
             var rings = new[] { ("gpu.load", "GPU", Hex("#FFDC16")), ("cpu.load", "CPU", Hex("#FF9063")), ("ram.load", "RAM", Hex("#67EBC3")) }.Where(r => R(r.Item1)?.Style == "ring").ToList();
@@ -88,7 +88,7 @@ public static partial class OverlayRenderer
             {
                 var rows = FrameRows(s).Where(r => !inRings.Contains(r.Id)).ToList(); if (rows.Count == 0) continue;
                 y += 9;
-                foreach (var r in rows.Where(Charted)) Reading(r, x + 8, w - 16, r.Id == "frametime" ? "Frame time" : null);
+                foreach (var r in rows.Where(Charted)) Reading(r, x + 8, w - 16, r.Id == "frametime" ? Say("FrameTime") : null);
                 Tiles([.. rows.Where(r => !Charted(r))], 5);
                 Divider();
             }
@@ -142,11 +142,11 @@ public static partial class OverlayRenderer
             Color bg = Hex("#101419"), head = Hex("#24292F"), unit = Hex("#1E242C"), ramBg = Hex("#161C23"), edge = Hex("#37404A"), off = Hex("#38424D"),
                 gold = Hex("#FFDC00"), blue = Hex("#94BFFF"), mint = Hex("#66E8C7"), muted = Hex("#BBC5CF"), hotInk = Hex("#FFAB70"), white = Hex("#F8FAFC");
             using var shape = new GraphicsPath();
-            shape.AddPolygon([new PointF(0, 0), new(_size.Width - Cut, 0), new(_size.Width, Cut), new(_size.Width, _size.Height - Cut), new(_size.Width - Cut, _size.Height), new(0, _size.Height)]);
+            shape.AddPolygon([new PointF(X(0), 0), new(X(_size.Width - Cut), 0), new(X(_size.Width), Cut), new(X(_size.Width), _size.Height - Cut), new(X(_size.Width - Cut), _size.Height), new(X(0), _size.Height)]);
             GraphicsState? clip = null;
             if (_g is not null) { using var b = new SolidBrush(Plate(bg)); _g.FillPath(b, shape); clip = _g.Save(); _g.SetClip(shape, CombineMode.Intersect); }
             var time = R("frametime"); var fps = R("fps");
-            Box(new RectangleF(0, 0, Wd, 46), Plate(head), 0); Badge(x, 11, 24); T("MAZESTA", 15, white, x + 32, 23); T(time is not null ? "FRAME TIME" : "SYSTEM LOAD", 12, gold, Wd - 21, 23, 1);
+            Box(new RectangleF(0, 0, Wd, 46), Plate(head), 0); Badge(x, 11, 24); T("MAZESTA", 15, white, x + 32, 23); T(Say(time is not null ? "FrameTimeTitle" : "SystemLoad"), 12, gold, Wd - 21, 23, 1);
             float y = 46;
             var used = new HashSet<string>();
 
@@ -161,7 +161,7 @@ public static partial class OverlayRenderer
                 {
                     used.Add("frametime");
                     if (Charted(time)) Chart(new RectangleF(x + w - 150, y + 12, 150, 42), time, gold);
-                    else T("Frame time", 12, muted, x + w - 70, y + 66, 1, false);
+                    else T(Say("FrameTime"), 12, muted, x + w - 70, y + 66, 1, false);
                     T(V("frametime"), 15, gold, x + w, y + 66, 1, num: true);
                 }
                 y += fps is { HasChart: true, Style: not "ring" } ? 92 : 78;
@@ -191,7 +191,7 @@ public static partial class OverlayRenderer
                 foreach (var r in FrameRows(s).Where(r => !used.Contains(r.Id))) Reading(r, x, w, gold);
             y += 6;
             // The gold flash between the frame figures and the parts.
-            if (_g is not null) { using var b = new SolidBrush(gold); _g.FillPolygon(b, [new PointF(0, y), new(Wd * 0.43f, y), new(Wd * 0.46f, y + 6), new(0, y + 6)]); }
+            if (_g is not null) { using var b = new SolidBrush(gold); _g.FillPolygon(b, [new PointF(X(0), y), new(X(Wd * 0.43f), y), new(X(Wd * 0.46f), y + 6), new(X(0), y + 6)]); }
             y += 10;
 
             bool first = true;
@@ -199,7 +199,7 @@ public static partial class OverlayRenderer
             {
                 var ink = s.Part == OverlayPart.Gpu ? gold : blue;
                 var load = s.Part == OverlayPart.Memory ? null : s.Rows.FirstOrDefault(r => r.Id.EndsWith(".load", StringComparison.Ordinal) && r.Style == "ring");
-                var (memId, memLabel, whole) = s.Part == OverlayPart.Gpu ? ("gpu.vram", "VRAM", vm.VramTotalText) : s.Part == OverlayPart.Memory ? ("ram.used", "Used", vm.RamTotalText) : ("", "", null);
+                var (memId, memLabel, whole) = s.Part == OverlayPart.Gpu ? ("gpu.vram", "VRAM", vm.VramTotalText) : s.Part == OverlayPart.Memory ? ("ram.used", Say("Used"), vm.RamTotalText) : ("", "", null);
                 var mem = s.Rows.FirstOrDefault(r => r.Id == memId && Gigabytes(whole) > 0);
                 var beside = s.Rows.Where(r => r != load && r != mem && !Charted(r)).OrderBy(Rank).ToList(); var plots = s.Rows.Where(r => r != load && r != mem && Charted(r)).ToList();
                 float side = Math.Max(beside.Count * 23, load is null ? 0 : 106), h = 28 + side + plots.Count * 23 + (mem is null ? 0 : 27) + 10;
@@ -236,7 +236,7 @@ public static partial class OverlayRenderer
                 if (ping is not null)
                 {
                     var beside = s.Rows.Where(r => r.Id is "net.jitter" or "net.loss" && !Charted(r)).ToList();
-                    T("PING", 11, muted, x, y + 8, bold: false); T(V(ping.Id), 21, white, x, y + 31, num: true);
+                    T(Say("Ping"), 11, muted, x, y + 8, bold: false); T(V(ping.Id), 21, white, x, y + 31, num: true);
                     if (Charted(ping)) Plot(new RectangleF(x + 72, y + 2, beside.Count > 0 ? 96 : w - 72, 38), ping, mint);
                     float ry = y;
                     foreach (var r in beside) { T(r.Label, 12, muted, x + w - 130, ry + 11, bold: false, max: 80); T(V(r.Id), 14, white, x + w, ry + 11, 1, num: true); ry += 22; }
@@ -255,7 +255,7 @@ public static partial class OverlayRenderer
         {
             if (_g is null) return;
             const int n = 40; const float R = 50, step = 260f / n; int lit = (int)Math.Round(n * Math.Clamp(share, 0, 1));
-            var box = new RectangleF(cx - R + 3.5f, cy - R + 3.5f, 2 * R - 7, 2 * R - 7);
+            cx = X(cx); var box = new RectangleF(cx - R + 3.5f, cy - R + 3.5f, 2 * R - 7, 2 * R - 7);
             for (int i = 0; i < n; i++) { using var p = new Pen(i < lit ? on : off, 7); _g.DrawArc(p, box, 140 + i * step, step * 0.8f); }
             using var inner = new Pen(off, 1.2f); _g.DrawArc(inner, cx - 40, cy - 40, 80, 80, 140, 260);
         }

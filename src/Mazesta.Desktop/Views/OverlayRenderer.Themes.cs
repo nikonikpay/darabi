@@ -3,7 +3,7 @@ using Mazesta.Core.Overlay; using Mazesta.Desktop.ViewModels;
 namespace Mazesta.Desktop.Views;
 
 /// <summary>
-/// The owner's designed looks: cards, strips and bars, each with the Mazesta mark. All are Latin and read left to right. A figure the machine has
+/// The owner's designed looks: cards, strips and bars, each with the Mazesta mark. In Persian the whole layout is mirrored (the graphs still run left to right in time). A figure the machine has
 /// no sensor for is left out; one without a reading is a dash and its ring, gauge or bar stays empty. Every graph is what was measured.
 /// </summary>
 public static partial class OverlayRenderer
@@ -56,7 +56,7 @@ public static partial class OverlayRenderer
         private string N(string id) => R(id)?.Number ?? OverlayViewModel.Missing;
         /// <summary>The frame rates of a list or strip are named by their label, so they go without the "FPS" after each.</summary>
         private string Cell(string id) => id is "fps" or "low1" or "low01" or "fps.avg" or "fps.min" or "fps.max" or "appfps" ? N(id) : V(id);
-        private static string ShortLabel(OverlayRow r) => r.Id switch { "appfps" => "Raw FPS", "fgx" => "FG", "appft" => "Raw time", "inputlag" => "Input lag", "fps.avg" => "Avg", "fps.min" => "Min", "fps.max" => "Max", _ => r.Label };
+        private string ShortLabel(OverlayRow r) => r.Id switch { "appfps" => Say("RawFps"), "fgx" => Say("Fg"), "appft" => Say("RawTime"), "inputlag" => Say("InputLag"), "fps.avg" => Say("Avg"), "fps.min" => Say("Min"), "fps.max" => Say("Max"), _ => r.Label };
         private double[] Trend(string id) => R(id)?.Trend ?? [];
         private double Share(string id) => R(id) is { } r && r.Number != OverlayViewModel.Missing ? r.Fraction : 0;
         private OverlaySection? Section(OverlayPart part) => vm.Sections.FirstOrDefault(s => s.Part == part);
@@ -66,21 +66,31 @@ public static partial class OverlayRenderer
         private string Of(string id, string? whole) => whole is null || N(id) == OverlayViewModel.Missing ? V(id) : $"{N(id)} / {whole}";
         /// <summary>The frame-generation figures, only while frames are being generated: "FG ×2.0 · RAW 56 FPS · LAG 48 ms".</summary>
         private string Fg() => R("fgx") is { } x && x.Number.StartsWith('×') && x.Number != "×1.0"
-            ? Join("FG " + x.Number, Has("appfps") ? "RAW " + V("appfps") : null, Has("inputlag") ? "LAG " + V("inputlag") : null) : "";
+            ? Join(Say("Fg") + " " + x.Number, Has("appfps") ? Say("Raw") + " " + V("appfps") : null, Has("inputlag") ? Say("Lag") + " " + V("inputlag") : null) : "";
 
-        private float W(string s, float px, bool bold = true, bool num = false) => Text(_m, s, num ? NumFace : bold ? UiBold : Ui, px, num ? FontStyle.Bold : FontStyle.Regular).Width;
+        /// <summary>Where something <paramref name="w"/> wide at <paramref name="x"/> goes: unchanged in English, mirrored in Persian.</summary>
+        private float X(float x, float w = 0) => vm.English || _g is null ? x : _size.Width - x - w;
+        private RectangleF Flip(RectangleF r) => new(X(r.X, r.Width), r.Y, r.Width, r.Height);
+        /// <summary>The look's own words ("Temp", "SYSTEM LOAD"), in the overlay's language.</summary>
+        private string Say(string word) => vm.T("Overlay_Word_" + word);
+        private static bool Persian(string s) => s.Any(c => c is >= '\u0600' and <= '\u06FF');
+        /// <summary>Inside Persian words a figure keeps its own order: without a left-to-right mark "42°C" comes out as "C°42".</summary>
+        private static string Ordered(string s) => Persian(s) ? System.Text.RegularExpressions.Regex.Replace(s, @"(?<=^|\s)(?=[×\d])", "\u200E") : s;
+        private static FontFamily Face(string s, bool bold, bool num) => Persian(s) ? bold ? PersianText : PersianPlain : num ? NumFace : bold ? UiBold : Ui;
+        private float W(string s, float px, bool bold = true, bool num = false) => Text(_m, Ordered(s), Face(s, bold, num), px, num ? FontStyle.Bold : FontStyle.Regular, Persian(s)).Width; //_m, s, Face(s, bold, num), px, num ? FontStyle.Bold : FontStyle.Regular, Persian(s)).Width;
         /// <summary>A line of text whose middle is at <paramref name="cy"/>; align: 0 from x, 1 ending at x, 2 centred on x. Returns its width.</summary>
         private float T(string s, float px, Color c, float x, float cy, int align = 0, bool bold = true, bool num = false, float max = 0)
         {
-            var face = num ? NumFace : bold ? UiBold : Ui; var style = num ? FontStyle.Bold : FontStyle.Regular;
-            var z = Text(_m, s, face, px, style); cy += px * 0.11f;   // Bahnschrift sits high in its line
+            s = Ordered(s); bool fa = Persian(s); var face = Face(s, bold, num); var style = num || fa && bold ? FontStyle.Bold : FontStyle.Regular;
+            var z = Text(_m, s, face, px, style, fa); if (!fa) cy += px * 0.11f;   // Bahnschrift sits high in its line
             float w = max > 0 ? Math.Min(z.Width, max) : z.Width, at = align == 1 ? x - w : align == 2 ? x - w / 2 : x;
-            if (_g is not null) { if (w < z.Width) DrawClipped(_g, s, face, px, style, c, new RectangleF(at, cy - z.Height / 2, w, z.Height)); else Draw(_g, s, face, px, style, c, at, cy - z.Height / 2); }
+            if (_g is not null) { if (w < z.Width) DrawClipped(_g, s, face, px, style, c, new RectangleF(X(at, w), cy - z.Height / 2, w, z.Height), fa); else Draw(_g, s, face, px, style, c, X(at, w), cy - z.Height / 2, fa); }
             return w;
         }
-        private void Box(RectangleF r, Color fill, float radius) { if (_g is null || fill.A == 0) return; using var p = Rounded(r, radius); using var b = new SolidBrush(fill); _g.FillPath(b, p); }
-        private void Rule(float x1, float y1, float x2, float y2, Color c, float width = 1) { if (_g is null) return; using var p = new Pen(c, width); _g.DrawLine(p, x1, y1, x2, y2); }
-        private void Dot(float cx, float cy, float r, Color c) { if (_g is null) return; using var b = new SolidBrush(c); _g.FillEllipse(b, cx - r, cy - r, 2 * r, 2 * r); }
+        private void Box(RectangleF r, Color fill, float radius) { if (_g is null || fill.A == 0) return; using var p = Rounded(Flip(r), radius); using var b = new SolidBrush(fill); _g.FillPath(b, p); }
+        private void Rule(float x1, float y1, float x2, float y2, Color c, float width = 1) { if (_g is null) return; using var p = new Pen(c, width); _g.DrawLine(p, X(x1), y1, X(x2), y2); }
+        private void Dot(float cx, float cy, float r, Color c) => Spot(X(cx), cy, r, c);
+        private void Spot(float cx, float cy, float r, Color c) { if (_g is null) return; using var b = new SolidBrush(c); _g.FillEllipse(b, cx - r, cy - r, 2 * r, 2 * r); }
         /// <summary>A light plate lets through a third as much as a dark one: its dark text is unreadable over whatever shows behind it.</summary>
         private Color Plate(Color c) => Color.FromArgb((int)Math.Round((c.GetBrightness() > 0.7f ? 1 - (1 - vm.Opacity) / 3 : vm.Opacity) * 255), c);
         private void Card(Color c, float radius) => Box(new RectangleF(0, 0, _size.Width, _size.Height), Plate(c), radius);
@@ -91,7 +101,7 @@ public static partial class OverlayRenderer
             if (_g is null) return;
             Dot(x + d / 2, y + d / 2, d / 2, Yellow);
             var path = Logo(); var box = path.GetBounds(); float k = d * 0.72f / box.Width;
-            var saved = _g.Save(); _g.TranslateTransform(x + d / 2 - (box.X + box.Width / 2) * k, y + d / 2 - (box.Y + box.Height / 2) * k); _g.ScaleTransform(k, k);
+            var saved = _g.Save(); _g.TranslateTransform(X(x + d / 2) - (box.X + box.Width / 2) * k, y + d / 2 - (box.Y + box.Height / 2) * k); _g.ScaleTransform(k, k);
             using (var b = new SolidBrush(Hex("#111111"))) _g.FillPath(b, path);
             _g.Restore(saved);
         }
@@ -108,6 +118,7 @@ public static partial class OverlayRenderer
         private void Graph(RectangleF r, double[] values, Color stroke, double? max = null, bool fill = false, bool dot = false)
         {
             if (_g is null || values.Count(double.IsFinite) < 2) return;
+            r = Flip(r);
             double top = max ?? values.Where(double.IsFinite).Max() * 1.15; if (top <= 0) top = 1;
             float step = r.Width / (OverlayViewModel.TrendLength - 1), x0 = r.Right - (values.Length - 1) * step;
             PointF P(int i) => new(x0 + i * step, r.Bottom - (float)Math.Clamp(values[i] / top, 0, 1) * r.Height);
@@ -118,7 +129,7 @@ public static partial class OverlayRenderer
                 if (fill) { using var area = new GraphicsPath(); area.AddLines([.. run, new PointF(run[^1].X, r.Bottom), new PointF(run[0].X, r.Bottom)]); _g.FillPath(tint, area); }
                 _g.DrawLines(pen, run.ToArray());
             }
-            if (dot && double.IsFinite(values[^1])) { var p = P(values.Length - 1); Dot(p.X, p.Y, 3, stroke); }
+            if (dot && double.IsFinite(values[^1])) { var p = P(values.Length - 1); Spot(p.X, p.Y, 3, stroke); }
         }
         /// <summary>A temperature's graph is scaled to its own range, so its movement shows.</summary>
         private void Swing(RectangleF r, double[] values, Color stroke, bool fill = false)
@@ -130,6 +141,7 @@ public static partial class OverlayRenderer
         private void Columns(RectangleF r, double[] values, Color c)
         {
             if (_g is null || !values.Any(double.IsFinite)) return;
+            r = Flip(r);
             double top = Math.Max(values.Where(double.IsFinite).Max() * 1.15, 1e-9); float step = r.Width / OverlayViewModel.TrendLength, x0 = r.Right - values.Length * step;
             using var b = new SolidBrush(c);
             for (int i = 0; i < values.Length; i++)
@@ -138,7 +150,7 @@ public static partial class OverlayRenderer
         private void Ring(float cx, float cy, float r, float thick, double share, Color track, Color hue)
         {
             if (_g is null) return;
-            var box = new RectangleF(cx - r, cy - r, 2 * r, 2 * r);
+            var box = new RectangleF(X(cx) - r, cy - r, 2 * r, 2 * r);
             using (var p = new Pen(track, thick)) _g.DrawEllipse(p, box);
             if (share > 0) { using var p = new Pen(hue, thick); _g.DrawArc(p, box, -90, (float)(360 * Math.Clamp(share, 0, 1))); }
         }
@@ -185,14 +197,14 @@ public static partial class OverlayRenderer
         {
             const float Wd = 300, x = 12, w = Wd - 24;
             Card(Hex("#F2F0E8"), 14);
-            float y = Header(x, 12, w, CreamInk, "SYSTEM LOAD", CreamGrey) + 10;
+            float y = Header(x, 12, w, CreamInk, Say("SystemLoad"), CreamGrey) + 10;
             y = Rings(x, y, w, dots: true, fgLine: true) + 10;
             float bottom = y;
             foreach (var (part, p, col) in new[] { (OverlayPart.Cpu, "cpu", 0), (OverlayPart.Gpu, "gpu", 1) })
             {
                 float cx = x + 8 + col * (w / 2), cw = w / 2 - 16, cy = y;
                 T(p.ToUpperInvariant(), 15, CreamInk, cx, cy + 10); T(Name(part), 11, CreamGrey, cx, cy + 29, bold: false, max: cw); cy += 40;
-                foreach (var (k, label) in new[] { ("temp", "Temp"), ("clock", "Clock"), ("power", "Power"), ("voltage", "Voltage") })
+                foreach (var (k, label) in new[] { ("temp", Say("Temp")), ("clock", Say("Clock")), ("power", Say("Power")), ("voltage", Say("Voltage")) })
                 {
                     if (!Has($"{p}.{k}")) continue;
                     T(label, 11.5f, CreamGrey, cx, cy + 10, bold: false); T(V($"{p}.{k}"), 14, CreamInk, cx + cw, cy + 10, 1, num: true); cy += 21;
@@ -201,7 +213,7 @@ public static partial class OverlayRenderer
             }
             Rule(x + w / 2, y + 4, x + w / 2, bottom - 2, CreamRule);
             y = bottom + 8;
-            var tiles = new[] { ("ram.used", "RAM"), ("gpu.vram", "VRAM"), ("gpu.fanrpm", "GPU FAN") }.Where(t => Has(t.Item1)).ToList();
+            var tiles = new[] { ("ram.used", "RAM"), ("gpu.vram", "VRAM"), ("gpu.fanrpm", Say("GpuFan")) }.Where(t => Has(t.Item1)).ToList();
             if (tiles.Count > 0)
             {
                 Box(new RectangleF(x, y, w, 52), Hex("#DEDDD5"), 9);
@@ -210,8 +222,8 @@ public static partial class OverlayRenderer
             }
             if (Has("storage.read") || Has("storage.write") || Has("storage.temp"))
             {
-                T("DISK", 12, CreamInk, x + 8, y + 10); if (Has("storage.temp")) T(V("storage.temp"), 13, CreamInk, x + w - 6, y + 10, 1, num: true); y += 22;
-                foreach (var (id, label, hue) in new[] { ("storage.read", "Read", Teal), ("storage.write", "Write", Rust) })
+                T(Say("Disk"), 12, CreamInk, x + 8, y + 10); if (Has("storage.temp")) T(V("storage.temp"), 13, CreamInk, x + w - 6, y + 10, 1, num: true); y += 22;
+                foreach (var (id, label, hue) in new[] { ("storage.read", Say("Read"), Teal), ("storage.write", Say("Write"), Rust) })
                 {
                     if (!Has(id)) continue;
                     T(label, 11.5f, CreamGrey, x + 8, y + 11, bold: false); Columns(new RectangleF(x + 56, y + 3, 128, 16), Trend(id), hue); T(V(id), 13, CreamInk, x + w - 6, y + 11, 1, num: true); y += 23;
@@ -247,8 +259,8 @@ public static partial class OverlayRenderer
             }
             if (Has("gpu.load")) Cell("GPU", Hex("#B7A3FF"), V("gpu.load"), Join(V("gpu.temp"), V("gpu.power")));
             if (Has("cpu.load")) Cell("CPU", Hex("#7FBFFF"), V("cpu.load"), Join(V("cpu.temp"), V("cpu.power")));
-            if (Has("ram.used")) Cell("RAM", Hex("#5EDCC8"), V("ram.used"), vm.RamTotalText is { } t ? "of " + t : "");
-            if (Has("net.ping")) Cell("NET", Hex("#FF9DBB"), V("net.ping"), Has("net.down") ? $"↓ {V("net.down")}  ↑ {V("net.up")}" : "");
+            if (Has("ram.used")) Cell("RAM", Hex("#5EDCC8"), V("ram.used"), vm.RamTotalText is { } t ? Say("Of") + " " + t : "");
+            if (Has("net.ping")) Cell(Say("Net"), Hex("#FF9DBB"), V("net.ping"), Has("net.down") ? $"↓ {V("net.down")}  ↑ {V("net.up")}" : "");
             return new SizeF(x, H);
         }
 
@@ -258,7 +270,7 @@ public static partial class OverlayRenderer
             const float Wd = 310, x = 14, w = Wd - 28;
             Color rule = Hex("#333A45");
             Card(Hex("#171A21"), 12);
-            float y = Header(x, 12, w, Color.White, "PERFORMANCE", Soft) + 9;
+            float y = Header(x, 12, w, Color.White, Say("Performance"), Soft) + 9;
             Rule(x, y, x + w, y, rule); y += 8;
             if (Has("fps")) { FrameRow(x, y, w, Color.White, Yellow, 44); y += 56; }
             if (Has("low1") || Has("low01"))
@@ -279,7 +291,7 @@ public static partial class OverlayRenderer
             if (Has("cpu.load")) Line("CPU", Hex("#7FBFFF"), Join(V("cpu.load"), V("cpu.temp")), V("cpu.power"));
             if (Has("gpu.vram")) Line("VRAM", Hex("#B7A3FF"), Of("gpu.vram", vm.VramTotalText), Has("gpu.vramload") ? V("gpu.vramload") : "");
             if (Has("ram.used")) Line("RAM", Hex("#5EDCC8"), Of("ram.used", vm.RamTotalText), Has("ram.load") ? V("ram.load") : "");
-            if (Has("net.ping")) Line("NET", Hex("#FF9DBB"), V("net.ping"), Has("net.down") ? $"↓ {V("net.down")}   ↑ {V("net.up")}" : "");
+            if (Has("net.ping")) Line(Say("Net"), Hex("#FF9DBB"), V("net.ping"), Has("net.down") ? $"↓ {V("net.down")}   ↑ {V("net.up")}" : "");
             return new SizeF(Wd, y + 8);
         }
 
@@ -305,7 +317,7 @@ public static partial class OverlayRenderer
                 Rule(x - 6, y + 2, x + w + 6, y + 2, rule); y += 6;
             }
             float c1 = x + 182, c2 = x + 252, c3 = x + w;
-            T("DEVICE", 10.5f, Soft, x, y + 10); T("LOAD", 10.5f, Soft, c1, y + 10, 1); T("TEMP", 10.5f, Soft, c2, y + 10, 1); T("POWER", 10.5f, Soft, c3, y + 10, 1); y += 22;
+            T(Say("Device"), 10.5f, Soft, x, y + 10); T(Say("Load"), 10.5f, Soft, c1, y + 10, 1); T(Say("Temp"), 10.5f, Soft, c2, y + 10, 1); T(Say("Power"), 10.5f, Soft, c3, y + 10, 1); y += 22;
             foreach (var (part, p) in new[] { (OverlayPart.Gpu, "gpu"), (OverlayPart.Cpu, "cpu") })
             {
                 if (Section(part) is null) continue;
@@ -329,7 +341,7 @@ public static partial class OverlayRenderer
             if (Has("net.ping"))
             {
                 Rule(x - 6, y, x + w + 6, y, rule);
-                float a = T("PING", 11, Soft, x, y + 15); T(V("net.ping"), 14, Color.White, x + a + 10, y + 15, num: true);
+                float a = T(Say("Ping"), 11, Soft, x, y + 15); T(V("net.ping"), 14, Color.White, x + a + 10, y + 15, num: true);
                 if (Has("net.down")) T("↓ " + V("net.down"), 14, Color.White, x + w / 2 + 12, y + 15, 2, num: true);
                 if (Has("net.up")) T("↑ " + V("net.up"), 14, Color.White, x + w, y + 15, 1, num: true);
                 y += 28;
@@ -344,24 +356,24 @@ public static partial class OverlayRenderer
             Color teal = Hex("#66EBC1"), blue = Hex("#93BCFF"), amber = Hex("#F5C083"), head = Hex("#1E3A41"), grey = Hex("#9DB0B6"), grid = Hex("#24474F");
             Card(Hex("#0C1D21"), 16);
             Badge(x, 12, 26); T("MAZESTA", 14, Color.White, x + 33, 25);
-            float tw = T("THERMALS", 11, teal, x + w, 25, 1); Dot(x + w - tw - 9, 25, 3.5f, teal);
+            float tw = T(Say("Thermals"), 11, teal, x + w, 25, 1); Dot(x + w - tw - 9, 25, 3.5f, teal);
             float y = 46;
-            var (id, label) = Has("gpu.hotspot") ? ("gpu.hotspot", "GPU HOT SPOT") : Has("gpu.temp") ? ("gpu.temp", "GPU CORE") : ("cpu.temp", "CPU PACKAGE");
+            var (id, label) = Has("gpu.hotspot") ? ("gpu.hotspot", Say("GpuHotSpot")) : Has("gpu.temp") ? ("gpu.temp", Say("GpuCore")) : ("cpu.temp", Say("CpuPackage"));
             if (Has(id))
             {
                 Box(new RectangleF(x, y, w, 92), Hex("#153139"), 12);
-                T(label, 10.5f, teal, x + 12, y + 17); T(V(id), 32, Color.White, x + 12, y + 46, num: true); T("PEAK  " + Tight(R(id)!.PeakText), 11, grey, x + 12, y + 75);
+                T(label, 10.5f, teal, x + 12, y + 17); T(V(id), 32, Color.White, x + 12, y + 46, num: true); T(Say("Peak") + "  " + Tight(R(id)!.PeakText), 11, grey, x + 12, y + 75);
                 for (int i = 0; i <= 5; i++) Rule(x + 122 + i * 30, y + 12, x + 122 + i * 30, y + 80, grid);
                 for (int i = 0; i <= 2; i++) Rule(x + 122, y + 12 + i * 34, x + 272, y + 12 + i * 34, grid);
                 Swing(new RectangleF(x + 122, y + 14, 146, 64), R(id)!.Trend, teal, fill: true);
                 y += 102;
             }
-            T("SENSOR", 10, grey, x + 8, y + 9); T("NOW", 10, grey, x + w - 62, y + 9, 1); T("MAX", 10, grey, x + w - 8, y + 9, 1); y += 22;
+            T(Say("Sensor"), 10, grey, x + 8, y + 9); T(Say("Now"), 10, grey, x + w - 62, y + 9, 1); T(Say("Max"), 10, grey, x + w - 8, y + 9, 1); y += 22;
             var groups = new (string Name, string Sub, Color Hue, (string Id, string Label)[] Rows)[]
             {
-                ("CPU", Name(OverlayPart.Cpu), blue, [("cpu.temp", "Package"), ("cpu.hotcore", "Hottest core"), ("cpu.tctl", "Tctl/Tdie"), .. Enumerable.Range(1, 8).Select(n => ($"cpu.ccdtemp{n}", $"CCD {n}"))]),
-                ("GPU", Name(OverlayPart.Gpu), teal, [("gpu.temp", "Core"), ("gpu.vramtemp", "VRAM")]),
-                ("SYSTEM", "", amber, [("ram.temp", "RAM"), ("storage.temp", "Disk")]),
+                ("CPU", Name(OverlayPart.Cpu), blue, [("cpu.temp", Say("Package")), ("cpu.hotcore", Say("HotCore")), ("cpu.tctl", "Tctl/Tdie"), .. Enumerable.Range(1, 8).Select(n => ($"cpu.ccdtemp{n}", $"CCD {n}"))]),
+                ("GPU", Name(OverlayPart.Gpu), teal, [("gpu.temp", Say("Core")), ("gpu.vramtemp", "VRAM")]),
+                (Say("System"), "", amber, [("ram.temp", "RAM"), ("storage.temp", Say("Disk"))]),
             };
             foreach (var (name, sub, hue, list) in groups)
             {
@@ -383,13 +395,13 @@ public static partial class OverlayRenderer
             const float Wd = 340, x = 13, w = Wd - 26;
             Color rule = Hex("#333A45");
             Card(Hex("#161920"), 12);
-            float y = Header(x, 12, w, Color.White, "FULL SENSORS", Soft) + 9;
+            float y = Header(x, 12, w, Color.White, Say("FullSensors"), Soft) + 9;
             foreach (var s in vm.Sections)
             {
                 Rule(x, y, x + w, y, rule); y += 8;
                 var hue = Hex(s.Hue); Box(new RectangleF(x, y + 3, 3, 13), hue, 1);
                 float a = T(s.Title, 13, hue, x + 8, y + 10);
-                T(s.Part == OverlayPart.Memory && vm.RamTotalText is { } total ? total + " installed" : s.Subtitle, 11, Soft, x + w, y + 10, 1, false, max: w - a - 30);
+                T(s.Part == OverlayPart.Memory && vm.RamTotalText is { } total ? total + " " + Say("Installed") : s.Subtitle, 11, Soft, x + w, y + 10, 1, false, max: w - a - 30);
                 y += 24;
                 for (int i = 0; i < s.Rows.Count; i++)
                 {

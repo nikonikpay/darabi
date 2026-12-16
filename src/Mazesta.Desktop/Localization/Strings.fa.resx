@@ -4852,4 +4852,45 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Overlay_Menu_Move" xml:space="preserve"><value>جابه‌جایی و تغییر اندازه با ماوس</value></data>
   <data name="Overlay_Menu_MoveDone" xml:space="preserve"><value>پایان جابه‌جایی</value></data>
   <data name="Overlay_Menu_Save" xml:space="preserve"><value>ذخیره</value></data>
+  <data name="Overlay_Word_SystemLoad" xml:space="preserve"><value>بار سیستم</value></data>
+  <data name="Overlay_Word_FrameTimeTitle" xml:space="preserve"><value>زمان فریم</value></data>
+  <data name="Overlay_Word_FrameTime" xml:space="preserve"><value>زمان فریم</value></data>
+  <data name="Overlay_Word_Temp" xml:space="preserve"><value>دما</value></data>
+  <data name="Overlay_Word_Clock" xml:space="preserve"><value>فرکانس</value></data>
+  <data name="Overlay_Word_Power" xml:space="preserve"><value>توان</value></data>
+  <data name="Overlay_Word_Voltage" xml:space="preserve"><value>ولتاژ</value></data>
+  <data name="Overlay_Word_GpuFan" xml:space="preserve"><value>فن گرافیک</value></data>
+  <data name="Overlay_Word_Disk" xml:space="preserve"><value>دیسک</value></data>
+  <data name="Overlay_Word_Read" xml:space="preserve"><value>خواندن</value></data>
+  <data name="Overlay_Word_Write" xml:space="preserve"><value>نوشتن</value></data>
+  <data name="Overlay_Word_Of" xml:space="preserve"><value>از</value></data>
+  <data name="Overlay_Word_Net" xml:space="preserve"><value>شبکه</value></data>
+  <data name="Overlay_Word_Performance" xml:space="preserve"><value>کارایی</value></data>
+  <data name="Overlay_Word_Device" xml:space="preserve"><value>قطعه</value></data>
+  <data name="Overlay_Word_Load" xml:space="preserve"><value>بار</value></data>
+  <data name="Overlay_Word_Ping" xml:space="preserve"><value>پینگ</value></data>
+  <data name="Overlay_Word_Thermals" xml:space="preserve"><value>دماها</value></data>
+  <data name="Overlay_Word_GpuHotSpot" xml:space="preserve"><value>نقطهٔ داغ گرافیک</value></data>
+  <data name="Overlay_Word_GpuCore" xml:space="preserve"><value>هستهٔ گرافیک</value></data>
+  <data name="Overlay_Word_CpuPackage" xml:space="preserve"><value>پردازنده</value></data>
+  <data name="Overlay_Word_Peak" xml:space="preserve"><value>اوج</value></data>
+  <data name="Overlay_Word_Sensor" xml:space="preserve"><value>سنسور</value></data>
+  <data name="Overlay_Word_Now" xml:space="preserve"><value>اکنون</value></data>
+  <data name="Overlay_Word_Max" xml:space="preserve"><value>بیشینه</value></data>
+  <data name="Overlay_Word_Min" xml:space="preserve"><value>کمینه</value></data>
+  <data name="Overlay_Word_Avg" xml:space="preserve"><value>میانگین</value></data>
+  <data name="Overlay_Word_Package" xml:space="preserve"><value>پکیج</value></data>
+  <data name="Overlay_Word_HotCore" xml:space="preserve"><value>داغ‌ترین هسته</value></data>
+  <data name="Overlay_Word_Core" xml:space="preserve"><value>هسته</value></data>
+  <data name="Overlay_Word_System" xml:space="preserve"><value>سیستم</value></data>
+  <data name="Overlay_Word_FullSensors" xml:space="preserve"><value>همهٔ سنسورها</value></data>
+  <data name="Overlay_Word_Installed" xml:space="preserve"><value>نصب‌شده</value></data>
+  <data name="Overlay_Word_Used" xml:space="preserve"><value>مصرف</value></data>
+  <data name="Overlay_Word_RawFps" xml:space="preserve"><value>فریم خام</value></data>
+  <data name="Overlay_Word_RawTime" xml:space="preserve"><value>زمان خام</value></data>
+  <data name="Overlay_Word_Fg" xml:space="preserve"><value>فریم‌ساز</value></data>
+  <data name="Overlay_Word_InputLag" xml:space="preserve"><value>تأخیر ورودی</value></data>
+  <data name="Overlay_Word_Raw" xml:space="preserve"><value>خام</value></data>
+  <data name="Overlay_Word_Lag" xml:space="preserve"><value>تأخیر</value></data>
+  <data name="Overlay_Word_Game" xml:space="preserve"><value>بازی</value></data>
 </root>

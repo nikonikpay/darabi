@@ -64,7 +64,7 @@ public static partial class OverlayRenderer
                 {
                     var row = R("frametime")!; float gw = x + w - 8 - gx;
                     Chart(new RectangleF(gx, y + 7, gw, 28), row, accent);
-                    T("Frame time", 11, look == Look.Vector ? ink : c.Muted, gx, y + 48, bold: false); T(V("frametime"), 14, ink, gx + gw, y + 47, 1, num: true);
+                    T(Say("FrameTime"), 11, look == Look.Vector ? ink : c.Muted, gx, y + 48, bold: false); T(V("frametime"), 14, ink, gx + gw, y + 47, 1, num: true);
                 }
                 y += 68;
             }
@@ -91,8 +91,9 @@ public static partial class OverlayRenderer
             var ink = hot ? c.Hot : c.Fg; float cy = y + h / 2;
             float vw = T(V(r.Id), 14.5f, ink, x + w, cy, 1, num: true);
             float room = w - Math.Max(vw, 62) - 8;
-            T(r.Label, 11.5f, hot ? c.Hot : c.Muted, x, cy, max: r.HasChart ? room - 52 : room);
-            if (r.HasChart) Chart(new RectangleF(x + room - 48, y + 4, 48, h - 8), r, hot ? c.Hot : c.Accent);
+            T(r.Label, 11.5f, hot ? c.Hot : c.Muted, x, cy, max: r.HasChart ? room - 28 : room);
+            // A long label (Persian ones run long) takes from the chart's width before it is cut.
+            if (r.HasChart) { float cw = Math.Clamp(room - W(r.Label, 11.5f) - 4, 24, 48); Chart(new RectangleF(x + room - cw, y + 4, cw, h - 8), r, hot ? c.Hot : c.Accent); }
         }
 
         private float Title(Palette c, OverlaySection s, float x, float y, float w, Color ink, float px = 12.5f)
@@ -224,7 +225,7 @@ public static partial class OverlayRenderer
             const float name = 118; float cw = (w - name) / 2;
             Rule(x, y, x + w, y, c.Accent, 2); y += 4;
             Box(new RectangleF(x + name + cw, y, cw, 36 + keys.Count * 24), c.Tile, 2);
-            T("Sensor", 13, c.Fg, x + 6, y + 17);
+            T(Say("Sensor"), 13, c.Fg, x + 6, y + 17);
             foreach (var (s, k) in new[] { (cpu, 0), (gpu, 1) })
             {
                 float right = x + name + (k + 1) * cw - 8;
@@ -276,7 +277,7 @@ public static partial class OverlayRenderer
             {
                 if (_g is null) return;
                 using var b = new SolidBrush(Plate(fill));
-                _g.FillPolygon(b, [new PointF(x + Lean, 0), new(x + w + Lean, 0), new(x + w, H), new(x, H)]);
+                _g.FillPolygon(b, [new PointF(X(x + Lean), 0), new(X(x + w + Lean), 0), new(X(x + w), H), new(X(x), H)]);
             }
             float x = 0, brand = 58 + W("MAZESTA", 13);
             Band(x, brand, Hex("#1845B4")); Badge(20, H / 2 - 12, 24); T("MAZESTA", 13, Color.White, 50, H / 2);

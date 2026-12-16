@@ -142,7 +142,7 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
     public bool IsStacked => !IsLine && !IsCompact;
     /// <summary>Titles and labels in English, the layout left to right, whatever the app's language is.</summary>
     public bool English { get; }
-    internal string T(string key) => English ? Loc.GetEnglish(key) : Loc.Get(key);
+    internal string T(string key) => Loc.GetIn(English ? "en" : "fa", key);
     /// <summary>The widest the boxes have needed since the overlay came on: the panel only ever widens, so a figure gaining a digit does not make it jump back and forth.</summary>
     public float SeenWidth { get; set; }
     private readonly Dictionary<string, float> _seen = [];
@@ -161,9 +161,9 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
     public event Action? Updated;
 
     public OverlayViewModel(PollingEngine engine, Func<Action, object> dispatch, IReadOnlyList<OverlayChoice>? items = null, IFrameRateSource? frames = null, double opacity = 0.9, double scale = 1, string layout = "list",
-        IPingSource? ping = null, bool english = false, Func<Core.Inventory.MemoryFacts?>? memory = null)
+        IPingSource? ping = null, bool? english = null, Func<Core.Inventory.MemoryFacts?>? memory = null)
     {
-        _memory = memory; Layout = Layouts.Contains(layout) ? layout : Layouts[0]; English = english || IsThemed;   // the designed looks are Latin, left to right
+        _memory = memory; Layout = Layouts.Contains(layout) ? layout : Layouts[0]; English = english ?? !Loc.IsRtl;
         if (ThemeSet(Layout) is { } set) items = [.. set.Split(' ').Select(id => new OverlayChoice(id, false))];
         // A look with no place for a ring shows that reading as its number and bar, never as a line the user did not ask for.
         if (items is not null && !DrawsRing(Layout)) items = [.. items.Select(c => c.Style == "ring" ? new OverlayChoice(c.Id, false) : c)];
@@ -202,7 +202,7 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
 
     /// <summary>The chosen items this machine can show, grouped into blocks (a part, or one drive's own block), the blocks in the order their first
     /// item was put and the items in their chosen order: the technician's order is the overlay's order.</summary>
-    internal static IReadOnlyList<OverlaySection> Build(IReadOnlyList<HardwareNode> hardware, IReadOnlyList<OverlayChoice> choices, bool english = false)
+    internal static IReadOnlyList<OverlaySection> Build(IReadOnlyList<HardwareNode> hardware, IReadOnlyList<OverlayChoice> choices, bool? english = null)
     {
         bool Include(HardwareNode n) => n.Kind != HardwareKind.Network || (!NetworkAdapterFilter.IsVirtualBinding(n.Name) && !n.Name.StartsWith("vEthernet", StringComparison.OrdinalIgnoreCase));
         var sections = new List<OverlaySection>();
@@ -215,12 +215,14 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
             if (section is null)
             {
                 var (title, hue) = Look[item.Part];
+                // The part names stay (CPU, GPU, RAM); the three that are words are said in Persian.
+                if (!(english ?? !Loc.IsRtl) && title is "GAME" or "DISK" or "NET") title = Loc.GetIn("fa", "Overlay_Word_" + (title == "GAME" ? "Game" : title == "DISK" ? "Disk" : "Net"));
                 section = new OverlaySection(item.Part, title, hue, item.Device);
                 if (item.Device is not null) section.Subtitle = hardware.FirstOrDefault(n => n.Id.Value == item.Device)?.Name ?? "";
                 else section.Subtitle = PartName(item.Part, hardware, sensors);
                 sections.Add(section);
             }
-            section.Rows.Add(new(item, item.SensorId is not null ? sensors[0].Name : english ? Loc.GetEnglish(item.LabelKey) : Loc.Get(item.LabelKey), item.IsMeasured ? Unit.None : item.Of is not null ? Unit.Percent : sensors[0].Unit, [.. sensors.Select(s => s.Id)], choice.Chart, section.Hue, choice.Style));
+            section.Rows.Add(new(item, item.SensorId is not null ? sensors[0].Name : Loc.GetIn(english ?? !Loc.IsRtl ? "en" : "fa", item.LabelKey), item.IsMeasured ? Unit.None : item.Of is not null ? Unit.Percent : sensors[0].Unit, [.. sensors.Select(s => s.Id)], choice.Chart, section.Hue, choice.Style));
         }
         return sections;
     }

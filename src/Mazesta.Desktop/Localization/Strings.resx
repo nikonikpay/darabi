@@ -4852,4 +4852,45 @@ Cancel: stop.</value></data>
   <data name="Overlay_Menu_Move" xml:space="preserve"><value>Move or resize with the mouse</value></data>
   <data name="Overlay_Menu_MoveDone" xml:space="preserve"><value>Finish moving</value></data>
   <data name="Overlay_Menu_Save" xml:space="preserve"><value>Save</value></data>
+  <data name="Overlay_Word_SystemLoad" xml:space="preserve"><value>SYSTEM LOAD</value></data>
+  <data name="Overlay_Word_FrameTimeTitle" xml:space="preserve"><value>FRAME TIME</value></data>
+  <data name="Overlay_Word_FrameTime" xml:space="preserve"><value>Frame time</value></data>
+  <data name="Overlay_Word_Temp" xml:space="preserve"><value>Temp</value></data>
+  <data name="Overlay_Word_Clock" xml:space="preserve"><value>Clock</value></data>
+  <data name="Overlay_Word_Power" xml:space="preserve"><value>Power</value></data>
+  <data name="Overlay_Word_Voltage" xml:space="preserve"><value>Voltage</value></data>
+  <data name="Overlay_Word_GpuFan" xml:space="preserve"><value>GPU FAN</value></data>
+  <data name="Overlay_Word_Disk" xml:space="preserve"><value>DISK</value></data>
+  <data name="Overlay_Word_Read" xml:space="preserve"><value>Read</value></data>
+  <data name="Overlay_Word_Write" xml:space="preserve"><value>Write</value></data>
+  <data name="Overlay_Word_Of" xml:space="preserve"><value>of</value></data>
+  <data name="Overlay_Word_Net" xml:space="preserve"><value>NET</value></data>
+  <data name="Overlay_Word_Performance" xml:space="preserve"><value>PERFORMANCE</value></data>
+  <data name="Overlay_Word_Device" xml:space="preserve"><value>DEVICE</value></data>
+  <data name="Overlay_Word_Load" xml:space="preserve"><value>LOAD</value></data>
+  <data name="Overlay_Word_Ping" xml:space="preserve"><value>PING</value></data>
+  <data name="Overlay_Word_Thermals" xml:space="preserve"><value>THERMALS</value></data>
+  <data name="Overlay_Word_GpuHotSpot" xml:space="preserve"><value>GPU HOT SPOT</value></data>
+  <data name="Overlay_Word_GpuCore" xml:space="preserve"><value>GPU CORE</value></data>
+  <data name="Overlay_Word_CpuPackage" xml:space="preserve"><value>CPU PACKAGE</value></data>
+  <data name="Overlay_Word_Peak" xml:space="preserve"><value>PEAK</value></data>
+  <data name="Overlay_Word_Sensor" xml:space="preserve"><value>Sensor</value></data>
+  <data name="Overlay_Word_Now" xml:space="preserve"><value>NOW</value></data>
+  <data name="Overlay_Word_Max" xml:space="preserve"><value>Max</value></data>
+  <data name="Overlay_Word_Min" xml:space="preserve"><value>Min</value></data>
+  <data name="Overlay_Word_Avg" xml:space="preserve"><value>Avg</value></data>
+  <data name="Overlay_Word_Package" xml:space="preserve"><value>Package</value></data>
+  <data name="Overlay_Word_HotCore" xml:space="preserve"><value>Hottest core</value></data>
+  <data name="Overlay_Word_Core" xml:space="preserve"><value>Core</value></data>
+  <data name="Overlay_Word_System" xml:space="preserve"><value>SYSTEM</value></data>
+  <data name="Overlay_Word_FullSensors" xml:space="preserve"><value>FULL SENSORS</value></data>
+  <data name="Overlay_Word_Installed" xml:space="preserve"><value>installed</value></data>
+  <data name="Overlay_Word_Used" xml:space="preserve"><value>Used</value></data>
+  <data name="Overlay_Word_RawFps" xml:space="preserve"><value>Raw FPS</value></data>
+  <data name="Overlay_Word_RawTime" xml:space="preserve"><value>Raw time</value></data>
+  <data name="Overlay_Word_Fg" xml:space="preserve"><value>FG</value></data>
+  <data name="Overlay_Word_InputLag" xml:space="preserve"><value>Input lag</value></data>
+  <data name="Overlay_Word_Raw" xml:space="preserve"><value>RAW</value></data>
+  <data name="Overlay_Word_Lag" xml:space="preserve"><value>LAG</value></data>
+  <data name="Overlay_Word_Game" xml:space="preserve"><value>GAME</value></data>
 </root>
