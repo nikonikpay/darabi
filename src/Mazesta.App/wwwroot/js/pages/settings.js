@@ -6,9 +6,13 @@ import { h, icon, toast } from "../ui.js";
 import { setField } from "./tests.js";
 import { box } from "../groups.js";
 import { boot } from "../app.js";
+import { isLight, setTheme } from "../theme.js";
 
 export function mount(el) {
   const set = (field, value) => call("settings.set", { field, value });
+  // The look is the viewer's own (kept in the browser profile, applied at once), not a program setting, so it is not saved with the rest.
+  const themeSelect = h("select", { class: "field", "aria-label": t("Settings_Theme"), onchange: (e) => setTheme(e.target.value === "light") }, h("option", { value: "dark" }, t("Theme_Dark")), h("option", { value: "light" }, t("Theme_Light")));
+  themeSelect.value = isLight() ? "light" : "dark";
   const f = {};
   const input = (field, cls = "field lat short") => (f[field] = h("input", { class: cls, oninput: (e) => set(field, e.target.value) }));
   const select = (field) => (f[field] = h("select", { class: "field", onchange: (e) => set(field, e.target.value) }));
@@ -48,7 +52,7 @@ export function mount(el) {
   el.append(h("header", { class: "page-head" }, h("div", {}, h("h1", { class: "page-title" }, t("Nav_Settings")))),
     h("div", { class: "panels flow", style: { marginTop: 0 } },
       box({ kind: "Cpu", ico: "win", title: t("Web_Settings_General"), sub: t("Web_Settings_General_Sub"), i: 0,
-        body: [h("dl", { class: "kv" }, row(t("Settings_Language"), select("language")), row(t("Settings_FastInterval"), input("interval")), row(t("Settings_StorageInterval"), input("storageInterval")),
+        body: [h("dl", { class: "kv" }, row(t("Settings_Language"), select("language")), row(t("Settings_Theme"), themeSelect), row(t("Settings_FastInterval"), input("interval")), row(t("Settings_StorageInterval"), input("storageInterval")),
           nameRow, row(t("Settings_RenderMode"), select("renderMode"))),
         h("div", { class: "btn-row" }, h("button", { class: "btn primary", onclick: () => call("settings.exec", { cmd: "save" }) }, t("Settings_Save"))), message] }),
       // The background monitor: its state first, then when it checks, then what it warns about; one Save for the whole box.

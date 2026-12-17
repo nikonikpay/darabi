@@ -147,3 +147,7 @@ Easing `cubic-bezier(0.16, 1, 0.3, 1)`; 160ms for colour and border, 520ms for m
 - **Don't** lay yellow down as a whole plane; it is a marking.
 - **Don't** draw the frame rate as bars.
 - **Don't** add looping animation, timers that wake without need, or heavy libraries.
+
+## Themes
+
+Two looks share one set of tokens: graphite (the default, described above) and **cream** (`html[data-theme="light"]` in `app.css`: a warm paper ground `#eae7df`, white panels, ink `#202625`). The yellow stays the fill colour of buttons, ticks and switches in both; yellow used as *text*, a notch or a focus ring goes through `--accent` (yellow on graphite, dark gold `#805500` on cream). Part hues and `--pass`/`--fail`/`--warn` have darker cream values so they keep 4.5:1 as text. Hovers and hairlines use `rgb(var(--w) / a)` (white on graphite, black on cream). The choice is the viewer's, kept in `localStorage` (`mazesta.theme`) and applied by `js/theme-boot.js` before the first paint; changing it redraws the open page (charts read the tokens when they draw). The overlay window, the tray and the printed report keep their own palettes.

@@ -4137,7 +4137,7 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Help_Nav_Drivers" xml:space="preserve"><value>درایور کارت گرافیک در مقایسه با جدیدترین نسخه‌ی سازنده، درایورهای مادربرد از سایت سازنده، درایورهای Windows Update و دستگاه‌هایی که درایور سالم ندارند. تا دکمه را نزنید چیزی نصب نمی‌شود.</value></data>
   <data name="Help_Nav_Reports" xml:space="preserve"><value>هر اجرای تست به‌صورت گزارش ذخیره می‌شود: باز کنید، دو گزارش را مقایسه کنید، یادداشت و شماره‌ی سرویس اضافه کنید، حذف کنید یا خلاصه‌اش را به سایت مازستا بفرستید. هر گزارش را می‌شود «قبل از سرویس» یا «بعد از سرویس» علامت زد: سایت آن را در فرم همان سرویس می‌گذارد و هر دو را کنار هم به مشتری نشان می‌دهد. دکمهٔ «خلاصه (PDF در قطع A4)» از هر گزارش یک برگهٔ یک‌صفحه‌ای برای چاپ و تحویل می‌سازد: نتیجهٔ کلی، یک کادر برای هر قطعه، و تست‌ها و بنچمارک‌ها.</value></data>
   <data name="Help_Nav_Messages" xml:space="preserve"><value>پیام‌هایی که مازستا برای این سیستم یا همه‌ی سیستم‌ها فرستاده، که اینجا برای خواندن دوباره می‌مانند.</value></data>
-  <data name="Help_Nav_Settings" xml:space="preserve"><value>زبان، حالت نمایش، پایشگر پس‌زمینه و هشدارهایش، میان‌برهای صفحه‌کلید، پوشه‌ی داده‌ها و آنچه به سایت مازستا فرستاده می‌شود.</value></data>
+  <data name="Help_Nav_Settings" xml:space="preserve"><value>زبان، حالت نمایش، پایشگر پس‌زمینه و هشدارهایش، میان‌برهای صفحه‌کلید، پوشه‌ی داده‌ها و آنچه به سایت مازستا فرستاده می‌شود. «تم ظاهری» کل برنامه را بین حالت تیره (زغالی) و کرم (روشن) عوض می‌کند؛ دکمهٔ کنار ساعت در پایین هر صفحه هم همین کار را می‌کند و انتخاب شما ذخیره می‌ماند.</value></data>
   <data name="Help_Nav_AppUpdate" xml:space="preserve"><value>نسخه‌ی برنامه و آپدیت‌هایش از سایت مازستا، و فهرست‌های مقایسه‌ی بنچمارک. همه‌چیز قبل از استفاده با امضای مازستا بررسی می‌شود.</value></data>
   <data name="Help_Nav_Help" xml:space="preserve"><value>همین صفحه. هر بخش تازه‌ی برنامه اینجا اضافه می‌شود.</value></data>
   <data name="Help_Nav_Assistant" xml:space="preserve"><value>دستیار در ستون کنار صفحه‌ها: درباره‌ی همین سیستم (قطعه‌ها، دما، گزارش‌ها، بازی‌ها، برنامه‌ها) یا اینکه هر چیز کجای برنامه است ساده بپرسید؛ جواب می‌دهد یا صفحه را باز می‌کند. از منوی کنار صفحه باز می‌شود.</value></data>
@@ -4893,4 +4893,16 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Overlay_Word_Raw" xml:space="preserve"><value>خام</value></data>
   <data name="Overlay_Word_Lag" xml:space="preserve"><value>تأخیر</value></data>
   <data name="Overlay_Word_Game" xml:space="preserve"><value>بازی</value></data>
+  <data name="Settings_Theme" xml:space="preserve">
+    <value>تم ظاهری</value>
+  </data>
+  <data name="Theme_Dark" xml:space="preserve">
+    <value>تیره</value>
+  </data>
+  <data name="Theme_Light" xml:space="preserve">
+    <value>کرم</value>
+  </data>
+  <data name="Theme_Toggle" xml:space="preserve">
+    <value>تغییر تم: تیره یا کرم</value>
+  </data>
 </root>

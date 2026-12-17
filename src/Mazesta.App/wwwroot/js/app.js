@@ -8,6 +8,7 @@ import { h, clear, icon, toast } from "./ui.js";
 import { LOGO_VIEWBOX, LOGO_PATHS } from "./logo.js";
 import { searchBox, mark as markBox } from "./search.js";
 import { isLocked, lockedPage, startAccess } from "./access.js";
+import { isLight, setTheme } from "./theme.js";
 
 export const PAGES = [
   { id: "dashboard", key: "Nav_Dashboard", load: () => import("./pages/dashboard.js") },
@@ -78,6 +79,8 @@ const still = new URLSearchParams(location.search).has("still");
 if (still) document.documentElement.dataset.still = "";
 const app = document.getElementById("app"), stage = document.getElementById("stage"), index = document.getElementById("index"), band = document.getElementById("band"), asst = document.getElementById("asst");
 let unmount = null, current = null, ready = false, shownLocked = false;   // shownLocked: the open page is the lock's panel
+
+window.addEventListener("theme:changed", () => { const id = current?.id; if (id) { current = null; show(id); } });
 
 export function go(id) { if (location.hash !== `#/${id}`) location.hash = `#/${id}`; else show(id); }
 
@@ -163,7 +166,10 @@ function renderBand(info) {
   const bench = h("span", { class: "pill run", id: "bench-mode", hidden: true, title: t("Web_Quiet_Text") }, t("Web_Quiet_Title"));
   const fa = info.language === "fa";
   const lang = live ? h("button", { class: "btn quiet", id: "lang", title: t("Settings_Language"), lang: fa ? "en" : "fa", onclick: async () => { await call("app.setLanguage", { value: fa ? "en" : "fa" }); location.reload(); } }, fa ? "English" : "فارسی") : null;
-  band.append(...[status, interval, bench, h("span", { class: "grow" }), live ? null : h("span", { class: "pill warn" }, t("Web_DemoData")), overlay, pause, lang].filter(Boolean));
+  // One button for both looks: it names the one it switches to.
+  const paintTheme = () => theme.replaceChildren(icon(isLight() ? "moon" : "sun"), t(isLight() ? "Theme_Dark" : "Theme_Light"));
+  const theme = h("button", { class: "btn quiet", id: "theme", type: "button", title: t("Theme_Toggle"), onclick: () => { setTheme(!isLight()); paintTheme(); } }); paintTheme();
+  band.append(...[status, interval, bench, h("span", { class: "grow" }), live ? null : h("span", { class: "pill warn" }, t("Web_DemoData")), overlay, pause, theme, lang].filter(Boolean));
 }
 function setPause(p) { const b = document.getElementById("pause"); if (b) b.textContent = t(p ? "Status_Resume" : "Status_Pause"); }
 
