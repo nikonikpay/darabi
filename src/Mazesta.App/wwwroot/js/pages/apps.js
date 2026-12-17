@@ -32,8 +32,9 @@ export function mountList(el, games) {
   el.append(h("header", { class: "page-head" }, h("div", {}, h("h1", { class: "page-title" }, t(games ? "Games_Title" : "Apps_Title")), h("p", { class: "page-lede" }, t(games ? "Games_Lede" : "Apps_Lede")))),
     h("div", { class: "apps-top" },
       h("section", { class: "panel p-ai" }, h("header", { class: "panel-head" }, h("span", { class: "ico" }, icon("board")), h("h2", { class: "panel-title" }, t("Apps_This")), count), machine),
-      h("section", { class: "panel apps-ai" }, h("header", { class: "panel-head" }, h("span", { class: "ico" }, icon("chat")), h("h2", { class: "panel-title" }, t("Apps_Ai"))),
-        h("p", { class: "caption" }, t(games ? "Games_Ai_Text" : "Apps_Ai_Text")), h("div", { class: "btn-row" }, h("button", { class: "btn", onclick: () => go("ai") }, icon("chat"), t("Nav_Ai"))))),
+      // the AI models belong to the programs page, not the games page
+      games ? null : h("section", { class: "panel apps-ai" }, h("header", { class: "panel-head" }, h("span", { class: "ico" }, icon("chat")), h("h2", { class: "panel-title" }, t("Apps_Ai"))),
+        h("p", { class: "caption" }, t("Apps_Ai_Text")), h("div", { class: "btn-row" }, h("button", { class: "btn", onclick: () => go("ai") }, icon("chat"), t("Nav_Ai"))))),
     h("div", { class: "apps-bar" }, games ? h("p", { class: "caption games-note" }, t("Games_Note")) : chips, h("span", { class: "grow" }), search), list);
 
   let s = null, cat = "";

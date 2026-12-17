@@ -2,7 +2,7 @@
    beside it, the run bar under it. Colours are app.css's tokens, so both themes follow; the cards and the summary are dark plates in both, as in
    the design. Everything is scoped under .hy (or the page that holds it), so no other page changes. */
 
-.hy .p-cpu { --hy: #5ba8ff; } .hy .p-gpu { --hy: #b38bff; } .hy .p-ram { --hy: #35d0e0; } .hy .p-storage { --hy: #ff9a4d; } .hy .p-net { --hy: #ff78b9; }
+.hy .p-cpu { --hy: #5ba8ff; } .hy .p-gpu { --hy: #ff7f6b; } .hy .p-ram { --hy: #35d0e0; } .hy .p-storage { --hy: #ffb84d; } .hy .p-net { --hy: #ff78b9; }
 .hy .p-board, .hy .p-power, .hy .p-win, .hy .p-game { --hy: #d9ccb0; }
 
 /* A page that holds the frame fills the window's height; the list and the queue scroll inside it. */
@@ -80,12 +80,12 @@
 .hy .q-row > .hy-pict { width: 34px; height: 34px; }
 
 /* Benchmarks: the three lengths in the row, the last and the best result as columns, and the run as a play button */
-.hy-bench .groups .q-row { grid-template-columns: 20px 34px minmax(0, 1fr) auto minmax(84px, auto) minmax(84px, auto) 32px 32px 32px; grid-template-areas: "check pict name dur last best chart play gear"; }
+.hy-bench .groups .q-row { grid-template-columns: 20px 34px minmax(130px, 1fr) auto minmax(84px, 112px) minmax(84px, 112px) 32px 32px 32px; grid-template-areas: "check pict name dur last best chart play gear"; }
 .hy-bench .q-row > .hy-dur { grid-area: dur; }
 /* The three lengths as the design draws them: one fixed-width strip, quiet until chosen, the chosen one filled in its own tint. */
-.hy-bench .dur-choice { display: flex; gap: 3px; width: 190px; }
-.hy-bench .dur-pick { --d: #6bdfcc; flex: 1; min-width: 0; font-size: 11.5px; font-weight: 600; padding: 4px 3px; border-radius: 5px; background: transparent; border: 1px solid var(--rule-2); color: var(--paper-3); }
-.hy-bench .dur-pick.dp-1 { --d: #ffce63; } .hy-bench .dur-pick.dp-2 { --d: #c4a4ff; }
+.hy-bench .dur-choice { display: flex; gap: 3px; width: 148px; }
+.hy-bench .dur-pick { --d: #6bdfcc; flex: 1; min-width: 0; font-size: 10.5px; font-weight: 600; padding: 3px 2px; border-radius: 5px; white-space: nowrap; background: transparent; border: 1px solid var(--rule-2); color: var(--paper-3); }
+.hy-bench .dur-pick.dp-1 { --d: #ffce63; } .hy-bench .dur-pick.dp-2 { --d: #ff9a85; }
 .hy-bench .dur-pick:hover { background: color-mix(in oklab, var(--d) 18%, transparent); color: var(--paper); }
 .hy-bench .dur-pick[aria-checked="true"] { background: var(--d); border-color: transparent; color: #152127; font-weight: 800; }
 .hy-bench .q-row > .state { grid-area: auto; grid-column: 2 / -1; justify-content: flex-start; }
@@ -96,14 +96,14 @@
 .hy-best b { color: var(--paper-2); font-weight: 600; }
 .hy-play { color: var(--accent); }
 .hy-play:hover:not(:disabled) { background: var(--yellow-soft); }
-.hy-head { display: grid; grid-template-columns: 20px 34px minmax(0, 1fr) auto minmax(84px, auto) minmax(84px, auto) 32px 32px 32px; gap: 4px 12px; padding: 6px 16px; font-size: 12px; color: var(--paper-3); background: var(--ink-3); border-bottom: 1px solid var(--rule); }
+.hy-head { display: grid; grid-template-columns: 20px 34px minmax(130px, 1fr) auto minmax(84px, 112px) minmax(84px, 112px) 32px 32px 32px; gap: 4px 12px; padding: 6px 16px; font-size: 12px; color: var(--paper-3); background: var(--ink-3); border-bottom: 1px solid var(--rule); }
 .hy-head > span { text-align: center; } .hy-head .hy-h-name { grid-column: 2 / 4; text-align: start; } .hy-head .hy-h-dur { grid-column: 4; }
 .hy-bench .q-row.active > .metrics { display: flex; }
 .hy-rounds { color: var(--paper-3); font-size: 11.5px; margin-top: 4px; }
 
 /* The summary and the queue: a dark plate in both themes */
 .hy-side { overflow: auto; }
-.hy-hero { --c-cpu: #5ba8ff; --c-gpu: #b38bff; --c-ram: #35d0e0; --c-storage: #ff9a4d; --c-net: #ff78b9; --c-board: #d9ccb0; --c-power: #ffda35; --paper-2: #b6bec5; --paper-3: #8d969e;
+.hy-hero { --c-cpu: #5ba8ff; --c-gpu: #ff7f6b; --c-ram: #35d0e0; --c-storage: #ffb84d; --c-net: #ff78b9; --c-board: #d9ccb0; --c-power: #ffda35; --paper-2: #b6bec5; --paper-3: #8d969e;
   flex: none; padding: 14px 18px; color: #f4f4ef; background: linear-gradient(125deg, #2c3539, #21272b); border-bottom: 1px solid var(--rule); }
 .hy-hero h2 { margin: 0 0 10px; font-size: 17px; }
 .hy-hero-row { display: flex; align-items: center; gap: 16px; }
@@ -131,7 +131,7 @@
 /* Smaller windows: the cards shrink, then the summary goes under the list */
 @media (max-height: 760px) { .hy-card { height: 76px; } .hy-art { width: 30%; } .hy-hero { padding: 10px 16px; } .hy-gauge { width: 84px; height: 84px; } .hy-gauge b { font-size: 22px; } .hy .groups .q-row { padding-block: 6px; } }
 /* A narrow list (a small window, the side bar open): the benchmark row takes two lines, the best result stays in the opened row */
-@container (max-width: 800px) {
+@container (max-width: 940px) {
   .hy-bench .groups .q-row { grid-template-columns: 20px 34px minmax(0, 1fr) auto auto 32px 32px 32px; grid-template-areas: "check pict name name name chart play gear" ". . dur dur last last last last"; }
   .hy-bench .q-row > .hy-best, .hy-head { display: none; }
 }
@@ -227,3 +227,77 @@
 .hy-stand { display: grid; gap: 6px; margin-top: 6px; } .hy-stand .progress { height: 6px; }
 .det-body { min-height: 120px; } .sheet .tune-seg { margin-top: 0; }
 .hy-focus[hidden] { display: none; }
+
+/* ———— Orbit: one card language for every page, and a calmer light look ———— */
+:root { --r-panel: 14px; --r-ctl: 9px; --r-well: 9px; --gx: 100%; }
+[dir="ltr"] { --gx: 0%; }
+/* the light look: a soft stone ground and warm cream cards, dark ink: nothing glares (the design's Orbit light) */
+:root[data-theme="light"] {
+  --ink: #d8d6cc; --ink-2: #f1efe6; --ink-3: #e6e3d8; --ink-4: #d3d0c4; --side: #e7e4d9; --well: #f6f4ec;
+  --paper: #1c2024; --paper-2: #3b4046; --paper-3: #595e63; --rule: #cac6b8; --rule-2: #b5b1a2;
+  --accent: #765000; --yellow-soft: rgb(214 160 0 / 0.2);
+}
+
+/* a card: a hairline tinted by its part, a soft glow of that colour from the corner where its icon sits */
+.panel, .tile { border: 1px solid color-mix(in srgb, var(--hue, var(--rule-2)) 24%, var(--rule)); border-radius: var(--r-panel); box-shadow: none;
+  background: radial-gradient(120% 130% at var(--gx) 0%, color-mix(in srgb, var(--hue, transparent) 12%, transparent), transparent 58%), var(--ink-2); }
+.tile { border-inline-start-width: 1px; box-shadow: inset 0 2px 0 color-mix(in srgb, var(--hue) 65%, transparent); }
+.panel:hover, a.tile:hover { border-color: color-mix(in srgb, var(--hue, var(--rule-2)) 52%, var(--rule)); }
+a.tile:hover { background: radial-gradient(120% 130% at var(--gx) 0%, color-mix(in srgb, var(--hue) 20%, transparent), transparent 62%), var(--ink-2); }
+.panel-head .ico { width: 34px; height: 34px; border-radius: 11px; color: var(--hue); background: color-mix(in srgb, var(--hue) 17%, transparent); }
+.panel-head .ico svg { width: 19px; height: 19px; }
+.btn { border-radius: var(--r-ctl); }
+
+/* the rail: each family a tinted key in its own colour over its name; the open one filled */
+.index-list a { height: 62px; gap: 2px; }
+.index-list .n-ico, .index-list a:hover .n-ico { width: 34px; height: 34px; border-radius: 11px; color: var(--hue); background: color-mix(in oklab, var(--hue) 16%, transparent); }
+.index-list a:hover .n-ico { background: color-mix(in oklab, var(--hue) 30%, transparent); }
+.index-list a svg { width: 20px; height: 20px; }
+.index-list a[aria-current="page"], [dir="ltr"] .index-list a[aria-current="page"] { background: color-mix(in srgb, var(--hue) 11%, transparent); }
+.index-list a[aria-current="page"] .n-ico { color: #17191b; background: linear-gradient(135deg, var(--hue), color-mix(in oklab, var(--hue) 55%, #fff)); box-shadow: 0 6px 16px -8px var(--hue); }
+.index-list a[aria-current="page"] .nm { color: var(--paper); }
+.index-list a[aria-current="page"]::before { background: var(--hue); }
+.index-asst { --hue: var(--c-ram); height: 58px; border-radius: 12px; }
+.index-asst svg { width: 20px; height: 20px; }
+/* the support key: one round yellow button that fits the narrow rail */
+.index-support { display: grid; place-items: center; width: 46px; height: 46px; margin: 10px auto 0; padding: 0; border: 0; border-radius: 50%; background: var(--yellow); box-shadow: 0 8px 18px -8px var(--yellow); }
+.index-support .sup-ico { width: 100%; height: 100%; border-radius: 50%; background: none; }
+.index-support .sup-ico svg { animation: wiggle 900ms var(--ease) 1.6s 1 both; }
+.index-support:hover { transform: scale(1.06); box-shadow: 0 10px 22px -8px var(--yellow); }
+.index-gap { min-height: 4px; }
+
+/* a long explanation folds into a "?" beside its title (js/tips.js) */
+.tip-src { display: none !important; }
+button.tip { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-inline-start: 10px; padding: 0; border-radius: 50%; border: 1px solid var(--rule-2); background: transparent; color: var(--paper-3);
+  font: 700 13px/1 var(--fa); cursor: pointer; vertical-align: middle; transition: background var(--fast), color var(--fast), transform var(--fast) var(--ease), border-color var(--fast); }
+button.tip:hover, button.tip[aria-expanded="true"] { background: var(--yellow); border-color: var(--yellow); color: var(--on-yellow); transform: scale(1.12); }
+button.tip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tip-pop { position: fixed; z-index: 60; max-width: min(380px, calc(100vw - 16px)); padding: 12px 15px; border-radius: 12px; background: var(--ink-2); color: var(--paper); border: 1px solid var(--rule-2);
+  box-shadow: 0 16px 40px -14px rgb(0 0 0 / .55); font: 400 13px/1.8 var(--fa); animation: tipin 170ms var(--ease) both; }
+@keyframes tipin { from { opacity: 0; transform: translateY(-5px) scale(.97); } }
+
+/* GPU tuning: the card's strip as the design's meter — its picture behind the name, the readouts a row of big figures between hairlines */
+.tune-meter { overflow: hidden; --hue: var(--c-gpu); }
+.tune-meter > .hy-art { position: absolute; inset-inline-end: 64px; top: 6px; width: 112px; height: 80px; opacity: .55; z-index: 0; pointer-events: none; }
+.tune-meter > :not(.hy-art) { position: relative; z-index: 1; }
+.tune-meter .panel-title { font-size: 20px; }
+.tune-meter .live { gap: 0; margin-top: 4px; }
+.tune-meter .live > div { background: none; border: 0; box-shadow: none; border-radius: 0; padding: 6px 16px; border-inline-start: 1px solid var(--rule); }
+.tune-meter .live > div:first-child { border-inline-start: 0; padding-inline-start: 0; }
+.tune-meter .live .caption { font-size: 12px; }
+@media (max-width: 1150px) { .tune-meter .live { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 8px; } .tune-meter .live > div:nth-child(3n + 1) { border-inline-start: 0; } .tune-meter > .hy-art { display: none; } }
+/* on the cream the bright key colours of the rail are darkened so the icons read */
+:root[data-theme="light"] .index-list a:not([aria-current="page"]) .n-ico { color: color-mix(in srgb, var(--hue) 52%, #1c2024); }
+:root[data-theme="light"] .index-list a[aria-current="page"] .n-ico { color: #17191b; }
+
+/* Programs and games: this computer's figures as a row of readout tiles (full width when the AI box is not beside it); a program's verdict as a lit top edge, not a side stripe */
+.apps-top:has(> :only-child) { grid-template-columns: 1fr; }
+.apps-pc { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-top: 10px; }
+.apps-pc > div { display: grid; gap: 2px; padding: 9px 13px; border-radius: 11px; background: var(--well); border: 1px solid var(--rule); min-width: 0; }
+.apps-pc dt { font-size: 11.5px; color: var(--paper-3); } .apps-pc dd { margin: 0; font-weight: 700; font-size: 14px; overflow: hidden; text-overflow: ellipsis; }
+.apps-card { --lv: var(--fail); border: 1px solid color-mix(in srgb, var(--lv) 26%, var(--rule)); border-inline-start-width: 1px; box-shadow: inset 0 3px 0 var(--lv);
+  background: radial-gradient(120% 120% at var(--gx) 0%, color-mix(in srgb, var(--lv) 10%, transparent), transparent 60%), var(--ink-2); transition: transform var(--fast) var(--ease), border-color var(--fast); }
+.apps-card:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--lv) 55%, var(--rule)); }
+.apps-card.lv-Minimum { --lv: var(--warn); } .apps-card.lv-Recommended { --lv: var(--pass); } .apps-card.lv-HighEnd { --lv: var(--yellow); }
+.apps-chip { border-radius: 10px; }
+.apps-chip[aria-selected="true"] { box-shadow: 0 6px 14px -8px var(--yellow); }

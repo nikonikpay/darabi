@@ -7,6 +7,7 @@ import { h, icon } from "../ui.js";
 import { setField } from "./tests.js";
 import { box } from "../groups.js";
 import { curveEditor as fanCurveEditor, profileSaver } from "./fans.js";
+import { drawing } from "../hybrid.js";
 
 const SVG = "http://www.w3.org/2000/svg";
 const s = (tag, attrs = {}, ...kids) => { const e = document.createElementNS(SVG, tag); for (const [k, v] of Object.entries(attrs)) if (v !== null && v !== undefined) e.setAttribute(k, v); e.append(...kids); return e; };
@@ -274,7 +275,9 @@ export function mount(el) {
   const tabBar = h("div", { class: "tune-seg", role: "group", "aria-label": t("Nav_Tuning") }, TABS.map(([ic, k], i) => h("button", { type: "button", "aria-pressed": "false", onclick: () => pick(i) }, icon(ic), t(k))));
   const pick = (i) => { tabAt = i; secs.forEach((x, j) => { x.hidden = j !== i; }); [...tabBar.children].forEach((b, j) => b.setAttribute("aria-pressed", String(j === i))); };
   el.addEventListener("reveal", (e) => { const j = secs.findIndex((x) => x.contains(e.target)); if (j >= 0) pick(j); });
-  el.querySelector(".has-device > .panel").after(tabBar); pick(0);
+  // The card's strip as the design's meter: its picture behind the name, the live readouts as a row of big figures.
+  const meter = el.querySelector(".has-device > .panel"); meter.classList.add("tune-meter"); meter.prepend(drawing("Gpu"));
+  meter.after(tabBar); pick(0);
 
   let shownLog = -1, shownProfiles = "", shownRules = "";
   function update(x) {

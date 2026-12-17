@@ -1,5 +1,5 @@
 /* Mazesta web edition: bench test gear. A graphite faceplate, flat panels with small corners, and every part of the machine on its own
-   channel colour (CPU blue, GPU violet, RAM cyan, storage orange, network pink, board sand), worn as a solid channel tag like a scope's
+   channel colour (CPU blue, GPU coral, RAM cyan, storage orange, network pink, board sand), worn as a solid channel tag like a scope's
    CH1 key, and as its trace, its scale and its readout. Live numbers sit in recessed readout windows; shares are graduated scales.
    The brand yellow is a marking, not a glow: the active page, primary actions, focus.
    State colours are laws: --pass only for passed, --fail only for failed, the hatch only for "not measured". No part hue is green or red.
@@ -36,9 +36,9 @@
   --warn: #f2a122;
   /* Part hues: light enough for 7:1 against the surfaces as text, and dark text on them stays above 7:1 too. */
   --c-cpu: #5ba8ff;
-  --c-gpu: #b38bff;
+  --c-gpu: #ff7f6b;
   --c-ram: #35d0e0;
-  --c-storage: #ff9a4d;
+  --c-storage: #ffb84d;
   --c-net: #ff78b9;
   --c-board: #d9ccb0;
   --c-power: #fdd400;
@@ -72,7 +72,7 @@
   --yellow: #ffd533; --yellow-deep: #e0b100; --yellow-soft: rgb(220 165 1 / 0.18); --on-yellow: #17191b; --on-yellow-2: #4d4000;
   --accent: #805500; --w: 0 0 0;
   --pass: #0a7a5f; --fail: #b3361a; --warn: #946000;
-  --c-cpu: #1f64c4; --c-gpu: #7040d0; --c-ram: #0a7f8c; --c-storage: #b85410; --c-net: #c0307d; --c-board: #7a6a45; --c-power: #a67800; --c-tool: #4a6482;
+  --c-cpu: #1f64c4; --c-gpu: #c8472b; --c-ram: #0a7f8c; --c-storage: #b85410; --c-net: #c0307d; --c-board: #7a6a45; --c-power: #a67800; --c-tool: #4a6482;
   --shadow: 0 1px 0 rgb(var(--w) / 0.8) inset;
   --recess: inset 0 1px 2px rgb(0 0 0 / 0.12);
   --ticks: repeating-linear-gradient(to right, rgb(0 0 0 / 0.2) 0 1px, transparent 1px 10%);
@@ -152,7 +152,7 @@ input, select, textarea, button { font: inherit; color: inherit; caret-color: va
 .index-list a[aria-current="page"] .nm { font-weight: 750; }
 .index-list a[aria-current="page"]::before { content: ""; position: absolute; inset-inline-start: 0; top: 12px; bottom: 12px; width: 3px; border-radius: 3px; background: var(--hue); }
 .index-list .sep { height: 1px; background: var(--rule); margin: 8px 10px; }
-.index-asst { --hue: var(--c-gpu, #8e7dff); display: grid; grid-template-columns: 20px 1fr; align-items: center; gap: 12px; height: 42px; flex: none; margin: 12px 0 0; padding: 0 12px; border: 1px solid color-mix(in oklab, var(--hue) 55%, transparent); border-radius: var(--r-ctl);
+.index-asst { --hue: var(--c-gpu, #ff7f6b); display: grid; grid-template-columns: 20px 1fr; align-items: center; gap: 12px; height: 42px; flex: none; margin: 12px 0 0; padding: 0 12px; border: 1px solid color-mix(in oklab, var(--hue) 55%, transparent); border-radius: var(--r-ctl);
   background: color-mix(in oklab, var(--hue) 16%, var(--ink-2)); color: var(--paper); font: 700 14px var(--fa); text-align: start; cursor: pointer; transition: background var(--fast), border-color var(--fast); }
 .index-asst:hover { background: color-mix(in oklab, var(--hue) 26%, var(--ink-2)); border-color: var(--hue); }
 .index-asst svg { width: 18px; height: 18px; stroke: var(--hue); stroke-width: 1.9; }
@@ -225,7 +225,7 @@ input, select, textarea, button { font: inherit; color: inherit; caret-color: va
 /* A tinted button: its own hue for the border, the text and a faint fill, so neighbours read as different things. */
 .btn.tint { --tint: var(--paper-2); border-color: color-mix(in oklab, var(--tint) 55%, transparent); background: color-mix(in oklab, var(--tint) 13%, var(--ink-3)); color: var(--tint); }
 .btn.tint:hover:not(:disabled) { border-color: var(--tint); background: color-mix(in oklab, var(--tint) 24%, var(--ink-3)); }
-.btn.t-scan { --tint: #5ba8ff; } .btn.t-dark { --tint: #b79cff; } .btn.t-release { --tint: #ff9a4d; }
+.btn.t-scan { --tint: #5ba8ff; } .btn.t-dark { --tint: #ff9a85; } .btn.t-release { --tint: #ff9a4d; }
 .btn.t-share { --tint: var(--c-cpu); } .btn.t-send { --tint: var(--pass); } .btn.t-chart { --tint: var(--c-ram); }
 .btn.quiet.pick { border-color: var(--rule-2); background: var(--ink-2); color: var(--paper); }
 .btn.quiet.pick:hover:not(:disabled) { border-color: var(--paper-3); background: var(--ink-4); }
@@ -1327,7 +1327,7 @@ body.popout .chart { height: 100%; min-height: 120px; }
 .cmp-head .big td.num { font: 750 17px var(--lat); font-stretch: 80%; color: var(--hue, var(--yellow)); }
 .cmp-group > summary, .rec-more > summary { cursor: pointer; font-size: 12px; font-weight: 700; color: var(--paper-2); padding: 4px 0; }
 .cmp-group > summary:hover, .rec-more > summary:hover { color: var(--paper); }
-/* a part's own figures wear that part's colour (GPU violet, CPU blue, RAM cyan), as everywhere else in the app */
+/* a part's own figures wear that part's colour (GPU coral, CPU blue, RAM cyan), as everywhere else in the app */
 .cmp-group.p-gpu, .cmp-group.p-cpu, .cmp-group.p-ram { border-inline-start: 3px solid var(--hue); padding-inline-start: 8px; }
 .cmp-group.p-gpu > summary, .cmp-group.p-cpu > summary, .cmp-group.p-ram > summary { color: var(--hue); }
 .cmp td.win { color: var(--hue, var(--yellow)); }
@@ -2000,7 +2000,7 @@ body.popout .chart { height: 100%; min-height: 120px; }
 .p-lights-all { --hue: #3ddc84; border: 2px solid var(--hue); padding-top: 18px;
   background: linear-gradient(160deg, color-mix(in srgb, var(--hue) 14%, var(--ink-2)) 0%, var(--ink-2) 60%);
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--hue) 12%, transparent), 0 14px 36px -18px var(--hue); }
-.p-lights-all::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 5px; border-radius: calc(var(--r-panel) - 2px) calc(var(--r-panel) - 2px) 0 0; background: linear-gradient(90deg, #3ddc84, #35d0e0, #b38bff, #ff78b9, #ff9a4d, #fdd400); }
+.p-lights-all::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 5px; border-radius: calc(var(--r-panel) - 2px) calc(var(--r-panel) - 2px) 0 0; background: linear-gradient(90deg, #3ddc84, #35d0e0, #ff7f6b, #ff78b9, #ff9a4d, #fdd400); }
 .p-lights-all .panel-head .ico { width: 36px; height: 36px; border-radius: 8px; }
 .p-lights-all .panel-title { font-size: 17px; color: var(--hue); }
 .p-lights-all .btn.primary { background: var(--hue); border-color: var(--hue); color: var(--ink); }
@@ -2051,12 +2051,12 @@ div.findings { max-height: none; overflow: visible; }
 .group.p-bench .q-row .extra label.primary { color: var(--paper-2); }
 /* The benchmark's own result in its part's hue, the comparison with other systems in a box of another kind (dashed, its own colour, darker than the row). */
 .group.p-bench .rec-cell { background: color-mix(in oklab, var(--hue, var(--paper)) 9%, var(--ink-3)); border-color: color-mix(in oklab, var(--hue, var(--paper)) 35%, transparent); }
-.peers { --cmp: #9aa7ff; margin-top: 14px; padding: 12px 14px; border: 1px dashed color-mix(in oklab, var(--cmp) 50%, transparent); border-inline-start: 3px solid var(--cmp);
+.peers { --cmp: #7fc8ff; margin-top: 14px; padding: 12px 14px; border: 1px dashed color-mix(in oklab, var(--cmp) 50%, transparent); border-inline-start: 3px solid var(--cmp);
   background: color-mix(in oklab, var(--cmp) 6%, var(--ink)); }
 .peers-head svg, .peers-sub svg { stroke: var(--cmp); }
 /* The three buttons of a list's head: each its own colour and icon, so they read as buttons and not as plain words. */
 .peers-head .btn.tint { --c: #7fb0ff; color: var(--c); background: color-mix(in oklab, var(--c) 12%, transparent); border-color: color-mix(in oklab, var(--c) 45%, transparent); font-weight: 700; }
-.peers-head .btn.tint.engines { --c: #c79bff; } .peers-head .btn.tint.history { --c: #5fd8a4; }
+.peers-head .btn.tint.engines { --c: #ff9a85; } .peers-head .btn.tint.history { --c: #5fd8a4; }
 .peers-head .btn.tint:hover:not(:disabled) { background: color-mix(in oklab, var(--c) 24%, transparent); border-color: var(--c); color: var(--c); }
 .peers-head .btn.tint svg { stroke: currentColor; }
 .peers .peers-sum .pct { color: var(--cmp); }
@@ -2074,7 +2074,7 @@ div.findings { max-height: none; overflow: visible; }
 .fl-check { display: flex !important; align-items: center; gap: 8px; }
 /* Dashboard in colour, like the tools page: each quick action and panel in its own hue, a tinted plate, a gradient key whose icon pops in once and wiggles on hover. Nothing moves on its own. */
 .dash-page .quick button:nth-child(1) { --hue: #4fd68a; } .dash-page .quick button:nth-child(2) { --hue: #fdd400; } .dash-page .quick button:nth-child(3) { --hue: #5ba8ff; }
-.dash-page .quick button:nth-child(4) { --hue: #b38bff; } .dash-page .quick button:nth-child(5) { --hue: #ff78b9; }
+.dash-page .quick button:nth-child(4) { --hue: #ff7f6b; } .dash-page .quick button:nth-child(5) { --hue: #ff78b9; }
 .dash-page .quick button { --i: 0; border-color: color-mix(in oklab, var(--hue) 32%, var(--rule-2)); background: color-mix(in oklab, var(--hue) 10%, var(--ink-3)); transition: border-color var(--fast), background var(--fast), transform var(--fast) var(--ease), box-shadow var(--fast); }
 .dash-page .quick button:nth-child(2) { --i: 1; } .dash-page .quick button:nth-child(3) { --i: 2; } .dash-page .quick button:nth-child(4) { --i: 3; } .dash-page .quick button:nth-child(5) { --i: 4; }
 .dash-page .quick button .ico { width: 28px; height: 28px; border-radius: 8px; color: var(--on-yellow); background: linear-gradient(135deg, var(--hue), color-mix(in oklab, var(--hue) 55%, #fff)); box-shadow: 0 5px 14px -7px var(--hue); }

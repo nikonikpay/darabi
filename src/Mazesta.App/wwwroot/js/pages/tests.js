@@ -184,10 +184,11 @@ export function mount(el) {
     const sum = [...per.values()].reduce((a, b) => a + b, 0), total = s.together ? Math.max(0, ...per.values()) : sum;
     let at = 0; const stops = [...per].map(([k, v]) => { const from = at / sum * 100; at += v; const to = at / sum * 100; return `var(${part(k).hue}) ${from}% ${Math.max(from, to - 0.6)}%, transparent ${Math.max(from, to - 0.6)}% ${to}%`; });
     const gauge = h("div", { class: "hy-gauge", style: { background: sum ? `conic-gradient(${stops.join(",")})` : "" } }, h("b", { class: "num" }, String(+(total / 60).toFixed(total % 60 ? 1 : 0))), h("small", {}, t("Hy_Minutes")));
-    const live = s.running && sel.find((r) => r.outcome === "Running");
+    const live = s.running ? s.rows.find((r) => r.outcome === "Running") : null;   // a row run by its own button is not ticked and still shows
+    const line = live && !sel.includes(live) ? [live, ...sel] : sel;
     if (live) hero.replaceChildren(h("h2", {}, live.name), h("div", { class: "hy-hero-row" }, progressGauge(partOfId(live.id), live.percent * 100), h("div", { class: "hy-legend" }, h("small", {}, t("Hy_Length")), h("b", { class: "num" }, lengthText(live.duration)))));
     else hero.replaceChildren(h("h2", {}, t("Hy_Plan")), h("div", { class: "hy-hero-row" }, gauge, h("div", { class: "hy-legend" }, ...[...per].map(([k, v]) => h("div", { class: `hy-key ${part(k).cls}` }, h("span", {}, t(part(k).key)), h("span", { class: "num" }, lengthText(v)))))));
-    queueBox.replaceChildren(h("h2", {}, t("Hy_Queue", fa(sel.length))), ...(sel.length ? sel.map((r) => queueLine({ kind: partOfId(r.id), name: r.name, length: lengthText(r.duration),
+    queueBox.replaceChildren(h("h2", {}, t("Hy_Queue", fa(line.length))), ...(line.length ? line.map((r) => queueLine({ kind: partOfId(r.id), name: r.name, length: lengthText(r.duration),
       state: s.running ? { cls: OUTCOME[r.outcome] || "none", text: r.outcomeText } : null, remove: () => call("tests.set", { id: r.id, field: "selected", value: false }) })) : [h("div", { class: "empty" }, t("Hy_QueueEmpty"))]));
   }
   // The assistant can open or close every test's options at once.

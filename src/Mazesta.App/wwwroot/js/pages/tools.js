@@ -12,7 +12,7 @@ import { crashesBox } from "./crashes.js";
 import { lockBox, spaceBox, imageBox, renameBox, colorBox, searchBox, mixerBox } from "./files.js";
 
 // neighbours never share a colour
-const HUE = { dns: "#5ba8ff", netfix: "#ff78b9", crashes: "#ff6b6b", repair: "#4fd68a", cleanup: "#ff9a4d", hibernate: "#fdd400", vm: "#35d0e0", hosts: "#b38bff",
+const HUE = { dns: "#5ba8ff", netfix: "#ff78b9", crashes: "#ff6b6b", repair: "#4fd68a", cleanup: "#ff9a4d", hibernate: "#fdd400", vm: "#35d0e0", hosts: "#ff7f6b",
   search: "#5ba8ff", space: "#ff9a4d", locks: "#ff6b8a", rename: "#4fd68a", images: "#f472d0", color: "#fdd400", mixer: "#35d0e0" };
 
 export function mount(el) {
@@ -79,7 +79,7 @@ export function mount(el) {
       box({ cls: "p-host", ico: "net", title: t("Tools_Hosts_Title"), sub: t("Tools_Hosts_Sub"), i: 7, a: "hosts",
         actions: [h("button", { class: "btn quiet", onclick: loadHosts }, icon("refresh"), t("Tools_Hosts_Reload")), h("button", { class: "btn quiet", onclick: () => call("hosts.notepad") }, icon("doc"), t("Tools_Hosts_Notepad"))],
         body: [hostsInfo, hostsMsg], more: [editor, problems, h("div", { class: "btn-row" }, saveBtn, forceBtn, restoreBtn), h("p", { class: "note" }, t("Tools_Hosts_Note"))] })),
-    section("Tools_Sec_Files", "folder", "#b38bff", searchBox(7), spaceBox(8), lockBox(9), renameBox(10), imageBox(11, (ev, fn) => offs.push(on(ev, fn))), colorBox(12), mixerBox(13)));
+    section("Tools_Sec_Files", "folder", "#ff7f6b", searchBox(7), spaceBox(8), lockBox(9), renameBox(10), imageBox(11, (ev, fn) => offs.push(on(ev, fn))), colorBox(12), mixerBox(13)));
   for (const p of el.querySelectorAll(".tools-sec .panel[data-a]")) if (HUE[p.dataset.a]) p.style.setProperty("--hue", HUE[p.dataset.a]);
 
   // ——— Repair state (a session singleton on the host: a long sfc keeps running while the page is closed) ———

@@ -202,11 +202,12 @@ export function benchList(component = null) {
     const sum = [...per.values()].reduce((a, b) => a + b, 0);
     let at = 0; const stops = [...per].map(([k, v]) => { const from = at / sum * 100; at += v; const to = at / sum * 100; return `var(${part(k).hue}) ${from}% ${Math.max(from, to - 0.6)}%, transparent ${Math.max(from, to - 0.6)}% ${to}%`; });
     const gauge = h("div", { class: "hy-gauge", style: { background: sum ? `conic-gradient(${stops.join(",")})` : "" } }, h("b", { class: "num" }, String(+(sum / 60).toFixed(sum % 60 ? 1 : 0))), h("small", {}, t("Hy_Minutes")));
-    const live = s.running && sel.find((r) => r.active);
+    const live = s.running ? mine.find((r) => r.active) : null;   // a run started with its own play button is not ticked, and still shows here
     if (live) hero.replaceChildren(h("h2", {}, live.name), h("div", { class: "hy-hero-row" }, progressGauge(live.component, live.percent), h("div", { class: "hy-legend" }, h("small", {}, t("Hy_Length")), h("b", { class: "num" }, ROUNDS[live.id] ? durLabel(live, Number.parseInt(live.duration, 10)) : lengthText(live.duration)))));
     else hero.replaceChildren(h("h2", {}, t("Hy_PlanBench")), h("div", { class: "hy-hero-row" }, gauge, h("div", { class: "hy-legend" }, ...[...per].map(([k, v]) => h("div", { class: `hy-key ${part(k).cls}` }, h("span", {}, t(part(k).key)), h("span", { class: "num" }, lengthText(v)))),
       rounds ? h("small", { class: "hy-rounds" }, t("Hy_RoundsNote", fa(rounds))) : null)));
-    queueBox.replaceChildren(h("h2", {}, t("Hy_Queue", fa(sel.length))), ...(sel.length ? sel.map((r) => queueLine({ kind: r.component, name: r.name, length: ROUNDS[r.id] ? durLabel(r, Number.parseInt(r.duration, 10)) : lengthText(r.duration),
+    const line = live && !sel.includes(live) ? [live, ...sel] : sel;
+    queueBox.replaceChildren(h("h2", {}, t("Hy_Queue", fa(line.length))), ...(line.length ? line.map((r) => queueLine({ kind: r.component, name: r.name, length: ROUNDS[r.id] ? durLabel(r, Number.parseInt(r.duration, 10)) : lengthText(r.duration),
       state: r.active ? { cls: "run", text: t("Hy_Running") } : null, remove: () => call("bench.set", { id: r.id, field: "selected", value: false }) })) : [h("div", { class: "empty" }, t("Hy_QueueEmptyBench"))]));
   }
   // The row last clicked, beside the list: its last result with a little chart, the record, and where this system stands among the models.

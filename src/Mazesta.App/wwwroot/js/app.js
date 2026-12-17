@@ -65,9 +65,9 @@ export const FAMILIES = [
   { key: "Nav_Help", icon: "doc", pages: ["help"] },
 ];
 // each tab in a colour of its own (neighbours in a family never share one), so the tabs read as buttons, not a grey line
-const TAB_HUE = { monitoring: "#4fd68a", system: "#d9ccb0", cpu: "#5ba8ff", gpu: "#b38bff", ram: "#35d0e0", storage: "#ff9a4d", network: "#ff78b9",
-  tests: "#4fd68a", benchmarks: "#fdd400", checkup: "#5ba8ff", checks: "#35d0e0", apps: "#5ba8ff", ai: "#b38bff", play: "#fdd400", games: "#ff78b9", overlay: "#b38bff",
-  lights: "#fdd400", fans: "#35d0e0", tools: "#5ba8ff", tweaks: "#b38bff", wallpaper: "#ff78b9", wake: "#fdd400", autorun: "#ff9a4d", shield: "#4fd68a", updates: "#35d0e0", drivers: "#ff78b9",
+const TAB_HUE = { monitoring: "#4fd68a", system: "#d9ccb0", cpu: "#5ba8ff", gpu: "#ff7f6b", ram: "#35d0e0", storage: "#ff9a4d", network: "#ff78b9",
+  tests: "#4fd68a", benchmarks: "#fdd400", checkup: "#5ba8ff", checks: "#35d0e0", apps: "#5ba8ff", ai: "#ff7f6b", play: "#fdd400", games: "#ff78b9", overlay: "#ff7f6b",
+  lights: "#fdd400", fans: "#35d0e0", tools: "#5ba8ff", tweaks: "#ff7f6b", wallpaper: "#ff78b9", wake: "#fdd400", autorun: "#ff9a4d", shield: "#4fd68a", updates: "#35d0e0", drivers: "#ff78b9",
   settings: "#9fb6cf", appupdate: "#4fd68a" };
 export const TAB_ICON = { autorun: "play",  monitoring: "pulse", ram: "ram", tests: "flask", benchmarks: "trophy", checkup: "check", ai: "chat", apps: "apps", games: "gamepad", play: "bolt", checks: "eye", system: "board", cpu: "cpu", gpu: "gpu", storage: "drive", network: "net", overlay: "overlay", tuning: "sliders", lights: "bulb", fans: "fan", tools: "wrench", tweaks: "layers", wallpaper: "play", wake: "bolt", shield: "shield", updates: "update", drivers: "board", settings: "gear", appupdate: "update" };
 const familyOf = (id) => FAMILIES.find((f) => f.pages.includes(id)) || FAMILIES[0];
@@ -126,7 +126,7 @@ export function logo() {
 function setNav(mini) { app.dataset.nav = mini ? "mini" : ""; try { localStorage.setItem("mazesta.nav", mini ? "mini" : ""); } catch { /* not kept */ } }
 
 // the side menu's entries each in a colour of their own, in the order of FAMILIES (neighbours never share one)
-const MENU_HUE = ["#fdd400", "#4fd68a", "#5ba8ff", "#b38bff", "#ff78b9", "#ff9a4d", "#35d0e0", "#5ba8ff", "#d9ccb0", "#ff6b8a", "#9fb6cf", "#4fd68a"];
+const MENU_HUE = ["#fdd400", "#4fd68a", "#5ba8ff", "#ff7f6b", "#ff78b9", "#ff9a4d", "#35d0e0", "#5ba8ff", "#d9ccb0", "#ff6b8a", "#9fb6cf", "#4fd68a"];
 
 function renderIndex(info) {
   clear(index);
@@ -209,6 +209,7 @@ async function start() {
   setUnits(info.units);
   await startAccess(onAccess);
   renderIndex(info); renderBand(info); markLocks();
+  import("./tips.js").then((m) => m.startTips(stage)).catch((e) => report(String(e && e.stack || e)));   // long explanations fold into a "?"
   if (info.banner) banner(info.banner, null, () => call("app.dismissBreak").catch(() => {}));
   // The assistant's column: loaded after the strings, apart from the pages (it imports the shell back for go()).
   import("./assistant.js").then((m) => m.mountAssistant(app, asst)).catch((e) => report(String(e && e.stack || e)));
