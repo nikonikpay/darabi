@@ -23,6 +23,7 @@ export function mark(target, tries = 0) {
   const el = document.querySelector(`#stage [data-a="${CSS.escape(target)}"]`);
   if (!el) { if (tries < 30) setTimeout(() => mark(target, tries + 1), 100); return; }
   el.closest("details")?.setAttribute("open", "");
+  el.dispatchEvent(new Event("reveal", { bubbles: true }));   // a page that shows one section at a time (GPU tuning) switches to the one holding the box
   el.scrollIntoView({ block: "center", behavior: "smooth" });
   el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 3200);
 }

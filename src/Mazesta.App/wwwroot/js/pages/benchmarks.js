@@ -42,8 +42,10 @@ export function benchList(component = null) {
   const alias = boot.staff ? null : h("input", { class: "field", maxlength: "40", dir: "auto", placeholder: t("Bench_Alias_Placeholder"), onchange: (e) => call("bench.alias", { value: e.target.value }) });
   const list = hy.slots.list; list.classList.add("groups");
   const hero = h("div", { class: "hy-hero" }), queueBox = h("div", { class: "hy-queue" });
-  let cards = null, flt = null, cardKinds = [], lastHy = "";
-  hy.slots.side.append(hero, queueBox, h("div", { class: "hy-notes" }, h("p", { class: "caption" }, t("Bench_Note"))));
+  let cards = null, flt = null, cardKinds = [], lastHy = "", focusId = null, lastState = null;
+  const focusBox = h("div", { class: "hy-focus", hidden: true }), traces = new Map();   // id -> { key, values }: the last run's first line, for the little chart
+  const focusOn = (id) => { focusId = id; lastHy = ""; if (lastState) summarise(lastState); };
+  hy.slots.side.append(hero, focusBox, queueBox, h("div", { class: "hy-notes" }, h("p", { class: "caption" }, t("Bench_Note"))));
   // This copy's logged runs go to Mazesta's site, which builds the comparison lists every copy reads (Mazesta's edition only).
   const upload = !boot.staff ? null : h("button", { class: "btn quiet", title: t("Site_Runs_Hint"), "data-a": "send-site", onclick: async () => {
     if (!hasKey) { toast(t("Site_Runs_NeedKey"), "fail"); location.hash = "#/appupdate"; return; }
@@ -114,6 +116,7 @@ export function benchList(component = null) {
     const dur = durationChoice(r, (v) => set("duration", String(v)));
     const run = h("button", { class: "icon-btn hy-play", type: "button", title: t("Bench_Run"), "aria-label": t("Bench_Run"), onclick: () => call("bench.exec", { cmd: "run", id: r.id }) }, icon("play"));
     const last = h("span", { class: "hy-res hy-last", title: t("Hy_LastResult") }), best = h("span", { class: "hy-res hy-best", title: t("Hy_BestResult") });
+    const chartBtn = h("button", { type: "button", class: "icon-btn hy-chart", title: t("Hy_Details"), "aria-label": t("Hy_Details"), onclick: () => { focusOn(r.id); details(r, 0, () => { row.classList.add("open"); row.scrollIntoView({ block: "nearest" }); }); } }, icon("chart"));
     const gear = h("button", { type: "button", class: "icon-btn hy-gear", title: t("Hy_Options"), "aria-label": t("Hy_Options"), "aria-expanded": "false" }, icon("sliders"));
     const opts = r.options.map((o) => {
       // a choice between off and on is a switch
@@ -131,15 +134,15 @@ export function benchList(component = null) {
     const row = h("div", { class: "q-row", style: { "--i": i }, "data-a": r.id },   // the help's and the search's mark of a benchmark (bench.gpu.fur)
       h("span", { class: "step" }, fa(String(i + 1).padStart(2, "0"))), check, h("span", { class: "hy-pict" }, icon(part(r.component).icon)), h("span", { class: "name" }, r.name, tags),
       // Not a <label>: a label hands every click and hover inside it to its first control, which here would be the hours' up arrow.
-      h("div", { class: "hy-dur", role: "group", "aria-label": t("Bench_Duration") }, dur.el), last, best, run, gear,
+      h("div", { class: "hy-dur", role: "group", "aria-label": t("Bench_Duration") }, dur.el), last, best, chartBtn, run, gear,
       opts.length ? h("div", { class: "extra" }, opts.map((x) => x.el)) : null,
       h("div", { class: "state" }, bar, status), unavailable, metrics, detail, rec, finds, peers);
-    into.append(row); openRow(row, gear);
+    into.append(row); openRow(row, gear); row.addEventListener("click", (e) => { if (!e.target.closest("button, input, select, label, a")) focusOn(r.id); });
     rows.set(r.id, { row, lastCell: last, bestCell: best, wasActive: false, check, dur, run, opts, bar, status, metrics, rec, peers, detail, unavailable, finds, tags, lastTags: "", last: "", lastRec: "", lastPeers: "", lastCheck: "" });
   }
   function update(s) {
     if (!rows.size) build(s);
-    runSel.disabled = !s.canRunSelected; cancel.disabled = !s.running;
+    lastState = s; runSel.disabled = !s.canRunSelected; cancel.disabled = !s.running;
     queue.hidden = !s.queue; queue.textContent = s.queue || "";
     if (alias && document.activeElement !== alias) alias.value = s.alias || "";
     for (const r of s.rows) {
@@ -193,6 +196,7 @@ export function benchList(component = null) {
     hy.slots.title.querySelector(".hy-total").textContent = t("Hy_Items", fa(mine.length));
     for (const k of cardKinds) cards.set(k, t("Hy_InQueue", fa(sel.filter((r) => r.component === k).length), fa(mine.filter((r) => r.component === k).length)));
     if (key === lastHy) return; lastHy = key;
+    paintFocus(s);
     const timed = sel.filter((r) => !ROUNDS[r.id]), rounds = sel.length - timed.length, per = new Map();
     for (const r of timed) per.set(r.component, (per.get(r.component) || 0) + (Number.parseInt(r.duration, 10) || 0));
     const sum = [...per.values()].reduce((a, b) => a + b, 0);
@@ -204,6 +208,27 @@ export function benchList(component = null) {
       rounds ? h("small", { class: "hy-rounds" }, t("Hy_RoundsNote", fa(rounds))) : null)));
     queueBox.replaceChildren(h("h2", {}, t("Hy_Queue", fa(sel.length))), ...(sel.length ? sel.map((r) => queueLine({ kind: r.component, name: r.name, length: ROUNDS[r.id] ? durLabel(r, Number.parseInt(r.duration, 10)) : lengthText(r.duration),
       state: r.active ? { cls: "run", text: t("Hy_Running") } : null, remove: () => call("bench.set", { id: r.id, field: "selected", value: false }) })) : [h("div", { class: "empty" }, t("Hy_QueueEmptyBench"))]));
+  }
+  // The row last clicked, beside the list: its last result with a little chart, the record, and where this system stands among the models.
+  function paintFocus(s) {
+    const r = s.rows.find((x) => x.id === focusId);
+    focusBox.hidden = !r; if (!r) return;
+    const m = r.numbers?.metrics?.[0], p = r.peers, tkey = JSON.stringify([r.numbers, r.best]);
+    const spark = h("div", { class: "hy-spark" });
+    const cached = traces.get(r.id);
+    const draw = (vals) => { if (!vals || vals.length < 2) { spark.append(h("small", { class: "faint" }, t("Web_Chart_NoTrace"))); return; } const hi = Math.max(...vals), lo = Math.min(...vals), n = vals.length;
+      const pts = vals.map((v, i) => `${(i / (n - 1) * 100).toFixed(1)},${(28 - (v - lo) / ((hi - lo) || 1) * 24).toFixed(1)}`).join(" ");
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); svg.setAttribute("viewBox", "0 0 100 30"); svg.setAttribute("preserveAspectRatio", "none");
+      const pl = document.createElementNS("http://www.w3.org/2000/svg", "polyline"); pl.setAttribute("points", pts); svg.append(pl); spark.append(svg); };
+    if (cached?.key === tkey) draw(cached.values);
+    else if (m) call("bench.last", { id: r.id }).then((d) => { const v = d?.trace?.[0]?.values?.filter((x) => x !== null && x !== undefined) || null; traces.set(r.id, { key: tkey, values: v }); if (focusId === r.id) draw(v); }).catch(() => draw(null));
+    else draw(null);
+    const stand = p && p.total ? (p.mineIndex !== null ? h("div", { class: "hy-stand" }, h("div", { class: "spread" }, h("b", {}, t("Hy_Standing")), h("button", { class: "btn tint", type: "button", onclick: () => details(r, 1) }, t("Hy_Compare"))),
+      h("div", { class: "progress" }, h("i", { style: { "--p": p.beaten / p.total } })), h("small", { class: "caption" }, t("Web_Peers_Ahead", fa(p.beaten), fa(p.total)))) : null) : null;
+    focusBox.replaceChildren(h("div", { class: "hy-focus-head" }, h("span", { class: "hy-pict" }, icon(part(r.component).icon)), h("b", {}, r.name)),
+      h("div", { class: "spread" }, h("small", {}, t("Hy_LastRun")), m ? h("span", { class: "num hy-big" }, m.value, " ", h("small", {}, m.name)) : h("span", { class: "faint" }, "–")), spark,
+      r.best ? h("div", { class: "spread" }, h("span", {}, t("Hy_Record")), h("span", { class: "num" }, r.best.value, " ", h("small", {}, r.best.name))) : null,
+      h("button", { class: "btn wide", type: "button", onclick: () => details(r, 0) }, icon("chart"), t("Hy_Details")), stand);
   }
   call("bench.state").then(update);
   const offBench = on("bench", update);
@@ -388,7 +413,9 @@ function compare(mine, theirs, two, more = []) {
 }
 
 // A native modal dialog: Esc and the close button end it, and it leaves nothing behind.
+let into = null;   // while the details dialog switches tabs, the sheets below fill its holder instead of opening a dialog of their own
 function sheet(title, sub, body) {
+  if (into) { into.replaceChildren(sub ? h("p", { class: "caption" }, sub) : null, ...[].concat(body).filter(Boolean)); return null; }
   const d = h("dialog", { class: "sheet" },
     h("header", { class: "sheet-head" }, h("div", { class: "ttl" }, h("h2", { class: "panel-title" }, title), sub ? h("div", { class: "caption" }, sub) : null),
       h("button", { class: "icon-btn", type: "button", "aria-label": t("Web_Peers_Close"), title: t("Web_Peers_Close"), onclick: () => d.close() }, icon("x"))),
@@ -396,6 +423,23 @@ function sheet(title, sub, body) {
   d.addEventListener("close", () => d.remove());
   document.body.append(d); d.showModal();
   return d;
+}
+
+// One dialog for a benchmark, as the design has it: its chart and sensors, the models near it, its history, and its settings (back in the row).
+function details(r, tab = 0, focusRow = null) {
+  const holder = h("div", { class: "det-body" }), tabs = h("div", { class: "tune-seg", role: "group" });
+  const parts = [["chart", "Hy_TabChart", lastRun], ["rows", "Hy_TabModels", allPeers], ["clock", "Hy_TabHistory", history], ["sliders", "Hy_TabOptions", null]];
+  let seq = 0;
+  const show = async (i) => {
+    const me = ++seq; [...tabs.children].forEach((b, j) => b.setAttribute("aria-pressed", String(j === i)));
+    if (!parts[i][2]) { dlg.close(); focusRow?.(); return; }
+    holder.replaceChildren(h("p", { class: "rec-none" }, t("Web_Detail_Loading")));
+    into = holder; try { await parts[i][2](r); } finally { if (me === seq) into = null; }
+    if (!holder.firstChild || holder.querySelector(":scope > .rec-none")?.textContent === t("Web_Detail_Loading")) holder.replaceChildren(h("p", { class: "rec-none" }, t("Web_Detail_None")));
+  };
+  parts.forEach(([ic, k], i) => tabs.append(h("button", { type: "button", "aria-pressed": "false", onclick: () => show(i) }, icon(ic), t(k))));
+  const dlg = sheet(r.name, null, [tabs, holder]);
+  show(tab);
 }
 
 // The render benchmark's three lists side by side: one line a processor, a column an engine; "≈" and the estimated tag mark a number that is worked out, not measured.

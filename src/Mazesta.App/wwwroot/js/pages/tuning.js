@@ -234,7 +234,7 @@ export function mount(el) {
     h("header", { class: "page-head" }, h("div", {}, h("h1", { class: "page-title" }, t("Nav_Tuning")), h("p", { class: "page-lede" }, t("Tuning_Note")))),
     unavailable,
     h("div", { class: "banner risk-banner", role: "note", "data-a": "tuning-risk" }, h("span", { class: "risk-ico" }, icon("alert")), h("div", { class: "grow" }, h("b", {}, t("Tuning_Risk_Banner_Title")), h("p", {}, t("Tuning_Risk_Banner")))),
-    h("div", { class: "has-device panels", style: { gridTemplateColumns: "1fr", marginTop: 0 } },
+    h("div", { class: "has-device panels tune-tabs", style: { gridTemplateColumns: "1fr", marginTop: 0 } },
       box({ kind: "Gpu", title: name, sub: "GPU", i: 0, a: "fan", actions: device, body: [live, ranges, others] }),
       box({ kind: "Gpu", ico: "chart", title: t("Tuning_Curve_Title"), sub: t("Tuning_Curve_Sub"), i: 1, a: "curve", actions: scan,
         body: h("div", { class: "tune", style: { marginTop: 0 } },
@@ -267,10 +267,20 @@ export function mount(el) {
         actions: h("button", { class: "btn stop", onclick: () => exec("firmware") }, t("Tuning_RestartToFirmware")),
         body: [memory, h("p", { class: "note" }, t("Tuning_Memory_Note"))] })));
 
+  // The design's sub-tabs: the card's own strip stays on top and one of the seven sections shows at a time (all of them are still built, so nothing they do changes).
+  const secs = [...el.querySelectorAll(".has-device > .panel")].slice(1).concat(el.querySelector(".panels:not(.has-device) > .panel"));
+  const TABS = [["chart", "Tuning_Curve_Title"], ["fan", "Tuning_FanCurve_Title"], ["bolt", "Tuning_Auto"], ["gamepad", "Tuning_SceneTest_Title"], ["apps", "Tuning_Rules_Title"], ["layers", "Tuning_Profiles"], ["ram", "Tuning_Memory"]];
+  let tabAt = 0;
+  const tabBar = h("div", { class: "tune-seg", role: "group", "aria-label": t("Nav_Tuning") }, TABS.map(([ic, k], i) => h("button", { type: "button", "aria-pressed": "false", onclick: () => pick(i) }, icon(ic), t(k))));
+  const pick = (i) => { tabAt = i; secs.forEach((x, j) => { x.hidden = j !== i; }); [...tabBar.children].forEach((b, j) => b.setAttribute("aria-pressed", String(j === i))); };
+  el.addEventListener("reveal", (e) => { const j = secs.findIndex((x) => x.contains(e.target)); if (j >= 0) pick(j); });
+  el.querySelector(".has-device > .panel").after(tabBar); pick(0);
+
   let shownLog = -1, shownProfiles = "", shownRules = "";
   function update(x) {
     unavailable.hidden = !x.unavailable; unavailable.textContent = x.unavailable || "";
     el.querySelector(".has-device").hidden = !x.hasDevice;
+    if (x.hasDevice) pick(tabAt); else secs[6].hidden = false;   // a card the driver cannot tune still has its memory section
     name.textContent = x.name || ""; ranges.textContent = x.ranges || ""; others.textContent = x.otherGpus || "";
     device.hidden = x.devices.length < 2;
     if (device.options.length !== x.devices.length) device.replaceChildren(...x.devices.map((d, i) => h("option", { value: i }, d)));
