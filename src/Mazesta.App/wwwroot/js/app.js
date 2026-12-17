@@ -166,9 +166,10 @@ function renderBand(info) {
   const bench = h("span", { class: "pill run", id: "bench-mode", hidden: true, title: t("Web_Quiet_Text") }, t("Web_Quiet_Title"));
   const fa = info.language === "fa";
   const lang = live ? h("button", { class: "btn quiet", id: "lang", title: t("Settings_Language"), lang: fa ? "en" : "fa", onclick: async () => { await call("app.setLanguage", { value: fa ? "en" : "fa" }); location.reload(); } }, fa ? "English" : "فارسی") : null;
-  // One button for both looks: it names the one it switches to.
-  const paintTheme = () => theme.replaceChildren(icon(isLight() ? "moon" : "sun"), t(isLight() ? "Theme_Dark" : "Theme_Light"));
-  const theme = h("button", { class: "btn quiet", id: "theme", type: "button", title: t("Theme_Toggle"), onclick: () => { setTheme(!isLight()); paintTheme(); } }); paintTheme();
+  // Both looks named, the open one lit.
+  const pick = (light) => h("button", { type: "button", "aria-pressed": "false", "data-light": String(light), onclick: () => { setTheme(light); paintTheme(); } }, icon(light ? "sun" : "moon"), t(light ? "Theme_Light" : "Theme_Dark"));
+  const theme = h("span", { class: "theme-seg", id: "theme", role: "group", title: t("Theme_Toggle"), "aria-label": t("Theme_Toggle") }, pick(false), pick(true));
+  const paintTheme = () => { for (const b of theme.children) b.setAttribute("aria-pressed", String((b.dataset.light === "true") === isLight())); }; paintTheme();
   band.append(...[status, interval, bench, h("span", { class: "grow" }), live ? null : h("span", { class: "pill warn" }, t("Web_DemoData")), overlay, pause, theme, lang].filter(Boolean));
 }
 function setPause(p) { const b = document.getElementById("pause"); if (b) b.textContent = t(p ? "Status_Resume" : "Status_Pause"); }

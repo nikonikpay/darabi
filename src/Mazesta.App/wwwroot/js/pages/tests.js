@@ -8,7 +8,7 @@ import { partOfId, part } from "../parts.js";
 import { groupPanel, byPart } from "../groups.js";
 import { pageOfRun } from "../testrun.js";
 import { durationField, lengthText } from "../duration.js";
-import { frame, deck, filters, applyFilter, openable, queueLine } from "../hybrid.js";
+import { frame, deck, filters, applyFilter, openable, queueLine, progressGauge } from "../hybrid.js";
 import { findingCard, bySeverity } from "./checkup.js";
 import { supportNote } from "../support.js";
 
@@ -175,7 +175,7 @@ export function mount(el) {
   }
   // The summary (the minutes a pass takes, by part) and the queue (the ticked tests, and how each is doing once they run) beside the list.
   function summarise(s) {
-    const key = JSON.stringify([s.rows.map((r) => [r.id, r.selected, r.duration, r.outcome, r.unavailable]), s.running, s.together]);
+    const key = JSON.stringify([s.rows.map((r) => [r.id, r.selected, r.duration, r.outcome, r.unavailable, r.outcome === "Running" ? Math.round(r.percent * 100) : 0]), s.running, s.together]);
     hy.slots.title.querySelector(".hy-total").textContent = t("Hy_Items", fa(s.rows.length));
     const sel = s.rows.filter((r) => r.selected && !r.unavailable), per = new Map();
     for (const r of s.rows) { const k = partOfId(r.id); cards.set(k, t("Hy_InQueue", fa(s.rows.filter((x) => partOfId(x.id) === k && x.selected && !x.unavailable).length), fa(s.rows.filter((x) => partOfId(x.id) === k).length))); }
@@ -184,7 +184,9 @@ export function mount(el) {
     const sum = [...per.values()].reduce((a, b) => a + b, 0), total = s.together ? Math.max(0, ...per.values()) : sum;
     let at = 0; const stops = [...per].map(([k, v]) => { const from = at / sum * 100; at += v; const to = at / sum * 100; return `var(${part(k).hue}) ${from}% ${Math.max(from, to - 0.6)}%, transparent ${Math.max(from, to - 0.6)}% ${to}%`; });
     const gauge = h("div", { class: "hy-gauge", style: { background: sum ? `conic-gradient(${stops.join(",")})` : "" } }, h("b", { class: "num" }, String(+(total / 60).toFixed(total % 60 ? 1 : 0))), h("small", {}, t("Hy_Minutes")));
-    hero.replaceChildren(h("h2", {}, t("Hy_Plan")), h("div", { class: "hy-hero-row" }, gauge, h("div", { class: "hy-legend" }, ...[...per].map(([k, v]) => h("div", { class: `hy-key ${part(k).cls}` }, h("span", {}, t(part(k).key)), h("span", { class: "num" }, lengthText(v)))))));
+    const live = s.running && sel.find((r) => r.outcome === "Running");
+    if (live) hero.replaceChildren(h("h2", {}, live.name), h("div", { class: "hy-hero-row" }, progressGauge(partOfId(live.id), live.percent * 100), h("div", { class: "hy-legend" }, h("small", {}, t("Hy_Length")), h("b", { class: "num" }, lengthText(live.duration)))));
+    else hero.replaceChildren(h("h2", {}, t("Hy_Plan")), h("div", { class: "hy-hero-row" }, gauge, h("div", { class: "hy-legend" }, ...[...per].map(([k, v]) => h("div", { class: `hy-key ${part(k).cls}` }, h("span", {}, t(part(k).key)), h("span", { class: "num" }, lengthText(v)))))));
     queueBox.replaceChildren(h("h2", {}, t("Hy_Queue", fa(sel.length))), ...(sel.length ? sel.map((r) => queueLine({ kind: partOfId(r.id), name: r.name, length: lengthText(r.duration),
       state: s.running ? { cls: OUTCOME[r.outcome] || "none", text: r.outcomeText } : null, remove: () => call("tests.set", { id: r.id, field: "selected", value: false }) })) : [h("div", { class: "empty" }, t("Hy_QueueEmpty"))]));
   }

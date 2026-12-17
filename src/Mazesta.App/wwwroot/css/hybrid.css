@@ -69,7 +69,7 @@
 .hy .q-row > .hy-gear { grid-area: gear; }
 .hy .q-row > .hy-gear[aria-expanded="true"] { color: var(--accent); background: var(--yellow-soft); }
 .hy .q-row .state .progress { width: 70px; }
-.hy .q-row:not(.active) .state .progress { display: none; }
+.hy .q-row .state .progress { display: none; }   /* the run's progress is the ring beside the list, not a bar under the line */
 .hy .q-row > :is(.ctrls, .extra, .figs, .detail, .advice, .support, .row-checkup, .run-more, .metrics, .rec, .peers, .error, .unavailable) { grid-area: auto; grid-column: 2 / -1; }
 .hy .q-row:not(.open) > :is(.ctrls, .extra, .figs, .detail, .row-checkup, .run-more, .metrics, .rec, .peers) { display: none; }
 .hy .q-row:not(.open):not(.flag) > :is(.advice, .support) { display: none; }
@@ -82,6 +82,12 @@
 /* Benchmarks: the three lengths in the row, the last and the best result as columns, and the run as a play button */
 .hy-bench .groups .q-row { grid-template-columns: 20px 34px minmax(0, 1fr) auto minmax(84px, auto) minmax(84px, auto) 32px 32px; grid-template-areas: "check pict name dur last best play gear"; }
 .hy-bench .q-row > .hy-dur { grid-area: dur; }
+/* The three lengths as the design draws them: one fixed-width strip, quiet until chosen, the chosen one filled in its own tint. */
+.hy-bench .dur-choice { display: flex; gap: 3px; width: 190px; }
+.hy-bench .dur-pick { --d: #6bdfcc; flex: 1; min-width: 0; font-size: 11.5px; font-weight: 600; padding: 4px 3px; border-radius: 5px; background: transparent; border: 1px solid var(--rule-2); color: var(--paper-3); }
+.hy-bench .dur-pick.dp-1 { --d: #ffce63; } .hy-bench .dur-pick.dp-2 { --d: #c4a4ff; }
+.hy-bench .dur-pick:hover { background: color-mix(in oklab, var(--d) 18%, transparent); color: var(--paper); }
+.hy-bench .dur-pick[aria-checked="true"] { background: var(--d); border-color: transparent; color: #152127; font-weight: 800; }
 .hy-bench .q-row > .state { grid-area: auto; grid-column: 2 / -1; justify-content: flex-start; }
 .hy-bench .q-row:not(.active) > .state:has(> .caption:empty) { display: none; }
 .hy-bench .q-row > .hy-last { grid-area: last; } .hy-bench .q-row > .hy-best { grid-area: best; } .hy-bench .q-row > .hy-play { grid-area: play; }
@@ -134,4 +140,73 @@
   .page:has(> .hy) { display: block; height: auto; }
   .hy { display: block; } .hy-work { grid-template-columns: 1fr; } .hy-sheet { max-height: 70vh; } .hy-side { margin-top: 12px; }
   .hy-deck { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-block: 12px; }
+}
+
+/* The two looks named in the status band, the open one lit */
+.theme-seg { display: inline-flex; border: 1px solid var(--rule-2); border-radius: 8px; overflow: hidden; }
+.theme-seg button { display: inline-flex; align-items: center; gap: 5px; padding: 2px 10px; font: inherit; font-size: 12px; color: var(--paper-3); background: transparent; border: 0; cursor: pointer; }
+.theme-seg button svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 2; }
+.theme-seg button[aria-pressed="true"] { background: var(--yellow); color: #1b1d1f; font-weight: 700; }
+.theme-seg button:not([aria-pressed="true"]):hover { color: var(--paper); }
+
+/* ———— The shell as the Hybrid design draws it: a narrow rail of twelve entries (icon over name) at the reading-start edge, and the family's pages as a header of underlined tabs ———— */
+.app, .app[data-nav="mini"] { --index-w: 92px; }
+.index { padding: 8px 6px; gap: 0; overflow: hidden auto; }
+.brand { justify-content: center; padding: 4px 0 8px; min-height: 0; }
+.brand > div, .nav-toggle { display: none; }
+.brand img { width: 46px; height: 46px; border-radius: 12px; }
+/* the side search is an icon until it is used, then opens over the page */
+.index-search { margin: 0 2px 6px; }
+.index-search .field { height: 36px; padding-inline: 0; text-align: center; font-size: 11px; cursor: pointer; }
+.index-search .field::placeholder { color: transparent; }
+.index-search > svg { inset-inline-start: calc(50% - 8px); top: 10px; }
+.index-search:focus-within .field { position: fixed; inset-block-start: 10px; inset-inline-start: calc(var(--index-w) + 10px); width: min(340px, calc(100vw - var(--index-w) - 20px)); height: 38px; padding-inline-start: 36px; text-align: start; font-size: 13px; z-index: 40; cursor: text; box-shadow: 0 10px 30px rgb(0 0 0 / .35); }
+.index-search:focus-within .field::placeholder { color: var(--paper-3); }
+.index-search:focus-within > svg { position: fixed; inset-inline-start: calc(var(--index-w) + 22px); top: 21px; z-index: 41; }
+.index-search:focus-within .search-list { position: fixed; inset-block-start: 54px; inset-inline-start: calc(var(--index-w) + 10px); inset-inline-end: auto; width: min(340px, calc(100vw - var(--index-w) - 20px)); }
+.index-list { gap: 2px; }
+.index-list a { display: flex; flex-direction: column; justify-content: center; gap: 3px; height: 56px; padding: 0 2px; border-radius: 9px; text-align: center; }
+.index-list a:hover, [dir="ltr"] .index-list a:hover { transform: none; background: rgb(var(--w) / .06); }
+.index-list .n-ico, .index-list a:hover .n-ico { width: auto; height: auto; background: none; box-shadow: none; color: var(--paper-3); border-radius: 0; }
+.index-list a svg { width: 22px; height: 22px; stroke-width: 1.6; }
+.index-list a .nm { font-size: 11.5px; font-weight: 500; line-height: 1.2; max-width: 100%; white-space: normal; color: var(--paper-3); }
+.index-list a .no { display: none; }
+.index-list a:hover .n-ico, .index-list a:hover .nm { color: var(--paper); }
+.index-list a[aria-current="page"], [dir="ltr"] .index-list a[aria-current="page"] { background: color-mix(in srgb, var(--yellow) 12%, transparent); }
+.index-list a[aria-current="page"] .n-ico, .index-list a[aria-current="page"] .nm { color: var(--accent); background: none; box-shadow: none; font-weight: 700; }
+.index-list a[aria-current="page"]::before { background: var(--accent); top: 6px; bottom: 6px; }
+.index-list .sep { margin: 4px 14px; }
+.index-list a.has-update .nm::after { display: none; }
+.index-list a.has-update .n-ico { box-shadow: none; position: relative; }
+.index-list a.has-update .n-ico::after { content: ""; position: absolute; top: -2px; inset-inline-end: -4px; width: 7px; height: 7px; border-radius: 50%; background: var(--yellow); }
+.index-asst { display: flex; flex-direction: column; justify-content: center; gap: 3px; height: 54px; margin-top: 8px; padding: 0 2px; text-align: center; font-size: 11.5px; }
+.index-asst .nm { font-weight: 600; line-height: 1.2; }
+.index-support { display: grid; place-items: center; width: 100%; padding: 8px 0; margin-top: 8px; }
+.index-support .nm { display: none; }
+.index-foot { padding: 8px 2px 0; }
+.index-foot label { font-size: 10.5px; text-align: center; }
+
+/* the tabs: one header row, plain text with an icon, the open one underlined */
+.tabs { gap: 2px; padding: 0 var(--pad); background: var(--side); }
+.tabs a { height: 54px; padding: 0 14px; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; font-size: 14px; font-weight: 600; gap: 7px; color: var(--paper-2); animation: none; box-shadow: none; }
+.tabs a:hover { background: rgb(var(--w) / .05); transform: none; color: var(--paper); }
+.tabs .t-ico, .tabs a[aria-current="page"] .t-ico { width: auto; height: auto; background: none; color: var(--paper-3); }
+.tabs .t-ico svg { width: 17px; height: 17px; stroke-width: 1.8; }
+.tabs a[aria-current="page"] { background: none; color: var(--accent); font-weight: 800; border-bottom-color: var(--accent); box-shadow: none; }
+.tabs a[aria-current="page"] .t-ico { color: var(--accent); }
+.tabs + .page { padding-top: 18px; }
+
+@media (max-width: 1150px) { .tabs a { padding: 0 9px; font-size: 13px; } .tabs .t-ico { display: none; } }
+@media (max-width: 950px) {
+  /* the rail lies down along the top and scrolls sideways; the assistant column keeps its own place below it */
+  .app, .app[data-nav="mini"] { --index-w: 0px; grid-template-columns: minmax(0, 1fr) var(--asst-w); grid-template-rows: auto minmax(0, 1fr) auto; }
+  .index { grid-row: 1; grid-column: 1 / -1; flex-direction: row; align-items: center; overflow: auto hidden; padding: 4px 6px; border-inline-end: 0; border-bottom: 1px solid var(--rule); }
+  .stage { grid-row: 2; grid-column: 1; } .band { grid-row: 3; grid-column: 1; } .asst { grid-row: 2 / 4; grid-column: 2; }
+  .brand { padding: 0 6px 0 0; } .brand img { width: 36px; height: 36px; }
+  .index-search, .index-gap, .index-support, .index-foot, .index-list .sep { display: none; }
+  .index-list { display: flex; gap: 2px; } .index-list li { flex: none; }
+  .index-list a { width: 74px; height: 50px; } .index-asst { margin: 0 0 0 6px; width: 74px; flex: none; height: 50px; }
+  .index-list a svg { width: 19px; height: 19px; }
+  .tabs { overflow-x: auto; } .tabs a { height: 46px; }
+  .band { flex-wrap: wrap; height: auto; padding-block: 4px; gap: 6px 12px; }
 }

@@ -84,6 +84,11 @@ export function openable(row, gear) {
 }
 
 // The queue in the side panel: one line per ticked row (its part's mark, its name, its length, and a button that unticks it).
+// While something runs the summary's ring is that run's progress (its percent in the middle, filled in the part's hue); nothing else shows it.
+export function progressGauge(kind, percent) {
+  const p = Math.max(0, Math.min(100, Math.round(percent || 0)));
+  return h("div", { class: "hy-gauge", role: "progressbar", "aria-valuenow": String(p), style: { background: `conic-gradient(var(${part(kind).hue}) ${p}%, #434c50 ${p}%)` } }, h("b", { class: "num" }, `${fa(p)}%`), h("small", {}, t("Hy_Progress")));
+}
 export function queueLine({ kind, name, length, state, remove }) {
   const p = part(kind);
   return h("div", { class: `hy-q ${p.cls}` }, h("span", { class: "hy-pict" }, icon(p.icon)), h("span", { class: "hy-q-name" }, name), length ? h("span", { class: "num hy-q-len" }, length) : null,

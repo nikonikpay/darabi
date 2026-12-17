@@ -10,7 +10,7 @@ import { groupPanel, byPart } from "../groups.js";
 import { findingCard, bySeverity } from "./checkup.js";
 import { boot } from "../app.js";
 import { part } from "../parts.js";
-import { frame, deck, filters, applyFilter, openable as openRow, queueLine } from "../hybrid.js";
+import { frame, deck, filters, applyFilter, openable as openRow, queueLine, progressGauge } from "../hybrid.js";
 
 // A run's length is one of a few fixed ones (the benchmark's own, 3 and 10 minutes), so results of the same length stay comparable; each has its colour.
 // The garden is counted in walks (its own length is one) and the simulations in rounds, the rest in minutes or seconds.
@@ -198,10 +198,12 @@ export function benchList(component = null) {
     const sum = [...per.values()].reduce((a, b) => a + b, 0);
     let at = 0; const stops = [...per].map(([k, v]) => { const from = at / sum * 100; at += v; const to = at / sum * 100; return `var(${part(k).hue}) ${from}% ${Math.max(from, to - 0.6)}%, transparent ${Math.max(from, to - 0.6)}% ${to}%`; });
     const gauge = h("div", { class: "hy-gauge", style: { background: sum ? `conic-gradient(${stops.join(",")})` : "" } }, h("b", { class: "num" }, String(+(sum / 60).toFixed(sum % 60 ? 1 : 0))), h("small", {}, t("Hy_Minutes")));
-    hero.replaceChildren(h("h2", {}, t("Hy_PlanBench")), h("div", { class: "hy-hero-row" }, gauge, h("div", { class: "hy-legend" }, ...[...per].map(([k, v]) => h("div", { class: `hy-key ${part(k).cls}` }, h("span", {}, t(part(k).key)), h("span", { class: "num" }, lengthText(v)))),
+    const live = s.running && sel.find((r) => r.active);
+    if (live) hero.replaceChildren(h("h2", {}, live.name), h("div", { class: "hy-hero-row" }, progressGauge(live.component, live.percent), h("div", { class: "hy-legend" }, h("small", {}, t("Hy_Length")), h("b", { class: "num" }, ROUNDS[live.id] ? durLabel(live, Number.parseInt(live.duration, 10)) : lengthText(live.duration)))));
+    else hero.replaceChildren(h("h2", {}, t("Hy_PlanBench")), h("div", { class: "hy-hero-row" }, gauge, h("div", { class: "hy-legend" }, ...[...per].map(([k, v]) => h("div", { class: `hy-key ${part(k).cls}` }, h("span", {}, t(part(k).key)), h("span", { class: "num" }, lengthText(v)))),
       rounds ? h("small", { class: "hy-rounds" }, t("Hy_RoundsNote", fa(rounds))) : null)));
     queueBox.replaceChildren(h("h2", {}, t("Hy_Queue", fa(sel.length))), ...(sel.length ? sel.map((r) => queueLine({ kind: r.component, name: r.name, length: ROUNDS[r.id] ? durLabel(r, Number.parseInt(r.duration, 10)) : lengthText(r.duration),
-      state: r.active ? { cls: "run", text: `${fa(Math.round(r.percent))}%` } : null, remove: () => call("bench.set", { id: r.id, field: "selected", value: false }) })) : [h("div", { class: "empty" }, t("Hy_QueueEmptyBench"))]));
+      state: r.active ? { cls: "run", text: t("Hy_Running") } : null, remove: () => call("bench.set", { id: r.id, field: "selected", value: false }) })) : [h("div", { class: "empty" }, t("Hy_QueueEmptyBench"))]));
   }
   call("bench.state").then(update);
   const offBench = on("bench", update);

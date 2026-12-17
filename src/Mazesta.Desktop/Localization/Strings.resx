@@ -4137,7 +4137,7 @@ Cancel: stop.</value></data>
   <data name="Help_Nav_Drivers" xml:space="preserve"><value>The graphics card's driver against its maker's newest, the board's drivers from its maker, the drivers Windows Update offers, and devices without a working driver. Nothing is installed until you press it.</value></data>
   <data name="Help_Nav_Reports" xml:space="preserve"><value>Every test run kept as a report: open it, compare two, add notes and the service number, delete, or send its summary to Mazesta's site. Mark a report as before or after the service: the site puts it in the service's form and shows the customer both side by side. “Summary (A4 PDF)” makes a one-page sheet of a report to print and hand over: the verdict, a card for each part, the tests and the benchmarks.</value></data>
   <data name="Help_Nav_Messages" xml:space="preserve"><value>Messages Mazesta sent to this computer or to every system, kept here to read again.</value></data>
-  <data name="Help_Nav_Settings" xml:space="preserve"><value>Language, render mode, the background monitor and its warnings, keyboard shortcuts, the data folder, and what is sent to Mazesta's site. “Theme” switches the whole program between the dark (graphite) look and the cream (light) one; the button by the clock at the foot of every page does the same, and the choice is kept.</value></data>
+  <data name="Help_Nav_Settings" xml:space="preserve"><value>Language, render mode, the background monitor and its warnings, keyboard shortcuts, the data folder, and what is sent to Mazesta's site. “Theme” switches the whole program between the dark (graphite) look and the light (light) one; the button by the clock at the foot of every page does the same, and the choice is kept.</value></data>
   <data name="Help_Nav_AppUpdate" xml:space="preserve"><value>The app's version and its updates from Mazesta's site, and the comparison lists of the benchmarks. Everything is checked against Mazesta's signature first.</value></data>
   <data name="Help_Nav_Help" xml:space="preserve"><value>This page. Every new part of the app is added here.</value></data>
   <data name="Help_Nav_Assistant" xml:space="preserve"><value>The assistant in the column beside the pages: ask in plain words about this computer (its parts, temperatures, reports, games, programs) or where something is in the app, and it answers or opens the page. Open it from the side menu.</value></data>
@@ -4900,10 +4900,10 @@ Cancel: stop.</value></data>
     <value>Dark</value>
   </data>
   <data name="Theme_Light" xml:space="preserve">
-    <value>Cream</value>
+    <value>Light</value>
   </data>
   <data name="Theme_Toggle" xml:space="preserve">
-    <value>Change the look: dark or cream</value>
+    <value>Change the look: dark or light</value>
   </data>
   <data name="Hy_All" xml:space="preserve">
     <value>All</value>
@@ -4967,5 +4967,11 @@ Cancel: stop.</value></data>
   </data>
   <data name="Hy_RoundsNote" xml:space="preserve">
     <value>plus {0} counted in rounds, whose time varies</value>
+  </data>
+  <data name="Hy_Running" xml:space="preserve">
+    <value>Running</value>
+  </data>
+  <data name="Hy_Progress" xml:space="preserve">
+    <value>Progress</value>
   </data>
 </root>
