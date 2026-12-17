@@ -4,7 +4,7 @@ namespace Mazesta.Diagnostics.Gpu.Benchmarks;
 /// <summary>
 /// The render benchmark's "own engine, AVX-512 off" run. The JIT reads DOTNET_EnableAVX512F when the program starts, so it can only be switched
 /// off for a process of its own: the benchmark starts the app's exe again with this argument and that variable at 0, and reads what it prints.
-/// The child says whether AVX-512 really was off; the benchmark fails the run when it was not. No window: the preview costs no measurable speed.
+/// The child says whether AVX-512 really was off; the benchmark fails the run when it was not. It shows the picture in a window of its own, like the other engines.
 /// </summary>
 public static class CpuRenderChild
 {
@@ -20,7 +20,10 @@ public static class CpuRenderChild
         var scene = new RenderScene(GardenScene.Embedded);
         ulong before = ProgressiveRender.Check(scene, threads);
         var render = new ProgressiveRender(scene, CpuRenderBenchmark.Width, CpuRenderBenchmark.Height);
-        render.Run(threads, TimeSpan.FromSeconds(seconds), CancellationToken.None);
+        // The picture is drawn here, in the child's own window (the parent only waits): closing it ends the run, exit code 3 for "cancelled".
+        // ponytail: no readout beside the picture - it needs the parent's sensor engine; add one if the "off" run should look like the others.
+        bool done = CpuRenderBenchmark.OwnThread(() => CpuRenderBenchmark.Watch(render, threads, TimeSpan.FromSeconds(seconds), _ => { }, CancellationToken.None)).GetAwaiter().GetResult();
+        if (!done) return 3;
         ulong after = ProgressiveRender.Check(scene, threads);
         Console.Out.Write(string.Create(CultureInfo.InvariantCulture, $"avx512={Avx512F.IsSupported}\nseconds={render.Elapsed.TotalSeconds:R}\nrays={render.Rays}\nsamples={render.Samples}\npasses={render.Passes:R}\ncheck={before:X16}\nsame={after == before}\n"));
         Console.Out.Flush();

@@ -168,6 +168,7 @@ public sealed class CpuRenderBenchmark(bool allThreads, MemoryFactsSource? facts
                 return (null, "The render process with AVX-512 off gave no answer in time and was ended.", false);
             }
         }
+        if (child.ExitCode == 3) return (null, null, true);   // the user closed the picture window
         var answer = CpuRenderChild.Parse(text.GetAwaiter().GetResult());
         if (answer is null) return (null, $"The render process with AVX-512 off gave no usable answer (exit code {child.ExitCode}).", false);
         if (answer.Avx512) return (null, "AVX-512 was still on in the render process that was meant to run without it: the run is not counted in the AVX-512 off list.", false);
