@@ -4104,8 +4104,8 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Help_Dashboard_Ram" xml:space="preserve"><value>حافظه‌ی رم: هر ماژول همان‌طور که مادربرد می‌خواند (ظرفیت، سرعت، سازنده) و مقدار استفاده‌شده.</value></data>
   <data name="Help_Nav_Storage" xml:space="preserve"><value>درایوها: مدل، ظرفیت، دما و سلامت (SMART) همان‌طور که خود درایو گزارش می‌دهد. خطاهای انتقال روی کابل یا پورت درایو، جدا از سلامت خود دیسک و با تاریخشان گزارش می‌شوند.</value></data>
   <data name="Help_Nav_Network" xml:space="preserve"><value>کارت‌های شبکه و ترافیک زنده‌ی آن‌ها.</value></data>
-  <data name="Help_Nav_Tests" xml:space="preserve"><value>تست سخت‌افزار زیر بار واقعی: پردازنده، رم، درایوها، شبکه و کارت گرافیک. تست‌ها را تیک بزنید، مدتشان را تعیین کنید و شروع کنید؛ پشت‌سرهم اجرا می‌شوند. تستی که اجرا نشده هیچ‌وقت قبول حساب نمی‌شود و نتیجه به‌صورت گزارش ذخیره می‌شود.</value></data>
-  <data name="Help_Nav_Benchmarks" xml:space="preserve"><value>اندازه‌گیری سرعت پردازنده، رم، درایوها و کارت گرافیک (همراه با ری‌تریسینگ و هوش مصنوعی). عدد می‌دهند، نه قبول یا رد، و با سیستم‌های دیگر با همان قطعه‌ها مقایسه می‌کنند. قبل از اجرا برنامه‌های دیگر را ببندید.</value></data>
+  <data name="Help_Nav_Tests" xml:space="preserve"><value>تست سخت‌افزار زیر بار واقعی: پردازنده، رم، درایوها، شبکه و کارت گرافیک. تست‌ها را تیک بزنید، مدتشان را تعیین کنید و شروع کنید؛ پشت‌سرهم اجرا می‌شوند. تستی که اجرا نشده هیچ‌وقت قبول حساب نمی‌شود و نتیجه به‌صورت گزارش ذخیره می‌شود. بالای صفحه برای هر قطعه یک کارت هست که می‌گوید چند آزمونش در صف است؛ با زدن آن فقط آزمون‌های همان قطعه دیده می‌شود. هر آزمون یک خط است (تیک، مدت، آخرین نتیجه)؛ دکمهٔ لغزنده‌ها یا خود خط را بزنید تا مدت، تکرار، گزینه‌ها و شرح کامل نتیجه‌اش باز شود. پنل کنار فهرست دقیقه‌های یک دور را به تفکیک قطعه جمع می‌زند و صف را نشان می‌دهد.</value></data>
+  <data name="Help_Nav_Benchmarks" xml:space="preserve"><value>اندازه‌گیری سرعت پردازنده، رم، درایوها و کارت گرافیک (همراه با ری‌تریسینگ و هوش مصنوعی). عدد می‌دهند، نه قبول یا رد، و با سیستم‌های دیگر با همان قطعه‌ها مقایسه می‌کنند. قبل از اجرا برنامه‌های دیگر را ببندید. کارت‌های بالای صفحه فهرست را بر اساس قطعه فیلتر می‌کنند. هر بنچمارک یک خط است با سه مدت اجرا، آخرین نتیجه، بهترین نتیجهٔ ثبت‌شده روی این سیستم و دکمهٔ اجرا؛ خط یا دکمهٔ لغزنده‌هایش را باز کنید تا اعداد، مدل‌های نزدیک در فهرست مقایسه، تاریخچه و نمودارها را ببینید. پنل کنار فهرست زمان بنچمارک‌های انتخاب‌شده را جمع می‌زند و صف را نشان می‌دهد.</value></data>
   <data name="Help_Nav_Checkup" xml:space="preserve"><value>آیا سیستم درست کار می‌کند؟ یک تست کوتاه از هر قطعه و بررسی تنظیمات سیستم، و در آخر فهرست مواردی که سالم‌اند و مواردی که نیاز به توجه دارند.</value></data>
   <data name="Help_Nav_Checks" xml:space="preserve"><value>بررسی‌هایی که فقط آدم می‌تواند قضاوت کند: پیکسل سوخته، صفحهٔ لمسی، کلیدهای کیبورد، اسپیکر، میکروفون، وب‌کم، ماوس و تاچ‌پد، پورت‌های USB و باتری. هر کدام دقیقاً نشان می‌دهد سیستم چه دریافت کرده و تصمیم با شماست. عکس وب‌کم و صدای ضبط‌شده روی همین کامپیوتر می‌ماند و جایی فرستاده نمی‌شود. بررسی باتری ظرفیتِ زمانِ نو بودن را با ظرفیت فعلی مقایسه می‌کند و آزمون تخلیه هم دارد.</value></data>
   <data name="Help_Nav_Apps" xml:space="preserve"><value>برنامه‌های تخصصی (رندر، طراحی، تدوین، سه‌بعدی) و اینکه این سیستم حداقل و پیشنهادی هر کدام را دارد یا نه، بر اساس اعلام خود سازنده.</value></data>
@@ -4904,5 +4904,68 @@ Vantage روی سیستمم اجرا می‌شه؟
   </data>
   <data name="Theme_Toggle" xml:space="preserve">
     <value>تغییر تم: تیره یا کرم</value>
+  </data>
+  <data name="Hy_All" xml:space="preserve">
+    <value>همه</value>
+  </data>
+  <data name="Hy_Search" xml:space="preserve">
+    <value>جست‌وجو</value>
+  </data>
+  <data name="Hy_Remove" xml:space="preserve">
+    <value>حذف از صف</value>
+  </data>
+  <data name="Hy_Options" xml:space="preserve">
+    <value>گزینه‌ها و جزئیات</value>
+  </data>
+  <data name="Hy_InQueue" xml:space="preserve">
+    <value>{0} از {1} در صف</value>
+  </data>
+  <data name="Hy_Items" xml:space="preserve">
+    <value>{0} مورد</value>
+  </data>
+  <data name="Hy_Shown" xml:space="preserve">
+    <value>{0} مورد در فهرست</value>
+  </data>
+  <data name="Hy_Plan" xml:space="preserve">
+    <value>برنامهٔ تست</value>
+  </data>
+  <data name="Hy_Minutes" xml:space="preserve">
+    <value>دقیقه، یک دور</value>
+  </data>
+  <data name="Hy_Queue" xml:space="preserve">
+    <value>صف اجرا · {0}</value>
+  </data>
+  <data name="Hy_QueueEmpty" xml:space="preserve">
+    <value>برای ساخت صف، آزمون‌ها را از فهرست انتخاب کنید.</value>
+  </data>
+  <data name="Hy_QueueEmptyBench" xml:space="preserve">
+    <value>برای ساخت صف، بنچمارک‌ها را از فهرست انتخاب کنید.</value>
+  </data>
+  <data name="Hy_Length" xml:space="preserve">
+    <value>مدت</value>
+  </data>
+  <data name="Hy_LastResult" xml:space="preserve">
+    <value>آخرین نتیجه</value>
+  </data>
+  <data name="Hy_BestResult" xml:space="preserve">
+    <value>بهترین نتیجه</value>
+  </data>
+  <data name="Hy_Title" xml:space="preserve">
+    <value>عنوان</value>
+  </data>
+  <data name="Hy_Actions" xml:space="preserve">
+    <value>عملیات</value>
+  </data>
+  <data name="Hy_Nothing" xml:space="preserve">
+    <value>موردی پیدا نشد.</value>
+  </data>
+  <data name="Hy_Marks" xml:space="preserve">
+    <value>یادداشت‌ها</value>
+  </data>
+  <data name="Hy_PlanBench" xml:space="preserve">
+    <value>برنامهٔ بنچمارک</value>
+  </data>
+  <data name="Hy_RoundsNote" xml:space="preserve">
+    <value>به‌علاوهٔ {0} مورد که با دور شمرده می‌شوند و زمانشان متغیر است</value>
   </data>
 </root>

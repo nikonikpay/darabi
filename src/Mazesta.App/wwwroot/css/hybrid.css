@@ -1,0 +1,137 @@
+/* The Hybrid layout of the Tests and Benchmarks pages (js/hybrid.js): part cards that also filter, one compact list, the summary and the queue
+   beside it, the run bar under it. Colours are app.css's tokens, so both themes follow; the cards and the summary are dark plates in both, as in
+   the design. Everything is scoped under .hy (or the page that holds it), so no other page changes. */
+
+.hy .p-cpu { --hy: #5ba8ff; } .hy .p-gpu { --hy: #b38bff; } .hy .p-ram { --hy: #35d0e0; } .hy .p-storage { --hy: #ff9a4d; } .hy .p-net { --hy: #ff78b9; }
+.hy .p-board, .hy .p-power, .hy .p-win, .hy .p-game { --hy: #d9ccb0; }
+
+/* A page that holds the frame fills the window's height; the list and the queue scroll inside it. */
+.hy-host { display: contents; }
+.page:has(> .hy), .page:has(> .hy-host) { display: flex; flex-direction: column; gap: 12px; height: calc(100vh - 32px - var(--tabs-h, 0px)); min-height: 560px; padding-block: 14px; }
+.page:has(> .hy) > .dock, .page:has(> .hy-host) > .dock { position: static; flex: none; margin: 0; }
+.hy { flex: 1; min-height: 0; display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 12px; }
+.hy-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 24px; }
+.hy-title { display: flex; align-items: baseline; gap: 12px; }
+.hy-title .page-title { margin: 0; }
+.hy-total { color: var(--paper-3); }
+.hy-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.hy-tools .profile-bar { margin: 0; }
+
+/* The part cards */
+.hy-deck { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; }
+.hy-card { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; text-align: start; height: 92px; padding: 0 18px; border-radius: 12px; cursor: pointer; color: #f4f4ef;
+  background: linear-gradient(112deg, color-mix(in srgb, var(--hy) 22%, #182026), #1a2024 76%); border: 1px solid color-mix(in srgb, var(--hy) 28%, #202831); }
+.hy-card::before { content: ""; position: absolute; inset: 0; z-index: -2; background: radial-gradient(#ffffff25 1px, transparent 1px) 0 0 / 10px 10px; mask-image: linear-gradient(to right, #000, transparent 65%); }
+[dir="rtl"] .hy-card::before { mask-image: linear-gradient(to left, #000, transparent 65%); }
+.hy-card:hover { border-color: var(--hy); }
+.hy-card[aria-pressed="true"] { border-color: var(--hy); box-shadow: inset 0 -3px var(--hy); }
+.hy-art { position: absolute; inset-inline-end: 2%; top: 3%; width: 36%; height: 94%; z-index: -1; color: var(--hy); }
+.hy-art svg { width: 100%; height: 100%; display: block; }
+.hy-card-text { min-width: 0; max-width: 64%; display: grid; gap: 1px; }
+.hy-card small { color: #c3ced4; font-size: 12px; }
+.hy-card h3 { margin: 0; font-size: 16px; font-weight: 750; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hy-card h3 .hy-more { color: #c3ced4; font-weight: 500; font-size: 12px; }
+.hy-count { color: var(--hy); font-size: 12.5px; }
+
+/* The list beside the summary */
+.hy-work { display: grid; grid-template-columns: minmax(0, 1fr) clamp(290px, 24vw, 390px); gap: 14px; min-height: 0; }
+.hy-sheet { container-type: inline-size; }
+.hy-sheet, .hy-side { background: var(--ink-2); border: 1px solid var(--rule); border-radius: 12px; min-height: 0; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
+.hy-filters-host { flex: none; }
+.hy-filters { display: flex; align-items: center; gap: 4px; padding: 10px 12px; border-bottom: 1px solid var(--rule); overflow: auto hidden; }
+.hy-chip { border: 0; background: transparent; color: var(--paper-2); padding: 6px 12px; border-radius: 7px; font-size: 13px; cursor: pointer; white-space: nowrap; }
+.hy-chip:hover { background: rgb(var(--w) / 0.06); }
+.hy-chip[aria-pressed="true"] { color: var(--accent); background: var(--yellow-soft); font-weight: 700; }
+.hy-search { margin-inline-start: auto; display: flex; align-items: center; gap: 6px; flex: none; border: 1px solid var(--rule-2); background: var(--well); border-radius: 7px; padding: 5px 10px; color: var(--paper-3); }
+.hy-search svg { width: 16px; height: 16px; stroke: currentColor; fill: none; }
+.hy-search input { border: 0; background: none; outline: 0; width: 130px; color: var(--paper); }
+.hy-list { overflow: auto; flex: 1; min-height: 0; }
+.hy-foot:empty { display: none; }
+
+/* The groups as flat bands, the rows as lines */
+.hy .groups > .group { border: 0; border-radius: 0; margin: 0; padding: 0; background: none; }
+.hy .groups > .group > .panel-head { position: sticky; top: 0; z-index: 2; margin: 0; padding: 6px 16px; border: 0; border-bottom: 1px solid var(--rule); border-radius: 0; background: color-mix(in oklab, var(--hue) 8%, var(--ink-3)); }
+.hy .groups > .group > .panel-head .ico { width: 24px; height: 24px; border-radius: 7px; }
+.hy .groups > .group > .panel-head .panel-title { font-size: 13.5px; }
+.hy .groups > .group.shut > .panel-head { border-radius: 0; }
+.hy .groups .q-row { position: relative; display: grid; grid-template-columns: 20px 34px minmax(0, 1fr) minmax(70px, auto) minmax(96px, auto) 32px; grid-template-areas: "check pict name len state gear";
+  align-items: center; gap: 4px 12px; margin: 0; padding: 9px 16px; border-bottom: 1px solid var(--rule); cursor: pointer; }
+.hy .groups .q-row:hover { background: rgb(var(--w) / 0.03); }
+.hy .groups .q-row.open { background: rgb(var(--w) / 0.035); }
+.hy .groups .q-row.active { background: color-mix(in oklab, var(--hue) 9%, transparent); }
+.hy .groups .q-row.active::before { inset-inline-start: 0; width: 3px; top: 0; bottom: 0; background: var(--hue); }
+.hy .q-row > .step { display: none; }
+.hy .q-row > .check { grid-area: check; }
+.hy .q-row > .hy-pict { grid-area: pict; }
+.hy .q-row > .name { grid-area: name; font-size: 14px; }
+.hy .q-row > .hy-len { grid-area: len; color: var(--paper-2); font-size: 12.5px; text-align: center; white-space: nowrap; }
+.hy .q-row > .state { grid-area: state; display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.hy .q-row > .hy-gear { grid-area: gear; }
+.hy .q-row > .hy-gear[aria-expanded="true"] { color: var(--accent); background: var(--yellow-soft); }
+.hy .q-row .state .progress { width: 70px; }
+.hy .q-row:not(.active) .state .progress { display: none; }
+.hy .q-row > :is(.ctrls, .extra, .figs, .detail, .advice, .support, .row-checkup, .run-more, .metrics, .rec, .peers, .error, .unavailable) { grid-area: auto; grid-column: 2 / -1; }
+.hy .q-row:not(.open) > :is(.ctrls, .extra, .figs, .detail, .row-checkup, .run-more, .metrics, .rec, .peers) { display: none; }
+.hy .q-row:not(.open):not(.flag) > :is(.advice, .support) { display: none; }
+.hy .q-row.open > .ctrls { justify-content: flex-start; }
+.hy .adv-pick { display: none; }
+.hy-pict { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; flex: none; background: color-mix(in srgb, var(--hue, var(--paper-2)) 13%, transparent); color: var(--hue, var(--paper-2)); }
+.hy-pict svg { width: 19px; height: 19px; stroke: currentColor; fill: none; }
+.hy .q-row > .hy-pict { width: 34px; height: 34px; }
+
+/* Benchmarks: the three lengths in the row, the last and the best result as columns, and the run as a play button */
+.hy-bench .groups .q-row { grid-template-columns: 20px 34px minmax(0, 1fr) auto minmax(84px, auto) minmax(84px, auto) 32px 32px; grid-template-areas: "check pict name dur last best play gear"; }
+.hy-bench .q-row > .hy-dur { grid-area: dur; }
+.hy-bench .q-row > .state { grid-area: auto; grid-column: 2 / -1; justify-content: flex-start; }
+.hy-bench .q-row:not(.active) > .state:has(> .caption:empty) { display: none; }
+.hy-bench .q-row > .hy-last { grid-area: last; } .hy-bench .q-row > .hy-best { grid-area: best; } .hy-bench .q-row > .hy-play { grid-area: play; }
+.hy-res { display: grid; justify-items: center; line-height: 1.25; text-align: center; min-width: 0; }
+.hy-res b { font-size: 13.5px; } .hy-res small { font-size: 11px; color: var(--paper-3); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hy-best b { color: var(--paper-2); font-weight: 600; }
+.hy-play { color: var(--accent); }
+.hy-play:hover:not(:disabled) { background: var(--yellow-soft); }
+.hy-head { display: grid; grid-template-columns: 20px 34px minmax(0, 1fr) auto minmax(84px, auto) minmax(84px, auto) 32px 32px; gap: 4px 12px; padding: 6px 16px; font-size: 12px; color: var(--paper-3); background: var(--ink-3); border-bottom: 1px solid var(--rule); }
+.hy-head > span { text-align: center; } .hy-head .hy-h-name { grid-column: 2 / 4; text-align: start; } .hy-head .hy-h-dur { grid-column: 4; }
+.hy-bench .q-row.active > .metrics { display: flex; }
+.hy-rounds { color: var(--paper-3); font-size: 11.5px; margin-top: 4px; }
+
+/* The summary and the queue: a dark plate in both themes */
+.hy-side { overflow: auto; }
+.hy-hero { --c-cpu: #5ba8ff; --c-gpu: #b38bff; --c-ram: #35d0e0; --c-storage: #ff9a4d; --c-net: #ff78b9; --c-board: #d9ccb0; --c-power: #ffda35; --paper-2: #b6bec5; --paper-3: #8d969e;
+  flex: none; padding: 14px 18px; color: #f4f4ef; background: linear-gradient(125deg, #2c3539, #21272b); border-bottom: 1px solid var(--rule); }
+.hy-hero h2 { margin: 0 0 10px; font-size: 17px; }
+.hy-hero-row { display: flex; align-items: center; gap: 16px; }
+.hy-gauge { position: relative; flex: none; width: 108px; height: 108px; border-radius: 50%; display: grid; place-content: center; text-align: center; background: #434c50; }
+.hy-gauge::after { content: ""; position: absolute; inset: 9px; border-radius: 50%; background: #21272b; }
+.hy-gauge > * { position: relative; z-index: 1; }
+.hy-gauge b { font: 700 28px/1.1 var(--lat); font-stretch: 80%; }
+.hy-gauge small { font-size: 10.5px; color: var(--paper-3); max-width: 70px; line-height: 1.3; }
+.hy-legend { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.hy-key { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
+.hy-key > :first-child::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--hy); margin-inline-end: 8px; }
+.hy-key .num { color: var(--paper-2); font-size: 12px; }
+.hy-queue { padding: 12px 18px; flex: 1; min-height: 120px; overflow: auto; }
+.hy-queue h2, .hy-notes h2 { margin: 0 0 6px; font-size: 16px; }
+.hy-q { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--rule); font-size: 13px; }
+.hy-q:last-child { border: 0; }
+.hy-q .hy-pict { --hue: var(--hy); width: 28px; height: 28px; border-radius: 8px; }
+.hy-q .hy-pict svg { width: 17px; height: 17px; }
+.hy-q-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hy-q-len { color: var(--paper-2); font-size: 12px; white-space: nowrap; }
+.hy-notes { flex: none; padding: 12px 18px; border-top: 1px solid var(--rule); display: grid; gap: 8px; }
+.hy-notes .profile-bar { margin: 0; }
+.hy .empty { padding: 20px 8px; color: var(--paper-3); text-align: center; }
+
+/* Smaller windows: the cards shrink, then the summary goes under the list */
+@media (max-height: 760px) { .hy-card { height: 76px; } .hy-art { width: 30%; } .hy-hero { padding: 10px 16px; } .hy-gauge { width: 84px; height: 84px; } .hy-gauge b { font-size: 22px; } .hy .groups .q-row { padding-block: 6px; } }
+/* A narrow list (a small window, the side bar open): the benchmark row takes two lines, the best result stays in the opened row */
+@container (max-width: 800px) {
+  .hy-bench .groups .q-row { grid-template-columns: 20px 34px minmax(0, 1fr) auto auto 32px 32px; grid-template-areas: "check pict name name name play gear" ". . dur dur last last last"; }
+  .hy-bench .q-row > .hy-best, .hy-head { display: none; }
+}
+@media (max-width: 1150px) { .hy-work { grid-template-columns: minmax(0, 1fr) 290px; gap: 10px; } .hy .q-row > .hy-len { display: none; } }
+@media (max-width: 900px) {
+  .page:has(> .hy) { display: block; height: auto; }
+  .hy { display: block; } .hy-work { grid-template-columns: 1fr; } .hy-sheet { max-height: 70vh; } .hy-side { margin-top: 12px; }
+  .hy-deck { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-block: 12px; }
+}

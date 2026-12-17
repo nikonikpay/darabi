@@ -4,10 +4,11 @@
 import { call, on } from "../bridge.js";
 import { t, fa } from "../i18n.js";
 import { h, icon } from "../ui.js";
-import { partOfId } from "../parts.js";
+import { partOfId, part } from "../parts.js";
 import { groupPanel, byPart } from "../groups.js";
 import { pageOfRun } from "../testrun.js";
-import { durationField } from "../duration.js";
+import { durationField, lengthText } from "../duration.js";
+import { frame, deck, filters, applyFilter, openable, queueLine } from "../hybrid.js";
 import { findingCard, bySeverity } from "./checkup.js";
 import { supportNote } from "../support.js";
 
@@ -24,7 +25,9 @@ export function applies(when, options) {
 }
 
 export function mount(el) {
-  const list = h("div", { class: "groups" });
+  // The Hybrid frame: part cards, the list with its filters, the summary and queue beside it (hybrid.js); the rows and every call to the host are the page's own.
+  const hy = frame({ title: t("Nav_Tests"), tools: [] }), list = hy.slots.list;
+  list.classList.add("groups");
   // Plain by default: a test is a line with its tick and, once run, whether it passed. Each part's "Advanced" button (at the end of its head, see
   // groupPanel) brings that part's test lengths, repeats and options forward, and the whole account of its results.
   const notice = h("div", { class: "banner", hidden: true });
@@ -52,9 +55,11 @@ export function mount(el) {
   // Stop the session when a part overheats: the limits are the settings' (tray) ones, so the hint reads them from the host.
   const thermalBox = h("input", { type: "checkbox", class: "switch", "aria-label": t("Test_Thermal"), onchange: (e) => call("tests.exec", { cmd: "thermal", value: e.target.checked }) });
   const thermal = h("label", { class: "run-follow", "data-a": "tests-thermal" }, thermalBox, t("Test_Thermal"));
+  const hero = h("div", { class: "hy-hero" }), queueBox = h("div", { class: "hy-queue" });
+  hy.slots.tools.append(h("div", { class: "profile-bar" }, h("span", { class: "caption" }, t("Profile_Title")), profiles));
+  hy.slots.side.append(hero, queueBox, h("div", { class: "hy-notes" }, profileNote, exitBox, h("p", { class: "caption" }, t("Web_Tests_Lede"))));
   el.append(
-    h("header", { class: "page-head" }, h("div", {}, h("h1", { class: "page-title" }, t("Nav_Tests")), h("p", { class: "page-lede" }, t("Web_Tests_Lede")))),
-    notice, blocked, h("div", { class: "profile-bar" }, h("span", { class: "caption" }, t("Profile_Title")), profiles), profileNote, exitBox, list,
+    notice, blocked, hy.el,
     h("div", { class: "dock" }, h("span", { class: "dock-set" }, start, cancel, watch), h("span", { class: "dock-set" }, together, thermal), h("span", { class: "grow" }),
       // One length for every test at once (each can still be changed after); the box goes back to its title so it can be picked again.
       h("select", { class: "field dock-len", "aria-label": t("Test_DurationAll"), title: t("Test_DurationAll"), onchange: (e) => { if (e.target.value) call("tests.exec", { cmd: "durationAll", value: e.target.value }); e.target.value = ""; } },
@@ -63,14 +68,20 @@ export function mount(el) {
       h("button", { class: "btn quiet pick", onclick: () => call("tests.exec", { cmd: "clear" }) }, t("Test_ClearSelection"))));
 
   const rows = new Map(), groups = [];
+  let cards = null, flt = null, lastHy = "";
   function build(s) {
     const index = new Map(s.rows.map((r, i) => [r.id, i]));
     let gi = 0;
     for (const [kind, members] of byPart(s.rows, (r) => partOfId(r.id))) {
-      const g = groupPanel("tests", kind, gi++, (on) => { for (const r of members) call("tests.set", { id: r.id, field: "selected", value: on }); }, { a: gi === 1 ? "tests-advanced" : null });
+      const g = groupPanel("tests", kind, gi++, (on) => { for (const r of members) call("tests.set", { id: r.id, field: "selected", value: on }); }, { noAdv: true });
       groups.push({ g, ids: members.map((r) => r.id) }); list.append(g.el);
       for (const r of members) addRow(s, r, index.get(r.id), g.body);
     }
+    // The part cards are the parts that have tests; picking one filters the list to it (and again shows everything).
+    const kinds = [...byPart(s.rows, (r) => partOfId(r.id)).keys()], carded = kinds.filter((k) => ["Cpu", "Gpu", "Memory", "Storage", "Network"].includes(k));
+    flt = filters(kinds, (st) => { applyFilter(list, st); cards.pick(st.kind); });
+    cards = deck(carded, null, (k) => { flt.set(flt.state.kind === k ? "" : k); applyFilter(list, flt.state); cards.pick(flt.state.kind); });
+    hy.slots.setDeck(cards); hy.slots.setFilters(flt);
   }
   function addRow(s, r, i, into) {
     const set = (field, value, extra = {}) => call("tests.set", { id: r.id, field, value, ...extra });
@@ -95,13 +106,15 @@ export function mount(el) {
     const error = h("div", { class: "error", hidden: true }), detail = h("div", { class: "detail", hidden: true }), figs = h("div", { class: "metrics figs", hidden: true }), errs = h("span", { class: "caption lat" });
     const support = supportNote(); support.hidden = true;   // a test that failed: the customer is told they can reach Mazesta support
     const unavailable = h("div", { class: "unavailable", hidden: true }), advice = h("div", { class: "advice", hidden: true }), finds = h("details", { class: "row-checkup rec-more", hidden: true });
+    const len = h("span", { class: "num hy-len", title: t("Hy_Length") });
+    const gear = h("button", { type: "button", class: "icon-btn hy-gear", title: t("Hy_Options"), "aria-label": t("Hy_Options"), "aria-expanded": "false" }, icon("sliders"));
     const row = h("div", { class: "q-row", style: { "--i": i } },
-      h("span", { class: "step" }, fa(String(i + 1).padStart(2, "0"))), check, h("span", { class: "name" }, r.name),
+      h("span", { class: "step" }, fa(String(i + 1).padStart(2, "0"))), check, h("span", { class: "hy-pict" }, icon(part(partOfId(r.id)).icon)), h("span", { class: "name" }, r.name), len, gear,
       h("div", { class: "ctrls" }, dur.el, rep, cnt),
       opts.length ? h("div", { class: "extra" }, opts.map((x) => x.el)) : null,
       h("div", { class: "state" }, bar, h("span", {}, status, " ", errs), pill), unavailable, error, figs, detail, advice, support, finds);
-    into.append(row);
-    rows.set(r.id, { row, check, dur, rep, cnt, opts, bar, status, pill, error, figs, detail, errs, unavailable, advice, support, finds });
+    into.append(row); openable(row, gear);
+    rows.set(r.id, { row, len, check, dur, rep, cnt, opts, bar, status, pill, error, figs, detail, errs, unavailable, advice, support, finds });
   }
   function update(s) {
     if (!rows.size) build(s);
@@ -125,6 +138,8 @@ export function mount(el) {
     for (const r of s.rows) {
       const x = rows.get(r.id); if (!x) continue;
       x.check.checked = r.selected; x.check.disabled = !!r.unavailable; x.dur.set(r.duration); x.rep.value = r.repeat;
+      x.len.textContent = lengthText(r.duration) + (r.repeat === "Count" ? ` × ${fa(r.count)}` : r.repeat === "Unlimited" ? " ∞" : "");
+      x.row.classList.toggle("flag", r.outcome === "Failed" || r.outcome === "Error");   // a failure is never folded away
       // A test this machine cannot run is shown with the reason, never offered: it could only end Unsupported.
       x.row.classList.toggle("off", !!r.unavailable); x.unavailable.hidden = !r.unavailable; x.unavailable.textContent = r.unavailable || "";
       setField(x.cnt, r.count); x.cnt.hidden = r.repeat !== "Count";
@@ -156,8 +171,27 @@ export function mount(el) {
       const rs = ids.map((id) => byId.get(id)).filter(Boolean);
       g.sync(rs.length, rs.filter((r) => r.selected).length, rs.some((r) => r.outcome === "Running"));
     }
+    summarise(s); applyFilter(list, flt.state);
   }
+  // The summary (the minutes a pass takes, by part) and the queue (the ticked tests, and how each is doing once they run) beside the list.
+  function summarise(s) {
+    const key = JSON.stringify([s.rows.map((r) => [r.id, r.selected, r.duration, r.outcome, r.unavailable]), s.running, s.together]);
+    hy.slots.title.querySelector(".hy-total").textContent = t("Hy_Items", fa(s.rows.length));
+    const sel = s.rows.filter((r) => r.selected && !r.unavailable), per = new Map();
+    for (const r of s.rows) { const k = partOfId(r.id); cards.set(k, t("Hy_InQueue", fa(s.rows.filter((x) => partOfId(x.id) === k && x.selected && !x.unavailable).length), fa(s.rows.filter((x) => partOfId(x.id) === k).length))); }
+    if (key === lastHy) return; lastHy = key;
+    for (const r of sel) per.set(partOfId(r.id), (per.get(partOfId(r.id)) || 0) + (Number.parseInt(r.duration, 10) || 0));
+    const sum = [...per.values()].reduce((a, b) => a + b, 0), total = s.together ? Math.max(0, ...per.values()) : sum;
+    let at = 0; const stops = [...per].map(([k, v]) => { const from = at / sum * 100; at += v; const to = at / sum * 100; return `var(${part(k).hue}) ${from}% ${Math.max(from, to - 0.6)}%, transparent ${Math.max(from, to - 0.6)}% ${to}%`; });
+    const gauge = h("div", { class: "hy-gauge", style: { background: sum ? `conic-gradient(${stops.join(",")})` : "" } }, h("b", { class: "num" }, String(+(total / 60).toFixed(total % 60 ? 1 : 0))), h("small", {}, t("Hy_Minutes")));
+    hero.replaceChildren(h("h2", {}, t("Hy_Plan")), h("div", { class: "hy-hero-row" }, gauge, h("div", { class: "hy-legend" }, ...[...per].map(([k, v]) => h("div", { class: `hy-key ${part(k).cls}` }, h("span", {}, t(part(k).key)), h("span", { class: "num" }, lengthText(v)))))));
+    queueBox.replaceChildren(h("h2", {}, t("Hy_Queue", fa(sel.length))), ...(sel.length ? sel.map((r) => queueLine({ kind: partOfId(r.id), name: r.name, length: lengthText(r.duration),
+      state: s.running ? { cls: OUTCOME[r.outcome] || "none", text: r.outcomeText } : null, remove: () => call("tests.set", { id: r.id, field: "selected", value: false }) })) : [h("div", { class: "empty" }, t("Hy_QueueEmpty"))]));
+  }
+  // The assistant can open or close every test's options at once.
+  const onAdv = (e) => { for (const x of rows.values()) { x.row.classList.toggle("open", !!e.detail); x.row.querySelector(".hy-gear")?.setAttribute("aria-expanded", String(!!e.detail)); } };
+  window.addEventListener("tests:advanced", onAdv);
   call("tests.state").then(update);
   const off = on("tests", update);
-  return () => { off(); for (const { g } of groups) g.dispose(); };
+  return () => { off(); window.removeEventListener("tests:advanced", onAdv); for (const { g } of groups) g.dispose(); };
 }

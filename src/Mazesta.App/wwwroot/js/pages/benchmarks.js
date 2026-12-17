@@ -5,9 +5,12 @@ import { call, on } from "../bridge.js";
 import { t, fa } from "../i18n.js";
 import { h, icon, toast } from "../ui.js";
 import { setField, applies } from "./tests.js";
+import { lengthText } from "../duration.js";
 import { groupPanel, byPart } from "../groups.js";
 import { findingCard, bySeverity } from "./checkup.js";
 import { boot } from "../app.js";
+import { part } from "../parts.js";
+import { frame, deck, filters, applyFilter, openable as openRow, queueLine } from "../hybrid.js";
 
 // A run's length is one of a few fixed ones (the benchmark's own, 3 and 10 minutes), so results of the same length stay comparable; each has its colour.
 // The garden is counted in walks (its own length is one) and the simulations in rounds, the rest in minutes or seconds.
@@ -25,14 +28,22 @@ function durationChoice(r, onPick) {
 const OC_PARTS = ["Cpu", "Gpu", "Memory"];
 
 // The list, optionally only one part's benchmarks (the component pages reuse it).
+// A cell of the compact row: the number, and what it counts; a dash when this system has none (never a zero).
+const resCell = (m) => m ? [h("b", { class: "num" }, m.value), h("small", {}, m.name)] : [h("span", { class: "faint" }, "–")];
+
 export function benchList(component = null) {
-  const wrap = h("div", {});
+  // The Hybrid frame (hybrid.js): part cards that filter, the list, the summary and queue beside it; display:contents lets the frame be the page's own child.
+  const hy = frame({ title: t("Nav_Benchmarks"), tools: [] }), wrap = h("div", { class: "hy-host" });
+  hy.el.classList.add("hy-bench");
   const runSel = h("button", { class: "btn go", onclick: () => call("bench.exec", { cmd: "runSelected" }) }, icon("play"), t("Bench_RunSelected"));
   const cancel = h("button", { class: "btn stop", onclick: () => call("bench.exec", { cmd: "cancel" }) }, icon("stop"), t("Bench_Cancel"));
   const queue = h("span", { class: "pill run", hidden: true });
   // The nickname the comparison lists and the shared page show this system by; optional, and the users' edition only (Mazesta's copy measures customers' machines).
   const alias = boot.staff ? null : h("input", { class: "field", maxlength: "40", dir: "auto", placeholder: t("Bench_Alias_Placeholder"), onchange: (e) => call("bench.alias", { value: e.target.value }) });
-  const list = h("div", { class: "groups" });
+  const list = hy.slots.list; list.classList.add("groups");
+  const hero = h("div", { class: "hy-hero" }), queueBox = h("div", { class: "hy-queue" });
+  let cards = null, flt = null, cardKinds = [], lastHy = "";
+  hy.slots.side.append(hero, queueBox, h("div", { class: "hy-notes" }, h("p", { class: "caption" }, t("Bench_Note"))));
   // This copy's logged runs go to Mazesta's site, which builds the comparison lists every copy reads (Mazesta's edition only).
   const upload = !boot.staff ? null : h("button", { class: "btn quiet", title: t("Site_Runs_Hint"), "data-a": "send-site", onclick: async () => {
     if (!hasKey) { toast(t("Site_Runs_NeedKey"), "fail"); location.hash = "#/appupdate"; return; }
@@ -67,7 +78,7 @@ export function benchList(component = null) {
   const offSite = on("site", keyed);
   // Three kinds of control, each with its own colour and a rule between: what runs (white go, red stop), what goes to the site (the nickname, blue share, green send), and what is ticked.
   const bar = (...c) => h("span", { class: "dock-set" }, ...c.filter(Boolean));
-  wrap.append(list, h("div", { class: "dock" }, bar(runSel, cancel, queue), h("span", { class: "grow" }),
+  wrap.append(hy.el, h("div", { class: "dock" }, bar(runSel, cancel, queue), h("span", { class: "grow" }),
     bar(alias && h("label", { class: "bench-alias", title: t("Settings_DisplayName_Hint"), "data-a": "nickname" }, t("Settings_DisplayName"), alias), share && (share.classList.remove("quiet"), share.classList.add("tint", "t-share"), share), upload && (upload.classList.remove("quiet"), upload.classList.add("tint", "t-send"), upload)),
     bar(h("button", { class: "btn quiet pick", onclick: () => call("bench.exec", { cmd: "selectAll" }) }, t("Test_SelectAll")),
       h("button", { class: "btn quiet pick", onclick: () => call("bench.exec", { cmd: "clear" }) }, t("Test_ClearSelection")))));
@@ -90,12 +101,20 @@ export function benchList(component = null) {
       groups.push({ g, kind, oc, ids: members.map((r) => r.id) }); list.append(g.el);
       for (const r of members) addRow(r, index.get(r.id), g.body);
     }
+    // The part cards are the parts that have benchmarks; a card filters the list to its part (and again shows everything).
+    cardKinds = parts.map(([k]) => k).filter((k) => ["Cpu", "Gpu", "Memory", "Storage", "Network"].includes(k));
+    flt = filters(parts.map(([k]) => k), (st) => { applyFilter(list, st); cards.pick(st.kind); });
+    cards = deck(cardKinds, null, (k) => { flt.set(flt.state.kind === k ? "" : k); applyFilter(list, flt.state); cards.pick(flt.state.kind); });
+    hy.slots.setDeck(cards); hy.slots.setFilters(flt);
+    hy.el.querySelector(".hy-filters-host").append(h("div", { class: "hy-head", "aria-hidden": "true" }, h("span", { class: "hy-h-name" }, t("Hy_Title")), h("span", { class: "hy-h-dur" }, t("Bench_Duration")), h("span", {}, t("Hy_LastResult")), h("span", {}, t("Hy_BestResult"))));
   }
   function addRow(r, i, into) {
     const set = (field, value, extra = {}) => call("bench.set", { id: r.id, field, value, ...extra });
     const check = h("input", { type: "checkbox", class: "check", "aria-label": r.name, onchange: (e) => set("selected", e.target.checked) });
     const dur = durationChoice(r, (v) => set("duration", String(v)));
-    const run = h("button", { class: "btn", onclick: () => call("bench.exec", { cmd: "run", id: r.id }) }, t("Bench_Run"));
+    const run = h("button", { class: "icon-btn hy-play", type: "button", title: t("Bench_Run"), "aria-label": t("Bench_Run"), onclick: () => call("bench.exec", { cmd: "run", id: r.id }) }, icon("play"));
+    const last = h("span", { class: "hy-res hy-last", title: t("Hy_LastResult") }), best = h("span", { class: "hy-res hy-best", title: t("Hy_BestResult") });
+    const gear = h("button", { type: "button", class: "icon-btn hy-gear", title: t("Hy_Options"), "aria-label": t("Hy_Options"), "aria-expanded": "false" }, icon("sliders"));
     const opts = r.options.map((o) => {
       // a choice between off and on is a switch
       const input = o.choices && o.choices.map((c) => c.value).join() === "off,on"
@@ -110,13 +129,13 @@ export function benchList(component = null) {
     const tags = h("span", { class: "row-tags" });
     const rec = h("div", { class: "rec" }), unavailable = h("div", { class: "unavailable", hidden: true }), peers = h("div", { class: "peers", hidden: true }), finds = h("details", { class: "row-checkup rec-more", hidden: true });
     const row = h("div", { class: "q-row", style: { "--i": i }, "data-a": r.id },   // the help's and the search's mark of a benchmark (bench.gpu.fur)
-      h("span", { class: "step" }, fa(String(i + 1).padStart(2, "0"))), check, h("span", { class: "name" }, r.name, tags),
+      h("span", { class: "step" }, fa(String(i + 1).padStart(2, "0"))), check, h("span", { class: "hy-pict" }, icon(part(r.component).icon)), h("span", { class: "name" }, r.name, tags),
       // Not a <label>: a label hands every click and hover inside it to its first control, which here would be the hours' up arrow.
-      h("div", { class: "ctrls" }, h("div", { class: "lbl" }, t("Bench_Duration"), dur.el), run),
+      h("div", { class: "hy-dur", role: "group", "aria-label": t("Bench_Duration") }, dur.el), last, best, run, gear,
       opts.length ? h("div", { class: "extra" }, opts.map((x) => x.el)) : null,
       h("div", { class: "state" }, bar, status), unavailable, metrics, detail, rec, finds, peers);
-    into.append(row);
-    rows.set(r.id, { row, check, dur, run, opts, bar, status, metrics, rec, peers, detail, unavailable, finds, tags, lastTags: "", last: "", lastRec: "", lastPeers: "", lastCheck: "" });
+    into.append(row); openRow(row, gear);
+    rows.set(r.id, { row, lastCell: last, bestCell: best, wasActive: false, check, dur, run, opts, bar, status, metrics, rec, peers, detail, unavailable, finds, tags, lastTags: "", last: "", lastRec: "", lastPeers: "", lastCheck: "" });
   }
   function update(s) {
     if (!rows.size) build(s);
@@ -132,6 +151,9 @@ export function benchList(component = null) {
       x.bar.firstChild.style.setProperty("--p", r.percent / 100);
       x.status.textContent = r.status || "";
       x.row.classList.toggle("active", r.active);
+      x.lastCell.replaceChildren(...resCell(r.numbers?.metrics?.[0])); x.bestCell.replaceChildren(...resCell(r.best));
+      if (x.wasActive && !r.active) x.row.classList.add("open");   // a run that just ended shows its numbers and where they stand
+      x.wasActive = r.active;
       // The switches that are on (ray tracing) mark the row: its numbers, record and standing are that mode's.
       const tagKey = (r.tags || []).join("|");
       if (tagKey !== x.lastTags) { x.lastTags = tagKey; x.tags.replaceChildren(...(r.tags || []).map((g) => h("span", { class: "tag mode" }, g))); }
@@ -162,6 +184,24 @@ export function benchList(component = null) {
       const rs = ids.map((id) => byId.get(id)).filter(Boolean);
       g.sync(rs.length, rs.filter((r) => r.selected).length, rs.some((r) => r.active));
     }
+    summarise(s); applyFilter(list, flt.state);
+  }
+  // The summary (the time the ticked benchmarks take, by part) and the queue beside the list. A benchmark counted in rounds has no fixed time.
+  function summarise(s) {
+    const mine = s.rows.filter((r) => !component || r.component === component), sel = mine.filter((r) => r.selected && !r.unavailable);
+    const key = JSON.stringify([mine.map((r) => [r.id, r.selected, r.duration, r.active, r.percent, r.unavailable]), s.running]);
+    hy.slots.title.querySelector(".hy-total").textContent = t("Hy_Items", fa(mine.length));
+    for (const k of cardKinds) cards.set(k, t("Hy_InQueue", fa(sel.filter((r) => r.component === k).length), fa(mine.filter((r) => r.component === k).length)));
+    if (key === lastHy) return; lastHy = key;
+    const timed = sel.filter((r) => !ROUNDS[r.id]), rounds = sel.length - timed.length, per = new Map();
+    for (const r of timed) per.set(r.component, (per.get(r.component) || 0) + (Number.parseInt(r.duration, 10) || 0));
+    const sum = [...per.values()].reduce((a, b) => a + b, 0);
+    let at = 0; const stops = [...per].map(([k, v]) => { const from = at / sum * 100; at += v; const to = at / sum * 100; return `var(${part(k).hue}) ${from}% ${Math.max(from, to - 0.6)}%, transparent ${Math.max(from, to - 0.6)}% ${to}%`; });
+    const gauge = h("div", { class: "hy-gauge", style: { background: sum ? `conic-gradient(${stops.join(",")})` : "" } }, h("b", { class: "num" }, String(+(sum / 60).toFixed(sum % 60 ? 1 : 0))), h("small", {}, t("Hy_Minutes")));
+    hero.replaceChildren(h("h2", {}, t("Hy_PlanBench")), h("div", { class: "hy-hero-row" }, gauge, h("div", { class: "hy-legend" }, ...[...per].map(([k, v]) => h("div", { class: `hy-key ${part(k).cls}` }, h("span", {}, t(part(k).key)), h("span", { class: "num" }, lengthText(v)))),
+      rounds ? h("small", { class: "hy-rounds" }, t("Hy_RoundsNote", fa(rounds))) : null)));
+    queueBox.replaceChildren(h("h2", {}, t("Hy_Queue", fa(sel.length))), ...(sel.length ? sel.map((r) => queueLine({ kind: r.component, name: r.name, length: ROUNDS[r.id] ? durLabel(r, Number.parseInt(r.duration, 10)) : lengthText(r.duration),
+      state: r.active ? { cls: "run", text: `${fa(Math.round(r.percent))}%` } : null, remove: () => call("bench.set", { id: r.id, field: "selected", value: false }) })) : [h("div", { class: "empty" }, t("Hy_QueueEmptyBench"))]));
   }
   call("bench.state").then(update);
   const offBench = on("bench", update);
@@ -547,6 +587,6 @@ function compareRuns(r, picked) {
 
 export function mount(el) {
   const list = benchList();
-  el.append(h("header", { class: "page-head" }, h("div", {}, h("h1", { class: "page-title" }, t("Nav_Benchmarks")), h("p", { class: "page-lede" }, t("Bench_Note")))), list.el);
+  el.append(list.el);
   return list.off;
 }

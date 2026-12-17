@@ -31,7 +31,7 @@ export function groupPanel(page, kind, i, onTick, { a = null, hint = "Web_Tests_
     onclick: (e) => e.stopPropagation(), onchange: (e) => onTick(e.target.checked) });
   const fold = h("button", { class: "more", type: "button", "aria-expanded": "true", "aria-label": title }, icon("chevron"));
   const body = h("div", { class: "queue" });
-  const el = h("section", { class: `panel group p-${page} ${p.cls}`, style: { "--i": i } },
+  const el = h("section", { class: `panel group p-${page} ${p.cls}`, style: { "--i": i }, "data-kind": kind },
     h("header", { class: "panel-head", onclick: () => setShut(!el.classList.contains("shut"), true) },
       all, h("span", { class: "ico" }, icon(p.icon)), h("div", { class: "ttl" }, h("h2", { class: "panel-title" }, title)), extra, count, noAdv ? null : advBtn, fold),
     h("div", { class: "group-body" }, h("div", {}, body)));

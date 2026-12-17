@@ -79,6 +79,8 @@
   color-scheme: light;
 }
 :root[data-theme="light"] .done-mark.warn { color: #fff; }
+:root[data-theme="light"] .btn.stop { color: var(--fail); }
+:root[data-theme="light"] .panel-head .oc-toggle, :root[data-theme="light"] .dock .run-follow { color: var(--warn); }
 :root[data-theme="light"] ::-webkit-scrollbar-thumb:hover { background-color: var(--paper-2); }
 
 *, *::before, *::after { box-sizing: border-box; }
