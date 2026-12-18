@@ -350,7 +350,7 @@ export function mount(el) {
     bare.checked = s.bare; english.checked = !!s.english; preview.classList.toggle("bare", !!s.bare);
     show.checked = s.visible; hotkey.textContent = s.hotkey;
     el.classList.toggle("ov-off", !s.visible);   // the settings show only while the overlay is on
-    if (!refresh.options.length) refresh.replaceChildren(h("option", { value: "0" }, t("Web_Overlay_Refresh_App")), ...(s.refreshChoices || []).map((n) => h("option", { value: String(n) }, t("Web_Overlay_Refresh_Seconds", fa(n === 0.5 ? "0.5" : n).replace(".", rtl ? "٫" : ".")))));
+    if (!refresh.options.length) refresh.replaceChildren(h("option", { value: "0" }, t("Web_Overlay_Refresh_App")), ...(s.refreshChoices || []).map((n) => h("option", { value: String(n) }, n === 0.05 ? t("Web_Overlay_Refresh_Realtime") : t("Web_Overlay_Refresh_Seconds", fa(n < 1 ? String(n) : n).replace(".", rtl ? "٫" : ".")))));
     if (document.activeElement !== refresh) refresh.value = String(s.refresh || 0);
     if (!corner.options.length) corner.replaceChildren(...s.corners.map((c) => h("option", { value: c.value }, c.label)));
     corner.value = s.corner;
