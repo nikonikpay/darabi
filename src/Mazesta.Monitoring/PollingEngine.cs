@@ -83,7 +83,15 @@ public sealed class PollingEngine : IDisposable
         _wake.Set();
     }
     private volatile IReadOnlySet<HardwareKind>? _boost;
-    private TimeSpan Cadence(HardwareKind kind) => _boost?.Contains(kind) == true ? FastInterval : _options.CadenceFor(kind);
+    private volatile IReadOnlySet<HardwareKind>? _live;
+    private TimeSpan Cadence(HardwareKind kind) => _boost?.Contains(kind) == true || _live?.Contains(kind) == true ? FastInterval : _options.CadenceFor(kind);
+    /// <summary>Kinds an open window shows live (the overlay's drive read and write rates): read at the fast interval while it is open, apart from <see cref="Boost"/> so a benchmark ending does not cancel it.</summary>
+    public void KeepLive(IReadOnlySet<HardwareKind>? kinds)
+    {
+        _live = kinds is { Count: > 0 } ? kinds : null;
+        lock (_lock) foreach (var n in Hardware.Where(n => kinds?.Contains(n.Kind) == true)) _nextDue[n.Id] = _clock.UtcNow;
+        _wake.Set();
+    }
     /// <summary>Kinds read at the fast interval for now (a drive's temperature every second or two while a storage benchmark runs, instead of every 15 minutes); null puts them back.</summary>
     public void Boost(IReadOnlySet<HardwareKind>? kinds)
     {

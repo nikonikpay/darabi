@@ -150,41 +150,52 @@
 .theme-seg button:not([aria-pressed="true"]):hover { color: var(--paper); }
 
 /* ———— The shell as the Hybrid design draws it: a narrow rail of twelve entries (icon over name) at the reading-start edge, and the family's pages as a header of underlined tabs ———— */
-.app, .app[data-nav="mini"] { --index-w: 92px; }
-.index { padding: 8px 6px; gap: 0; overflow: hidden auto; }
-.brand { justify-content: center; padding: 4px 0 8px; min-height: 0; }
-.brand > div, .nav-toggle { display: none; }
-.brand img { width: 46px; height: 46px; border-radius: 12px; }
-/* the side search is an icon until it is used, then opens over the page */
-.index-search { margin: 0 2px 6px; }
-.index-search .field { height: 36px; padding-inline: 0; text-align: center; font-size: 11px; cursor: pointer; }
-.index-search .field::placeholder { color: transparent; }
-.index-search > svg { inset-inline-start: calc(50% - 8px); top: 10px; }
-.index-search:focus-within .field { position: fixed; inset-block-start: 10px; inset-inline-start: calc(var(--index-w) + 10px); width: min(340px, calc(100vw - var(--index-w) - 20px)); height: 38px; padding-inline-start: 36px; text-align: start; font-size: 13px; z-index: 40; cursor: text; box-shadow: 0 10px 30px rgb(0 0 0 / .35); }
-.index-search:focus-within .field::placeholder { color: var(--paper-3); }
-.index-search:focus-within > svg { position: fixed; inset-inline-start: calc(var(--index-w) + 22px); top: 21px; z-index: 41; }
-.index-search:focus-within .search-list { position: fixed; inset-block-start: 54px; inset-inline-start: calc(var(--index-w) + 10px); inset-inline-end: auto; width: min(340px, calc(100vw - var(--index-w) - 20px)); }
-.index-list { gap: 2px; }
-.index-list a { display: flex; flex-direction: column; justify-content: center; gap: 3px; height: 56px; padding: 0 2px; border-radius: 9px; text-align: center; }
-.index-list a:hover, [dir="ltr"] .index-list a:hover { transform: none; background: rgb(var(--w) / .06); }
-.index-list .n-ico, .index-list a:hover .n-ico { width: auto; height: auto; background: none; box-shadow: none; color: var(--paper-3); border-radius: 0; }
-.index-list a svg { width: 22px; height: 22px; stroke-width: 1.6; }
-.index-list a .nm { font-size: 11.5px; font-weight: 500; line-height: 1.2; max-width: 100%; white-space: normal; color: var(--paper-3); }
-.index-list a .no { display: none; }
-.index-list a:hover .n-ico, .index-list a:hover .nm { color: var(--paper); }
-.index-list a[aria-current="page"], [dir="ltr"] .index-list a[aria-current="page"] { background: color-mix(in srgb, var(--yellow) 12%, transparent); }
-.index-list a[aria-current="page"] .n-ico, .index-list a[aria-current="page"] .nm { color: var(--accent); background: none; box-shadow: none; font-weight: 700; }
-.index-list a[aria-current="page"]::before { background: var(--accent); top: 6px; bottom: 6px; }
-.index-list .sep { margin: 4px 14px; }
-.index-list a.has-update .nm::after { display: none; }
-.index-list a.has-update .n-ico { box-shadow: none; position: relative; }
-.index-list a.has-update .n-ico::after { content: ""; position: absolute; top: -2px; inset-inline-end: -4px; width: 7px; height: 7px; border-radius: 50%; background: var(--yellow); }
-.index-asst { display: flex; flex-direction: column; justify-content: center; gap: 3px; height: 54px; margin-top: 8px; padding: 0 2px; text-align: center; font-size: 11.5px; }
-.index-asst .nm { font-weight: 600; line-height: 1.2; }
-.index-support { display: grid; place-items: center; width: 100%; padding: 8px 0; margin-top: 8px; }
-.index-support .nm { display: none; }
-.index-foot { padding: 8px 2px 0; }
-.index-foot label { font-size: 10.5px; text-align: center; }
+/* Wide windows keep the full side bar of the earlier releases (search field, names beside the icons, the support box); below 1400px it narrows to a rail of icons over names. */
+@media (max-width: 1399px) {
+  .app, .app[data-nav="mini"] { --index-w: 92px; }
+  .index { padding: 8px 6px; gap: 0; overflow: hidden auto; }
+  .brand { justify-content: center; padding: 4px 0 8px; min-height: 0; }
+  .brand > div, .nav-toggle { display: none; }
+  .brand img { width: 46px; height: 46px; border-radius: 12px; }
+  /* the side search is an icon until it is used, then opens over the page */
+  .index-search { margin: 0 2px 6px; }
+  .index-search .field { height: 36px; padding-inline: 0; text-align: center; font-size: 11px; cursor: pointer; }
+  .index-search .field::placeholder { color: transparent; }
+  .index-search > svg { inset-inline-start: calc(50% - 8px); top: 10px; }
+  .index-search:focus-within .field { position: fixed; inset-block-start: 10px; inset-inline-start: calc(var(--index-w) + 10px); width: min(340px, calc(100vw - var(--index-w) - 20px)); height: 38px; padding-inline-start: 36px; text-align: start; font-size: 13px; z-index: 40; cursor: text; box-shadow: 0 10px 30px rgb(0 0 0 / .35); }
+  .index-search:focus-within .field::placeholder { color: var(--paper-3); }
+  .index-search:focus-within > svg { position: fixed; inset-inline-start: calc(var(--index-w) + 22px); top: 21px; z-index: 41; }
+  .index-search:focus-within .search-list { position: fixed; inset-block-start: 54px; inset-inline-start: calc(var(--index-w) + 10px); inset-inline-end: auto; width: min(340px, calc(100vw - var(--index-w) - 20px)); }
+  .index-list { gap: 2px; }
+  .index-list a { display: flex; flex-direction: column; justify-content: center; gap: 3px; height: 56px; padding: 0 2px; border-radius: 9px; text-align: center; }
+  .index-list a:hover, [dir="ltr"] .index-list a:hover { transform: none; background: rgb(var(--w) / .06); }
+  .index-list .n-ico, .index-list a:hover .n-ico { width: auto; height: auto; background: none; box-shadow: none; color: var(--paper-3); border-radius: 0; }
+  .index-list a svg { width: 22px; height: 22px; stroke-width: 1.6; }
+  .index-list a .nm { font-size: 11.5px; font-weight: 500; line-height: 1.2; max-width: 100%; white-space: normal; color: var(--paper-3); }
+  .index-list a .no { display: none; }
+  .index-list a:hover .n-ico, .index-list a:hover .nm { color: var(--paper); }
+  .index-list a[aria-current="page"], [dir="ltr"] .index-list a[aria-current="page"] { background: color-mix(in srgb, var(--yellow) 12%, transparent); }
+  .index-list a[aria-current="page"] .n-ico, .index-list a[aria-current="page"] .nm { color: var(--accent); background: none; box-shadow: none; font-weight: 700; }
+  .index-list a[aria-current="page"]::before { background: var(--accent); top: 6px; bottom: 6px; }
+  .index-list .sep { margin: 4px 14px; }
+  .index-list a.has-update .nm::after { display: none; }
+  .index-list a.has-update .n-ico { box-shadow: none; position: relative; }
+  .index-list a.has-update .n-ico::after { content: ""; position: absolute; top: -2px; inset-inline-end: -4px; width: 7px; height: 7px; border-radius: 50%; background: var(--yellow); }
+  .index-asst { display: flex; flex-direction: column; justify-content: center; gap: 3px; height: 54px; margin-top: 8px; padding: 0 2px; text-align: center; font-size: 11.5px; }
+  .index-asst .nm { font-weight: 600; line-height: 1.2; }
+  .index-support { display: grid; place-items: center; width: 100%; padding: 8px 0; margin-top: 8px; }
+  .index-support .nm { display: none; }
+  .index-foot { padding: 8px 2px 0; }
+  .index-foot label { font-size: 10.5px; text-align: center; }
+  /* Nothing in the rail shrinks into its neighbour when the window is short: it scrolls instead, and a short window draws the entries tighter. */
+  .brand, .index-search, .index-asst, .index-support, .index-foot, .index-list a { flex: none; }
+  .index-list { flex: none; }
+}
+@media (max-width: 1399px) and (max-height: 960px) {
+  .index-list a { height: 46px; gap: 2px; } .index-list a svg { width: 20px; height: 20px; } .index-list a .nm { font-size: 11px; }
+  .index-asst { height: 46px; margin-top: 4px; } .index-support { padding: 4px 0; margin-top: 4px; } .index-support .sup-ico { width: 32px; height: 32px; }
+  .brand img { width: 38px; height: 38px; } .index-search .field { height: 32px; } .index-search > svg { top: 8px; }
+}
 
 /* the tabs: one header row, plain text with an icon, the open one underlined */
 .tabs { gap: 2px; padding: 0 var(--pad); background: var(--side); }

@@ -159,6 +159,8 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
     /// <summary>The last frame reading while a frame item is shown (the web page's preview shows it too).</summary>
     public FrameRateReading? Frames { get; private set; }
     public event Action? Updated;
+    /// <summary>The drive letters of a drive by its name ("C: D:"), when they are known: a drive block says which drive it reads, and a block over every drive lists their letters.</summary>
+    public Func<string, string?>? DriveLetters { get; init; }
 
     public OverlayViewModel(PollingEngine engine, Func<Action, object> dispatch, IReadOnlyList<OverlayChoice>? items = null, IFrameRateSource? frames = null, double opacity = 0.9, double scale = 1, string layout = "list",
         IPingSource? ping = null, bool? english = null, Func<Core.Inventory.MemoryFacts?>? memory = null)
@@ -227,6 +229,16 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
         return sections;
     }
 
+    private string? DriveSubtitle(OverlaySection section)
+    {
+        var owners = section.Rows.SelectMany(r => r.Sensors).Select(id => id.Hardware).Distinct().Select(id => Root(_engine.Hardware, id)).OfType<HardwareNode>().DistinctBy(n => n.Id).ToList();
+        if (owners.Count == 0) return null;
+        string Letters(HardwareNode n) => DriveLetters?.Invoke(n.Name) ?? "";
+        if (owners.Count == 1) return string.Join("  ", new[] { OverlayNames.Short(owners[0].Name), Letters(owners[0]) }.Where(x => x.Length > 0));
+        // Several drives add up in one block: name them all by their letters (the name of a drive with no letter) so the figure is not anonymous.
+        return string.Join(" ", owners.Select(n => Letters(n) is { Length: > 0 } l ? l : OverlayNames.Short(n.Name)));
+    }
+
     /// <summary>The name of the part a block shows, for the top of the block: the processor's, the graphics card's, the one drive's or adapter's it reads (a block over several drives or adapters has no single name).
     /// The memory's comes with the facts of the modules (see <see cref="Apply"/>); the game block names the program being measured.</summary>
     private static string PartName(OverlayPart part, IReadOnlyList<HardwareNode> hardware, IReadOnlyList<SensorDefinition> sensors)
@@ -255,6 +267,7 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
         {
             if (section.Part == OverlayPart.Gaming) { var app = Frames?.App ?? ""; section.Subtitle = app.Contains("claude", StringComparison.OrdinalIgnoreCase) ? "" : app; HeroApp = section.Subtitle; }
             else if (section.Part == OverlayPart.Memory) section.Subtitle = _memory?.Invoke()?.Type ?? "";
+            else if (section.Part == OverlayPart.Storage && DriveSubtitle(section) is { } drive) section.Subtitle = drive;
             foreach (var row in section.Rows)
             {
                 double? v = row.Item.IsStatic ? StaticValue(row.Id) : row.Item.IsFrameItem ? FrameValue(row.Id, Frames) : row.Item.IsPingItem ? PingValue(row.Id, Ping)

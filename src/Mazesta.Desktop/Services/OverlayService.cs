@@ -9,7 +9,7 @@ namespace Mazesta.Desktop.Services;
 /// tray runs, after the main window is closed (the app then lives on for the overlay alone; see Mazesta.App's App).
 /// What it shows (items, charts, preset), its opacity and size come from the settings; changing them rebuilds the view model in place.
 /// </summary>
-public sealed class OverlayService(PollingEngine engine, AppConfig config, IFrameRateSource? frames = null, IPingSource? ping = null, Core.Inventory.MemoryFactsSource? memory = null) : IDisposable
+public sealed class OverlayService(PollingEngine engine, AppConfig config, IFrameRateSource? frames = null, IPingSource? ping = null, Core.Inventory.MemoryFactsSource? memory = null, Core.Providers.IDriveHealthProvider? drives = null) : IDisposable
 {
     /// <summary>The overlay's shortcuts as set (a setting that is not usable, or two the same, gives the defaults).</summary>
     public Core.Tray.OverlayHotkeys Keys => new Core.Tray.OverlayHotkeys(config.OverlayKeyToggle, config.OverlayKeyMove, config.OverlayKeyLayout, config.OverlayKeyPreset, config.OverlayKeyMenu).Valid();
@@ -19,6 +19,17 @@ public sealed class OverlayService(PollingEngine engine, AppConfig config, IFram
     private Task<Core.Inventory.MemoryFacts?>? _facts;
     /// <summary>The text of a fixed fact the overlay can show (the RAM's speed), or null while it is not known.</summary>
     public string? StaticText(string id) => id == "ram.speed" && Facts()?.SpeedMts is { } mts ? $"{mts} MT/s" : null;
+    private Task<IReadOnlyList<Core.Providers.DriveHealth>>? _drives;
+    /// <summary>The letters of the drive of that name, read once off the UI thread (it asks Windows) and shown once they are there.</summary>
+    private string? LettersOf(string name)
+    {
+        if (drives is null) return null;
+        if (_drives is null || _drives.IsFaulted) _drives = Task.Run(drives.Read);
+        if (!_drives.IsCompletedSuccessfully) return null;
+        static string Key(string x) => new([.. x.Where(char.IsLetterOrDigit).Select(char.ToUpperInvariant)]);
+        string k = Key(name);
+        return k.Length < 4 ? null : _drives.Result.FirstOrDefault(d => Key(d.Name) is { Length: > 3 } n && (n == k || n.EndsWith(k, StringComparison.Ordinal) || k.EndsWith(n, StringComparison.Ordinal)))?.Letters;
+    }
     private Core.Inventory.MemoryFacts? Facts() 
     {
         // An answer of "not known" is asked again: the inventory may still be loading when the overlay comes on with the app (the source keeps a real answer itself).
@@ -194,11 +205,11 @@ public sealed class OverlayService(PollingEngine engine, AppConfig config, IFram
     public void SetLayout(string layout) { if (!Layouts.Contains(layout)) return; config.OverlayLayout = layout; Rebuild(); }
 
     /// <summary>A view model for the page's picture of the look while the overlay is not shown: the same items and look, no frame tracing and no pings.</summary>
-    public OverlayViewModel CreatePreview() => new(engine, UiDispatcher.Post, Items, null, config.OverlayOpacity, config.OverlayScale, config.OverlayLayout, null, true, Facts);
+    public OverlayViewModel CreatePreview() => new(engine, UiDispatcher.Post, Items, null, config.OverlayOpacity, config.OverlayScale, config.OverlayLayout, null, true, Facts) { DriveLetters = LettersOf };
 
     private OverlayViewModel Create()
     {
-        var vm = new OverlayViewModel(engine, UiDispatcher.Post, Items, frames, config.OverlayOpacity, config.OverlayScale, config.OverlayLayout, ping, Language != "fa", Facts) { Bare = config.OverlayBare };
+        var vm = new OverlayViewModel(engine, UiDispatcher.Post, Items, frames, config.OverlayOpacity, config.OverlayScale, config.OverlayLayout, ping, Language != "fa", Facts) { Bare = config.OverlayBare, DriveLetters = LettersOf };
         int listed = engine.Hardware.Count;
         // Hardware that joined after the rows were made (the memory and drives of an overlay-only start) gets its rows.
         vm.Updated += () => { Updated?.Invoke(vm); if (vm == _vm && engine.Hardware.Count != listed) { listed = engine.Hardware.Count; UiDispatcher.Post(Rebuild); } };
@@ -213,7 +224,11 @@ public sealed class OverlayService(PollingEngine engine, AppConfig config, IFram
         _vm = Create();
         _window?.SetModel(_vm);
         if (visible) _vm.SetActive(true);
+        KeepDrivesLive();
     }
+
+    /// <summary>The drives are read every 15 minutes by default, which is right for a temperature but leaves the overlay's read and write rates frozen: while it shows a drive, the drives are read as fast as the rest.</summary>
+    private void KeepDrivesLive() => engine.KeepLive(ShownKinds().Contains(Core.Hardware.HardwareKind.Storage) ? new HashSet<Core.Hardware.HardwareKind> { Core.Hardware.HardwareKind.Storage } : null);
 
     public void Toggle() => SetVisible(!IsVisible);
 
@@ -242,6 +257,7 @@ public sealed class OverlayService(PollingEngine engine, AppConfig config, IFram
         }
         else { _menu?.Close(); _window?.SetEditing(false); _vm?.SetActive(false); _window?.Hide(); }
         if (config.OverlayRefresh > 0) Pace(visible);
+        KeepDrivesLive();
         config.OverlayVisible = visible;
         VisibilityChanged?.Invoke(visible);
     }
