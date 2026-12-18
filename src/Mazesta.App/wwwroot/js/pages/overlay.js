@@ -44,8 +44,9 @@ export function mount(el) {
   const bare = h("input", { type: "checkbox", class: "switch", "aria-label": t("Web_Overlay_Bare"), title: t("Web_Overlay_Bare_Hint"), onchange: (e) => call("overlay.set", { field: "bare", value: e.target.checked }) });
   // The overlay's own words in English and its layout left to right, whatever the app's language is.
   const english = h("input", { type: "checkbox", class: "switch", "aria-label": t("Web_Overlay_English"), title: t("Web_Overlay_English_Hint"), onchange: (e) => call("overlay.set", { field: "english", value: e.target.checked }) });
-  // How often the overlay's sensors are read while it is shown (the app's own interval, or a faster or slower one of the overlay's own).
-  const refresh = h("select", { class: "field", "aria-label": t("Web_Overlay_Refresh"), title: t("Web_Overlay_Refresh_Hint"), onchange: (e) => call("overlay.set", { field: "refresh", value: +e.target.value }) });
+  // How often the overlay's sensors are read while it is shown: any time in milliseconds (50 reads them back to back, "realtime"); applied when the field is left or Enter is pressed.
+  const refresh = h("input", { type: "number", class: "field lat", style: { width: "84px" }, min: "50", max: "10000", step: "50", inputmode: "numeric", "aria-label": t("Web_Overlay_Refresh"), title: t("Web_Overlay_Refresh_Hint"),
+    onchange: (e) => { const ms = Math.round(+e.target.value); call("overlay.set", { field: "refresh", value: Number.isFinite(ms) && ms >= 50 && ms <= 10000 ? ms / 1000 : 0 }).then(() => call("overlay.state").then(update)); } });
   const hotkey = h("span", { class: "kbd lat" });
   // Where the ping, loss and jitter are measured to: an address or a name (a game server's, for the figure that matters in that game).
   const pingTarget = h("input", { class: "field lat", style: { width: "150px" }, "aria-label": t("Web_Overlay_PingTarget"), title: t("Web_Overlay_PingTarget_Hint"),
@@ -63,6 +64,7 @@ export function mount(el) {
   const saveRow = h("div", { class: "btn-row ov-saveset" }, saveName, saveBtn);
   const groups = h("div", { class: "ov-groups" });
   const order = h("div", { class: "ov-order" });
+  const orderBox = h("div", {}, h("h2", { class: "section-title" }, t("Web_Overlay_Order")), h("p", { class: "caption" }, t("Web_Overlay_OrderNote")), order);   // hidden for a look with places of its own
   const preview = h("div", { class: "ov-preview", "aria-label": t("Web_Overlay_Preview") });
 
   el.append(
@@ -73,7 +75,7 @@ export function mount(el) {
       h("label", { class: "ov-ctl" }, h("span", {}, t("Overlay_Corner")), corner),
       h("div", { class: "ov-ctl" }, h("span", {}, t("Web_Overlay_Size")), sizes),
       h("label", { class: "ov-ctl" }, h("span", {}, t("Web_Overlay_PingTarget")), pingTarget),
-      h("label", { class: "ov-ctl", title: t("Web_Overlay_Refresh_Hint") }, h("span", {}, t("Web_Overlay_Refresh")), refresh),
+      h("label", { class: "ov-ctl", title: t("Web_Overlay_Refresh_Hint") }, h("span", {}, t("Web_Overlay_Refresh")), refresh, h("span", { class: "lat" }, t("Web_Overlay_Refresh_Ms"))),
       h("label", { class: "ov-ctl grow" }, h("span", {}, t("Web_Overlay_Opacity")), opacity),
       h("label", { class: "ov-ctl", title: t("Web_Overlay_Bare_Hint") }, h("span", {}, t("Web_Overlay_Bare")), bare),
       h("label", { class: "ov-ctl", title: t("Web_Overlay_English_Hint") }, h("span", {}, t("Web_Overlay_English")), english)),
@@ -81,7 +83,7 @@ export function mount(el) {
     h("h2", { class: "section-title" }, t("Web_Overlay_Presets")), presets, saveRow,
     h("div", { class: "ov-split" },
       h("div", {},
-        h("h2", { class: "section-title" }, t("Web_Overlay_Order")), h("p", { class: "caption" }, t("Web_Overlay_OrderNote")), order,
+        orderBox,
         h("h2", { class: "section-title" }, t("Web_Overlay_Items")), groups),
       h("aside", { class: "ov-side" }, h("h2", { class: "section-title" }, t("Web_Overlay_Preview")), preview, h("p", { class: "caption" }, t("Web_Overlay_PreviewNote")))));
 
@@ -113,9 +115,9 @@ export function mount(el) {
     const val = h("span", { class: "ov-val num" });
     const onBox = h("input", { type: "checkbox", class: "switch", checked: it.on, disabled: !it.available, "aria-label": it.deviceName ? `${it.label} · ${it.deviceName}` : it.label,
       onchange: (e) => call("overlay.item", { id: it.id, on: e.target.checked, chart: it.chart, style: it.style }) });
-    const chartSel = h("select", { class: "field ov-style", disabled: !it.available || !it.on, "aria-label": `${t("Web_Overlay_Chart_Style")}: ${it.label}`,
+    const chartSel = h("select", { class: "field ov-style", disabled: !it.available || !it.on || (state?.lookFixed && !state.lookCharts.includes(it.id)), "aria-label": `${t("Web_Overlay_Chart_Style")}: ${it.label}`,
       onchange: (e) => call("overlay.item", { id: it.id, on: true, chart: e.target.value !== "", style: e.target.value || null }) },
-      [["", "None"], ["line", "Line"], ["bars", "Bars"], ...(it.max ? [["ring", "Ring"]] : [])].map(([v, k]) => h("option", { value: v }, t(`Overlay_Chart_${k}`))));
+      [["", "None"], ["line", "Line"], ...(state?.lookFixed ? [] : [["bars", "Bars"], ...(it.max ? [["ring", "Ring"]] : [])])].map(([v, k]) => h("option", { value: v }, t(`Overlay_Chart_${k}`))));
     chartSel.value = it.chart ? it.style || "line" : "";
     rowEls.set(it.id, { it, val });
     return h("div", { class: `ov-row ${it.available ? "" : "na"} ${it.on ? "on" : ""}` },
@@ -343,15 +345,14 @@ export function mount(el) {
   }
 
   function update(s) {
-    const key = (x) => JSON.stringify(x.items.map((i) => [i.id, i.on, i.chart, i.style]));
+    const key = (x) => JSON.stringify([x.layout, x.items.map((i) => [i.id, i.on, i.chart, i.style])]);
     const rebuild = !state || key(s) !== key(state);
     const reorder = rebuild || JSON.stringify(s.order) !== JSON.stringify(state.order);
-    state = s;
+    state = s; orderBox.hidden = !!s.lookFixed;
     bare.checked = s.bare; english.checked = !!s.english; preview.classList.toggle("bare", !!s.bare);
     show.checked = s.visible; hotkey.textContent = s.hotkey;
     el.classList.toggle("ov-off", !s.visible);   // the settings show only while the overlay is on
-    if (!refresh.options.length) refresh.replaceChildren(h("option", { value: "0" }, t("Web_Overlay_Refresh_App")), ...(s.refreshChoices || []).map((n) => h("option", { value: String(n) }, n === 0.05 ? t("Web_Overlay_Refresh_Realtime") : t("Web_Overlay_Refresh_Seconds", fa(n < 1 ? String(n) : n).replace(".", rtl ? "٫" : ".")))));
-    if (document.activeElement !== refresh) refresh.value = String(s.refresh || 0);
+    if (document.activeElement !== refresh) refresh.value = String(Math.round((s.refresh || 0.4) * 1000));
     if (!corner.options.length) corner.replaceChildren(...s.corners.map((c) => h("option", { value: c.value }, c.label)));
     corner.value = s.corner;
     opacity.value = Math.round(s.opacity * 100); fill(opacity); preview.style.setProperty("--ov-alpha", s.opacity);

@@ -98,14 +98,16 @@ public sealed class AppConfig : IVersionedDocument
     public Dictionary<string, List<Mazesta.Core.Overlay.OverlayChoice>>? OverlayUserPresets { get; set; }
     /// <summary>The look, size and opacity saved with each set of the user's own, put back when that set is picked. Absent in older files: none.</summary>
     public Dictionary<string, OverlaySetLook>? OverlayUserLooks { get; set; }
+    /// <summary>The readings each look with places of its own shows, and which of them have their chart (look name, then its items). Absent for a look: its own default set.</summary>
+    public Dictionary<string, List<Mazesta.Core.Overlay.OverlayChoice>>? OverlayThemeItems { get; set; }
     /// <summary>"fa" or "en" for the overlay's menu and words, picked in the menu; null follows the app's language.</summary>
     public string? OverlayLanguage { get; set; }
     /// <summary>The address (or name) the overlay's ping, packet loss and jitter are measured to. Absent in older files: Google's resolver.</summary>
     public string OverlayPingTarget { get; set; } = "8.8.8.8";
-    /// <summary>How often the sensors are read while the overlay is shown, in seconds (0.5, 1, 2 or 5); 0: as often as the app reads them anyway. Older files, which had no choice of their own: 2.</summary>
-    public double OverlayRefresh { get => OverlayRefreshChosen || _refresh != 2 ? _refresh : 0.5; set => _refresh = value; }
-    private double _refresh = 0.5;
-    /// <summary>The person has picked the overlay's refresh themselves. Until then the old default of 2 s that older files carry reads as the half second the overlay now starts with.</summary>
+    /// <summary>How often the sensors are read while the overlay is shown, in seconds, 0.05 to 10 (400 ms by default). Older files, which had no choice of their own: 2.</summary>
+    public double OverlayRefresh { get => OverlayRefreshChosen || _refresh != 2 ? _refresh : 0.4; set => _refresh = value; }
+    private double _refresh = 0.4;
+    /// <summary>The person has picked the overlay's refresh themselves. Until then the old default of 2 s that older files carry reads as the 400 ms the overlay now starts with.</summary>
     public bool OverlayRefreshChosen { get; set; }
     /// <summary>The services the game mode stops (see <see cref="Mazesta.Core.Gaming.GameBoost"/>); null takes its defaults.</summary>
     public List<string>? GameModeServices { get; set; }
@@ -168,7 +170,7 @@ public sealed class Migration5To6 : IMigration
     public JsonObject Apply(JsonObject d)
     {
         var o = (JsonObject)d.DeepClone();
-        if (o["overlayLayout"] is JsonValue l && l.TryGetValue<string>(out var look) && look == "list") o["overlayLayout"] = "orbit";
+        if (o["overlayLayout"] is JsonValue l && l.TryGetValue<string>(out var look) && look is "list" or "load") o["overlayLayout"] = "orbit";   // "load" (System load) went: Orbit + shows the same
         // The game set, never hand-picked, takes the new one with its charts and rings.
         if (o["overlayPreset"]?.ToString() is null or "game") o.Remove("overlayItems");
         return o;

@@ -3610,10 +3610,8 @@ Cancel: stop.</value></data>
   <data name="Tuning_Risk_Continue" xml:space="preserve"><value>Continue</value></data>
   <data name="Tuning_Risk_Cancel" xml:space="preserve"><value>Cancel</value></data>
   <data name="Web_Overlay_Refresh" xml:space="preserve"><value>Sensor refresh</value></data>
-  <data name="Web_Overlay_Refresh_Hint" xml:space="preserve"><value>How often the sensors are read while the overlay is shown. Faster reading costs a little more processor time.</value></data>
-  <data name="Web_Overlay_Refresh_App" xml:space="preserve"><value>As the app</value></data>
-  <data name="Web_Overlay_Refresh_Seconds" xml:space="preserve"><value>Every {0} s</value></data>
-  <data name="Web_Overlay_Refresh_Realtime" xml:space="preserve"><value>Realtime</value></data>
+  <data name="Web_Overlay_Refresh_Hint" xml:space="preserve"><value>How often the sensors are read while the overlay is shown, in milliseconds (50 to 10000; 400 by default; 50 reads them back to back). Faster reading costs a little more processor time.</value></data>
+  <data name="Web_Overlay_Refresh_Ms" xml:space="preserve"><value>ms</value></data>
   <data name="Test_Option_SceneOverlay" xml:space="preserve"><value>Readout over the scene</value></data>
   <data name="Test_Switch_On" xml:space="preserve"><value>On</value></data>
   <data name="Web_Dash_Checkup" xml:space="preserve"><value>Smart troubleshooting</value></data>
@@ -3781,7 +3779,7 @@ Cancel: stop.</value></data>
   <data name="Tuning_Rules_Exe" xml:space="preserve"><value>or type the program's file name:</value></data>
   <data name="Tuning_Rules_BadExe" xml:space="preserve"><value>That is not a program's file name (it ends in .exe).</value></data>
   <data name="Tuning_Rules_NotSaved" xml:space="preserve"><value>The automatic profiles could not be saved: {0}</value></data>
-  <data name="Web_Overlay_MoveHint" xml:space="preserve"><value>Alt+M: drag the overlay to move it; the mouse wheel or its corner sets the size; Alt+M again to finish.</value></data>
+  <data name="Web_Overlay_MoveHint" xml:space="preserve"><value>Alt+M: drag the overlay to move it; the mouse wheel or its corner sets the size; press «Save position» beside it (or Alt+M again) to finish.</value></data>
   <data name="Settings_Usage_Title" xml:space="preserve"><value>Usage statistics</value></data>
   <data name="Settings_Usage_Sub" xml:space="preserve"><value>Anonymous, to improve the program</value></data>
   <data name="Settings_Usage_Note" xml:space="preserve"><value>No personal information is sent from your computer. Only what concerns this program is sent, to improve how it works. You can turn it off here whenever you like; it is on by default.</value></data>
@@ -4828,17 +4826,18 @@ Cancel: stop.</value></data>
   <data name="Overlay_Look_strip-light" xml:space="preserve"><value>Light strip</value></data>
   <data name="Overlay_Look_strip-dark" xml:space="preserve"><value>Dark strip</value></data>
   <data name="Overlay_Look_strip-tiles" xml:space="preserve"><value>Tile strip</value></data>
-  <data name="Overlay_Look_load" xml:space="preserve"><value>System load</value></data>
   <data name="Overlay_Look_frametime" xml:space="preserve"><value>Racing +</value></data>
   <data name="Overlay_Look_bar" xml:space="preserve"><value>Wide bar</value></data>
   <data name="Overlay_Look_performance" xml:space="preserve"><value>Performance</value></data>
   <data name="Overlay_Look_table" xml:space="preserve"><value>Device table</value></data>
   <data name="Overlay_Look_thermals" xml:space="preserve"><value>Thermals</value></data>
   <data name="Overlay_Look_sensors" xml:space="preserve"><value>Full sensors</value></data>
+  <data name="Overlay_Look_cards" xml:space="preserve"><value>Cards</value></data>
+  <data name="Overlay_Look_column" xml:space="preserve"><value>Column</value></data>
+  <data name="Overlay_Look_heat" xml:space="preserve"><value>Heat table</value></data>
   <data name="Overlay_Menu_Title" xml:space="preserve"><value>Mazesta overlay</value></data>
   <data name="Overlay_Menu_Look" xml:space="preserve"><value>Look</value></data>
   <data name="Overlay_Menu_Set" xml:space="preserve"><value>Set</value></data>
-  <data name="Overlay_Menu_Fixed" xml:space="preserve"><value>This look has fixed places and shows its own set of readings.</value></data>
   <data name="Overlay_Chart_None" xml:space="preserve"><value>Number only</value></data>
   <data name="Overlay_Chart_Line" xml:space="preserve"><value>Line</value></data>
   <data name="Overlay_Chart_Bars" xml:space="preserve"><value>Bars</value></data>
@@ -4870,14 +4869,20 @@ Cancel: stop.</value></data>
   <data name="Overlay_Word_Performance" xml:space="preserve"><value>PERFORMANCE</value></data>
   <data name="Overlay_Word_Device" xml:space="preserve"><value>DEVICE</value></data>
   <data name="Overlay_Word_Load" xml:space="preserve"><value>LOAD</value></data>
+  <data name="Overlay_Word_LoadLabel" xml:space="preserve"><value>Load</value></data>
   <data name="Overlay_Word_Ping" xml:space="preserve"><value>PING</value></data>
   <data name="Overlay_Word_Thermals" xml:space="preserve"><value>THERMALS</value></data>
   <data name="Overlay_Word_GpuHotSpot" xml:space="preserve"><value>GPU HOT SPOT</value></data>
+  <data name="Overlay_Word_SavePlace" xml:space="preserve"><value>Save position</value></data>
+  <data name="Overlay_Word_HottestDrive" xml:space="preserve"><value>Hottest drive</value></data>
+  <data name="Overlay_Word_HotSpot" xml:space="preserve"><value>Hot spot</value></data>
   <data name="Overlay_Word_GpuCore" xml:space="preserve"><value>GPU CORE</value></data>
   <data name="Overlay_Word_CpuPackage" xml:space="preserve"><value>CPU PACKAGE</value></data>
   <data name="Overlay_Word_Peak" xml:space="preserve"><value>PEAK</value></data>
   <data name="Overlay_Word_Sensor" xml:space="preserve"><value>Sensor</value></data>
   <data name="Overlay_Word_Now" xml:space="preserve"><value>NOW</value></data>
+  <data name="Overlay_Word_PacketLoss" xml:space="preserve"><value>packet loss</value></data>
+  <data name="Overlay_Word_NowTitle" xml:space="preserve"><value>Now</value></data>
   <data name="Overlay_Word_Max" xml:space="preserve"><value>Max</value></data>
   <data name="Overlay_Word_Min" xml:space="preserve"><value>Min</value></data>
   <data name="Overlay_Word_Avg" xml:space="preserve"><value>Avg</value></data>

@@ -58,10 +58,12 @@ public class PollingEngineTests
         var (e, _, _, _) = Build(); e.SetFastInterval(TimeSpan.FromSeconds(5)); Assert.Equal(TimeSpan.FromSeconds(5), e.FastInterval);
         Assert.Throws<ArgumentOutOfRangeException>(() => e.SetFastInterval(TimeSpan.FromSeconds(3)));
     }
-    [Fact] public void Half_a_second_is_allowed_for_the_overlay_but_nothing_between()
+    [Fact] public void The_overlay_may_ask_for_any_time_in_its_range()
     {
-        var (e, _, _, _) = Build(); e.SetFastInterval(TimeSpan.FromMilliseconds(500)); Assert.Equal(TimeSpan.FromMilliseconds(500), e.FastInterval);
-        Assert.Throws<ArgumentOutOfRangeException>(() => e.SetFastInterval(TimeSpan.FromMilliseconds(700)));
+        var (e, _, _, _) = Build(); e.SetFastInterval(TimeSpan.FromMilliseconds(400)); Assert.Equal(TimeSpan.FromMilliseconds(400), e.FastInterval);
+        Assert.Throws<ArgumentOutOfRangeException>(() => e.SetFastInterval(TimeSpan.FromMilliseconds(20)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => e.SetFastInterval(TimeSpan.FromMilliseconds(2500)));   // beyond a second only the app's own whole seconds, unless it is the overlay asking
+        e.SetFastInterval(TimeSpan.FromMilliseconds(2500), overlay: true); Assert.Equal(TimeSpan.FromMilliseconds(2500), e.FastInterval);
     }
     [Fact] public void Pause_stops_ticks_and_resume_continues()
     {

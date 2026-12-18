@@ -14,17 +14,17 @@ public sealed partial class WebBridge
         bool Include(HardwareNode n) => n.Kind != HardwareKind.Network || (!NetworkAdapterFilter.IsVirtualBinding(n.Name) && !n.Name.StartsWith("vEthernet", StringComparison.OrdinalIgnoreCase));
         object State()
         {
-            var chosen = overlay.Items;
+            var chosen = overlay.ShownItems; bool lookFixed = overlay.FixedLook;
             return new
             {
                 visible = overlay.IsVisible, corner = _config.OverlayCorner, corners = OverlayService.Corners.Select(c => new { value = c, label = Loc.Get("Overlay_Corner_" + c) }),
-                opacity = _config.OverlayOpacity, scale = _config.OverlayScale, preset = _config.OverlayPreset, hotkey = overlay.HotkeyText, moveHotkey = overlay.MoveHotkeyText, keys = new { toggle = overlay.Keys.Toggle, move = overlay.Keys.Move, layout = overlay.Keys.Layout, preset = overlay.Keys.Preset, menu = overlay.Keys.Menu }, editing = overlay.Editing, layout = _config.OverlayLayout, themed = Desktop.ViewModels.OverlayViewModel.Themes.Contains(_config.OverlayLayout), looks = Desktop.ViewModels.OverlayViewModel.Layouts.Select(l => new { value = l, label = Loc.Get("Overlay_Look_" + l) }), bare = _config.OverlayBare, english = overlay.Language != "fa",
-                refresh = _config.OverlayRefresh, refreshChoices = MonitoringOptions.OverlayRefreshSeconds,
+                opacity = _config.OverlayOpacity, scale = _config.OverlayScale, preset = _config.OverlayPreset, hotkey = overlay.HotkeyText, moveHotkey = overlay.MoveHotkeyText, keys = new { toggle = overlay.Keys.Toggle, move = overlay.Keys.Move, layout = overlay.Keys.Layout, preset = overlay.Keys.Preset, menu = overlay.Keys.Menu }, editing = overlay.Editing, layout = _config.OverlayLayout, lookFixed, lookCharts = overlay.LookCharts, themed = Desktop.ViewModels.OverlayViewModel.Themes.Contains(_config.OverlayLayout), looks = Desktop.ViewModels.OverlayViewModel.Layouts.Select(l => new { value = l, label = Loc.Get("Overlay_Look_" + l) }), bare = _config.OverlayBare, english = overlay.Language != "fa",
+                refresh = _config.OverlayRefresh, refreshMin = MonitoringOptions.MinOverlaySeconds, refreshMax = MonitoringOptions.MaxOverlaySeconds,
                 userPresets = (_config.OverlayUserPresets ?? []).OrderBy(p => p.Key).Select(p => new { id = "user:" + p.Key, name = p.Key, count = p.Value.Count }),
                 frameProblem = overlay.FrameSource?.Problem, pingTarget = overlay.PingSource?.Target,
                 presets = OverlayCatalog.Presets.Select(p => new { id = p.Key, count = p.Value.Count }),
-                order = chosen.Select(c => c.Id),
-                items = OverlayCatalog.All.Concat(OverlayCatalog.ForDrives(engine.Hardware)).Concat(OverlayCatalog.ForSensors(engine.Hardware)).Select(i =>
+                order = lookFixed ? [] : chosen.Select(c => c.Id),
+                items = (lookFixed ? OverlayCatalog.All.Where(i => Desktop.ViewModels.OverlayViewModel.ThemePool(_config.OverlayLayout).Contains(i.Id)) : OverlayCatalog.All.Concat(OverlayCatalog.ForDrives(engine.Hardware)).Concat(OverlayCatalog.ForSensors(engine.Hardware))).Select(i =>
                 {
                     var sensors = OverlayCatalog.Resolve(i, engine.Hardware, Include);
                     var choice = chosen.FirstOrDefault(c => c.Id == i.Id);
@@ -88,6 +88,7 @@ public sealed partial class WebBridge
         Method("overlay.order", p =>
         {
             var ids = p.TryGetProperty("ids", out var a) && a.ValueKind == System.Text.Json.JsonValueKind.Array ? a.EnumerateArray().Select(e => e.GetString() ?? "").ToList() : [];
+            if (overlay.FixedLook) return null;   // a look with places of its own has no order to set
             var current = overlay.Items;
             var ordered = ids.Select(id => current.FirstOrDefault(c => c.Id == id)).OfType<OverlayChoice>().Distinct().ToList();
             ordered.AddRange(current.Where(c => !ordered.Contains(c)));

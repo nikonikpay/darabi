@@ -3610,10 +3610,8 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Tuning_Risk_Continue" xml:space="preserve"><value>ادامه</value></data>
   <data name="Tuning_Risk_Cancel" xml:space="preserve"><value>انصراف</value></data>
   <data name="Web_Overlay_Refresh" xml:space="preserve"><value>به‌روزرسانی سنسورها</value></data>
-  <data name="Web_Overlay_Refresh_Hint" xml:space="preserve"><value>سنسورها تا وقتی اورلی دیده می‌شود هر چند وقت یک‌بار خوانده شوند. خواندن سریع‌تر کمی بیشتر از پردازنده وقت می‌گیرد.</value></data>
-  <data name="Web_Overlay_Refresh_App" xml:space="preserve"><value>مثل برنامه</value></data>
-  <data name="Web_Overlay_Refresh_Seconds" xml:space="preserve"><value>هر {0} ثانیه</value></data>
-  <data name="Web_Overlay_Refresh_Realtime" xml:space="preserve"><value>بی‌درنگ</value></data>
+  <data name="Web_Overlay_Refresh_Hint" xml:space="preserve"><value>سنسورها تا وقتی اورلی دیده می‌شود هر چند میلی‌ثانیه یک‌بار خوانده شوند (۵۰ تا ۱۰۰۰۰؛ پیش‌فرض ۴۰۰؛ با ۵۰ پشت‌سرهم خوانده می‌شوند). خواندن سریع‌تر کمی بیشتر از پردازنده وقت می‌گیرد.</value></data>
+  <data name="Web_Overlay_Refresh_Ms" xml:space="preserve"><value>میلی‌ثانیه</value></data>
   <data name="Test_Option_SceneOverlay" xml:space="preserve"><value>اورلی روی صحنه</value></data>
   <data name="Test_Switch_On" xml:space="preserve"><value>روشن</value></data>
   <data name="Web_Dash_Checkup" xml:space="preserve"><value>عیب‌یابی هوشمند</value></data>
@@ -3781,7 +3779,7 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Tuning_Rules_Exe" xml:space="preserve"><value>یا نام فایل برنامه را بنویسید:</value></data>
   <data name="Tuning_Rules_BadExe" xml:space="preserve"><value>این نام فایل برنامه نیست (باید به .exe ختم شود).</value></data>
   <data name="Tuning_Rules_NotSaved" xml:space="preserve"><value>پروفایل‌های خودکار ذخیره نشد: {0}</value></data>
-  <data name="Web_Overlay_MoveHint" xml:space="preserve"><value>Alt+M: اورلی را بکشید تا جابه‌جا شود؛ چرخ ماوس یا گوشهٔ آن اندازه را تعیین می‌کند؛ برای پایان دوباره Alt+M.</value></data>
+  <data name="Web_Overlay_MoveHint" xml:space="preserve"><value>Alt+M: اورلی را بکشید تا جابه‌جا شود؛ چرخ ماوس یا گوشهٔ آن اندازه را تعیین می‌کند؛ برای پایان دکمهٔ «ثبت موقعیت» کنار آن (یا دوباره Alt+M) را بزنید.</value></data>
   <data name="Settings_Usage_Title" xml:space="preserve"><value>آمار استفاده</value></data>
   <data name="Settings_Usage_Sub" xml:space="preserve"><value>ناشناس، برای بهتر شدن برنامه</value></data>
   <data name="Settings_Usage_Note" xml:space="preserve"><value>هیچ اطلاعات شخصی از سیستم شما ارسال نمی‌شود. فقط اطلاعات مربوط به همین نرم‌افزار برای بهبود عملکردش ارسال می‌شود، و هر وقت بخواهید می‌توانید اینجا غیرفعالش کنید. به‌صورت پیش‌فرض فعال است.</value></data>
@@ -4828,17 +4826,18 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Overlay_Look_strip-light" xml:space="preserve"><value>Light strip</value></data>
   <data name="Overlay_Look_strip-dark" xml:space="preserve"><value>Dark strip</value></data>
   <data name="Overlay_Look_strip-tiles" xml:space="preserve"><value>Tile strip</value></data>
-  <data name="Overlay_Look_load" xml:space="preserve"><value>System load</value></data>
   <data name="Overlay_Look_frametime" xml:space="preserve"><value>Racing +‎</value></data>
   <data name="Overlay_Look_bar" xml:space="preserve"><value>Wide bar</value></data>
   <data name="Overlay_Look_performance" xml:space="preserve"><value>Performance</value></data>
   <data name="Overlay_Look_table" xml:space="preserve"><value>Device table</value></data>
   <data name="Overlay_Look_thermals" xml:space="preserve"><value>Thermals</value></data>
   <data name="Overlay_Look_sensors" xml:space="preserve"><value>Full sensors</value></data>
+  <data name="Overlay_Look_cards" xml:space="preserve"><value>Cards</value></data>
+  <data name="Overlay_Look_column" xml:space="preserve"><value>Column</value></data>
+  <data name="Overlay_Look_heat" xml:space="preserve"><value>Heat table</value></data>
   <data name="Overlay_Menu_Title" xml:space="preserve"><value>اورلی مازستا</value></data>
   <data name="Overlay_Menu_Look" xml:space="preserve"><value>ظاهر</value></data>
   <data name="Overlay_Menu_Set" xml:space="preserve"><value>مجموعه</value></data>
-  <data name="Overlay_Menu_Fixed" xml:space="preserve"><value>این ظاهر جاهای ثابت دارد و مجموعهٔ خودش را نشان می‌دهد.</value></data>
   <data name="Overlay_Chart_None" xml:space="preserve"><value>فقط عدد</value></data>
   <data name="Overlay_Chart_Line" xml:space="preserve"><value>خطی</value></data>
   <data name="Overlay_Chart_Bars" xml:space="preserve"><value>ستونی</value></data>
@@ -4870,14 +4869,20 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Overlay_Word_Performance" xml:space="preserve"><value>کارایی</value></data>
   <data name="Overlay_Word_Device" xml:space="preserve"><value>قطعه</value></data>
   <data name="Overlay_Word_Load" xml:space="preserve"><value>بار</value></data>
+  <data name="Overlay_Word_LoadLabel" xml:space="preserve"><value>بار</value></data>
   <data name="Overlay_Word_Ping" xml:space="preserve"><value>پینگ</value></data>
   <data name="Overlay_Word_Thermals" xml:space="preserve"><value>دماها</value></data>
   <data name="Overlay_Word_GpuHotSpot" xml:space="preserve"><value>نقطهٔ داغ گرافیک</value></data>
+  <data name="Overlay_Word_SavePlace" xml:space="preserve"><value>ثبت موقعیت</value></data>
+  <data name="Overlay_Word_HottestDrive" xml:space="preserve"><value>داغ‌ترین درایو</value></data>
+  <data name="Overlay_Word_HotSpot" xml:space="preserve"><value>نقطهٔ داغ</value></data>
   <data name="Overlay_Word_GpuCore" xml:space="preserve"><value>هستهٔ گرافیک</value></data>
   <data name="Overlay_Word_CpuPackage" xml:space="preserve"><value>پردازنده</value></data>
   <data name="Overlay_Word_Peak" xml:space="preserve"><value>اوج</value></data>
   <data name="Overlay_Word_Sensor" xml:space="preserve"><value>سنسور</value></data>
   <data name="Overlay_Word_Now" xml:space="preserve"><value>اکنون</value></data>
+  <data name="Overlay_Word_PacketLoss" xml:space="preserve"><value>افت بسته</value></data>
+  <data name="Overlay_Word_NowTitle" xml:space="preserve"><value>اکنون</value></data>
   <data name="Overlay_Word_Max" xml:space="preserve"><value>بیشینه</value></data>
   <data name="Overlay_Word_Min" xml:space="preserve"><value>کمینه</value></data>
   <data name="Overlay_Word_Avg" xml:space="preserve"><value>میانگین</value></data>

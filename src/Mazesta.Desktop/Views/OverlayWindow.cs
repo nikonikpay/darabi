@@ -19,6 +19,10 @@ public sealed class OverlayWindow : Form
     /// <summary>The mouse asks for another size (the wheel, or the corner pulled): the scale it would have.</summary>
     public event Action<double>? Resized;
     public bool Editing => _editing;
+    /// <summary>The "save position" button drawn beside the overlay in the moving mode was pressed.</summary>
+    public event Action? SaveRequested;
+    // The button sits under the overlay (above it when the screen has no room below), so the window is taller than the overlay's own picture by this much while it is there.
+    private int _panelOff; private Rectangle _btn; private bool _btnDown;
 
     public OverlayWindow(OverlayViewModel vm, bool rtl)
     {
@@ -62,13 +66,14 @@ public sealed class OverlayWindow : Form
         Redraw();
     }
 
-    private bool InGrip(Point p) => p.X >= _width - GripSize && p.Y >= _height - GripSize;
+    private bool InGrip(Point p) => !_btn.Contains(p) && p.X >= _width - GripSize && p.Y - _panelOff >= _height - GripSize && p.Y - _panelOff <= _height;
 
     protected override void OnMouseDown(MouseEventArgs e)
     {
         base.OnMouseDown(e);
         if (!_editing || e.Button != MouseButtons.Left) return;
-        if (InGrip(e.Location)) { _resizing = true; _startScale = _vm.Scale; _startWidth = Math.Max(1, _width); } else _grab = e.Location;
+        if (_btn.Contains(e.Location)) { _btnDown = true; Capture = true; return; }
+        if (InGrip(e.Location)) { _resizing = true; _startScale = _vm.Scale; _startWidth = Math.Max(1, _width); } else _grab = new Point(e.X, e.Y - _panelOff);
         Capture = true;
     }
 
@@ -76,7 +81,8 @@ public sealed class OverlayWindow : Form
     {
         base.OnMouseMove(e);
         if (!_editing) return;
-        if (!Capture) { Cursor = InGrip(e.Location) ? Cursors.SizeNWSE : Cursors.SizeAll; return; }
+        if (!Capture) { Cursor = _btn.Contains(e.Location) ? Cursors.Hand : InGrip(e.Location) ? Cursors.SizeNWSE : Cursors.SizeAll; return; }
+        if (_btnDown) return;
         if (_resizing)
         {
             // Pulled by the corner: the width follows the pointer; the picture is made again at most a dozen times a second.
@@ -85,7 +91,7 @@ public sealed class OverlayWindow : Form
             return;
         }
         _x = MousePosition.X - _grab.X; _y = MousePosition.Y - _grab.Y;
-        SetWindowPos(Handle, 0, _x.Value, _y.Value, 0, 0, SwpNoSize | SwpNoActivate | SwpNoOwnerZOrder);
+        SetWindowPos(Handle, 0, _x.Value, _y.Value - _panelOff, 0, 0, SwpNoSize | SwpNoActivate | SwpNoOwnerZOrder);
     }
 
     protected override void OnMouseUp(MouseEventArgs e)
@@ -93,6 +99,7 @@ public sealed class OverlayWindow : Form
         base.OnMouseUp(e);
         if (!_editing || !Capture) return;
         Capture = false;
+        if (_btnDown) { _btnDown = false; if (_btn.Contains(e.Location)) SaveRequested?.Invoke(); return; }
         if (_resizing) { _resizing = false; Resized?.Invoke(Math.Clamp(_startScale * (MousePosition.X - Left) / _startWidth, 0.7, 1.6)); }
         else if (_x is { } x && _y is { } y) Placed?.Invoke(x, y);
     }
@@ -121,7 +128,7 @@ public sealed class OverlayWindow : Form
             size = Math.Max(dpi * 0.3f, size * Math.Min((float)room / bmp.Height, (float)across / bmp.Width) * 0.99f); bmp.Dispose();
             bmp = OverlayRenderer.Render(_vm, !_vm.English, size);
         }
-        using var shown = bmp;
+        Bitmap shown = bmp;
         int x = _corner.EndsWith("Right", StringComparison.Ordinal) ? area.Right - bmp.Width - margin : area.Left + margin;
         int y = _corner.StartsWith("Bottom", StringComparison.Ordinal) ? area.Bottom - bmp.Height - margin : area.Top + margin;
         if (_x is { } px && _y is { } py)
@@ -130,7 +137,7 @@ public sealed class OverlayWindow : Form
             var all = SystemInformation.VirtualScreen;
             x = Math.Clamp(px, all.Left, Math.Max(all.Left, all.Right - bmp.Width)); y = Math.Clamp(py, all.Top, Math.Max(all.Top, all.Bottom - bmp.Height));
         }
-        _width = bmp.Width; _height = bmp.Height;
+        _width = bmp.Width; _height = bmp.Height; _panelOff = 0; _btn = Rectangle.Empty;
         if (_editing)
         {
             // The mode shows itself: a faint wash over the whole picture (so the mouse reaches all of it, not just the letters), a dashed edge and the size grip.
@@ -139,8 +146,39 @@ public sealed class OverlayWindow : Form
             using (var edge = new Pen(Color.FromArgb(0xFD, 0xD4, 0x00), 2) { DashStyle = System.Drawing.Drawing2D.DashStyle.Dash }) g.DrawRectangle(edge, 1, 1, bmp.Width - 3, bmp.Height - 3);
             using var grip = new SolidBrush(Color.FromArgb(0xFD, 0xD4, 0x00));
             g.FillPolygon(grip, [new Point(bmp.Width - 2, bmp.Height - GripSize + 8), new Point(bmp.Width - 2, bmp.Height - 2), new Point(bmp.Width - GripSize + 8, bmp.Height - 2)]);
+            shown = WithSaveButton(bmp, x, y, dpi);
         }
-        Present(bmp, x, y);
+        using (shown) { if (!ReferenceEquals(shown, bmp)) bmp.Dispose(); Present(shown, x, y - _panelOff); }
+    }
+
+    /// <summary>The picture with a "save position" button under it, or over it when the screen has no room below, so the mode ends by a click and not only by its shortcut.
+    /// With room neither way the button sits inside the picture's lower edge.</summary>
+    private Bitmap WithSaveButton(Bitmap panel, int x, int y, float dpi)
+    {
+        var screen = Screen.FromPoint(new Point(x + panel.Width / 2, y + panel.Height / 2)).WorkingArea;
+        int gap = (int)Math.Round(6 * dpi), bh = (int)Math.Round(34 * dpi);
+        string label = _vm.T("Overlay_Word_SavePlace");
+        using var font = new Font(!_vm.English && OverlayRenderer.PersianFace is { } fa ? fa : new FontFamily("Segoe UI"), 14 * dpi, FontStyle.Bold, GraphicsUnit.Pixel);
+        using var format = new StringFormat(StringFormatFlags.NoWrap) { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter };
+        if (!_vm.English) format.FormatFlags |= StringFormatFlags.DirectionRightToLeft;
+        int bw;
+        using (var probe = Graphics.FromHwnd(0)) bw = (int)Math.Ceiling(probe.MeasureString(label, font).Width + 36 * dpi);
+        bw = Math.Min(Math.Max(bw, (int)Math.Round(120 * dpi)), panel.Width);
+        bool below = y + panel.Height + gap + bh <= screen.Bottom, above = !below && y - gap - bh >= screen.Top, inside = !below && !above;
+        int extra = inside ? 0 : gap + bh; _panelOff = above ? extra : 0;
+        var canvas = new Bitmap(panel.Width, panel.Height + extra, PixelFormat.Format32bppPArgb);
+        using var g = Graphics.FromImage(canvas);
+        g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias; g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+        g.DrawImageUnscaled(panel, 0, _panelOff);
+        int by = inside ? panel.Height - bh - gap : above ? 0 : panel.Height + gap;
+        _btn = new Rectangle((panel.Width - bw) / 2, by, bw, bh);
+        using (var path = new System.Drawing.Drawing2D.GraphicsPath())
+        {
+            int d = (int)Math.Round(8 * dpi) * 2; path.AddArc(_btn.X, _btn.Y, d, d, 180, 90); path.AddArc(_btn.Right - d, _btn.Y, d, d, 270, 90); path.AddArc(_btn.Right - d, _btn.Bottom - d, d, d, 0, 90); path.AddArc(_btn.X, _btn.Bottom - d, d, d, 90, 90); path.CloseFigure();
+            using var fill = new SolidBrush(Color.FromArgb(0xFD, 0xD4, 0x00)); g.FillPath(fill, path);
+        }
+        using (var ink = new SolidBrush(Color.FromArgb(0x17, 0x19, 0x1E))) g.DrawString(label, font, ink, _btn, format);
+        return canvas;
     }
 
     /// <summary>Hands the picture to Windows with its per-pixel alpha (UpdateLayeredWindow), at its place on screen.</summary>

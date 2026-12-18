@@ -110,7 +110,7 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
     public double Opacity { get; }
     public double Scale { get; }
     /// <summary>The designed looks (<see cref="Views.OverlayRenderer"/>). "orbit" and the strips show the chosen items; the dashboards have fixed places, so each reads its own set.</summary>
-    public static readonly string[] Themes = ["vector", "ledger", "relay", "mosaic", "twin", "compare", "inline", "sprint", "orbit", "strip-light", "strip-dark", "strip-tiles", "load", "frametime", "bar", "performance", "table", "thermals", "sensors"];
+    public static readonly string[] Themes = ["vector", "ledger", "relay", "mosaic", "twin", "compare", "inline", "sprint", "orbit", "strip-light", "strip-dark", "strip-tiles", "frametime", "bar", "performance", "table", "thermals", "sensors", "cards", "column", "heat"];
     public static readonly string[] Layouts = ["orbit", "frametime", "list", "columns", "line", "compact", .. Themes.Except(["orbit", "frametime"])];   // the order the menu, the page and Alt+L offer them in
     public bool IsThemed => Themes.Contains(Layout);
     /// <summary>The looks that draw a ring beside a percentage when the user picks one; the others have no place for it.</summary>
@@ -118,13 +118,40 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
     public static bool HasFixedSet(string layout) => ThemeSet(layout) is not null;
     private static string? ThemeSet(string layout) => layout switch
     {
-        "load" => "fps fgx cpu.load cpu.temp cpu.clock cpu.power cpu.voltage gpu.load gpu.temp gpu.clock gpu.power gpu.voltage gpu.vram gpu.fanrpm ram.load ram.used storage.temp storage.read storage.write",
         "bar" => "fps fgx frametime gpu.load gpu.temp gpu.power cpu.load cpu.temp cpu.power ram.used net.ping net.down net.up",
         "performance" or "table" => "fps low1 low01 fgx frametime gpu.load gpu.temp gpu.power cpu.load cpu.temp cpu.power gpu.vram gpu.vramload ram.used ram.load net.ping net.down net.up",
         "thermals" => "cpu.temp cpu.hotcore cpu.tctl cpu.ccdtemp1 cpu.ccdtemp2 cpu.ccdtemp3 cpu.ccdtemp4 cpu.ccdtemp5 cpu.ccdtemp6 cpu.ccdtemp7 cpu.ccdtemp8 gpu.hotspot gpu.temp gpu.vramtemp ram.temp storage.temp",
         "sensors" => "cpu.load cpu.maxthread cpu.temp cpu.hotcore cpu.tctl cpu.ccdtemp1 cpu.ccdtemp2 cpu.ccdtemp3 cpu.ccdtemp4 cpu.ccdtemp5 cpu.ccdtemp6 cpu.ccdtemp7 cpu.ccdtemp8 cpu.clock cpu.maxclock cpu.power cpu.voltage gpu.load gpu.temp gpu.hotspot gpu.vramtemp gpu.vram gpu.vramload gpu.clock gpu.memclock gpu.power gpu.voltage gpu.fan gpu.fanrpm ram.load ram.used ram.temp ram.speed storage.temp storage.activity storage.read storage.write",
+        "cards" => "fps fgx frametime low1 low01 gpu.load gpu.temp gpu.clock gpu.power gpu.voltage cpu.load cpu.temp cpu.clock cpu.power cpu.voltage ram.used ram.load net.ping net.loss net.jitter net.down net.up",
+        "column" => "fps fgx frametime low1 low01 gpu.load gpu.temp gpu.clock gpu.power cpu.load cpu.temp cpu.clock cpu.power gpu.vram gpu.vramload ram.used ram.load net.ping net.loss net.down net.up",
+        "heat" => "cpu.temp cpu.hotcore cpu.tctl cpu.ccdtemp1 cpu.ccdtemp2 cpu.ccdtemp3 cpu.ccdtemp4 cpu.ccdtemp5 cpu.ccdtemp6 cpu.ccdtemp7 cpu.ccdtemp8 gpu.temp gpu.hotspot gpu.vramtemp ram.temp storage.temp",
         _ => null,
     };
+    public static IReadOnlySet<string> ThemePool(string layout) => (ThemeSet(layout) ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries).ToHashSet();
+    /// <summary>What a look shows when the user has not chosen: its places, less the ones it offers but starts without.</summary>
+    private static string? ThemeStart(string layout) => layout switch
+    {
+        "cards" => "fps fgx frametime low1 low01 gpu.load gpu.temp gpu.clock gpu.power cpu.load cpu.temp cpu.clock cpu.power ram.used net.ping net.loss",
+        "column" => "fps fgx frametime low1 low01 gpu.load gpu.temp gpu.power cpu.load cpu.temp cpu.power gpu.vram gpu.vramload ram.used ram.load net.ping net.down net.up",
+        "heat" => "cpu.temp cpu.hotcore cpu.tctl cpu.ccdtemp1 cpu.ccdtemp2 gpu.temp gpu.hotspot gpu.vramtemp ram.temp storage.temp",
+        _ => ThemeSet(layout),
+    };
+    /// <summary>The readings a fixed look draws a graph for: only these can have their chart chosen.</summary>
+    public static IReadOnlySet<string> ThemeCharts(string layout) => layout switch
+    {
+        "bar" or "performance" or "table" or "cards" or "column" => new HashSet<string> { "frametime" },
+        "thermals" or "heat" => (ThemeSet(layout) ?? "").Split(' ').ToHashSet(),
+        _ => new HashSet<string>(),
+    };
+    /// <summary>The readings a fixed look shows now: the user's choice for it, else its start set; always in the look's own order, each with the chart choice it has.</summary>
+    public static IReadOnlyList<OverlayChoice> ThemeChoices(string layout, IReadOnlyList<OverlayChoice>? saved)
+    {
+        var pool = (ThemeSet(layout) ?? "").Split(' '); var charts = ThemeCharts(layout);
+        var list = saved is not null ? saved.Where(c => pool.Contains(c.Id)).Select(c => new OverlayChoice(c.Id, c.Chart && charts.Contains(c.Id))) : (ThemeStart(layout) ?? "").Split(' ').Select(id => new OverlayChoice(id, charts.Contains(id)));
+        return [.. list.OrderBy(c => Array.IndexOf(pool, c.Id))];
+    }
+    /// <summary>The readings of a fixed look whose graph the user turned off.</summary>
+    internal IReadOnlySet<string> NoChart { get; } = new HashSet<string>();
     /// <summary>The whole of the memory in use figures ("23.5 / 64 GB"), for the designed looks; null when the machine does not report it.</summary>
     internal string? RamTotalText => Total(_ramTotal) ?? (Now(_ramUsed) is { } u && Now(_ramFree) is { } f ? Format(u + f, _ramUsed!.Unit) : null);   // most boards report no total: in use and available are the whole
     internal string? VramTotalText => Total(_vramTotal);
@@ -163,10 +190,10 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
     public Func<string, string?>? DriveLetters { get; init; }
 
     public OverlayViewModel(PollingEngine engine, Func<Action, object> dispatch, IReadOnlyList<OverlayChoice>? items = null, IFrameRateSource? frames = null, double opacity = 0.9, double scale = 1, string layout = "list",
-        IPingSource? ping = null, bool? english = null, Func<Core.Inventory.MemoryFacts?>? memory = null)
+        IPingSource? ping = null, bool? english = null, Func<Core.Inventory.MemoryFacts?>? memory = null, IReadOnlyList<OverlayChoice>? themeItems = null)
     {
         _memory = memory; Layout = Layouts.Contains(layout) ? layout : Layouts[0]; English = english ?? !Loc.IsRtl;
-        if (ThemeSet(Layout) is { } set) items = [.. set.Split(' ').Select(id => new OverlayChoice(id, false))];
+        if (ThemeSet(Layout) is not null) { items = ThemeChoices(Layout, themeItems); NoChart = items.Where(c => !c.Chart).Select(c => c.Id).ToHashSet(); }
         // A look with no place for a ring shows that reading as its number and bar, never as a line the user did not ask for.
         if (items is not null && !DrawsRing(Layout)) items = [.. items.Select(c => c.Style == "ring" ? new OverlayChoice(c.Id, false) : c)];
         _engine = engine; _dispatch = dispatch; _frames = frames; _ping = ping;

@@ -39,7 +39,7 @@ public static partial class OverlayRenderer
             _m = m; _g = g; _size = size;
             return vm.Layout switch
             {
-                "orbit" => OrbitPlus(), "load" => Load(), "frametime" => RacingPlus(), "bar" => Bar(), "performance" => Performance(), "table" => Table(), "thermals" => Thermals(), "sensors" => Sensors(),
+                "orbit" => OrbitPlus(), "cards" => Cards(), "column" => Column(), "heat" => Heat(), "frametime" => RacingPlus(), "bar" => Bar(), "performance" => Performance(), "table" => Table(), "thermals" => Thermals(), "sensors" => Sensors(),
                 "vector" => Studio(Look.Vector), "ledger" => Studio(Look.Ledger), "relay" => Studio(Look.Relay), "mosaic" => Studio(Look.Mosaic), "twin" => Studio(Look.Twin), "compare" => Studio(Look.Compare),
                 "inline" => Inline(), "sprint" => Sprint(),
                 "strip-light" => Strip(Cream, CreamInk, CreamGrey, Rust, Rust, null, false),
@@ -57,7 +57,7 @@ public static partial class OverlayRenderer
         /// <summary>The frame rates of a list or strip are named by their label, so they go without the "FPS" after each.</summary>
         private string Cell(string id) => id is "fps" or "low1" or "low01" or "fps.avg" or "fps.min" or "fps.max" or "appfps" ? N(id) : V(id);
         private string ShortLabel(OverlayRow r) => r.Id switch { "appfps" => Say("RawFps"), "fgx" => Say("Fg"), "appft" => Say("RawTime"), "inputlag" => Say("InputLag"), "fps.avg" => Say("Avg"), "fps.min" => Say("Min"), "fps.max" => Say("Max"), _ => r.Label };
-        private double[] Trend(string id) => R(id)?.Trend ?? [];
+        private double[] Trend(string id) => vm.NoChart.Contains(id) ? [] : R(id)?.Trend ?? [];
         private double Share(string id) => R(id) is { } r && r.Number != OverlayViewModel.Missing ? r.Fraction : 0;
         private OverlaySection? Section(OverlayPart part) => vm.Sections.FirstOrDefault(s => s.Part == part);
         private string Name(OverlayPart part) => Section(part)?.Subtitle ?? "";
@@ -167,69 +167,6 @@ public static partial class OverlayRenderer
             float gx = x + Math.Max(nw + 6 + fw + 14, 108);
             Graph(new RectangleF(gx, y + 6, x + w - gx, 30), Trend("frametime"), accent, fill: true, dot: true);
             if (Has("frametime")) T(V("frametime"), 12, accent, x + w, y + 47, 1, num: true);
-        }
-
-        /// <summary>The dark panel of rings: graphics, processor and memory load around the frame rate, their figures beside them.</summary>
-        private float Rings(float x, float y, float w, bool dots, bool fgLine)
-        {
-            var rings = new[] { ("gpu.load", "GPU", Yellow), ("cpu.load", "CPU", Coral), ("ram.load", "RAM", Mint) }.Where(r => Has(r.Item1)).ToList();
-            if (rings.Count == 0 && !Has("fps")) return y;
-            const float h = 134;
-            Box(new RectangleF(x, y, w, h), Dark, 10);
-            float cx = x + 68, cy = y + h / 2;
-            for (int i = 0; i < rings.Count; i++) Ring(cx, cy, 57 - i * 11, 6.5f, Share(rings[i].Item1), Hex("#363B44"), rings[i].Item3);
-            if (Has("fps")) { T(N("fps"), 24, Color.White, cx, cy - 6, 2, num: true); T("FPS", 9.5f, Soft, cx, cy + 13, 2); }
-            float ry = y + h / 2 - (rings.Count - 1) * 18;
-            foreach (var (id, tag, hue) in rings)
-            {
-                float tx = x + 146;
-                if (dots) { Dot(tx, ry + 1, 3.5f, hue); tx += 10; }
-                T(tag, 11.5f, hue, tx, ry);
-                T(V(id), 18, Color.White, x + w - 14, ry, 1, num: true);
-                ry += 36;
-            }
-            if (fgLine && Fg() is var fg && fg.Length > 0) { Box(new RectangleF(x, y + h + 4, w, 20), Dark, 6); T(fg, 10.5f, Yellow, x + w / 2, y + h + 14, 2); return y + h + 24; }
-            return y + h;
-        }
-
-        // ——— System load: the rings, processor and card side by side, the memory tile, the drive ———
-        private SizeF Load()
-        {
-            const float Wd = 300, x = 12, w = Wd - 24;
-            Card(Hex("#F2F0E8"), 14);
-            float y = Header(x, 12, w, CreamInk, Say("SystemLoad"), CreamGrey) + 10;
-            y = Rings(x, y, w, dots: true, fgLine: true) + 10;
-            float bottom = y;
-            foreach (var (part, p, col) in new[] { (OverlayPart.Cpu, "cpu", 0), (OverlayPart.Gpu, "gpu", 1) })
-            {
-                float cx = x + 8 + col * (w / 2), cw = w / 2 - 16, cy = y;
-                T(p.ToUpperInvariant(), 15, CreamInk, cx, cy + 10); T(Name(part), 11, CreamGrey, cx, cy + 29, bold: false, max: cw); cy += 40;
-                foreach (var (k, label) in new[] { ("temp", Say("Temp")), ("clock", Say("Clock")), ("power", Say("Power")), ("voltage", Say("Voltage")) })
-                {
-                    if (!Has($"{p}.{k}")) continue;
-                    T(label, 11.5f, CreamGrey, cx, cy + 10, bold: false); T(V($"{p}.{k}"), 14, CreamInk, cx + cw, cy + 10, 1, num: true); cy += 21;
-                }
-                bottom = Math.Max(bottom, cy);
-            }
-            Rule(x + w / 2, y + 4, x + w / 2, bottom - 2, CreamRule);
-            y = bottom + 8;
-            var tiles = new[] { ("ram.used", "RAM"), ("gpu.vram", "VRAM"), ("gpu.fanrpm", Say("GpuFan")) }.Where(t => Has(t.Item1)).ToList();
-            if (tiles.Count > 0)
-            {
-                Box(new RectangleF(x, y, w, 52), Hex("#DEDDD5"), 9);
-                for (int i = 0; i < tiles.Count; i++) { float cx = x + (i + 0.5f) * w / tiles.Count; T(tiles[i].Item2, 9.5f, CreamGrey, cx, y + 15, 2); T(V(tiles[i].Item1), 15, CreamInk, cx, y + 35, 2, num: true); }
-                y += 60;
-            }
-            if (Has("storage.read") || Has("storage.write") || Has("storage.temp"))
-            {
-                T(Say("Disk"), 12, CreamInk, x + 8, y + 10); if (Has("storage.temp")) T(V("storage.temp"), 13, CreamInk, x + w - 6, y + 10, 1, num: true); y += 22;
-                foreach (var (id, label, hue) in new[] { ("storage.read", Say("Read"), Teal), ("storage.write", Say("Write"), Rust) })
-                {
-                    if (!Has(id)) continue;
-                    T(label, 11.5f, CreamGrey, x + 8, y + 11, bold: false); Columns(new RectangleF(x + 56, y + 3, 128, 16), Trend(id), hue); T(V(id), 13, CreamInk, x + w - 6, y + 11, 1, num: true); y += 23;
-                }
-            }
-            return new SizeF(Wd, y + 8);
         }
 
         // ——— Bar: one low strip, the rate with its trace, then each part's figure with two small ones under it ———
@@ -365,7 +302,7 @@ public static partial class OverlayRenderer
                 T(label, 10.5f, teal, x + 12, y + 17); T(V(id), 32, Color.White, x + 12, y + 46, num: true); T(Say("Peak") + "  " + Tight(R(id)!.PeakText), 11, grey, x + 12, y + 75);
                 for (int i = 0; i <= 5; i++) Rule(x + 122 + i * 30, y + 12, x + 122 + i * 30, y + 80, grid);
                 for (int i = 0; i <= 2; i++) Rule(x + 122, y + 12 + i * 34, x + 272, y + 12 + i * 34, grid);
-                Swing(new RectangleF(x + 122, y + 14, 146, 64), R(id)!.Trend, teal, fill: true);
+                Swing(new RectangleF(x + 122, y + 14, 146, 64), Trend(id), teal, fill: true);
                 y += 102;
             }
             T(Say("Sensor"), 10, grey, x + 8, y + 9); T(Say("Now"), 10, grey, x + w - 62, y + 9, 1); T(Say("Max"), 10, grey, x + w - 8, y + 9, 1); y += 22;
@@ -381,7 +318,7 @@ public static partial class OverlayRenderer
                 Box(new RectangleF(x, y, w, 24), head, 6); float a = T(name, 11, hue, x + 8, y + 12); T(sub, 11, Color.White, x + w - 8, y + 12, 1, max: w - a - 30); y += 27;
                 foreach (var (rid, text) in rows)
                 {
-                    T(text, 12, Color.White, x + 8, y + 12, bold: false); Swing(new RectangleF(x + 98, y + 5, 70, 14), R(rid)!.Trend, hue);
+                    T(text, 12, Color.White, x + 8, y + 12, bold: false); Swing(new RectangleF(x + 98, y + 5, 70, 14), Trend(rid), hue);
                     T(V(rid), 15, Color.White, x + w - 62, y + 12, 1, num: true); T(Tight(R(rid)!.PeakText), 14, grey, x + w - 8, y + 12, 1, num: true); y += 25;
                 }
                 y += 4;

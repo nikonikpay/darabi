@@ -46,6 +46,8 @@ public sealed class OverlayService(PollingEngine engine, AppConfig config, IFram
     public string Preset => config.OverlayPreset;
     public double Scale => config.OverlayScale;
     public double Opacity => config.OverlayOpacity;
+    /// <summary>The sensor refresh in seconds (400 ms until it is set).</summary>
+    public double Refresh => config.OverlayRefresh > 0 ? config.OverlayRefresh : 0.4;
     public void SetOpacity(double opacity) => SetAppearance(opacity, config.OverlayScale);
     public string Language => config.OverlayLanguage ?? "en";   // English until Persian is chosen, whatever the app's language is
     public void SetLanguage(string language) { config.OverlayLanguage = language; config.OverlayEnglish = language == "en"; Rebuild(); }
@@ -58,7 +60,8 @@ public sealed class OverlayService(PollingEngine engine, AppConfig config, IFram
     public IEnumerable<(OverlayItem Item, string Label)> Available()
     {
         var chosen = Items.Select(c => OverlayCatalog.Find(c.Id)).OfType<OverlayItem>().Where(i => i.SensorId is not null);
-        foreach (var item in OverlayCatalog.All.Concat(OverlayCatalog.ForDrives(engine.Hardware)).Concat(chosen))
+        var pool = FixedLook ? OverlayViewModel.ThemePool(config.OverlayLayout) : null;   // a fixed look offers its own places only
+        foreach (var item in pool is null ? OverlayCatalog.All.Concat(OverlayCatalog.ForDrives(engine.Hardware)).Concat(chosen) : OverlayCatalog.All.Where(i => pool.Contains(i.Id)))
         {
             var sensors = item.IsMeasured ? [] : OverlayCatalog.Resolve(item, engine.Hardware);
             if (!item.IsMeasured && sensors.Count == 0) continue;
@@ -72,6 +75,7 @@ public sealed class OverlayService(PollingEngine engine, AppConfig config, IFram
     public void SetItem(string id, bool on, bool chart, string? style)
     {
         var item = OverlayCatalog.Find(id) ?? throw new ArgumentException("unknown item");
+        if (FixedLook) { SetLookItem(item.Id, on, chart); return; }
         var list = Items.ToList();
         int at = list.FindIndex(c => c.Id == item.Id);
         var choice = new OverlayChoice(item.Id, chart, chart && style is not null && OverlayChoice.Styles.Contains(style) ? style : null);
@@ -79,6 +83,16 @@ public sealed class OverlayService(PollingEngine engine, AppConfig config, IFram
         else if (at >= 0) list[at] = choice;
         else list.Add(choice);
         Configure(list, "custom");
+    }
+
+    /// <summary>One reading of a fixed look on or off, and whether its graph is drawn; kept for that look only.</summary>
+    private void SetLookItem(string id, bool on, bool chart)
+    {
+        if (!OverlayViewModel.ThemePool(config.OverlayLayout).Contains(id)) return;
+        var list = ShownItems.ToList(); int at = list.FindIndex(c => c.Id == id);
+        var choice = new OverlayChoice(id, chart);
+        if (!on) { if (at >= 0) list.RemoveAt(at); } else if (at >= 0) list[at] = choice; else list.Add(choice);
+        (config.OverlayThemeItems ??= [])[config.OverlayLayout] = list; Rebuild();
     }
 
     public void UsePreset(string id)
@@ -114,6 +128,12 @@ public sealed class OverlayService(PollingEngine engine, AppConfig config, IFram
     public IPingSource? PingSource => ping;
     public OverlayViewModel? Current => _vm;
 
+    /// <summary>The look in use has places of its own: its readings are chosen apart from the user's set.</summary>
+    public bool FixedLook => OverlayViewModel.HasFixedSet(config.OverlayLayout);
+    private IReadOnlyList<OverlayChoice>? ThemeSaved => config.OverlayThemeItems?.GetValueOrDefault(config.OverlayLayout);
+    /// <summary>What the page and the menu list as chosen: the look's own readings for a fixed look, else the user's set.</summary>
+    public IReadOnlyList<OverlayChoice> ShownItems => FixedLook ? OverlayViewModel.ThemeChoices(config.OverlayLayout, ThemeSaved) : Items;
+    public IReadOnlySet<string> LookCharts => OverlayViewModel.ThemeCharts(config.OverlayLayout);
     public IReadOnlyList<OverlayChoice> Items => config.OverlayItems is { Count: > 0 } items ? WithSessionStats(items) : OverlayCatalog.Presets[OverlayCatalog.DefaultPreset];
 
     /// <summary>The game set gained the session's average, lowest and highest frame rate after it was first saved: a saved game set without them
@@ -162,13 +182,13 @@ public sealed class OverlayService(PollingEngine engine, AppConfig config, IFram
 
     public void SetBare(bool bare) { config.OverlayBare = bare; Rebuild(); }
 
-    /// <summary>The overlay's own pace: while it is shown the sensors are read every <paramref name="seconds"/> (0: at the app's own interval);
+    /// <summary>The overlay's own pace: while it is shown the sensors are read every <paramref name="seconds"/> (50 ms to 10 s, 400 ms when not given);
     /// hidden, the monitor goes back to the interval of the Settings page. Only the monitor's allowed intervals are taken.</summary>
-    public void SetRefresh(double seconds) { config.OverlayRefreshChosen = true; config.OverlayRefresh = MonitoringOptions.OverlayRefreshSeconds.Contains(seconds) ? seconds : 0; Pace(config.OverlayVisible); }
+    public void SetRefresh(double seconds) { config.OverlayRefreshChosen = true; config.OverlayRefresh = seconds is >= MonitoringOptions.MinOverlaySeconds and <= MonitoringOptions.MaxOverlaySeconds ? Math.Round(seconds, 3) : 0.4; Pace(config.OverlayVisible); }
     private void Pace(bool shown)
     {
-        var interval = TimeSpan.FromSeconds(shown && config.OverlayRefresh > 0 ? config.OverlayRefresh : config.FastIntervalSeconds);
-        if (MonitoringOptions.IsAllowed(interval) && engine.FastInterval != interval) engine.SetFastInterval(interval);
+        bool own = shown && config.OverlayRefresh > 0; var interval = TimeSpan.FromSeconds(own ? config.OverlayRefresh : config.FastIntervalSeconds);
+        if ((own ? MonitoringOptions.IsOverlayAllowed(interval) : MonitoringOptions.IsAllowed(interval)) && engine.FastInterval != interval) engine.SetFastInterval(interval, own);
     }
 
     /// <summary>The overlay's own language: English titles and a left-to-right layout whatever the app's language is.</summary>
@@ -205,11 +225,11 @@ public sealed class OverlayService(PollingEngine engine, AppConfig config, IFram
     public void SetLayout(string layout) { if (!Layouts.Contains(layout)) return; config.OverlayLayout = layout; Rebuild(); }
 
     /// <summary>A view model for the page's picture of the look while the overlay is not shown: the same items and look, no frame tracing and no pings.</summary>
-    public OverlayViewModel CreatePreview() => new(engine, UiDispatcher.Post, Items, null, config.OverlayOpacity, config.OverlayScale, config.OverlayLayout, null, true, Facts) { DriveLetters = LettersOf };
+    public OverlayViewModel CreatePreview() => new(engine, UiDispatcher.Post, Items, null, config.OverlayOpacity, config.OverlayScale, config.OverlayLayout, null, true, Facts, ThemeSaved) { DriveLetters = LettersOf };
 
     private OverlayViewModel Create()
     {
-        var vm = new OverlayViewModel(engine, UiDispatcher.Post, Items, frames, config.OverlayOpacity, config.OverlayScale, config.OverlayLayout, ping, Language != "fa", Facts) { Bare = config.OverlayBare, DriveLetters = LettersOf };
+        var vm = new OverlayViewModel(engine, UiDispatcher.Post, Items, frames, config.OverlayOpacity, config.OverlayScale, config.OverlayLayout, ping, Language != "fa", Facts, ThemeSaved) { Bare = config.OverlayBare, DriveLetters = LettersOf };
         int listed = engine.Hardware.Count;
         // Hardware that joined after the rows were made (the memory and drives of an overlay-only start) gets its rows.
         vm.Updated += () => { Updated?.Invoke(vm); if (vm == _vm && engine.Hardware.Count != listed) { listed = engine.Hardware.Count; UiDispatcher.Post(Rebuild); } };
@@ -250,6 +270,7 @@ public sealed class OverlayService(PollingEngine engine, AppConfig config, IFram
             {
                 _window = new OverlayWindow(_vm, Loc.IsRtl);
                 _window.Placed += (x, y) => { config.OverlayX = x; config.OverlayY = y; };
+                _window.SaveRequested += () => { ToggleMove(); NotifyChanged(); };
                 _window.Resized += scale => { SetAppearance(config.OverlayOpacity, scale); PlaceChanged?.Invoke(); };
             }
             _window.SetPlace(config.OverlayX, config.OverlayY);

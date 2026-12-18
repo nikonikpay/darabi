@@ -76,9 +76,9 @@ public sealed class PollingEngine : IDisposable
     }
     public void Pause() { if (_disposed) throw new ObjectDisposedException(nameof(PollingEngine)); if (State == EngineState.Running) { State = EngineState.Paused; _wake.Set(); } }
     public void Resume() { if (_disposed) throw new ObjectDisposedException(nameof(PollingEngine)); if (State == EngineState.Paused) { State = EngineState.Running; _wake.Set(); } }
-    public void SetFastInterval(TimeSpan interval)
+    public void SetFastInterval(TimeSpan interval, bool overlay = false)
     {
-        if (!MonitoringOptions.IsAllowed(interval)) throw new ArgumentOutOfRangeException(nameof(interval));
+        if (!(overlay ? MonitoringOptions.IsOverlayAllowed(interval) : MonitoringOptions.IsAllowed(interval))) throw new ArgumentOutOfRangeException(nameof(interval));
         lock (_lock) { FastInterval = interval; _options.FastInterval = interval; foreach (var n in Hardware.Where(n => n.Kind != HardwareKind.Storage)) _nextDue[n.Id] = _clock.UtcNow; }
         _wake.Set();
     }

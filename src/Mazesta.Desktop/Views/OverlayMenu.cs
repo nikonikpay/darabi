@@ -128,6 +128,15 @@ public sealed class OverlayMenu : Form
         Caption("Settings_Language");
         Row("g:", 2, i => { var code = i == 0 ? "fa" : "en"; return (i == 0 ? "فارسی" : "English", _overlay.Language == code, () => BeginInvoke(() => { _overlay.SetLanguage(code); _overlay.NotifyChanged(); _overlay.ReopenMenu(); })); });
 
+        Caption("Web_Overlay_Refresh");
+        string shownMs = ((int)Math.Round(_overlay.Refresh * 1000)).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var ms = Put(new TextBox { Text = shownMs, MaxLength = 5, BackColor = Field, ForeColor = Ink, BorderStyle = BorderStyle.FixedSingle, TextAlign = HorizontalAlignment.Center, RightToLeft = RightToLeft.No, AccessibleName = T("Web_Overlay_Refresh") }, "ms", Px(84), Px(80), Px(30));
+        Put(new Label { Text = "ms", ForeColor = Muted, TextAlign = ContentAlignment.MiddleLeft, RightToLeft = RightToLeft.No }, "", Px(84) + Px(88), Px(40), Px(30));
+        void Take() { if (int.TryParse(ms.Text, out int v) && v is >= 50 and <= 10000) { if (v.ToString(System.Globalization.CultureInfo.InvariantCulture) != shownMs) Apply(() => _overlay.SetRefresh(v / 1000d)); } else ms.Text = shownMs; }
+        ms.Leave += (_, _) => Take();
+        ms.KeyDown += (_, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; Take(); } };
+        y += Px(36);
+
         Caption("Overlay_Menu_Set");
         var sets = OverlayCatalog.Presets.Keys.Select(p => new Choice(p, T("Web_Overlay_Preset_" + p))).Concat(_overlay.UserPresets.Select(n => new Choice("user:" + n, n))).ToList();
         if (_overlay.Preset == "custom") sets.Add(new Choice("custom", T("Web_Overlay_Preset_custom")));
@@ -143,15 +152,9 @@ public sealed class OverlayMenu : Form
         box.KeyDown += (_, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; Keep(); } };
         y += Px(40);
 
-        bool fixedSet = OverlayViewModel.HasFixedSet(_overlay.Layout);
-        if (fixedSet)
-        {
-            var note = Put(new Label { Text = T("Overlay_Menu_Fixed"), ForeColor = Yellow, TextAlign = _rtl ? ContentAlignment.MiddleRight : ContentAlignment.MiddleLeft }, "", 0, wide, Px(48));
-            note.RightToLeft = _rtl ? RightToLeft.Yes : RightToLeft.No; if (_rtl) note.TextAlign = ContentAlignment.MiddleLeft;   // a right-to-left label mirrors its own alignment
-            y += Px(52);
-        }
-
-        var chosen = _overlay.Items;
+        // A look with places of its own offers only the readings it has a place for, and a graph only where it draws one.
+        bool fixedSet = _overlay.FixedLook; var lookCharts = _overlay.LookCharts;
+        var chosen = _overlay.ShownItems;
         foreach (var group in _overlay.Available().GroupBy(i => i.Item.Part).OrderBy(g => g.Key))
         {
             string count = $"{group.Count(g => chosen.Any(c => c.Id == g.Item.Id))} / {group.Count()}";
@@ -159,14 +162,15 @@ public sealed class OverlayMenu : Form
             foreach (var (item, label) in group)
             {
                 var choice = chosen.FirstOrDefault(c => c.Id == item.Id);
-                var styles = new List<Choice> { new("", T("Overlay_Chart_None")), new("line", T("Overlay_Chart_Line")), new("bars", T("Overlay_Chart_Bars")) };
+                var styles = new List<Choice> { new("", T("Overlay_Chart_None")), new("line", T("Overlay_Chart_Line")) };
+                if (!fixedSet) styles.Add(new("bars", T("Overlay_Chart_Bars")));
                 string style = choice is { Chart: true } ? choice.Style ?? "line" : "";
                 // Offered where the look draws it; a ring already chosen stays named under another look.
                 if (item.FixedMax is not null && (OverlayViewModel.DrawsRing(_overlay.Layout) || style == "ring")) styles.Add(new("ring", T("Overlay_Chart_Ring")));
                 void Set(bool on, string s) => _overlay.SetItem(item.Id, on, s.Length > 0, s.Length > 0 ? s : null);
-                var tick = Put(new Tick(this) { Text = label, Checked = choice is not null, Enabled = !fixedSet }, "i:" + item.Id, 0, wide - Px(116), Px(30));
+                var tick = Put(new Tick(this) { Text = label, Checked = choice is not null }, "i:" + item.Id, 0, wide - Px(116), Px(30));
                 tick.CheckedChanged += (_, _) => Apply(() => Set(tick.Checked, style));
-                var pick = Put(new Pill(this, Kind.Select, styles.First(s => s.Id == style).Name) { AccessibleName = label, Enabled = !fixedSet && choice is not null }, "c:" + item.Id, wide - Px(108), Px(108), Px(28));
+                var pick = Put(new Pill(this, Kind.Select, styles.First(s => s.Id == style).Name) { AccessibleName = label, Enabled = choice is not null && (!fixedSet || lookCharts.Contains(item.Id)) }, "c:" + item.Id, wide - Px(108), Px(108), Px(28));
                 pick.Click += (_, _) => Drop(pick, styles, style, s => Set(true, s));
                 y += Px(32);
             }
