@@ -960,6 +960,7 @@
   <data name="Fail_Close" xml:space="preserve"><value>بستن</value></data>
   <data name="Fail_Understood" xml:space="preserve"><value>متوجه شدم</value></data>
   <data name="Support_Button" xml:space="preserve"><value>ارتباط با پشتیبانی و فروش</value></data>
+  <data name="Support_Short" xml:space="preserve"><value>پشتیبانی</value></data>
   <data name="Support_Critical" xml:space="preserve"><value>اگر موضوع جدی است یا تکرار می‌شود، می‌توانید با پشتیبانی مازستا در تماس باشید؛ دکمه را بزنید و آنچه دیدید را به ما بگویید.</value></data>
   <data name="Access_Locked" xml:space="preserve"><value>این بخش به اکانت پرو نیاز دارد</value></data>
   <data name="Access_Locked_Text" xml:space="preserve"><value>با شمارهٔ موبایل وارد شوید یا برای تهیهٔ اکانت پرو با مازستا در تماس باشید تا این بخش باز شود.</value></data>
@@ -3612,6 +3613,7 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Web_Overlay_Refresh_Hint" xml:space="preserve"><value>سنسورها تا وقتی اورلی دیده می‌شود هر چند وقت یک‌بار خوانده شوند. خواندن سریع‌تر کمی بیشتر از پردازنده وقت می‌گیرد.</value></data>
   <data name="Web_Overlay_Refresh_App" xml:space="preserve"><value>مثل برنامه</value></data>
   <data name="Web_Overlay_Refresh_Seconds" xml:space="preserve"><value>هر {0} ثانیه</value></data>
+  <data name="Web_Overlay_Refresh_Realtime" xml:space="preserve"><value>بی‌درنگ</value></data>
   <data name="Test_Option_SceneOverlay" xml:space="preserve"><value>اورلی روی صحنه</value></data>
   <data name="Test_Switch_On" xml:space="preserve"><value>روشن</value></data>
   <data name="Web_Dash_Checkup" xml:space="preserve"><value>عیب‌یابی هوشمند</value></data>

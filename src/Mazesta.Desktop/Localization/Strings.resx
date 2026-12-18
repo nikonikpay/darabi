@@ -960,6 +960,7 @@ The reason was saved in this file; send it to Mazesta:
   <data name="Fail_Close" xml:space="preserve"><value>Close</value></data>
   <data name="Fail_Understood" xml:space="preserve"><value>Understood</value></data>
   <data name="Support_Button" xml:space="preserve"><value>Sales and support</value></data>
+  <data name="Support_Short" xml:space="preserve"><value>Support</value></data>
   <data name="Support_Critical" xml:space="preserve"><value>If this is serious or keeps happening, you can contact Mazesta support: press the button and tell us what you saw.</value></data>
   <data name="Access_Locked" xml:space="preserve"><value>This part needs a Pro account</value></data>
   <data name="Access_Locked_Text" xml:space="preserve"><value>Sign in with your mobile number, or contact Mazesta to get a Pro account and open it.</value></data>
@@ -3612,6 +3613,7 @@ Cancel: stop.</value></data>
   <data name="Web_Overlay_Refresh_Hint" xml:space="preserve"><value>How often the sensors are read while the overlay is shown. Faster reading costs a little more processor time.</value></data>
   <data name="Web_Overlay_Refresh_App" xml:space="preserve"><value>As the app</value></data>
   <data name="Web_Overlay_Refresh_Seconds" xml:space="preserve"><value>Every {0} s</value></data>
+  <data name="Web_Overlay_Refresh_Realtime" xml:space="preserve"><value>Realtime</value></data>
   <data name="Test_Option_SceneOverlay" xml:space="preserve"><value>Readout over the scene</value></data>
   <data name="Test_Switch_On" xml:space="preserve"><value>On</value></data>
   <data name="Web_Dash_Checkup" xml:space="preserve"><value>Smart troubleshooting</value></data>

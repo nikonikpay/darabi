@@ -149,7 +149,7 @@ function renderIndex(info) {
     h("div", { class: "index-gap" }),
     // The shop's two desks, a box at the foot: one dialog with the numbers and the messengers.
     h("button", { class: "index-support", type: "button", onclick: () => import("./support.js").then((m) => m.openSupport(boot)) },
-      h("span", { class: "sup-ico" }, icon("phone")), h("span", { class: "nm" }, h("b", {}, t("Support_Button")), h("small", {}, t("Support_Sub")))),
+      h("span", { class: "sup-ico" }, icon("phone")), h("span", { class: "nm" }, h("b", {}, t("Support_Button")), h("small", {}, t("Support_Sub"))), h("span", { class: "sup-short" }, t("Support_Short"))),
     // The service job's number is Mazesta's own (its edition only): the users' edition has no such field.
     ...(info.staff ? [h("div", { class: "index-foot" },
       h("label", { for: "svc" }, t("Service_Number")),
