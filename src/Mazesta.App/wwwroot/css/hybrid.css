@@ -301,3 +301,28 @@ button.tip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px
 .apps-card.lv-Minimum { --lv: var(--warn); } .apps-card.lv-Recommended { --lv: var(--pass); } .apps-card.lv-HighEnd { --lv: var(--yellow); }
 .apps-chip { border-radius: 10px; }
 .apps-chip[aria-selected="true"] { box-shadow: 0 6px 14px -8px var(--yellow); }
+
+/* Monitoring as the design draws it: one joined sensor card (devices as bands), the live value in the lead, a wide scrolling table beside a column of charts. */
+.mon-groups { gap: 0; align-self: start; border: 1px solid var(--rule); border-radius: var(--r-panel); overflow: clip; background: var(--ink-2); }
+.mon-groups > .group { border: 0; border-radius: 0; background: none; box-shadow: none; margin: 0; padding: 0 14px 4px; }
+.mon-groups > .group + .group { border-top: 1px solid var(--rule); }
+.mon-groups > .group::before, .mon-groups > .group::after { content: none; }
+.mon-groups > .group > .panel-head { margin: 0 -14px; padding: 9px 14px; border-radius: 0; background: color-mix(in oklab, var(--hue) 7%, var(--ink-3)); }
+.mon-groups > .group.shut > .panel-head { background: none; }
+.mon-groups > .group > .panel-head .ico { width: 28px; height: 28px; border-radius: 8px; }
+.mon-groups .panel-title { font-size: 14px; }
+.mon-groups .table th { font-size: 11px; font-weight: 600; color: var(--paper-3); background: transparent; }
+.mon-groups .table td.n { color: var(--paper-2); font-size: 12.5px; }
+.mon-groups .table td.n:nth-child(2) { color: var(--hue); font-weight: 700; font-size: 13.5px; }
+.mon-groups .table tr.row:hover { background: color-mix(in oklab, var(--hue) 7%, transparent); }
+.mon-groups .table tr.sec td { padding: 10px 8px 3px; border-bottom-color: transparent; font-size: 11px; font-weight: 600; color: var(--paper-3); }
+.mon-groups .icon-btn { border-radius: 8px; background: color-mix(in oklab, var(--hue) 10%, transparent); color: var(--hue); }
+.mon-groups .icon-btn:hover { background: color-mix(in oklab, var(--hue) 22%, transparent); color: var(--hue); }
+.mon-groups .icon-btn[aria-pressed="true"] { background: var(--yellow); color: var(--ink); box-shadow: 0 4px 12px -5px var(--yellow); }
+.mon-groups .icon-btn:disabled { background: none; color: var(--paper-3); }
+.chart-col { border: 1px solid var(--rule); border-radius: var(--r-panel); background: var(--ink-2); padding: 12px; scrollbar-width: thin; }
+.chart-bar { background: var(--ink-2); }
+@media (min-width: 1181px) {
+  .split:has(> .mon-groups) { grid-template-columns: minmax(0, 1.75fr) minmax(340px, 1fr); }
+  .chart-col { top: 8px; max-height: calc(100vh - 120px); }
+}
