@@ -1,8 +1,8 @@
-using System.Diagnostics; using System.IO.Compression; using System.Reflection;
+using System.Diagnostics; using System.Reflection;
 using Microsoft.Win32;
 namespace Mazesta.Setup;
 
-/// <summary>What installing does, apart from the window: checks the target, replaces an earlier copy's files, unpacks the carried zip, makes the shortcuts
+/// <summary>What installing does, apart from the window: checks the target, replaces an earlier copy's files, unpacks the carried 7z (with the 7-Zip command-line program it carries, LGPL), makes the shortcuts
 /// and the entry in Installed apps - all for the machine (Program Files, the common Start menu and desktop, HKLM), so every user of the computer has the
 /// program. The app keeps each user's Data in that user's profile; the <c>installed.flag</c> file beside the exe tells it so. A copy installed by the
 /// earlier per-user setup is taken over: its Data is copied to the profile and its files are removed. The uninstall side is <c>Mazesta.exe --uninstall</c>.</summary>
@@ -14,7 +14,7 @@ internal static class Installer
     public static string Version =>typeof(Installer).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "";
     public static string DefaultFolder => Path.Combine(Environment.GetEnvironmentVariable("ProgramW6432") ?? Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Mazesta Test");
     public static string ProfileRoot => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Mazesta Test");
-    public static bool HasPayload => typeof(Installer).Assembly.GetManifestResourceStream("payload.zip") is not null;
+    public static bool HasPayload => typeof(Installer).Assembly.GetManifestResourceStream("payload.7z") is not null && typeof(Installer).Assembly.GetManifestResourceStream("7za.exe") is not null;
 
     public enum FolderState { Bad, Free, Ours, Foreign }
 
@@ -68,8 +68,6 @@ internal static class Installer
     public static bool Install(string folder, bool desktop, bool foreign, IProgress<(int Percent, string Text)> progress)
     {
         folder = Path.GetFullPath(folder);
-        using var payload = typeof(Installer).Assembly.GetManifestResourceStream("payload.zip") ?? throw new InvalidOperationException(SetupText.NoPayload);
-        using var zip = new ZipArchive(payload, ZipArchiveMode.Read);
         string? earlier = InstalledFolder(out bool perUser);
         Directory.CreateDirectory(folder);
         progress.Report((2, SetupText.Preparing));
@@ -80,15 +78,8 @@ internal static class Installer
         foreach (var entry in Directory.EnumerateFileSystemEntries(folder).Where(e => !string.Equals(Path.GetFileName(e), "Data", StringComparison.OrdinalIgnoreCase)
                      && (!foreign || (Directory.Exists(e) && ours.Contains(Path.GetFileName(e), StringComparer.OrdinalIgnoreCase)))))
         { if (Directory.Exists(entry)) Directory.Delete(entry, true); else File.Delete(entry); }
-        var files = zip.Entries.Where(e => e.Name.Length > 0).ToList(); int done = 0;
-        foreach (var entry in files)
-        {
-            string target = Path.GetFullPath(Path.Combine(folder, entry.FullName));
-            if (!target.StartsWith(folder + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException(entry.FullName);   // never outside the folder
-            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-            entry.ExtractToFile(target, true);
-            progress.Report((6 + 82 * ++done / files.Count, SetupText.Copying));
-        }
+        Unpack(folder, progress);
+        var files = new DirectoryInfo(folder).EnumerateFiles("*", SearchOption.AllDirectories).ToList();
         string exe = Path.Combine(folder, AppExe);
         if (!File.Exists(exe)) throw new InvalidDataException(AppExe);
         File.WriteAllText(Path.Combine(folder, Marker), "Mazesta Test: this copy is installed; each user's Data is in %LocalAppData%\\Mazesta Test\\Data.");
@@ -116,6 +107,33 @@ internal static class Installer
         bool web = WebViewReady() || InstallWebView(progress);
         progress.Report((100, web ? SetupText.Done : SetupText.DoneNoWebView));
         return web;
+    }
+
+    /// <summary>Unpacks the carried 7z into the folder with the carried 7za.exe (both go to a temporary folder first), reading its percentage for the bar.</summary>
+    private static void Unpack(string folder, IProgress<(int Percent, string Text)> progress)
+    {
+        string tmp = Path.Combine(Path.GetTempPath(), "mazesta-setup-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tmp);
+        try
+        {
+            string exe = Path.Combine(tmp, "7za.exe"), pack = Path.Combine(tmp, "payload.7z");
+            foreach (var (res, file) in new[] { ("7za.exe", exe), ("payload.7z", pack) })
+            {
+                using var src = typeof(Installer).Assembly.GetManifestResourceStream(res) ?? throw new InvalidOperationException(SetupText.NoPayload);
+                using var dst = File.Create(file); src.CopyTo(dst);
+            }
+            var psi = new ProcessStartInfo(exe, $"x \"{pack}\" -o\"{folder}\" -y -bsp1 -bso0 -bse0") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true };
+            using var p = Process.Start(psi) ?? throw new InvalidOperationException("7za");
+            int last = -1, n = 0; bool digits = false; int c;
+            while ((c = p.StandardOutput.Read()) >= 0)
+            {
+                if (c >= '0' && c <= '9') { n = digits ? n * 10 + (c - '0') : c - '0'; digits = true; }
+                else { if (c == '%' && digits && n <= 100 && n != last) { last = n; progress.Report((6 + 82 * n / 100, SetupText.Copying)); } digits = false; }
+            }
+            p.WaitForExit();
+            if (p.ExitCode != 0) throw new InvalidDataException("7za " + p.ExitCode);
+        }
+        finally { try { Directory.Delete(tmp, true); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } }
     }
 
     /// <summary>Puts the app's typeface (Vazirmatn, carried in wwwroot\fonts) into Windows' Fonts folder when it is not there yet, so the tray's windows and every other program can use it. A failure is not an install failure: the tray then loads the font from the app folder.</summary>

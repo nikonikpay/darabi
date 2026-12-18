@@ -97,19 +97,15 @@ else {
     Write-Host "Ready (desk): $(Join-Path $desk 'MazestaDesk.exe')"
 }
 
-# The installer carries the users' edition just built (everything in its folder but Data) as a zip.
+# The installer carries the users' edition just built (everything in its folder but Data) as a solid 7z, unpacked by the 7za.exe it also carries.
 if ($Only -ne "Mazesta") {
     $client = [IO.Path]::GetFullPath((Join-Path $repo $ClientOutput))
-    $zip = Join-Path ([IO.Path]::GetTempPath()) "mazesta-setup-payload.zip"
+    $sevenZip = [IO.Path]::GetFullPath("src/Mazesta.Diagnostics/obj/redist/7zip-26.04/x64/7za.exe", $repo)
+    if (-not (Test-Path $sevenZip)) { throw "7za.exe is missing ($sevenZip): build src/Mazesta.Diagnostics first." }
+    $zip = Join-Path ([IO.Path]::GetTempPath()) "mazesta-setup-payload.7z"
     if (Test-Path $zip) { Remove-Item $zip -Force }
-    Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
-    $z = [IO.Compression.ZipFile]::Open($zip, "Create")
-    try {
-        $sep = [string][IO.Path]::DirectorySeparatorChar
-        Get-ChildItem $client -Recurse -File | Where-Object { -not $_.FullName.Substring($client.Length + 1).StartsWith("Data$sep", [StringComparison]::OrdinalIgnoreCase) } | ForEach-Object {
-            [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($z, $_.FullName, $_.FullName.Substring($client.Length + 1).Replace($sep, '/'), [IO.Compression.CompressionLevel]::Optimal)
-        }
-    } finally { $z.Dispose() }
+    Push-Location $client
+    try { & $sevenZip a -t7z -mx=9 -m0=lzma2 -md=64m -ms=on "-xr!Data" $zip * | Out-Null; if ($LASTEXITCODE -ne 0) { throw "7za failed ($LASTEXITCODE)." } } finally { Pop-Location }
     # Microsoft's WebView2 bootstrapper rides inside the installer for PCs without the runtime. It changes with Microsoft's releases, so it is checked by its
     # Authenticode signature (Microsoft's), not a pinned hash; the cache outside the repository is fetched again when that check fails.
     $webview = [IO.Path]::GetFullPath("../Mazesta-Redist/WebView2/MicrosoftEdgeWebview2Setup.exe", $repo)
@@ -122,7 +118,7 @@ if ($Only -ne "Mazesta") {
     $setup = Clear-Output $SetupOutput
     # The installer runs on the .NET Framework that is part of Windows, so it is built, not published self-contained: it adds a few hundred
     # kilobytes to the zip it carries, where a runtime of its own added some 46 MB.
-    dotnet build src/Mazesta.Setup -c Release "-p:PayloadZip=$zip" "-p:WebViewSetup=$webview" -p:DebugType=none -p:DebugSymbols=false -p:GenerateDocumentationFile=false -o $setup
+    dotnet build src/Mazesta.Setup -c Release "-p:Payload7z=$zip" "-p:SevenZip=$sevenZip" "-p:WebViewSetup=$webview" -p:DebugType=none -p:DebugSymbols=false -p:GenerateDocumentationFile=false -o $setup
     if ($LASTEXITCODE -ne 0) { throw "building the installer failed ($LASTEXITCODE)." }
     Get-ChildItem $setup -File | Where-Object { $_.Extension -in ".xml", ".json", ".pdb", ".config" } | Remove-Item -Force
     Remove-Item $zip -Force

@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- The users' installer (MazestaTestSetup.exe): one exe that carries the users' edition as a zip (-p:PayloadZip=<file>, made by
+  <!-- The users' installer (MazestaTestSetup.exe): one exe that carries the users' edition as a 7z (-p:Payload7z=<file>, made by
        tools/publish.ps1 from artifacts\Mazesta-Client) and puts it on the computer like any other program: a folder of the user's choice (by default
        Program Files, for every user of the computer, so it asks for administrator rights once), the common Start menu and desktop shortcuts, and an entry in Installed apps (HKLM) that runs
        "Mazesta.exe" with the uninstall argument. Installing over an installed copy replaces its files and keeps its Data.
@@ -25,8 +25,12 @@
     <Using Include="System.Drawing" />
     <Using Include="System.Windows.Forms" />
   </ItemGroup>
-  <ItemGroup Condition="'$(PayloadZip)' != '' And Exists('$(PayloadZip)')">
-    <EmbeddedResource Include="$(PayloadZip)" LogicalName="payload.zip" />
+  <ItemGroup Condition="'$(Payload7z)' != '' And Exists('$(Payload7z)')">
+    <EmbeddedResource Include="$(Payload7z)" LogicalName="payload.7z" />
+  </ItemGroup>
+  <!-- 7-Zip's command-line program (-p:SevenZip=<7za.exe>, LGPL, from the same cache the app's benchmark uses): it unpacks the 7z, as .NET Framework cannot read one. -->
+  <ItemGroup Condition="'$(SevenZip)' != '' And Exists('$(SevenZip)')">
+    <EmbeddedResource Include="$(SevenZip)" LogicalName="7za.exe" />
   </ItemGroup>
   <!-- Microsoft's WebView2 bootstrapper (-p:WebViewSetup=<file>, ~2 MB, fetched by tools/publish.ps1): installs the runtime the app needs when a PC lacks it. -->
   <ItemGroup Condition="'$(WebViewSetup)' != '' And Exists('$(WebViewSetup)')">
