@@ -49,6 +49,15 @@ public sealed partial class WebBridge
             return new { cards = cards.Select(Card), errors = d.Errors, cached };
         });
 
+        // "I replaced the cable / moved the drive": everything counted so far is set aside, so only an error that comes after this warns again (the tray's menu does the same).
+        Method("drives.cableFixed", _ =>
+        {
+            var file = Mazesta.Persistence.CableFile.FileIn(_paths); var all = Mazesta.Persistence.CableFile.Read(file);
+            foreach (var k in all.Keys.ToList()) all[k] = Mazesta.Core.Health.CableLedger.Replaced(all[k]);
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!); Mazesta.Persistence.CableFile.Write(file, all);
+            return null;
+        });
+
         MethodAsync("inventory.get", async _ =>
         {
             var (inv, cached) = await snapshot.InventoryAsync().ConfigureAwait(true);

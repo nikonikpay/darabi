@@ -1660,6 +1660,8 @@
   <data name="Test_Together_Hint" xml:space="preserve"><value>آزمون‌های پردازنده، حافظه و کارت گرافیک هم‌زمان اجرا می‌شوند (آزمون‌های هر قطعه پشت سر هم). آزمون‌های دیسک، شبکه و ویندوز بعد از آن‌ها، یکی‌یکی اجرا می‌شوند.</value></data>
   <data name="Test_Parallel" xml:space="preserve"><value>هم‌زمان</value></data>
   <data name="Test_Parallel_Hint" xml:space="preserve"><value>آزمون‌های تیک‌خورده‌ای که این‌طور علامت دارند اول و با هم اجرا می‌شوند (مثلاً رندر پردازنده و رندر Raytracing کارت گرافیک، همان‌طور که بازی هر دو را بار می‌کند)؛ بقیهٔ آزمون‌ها بعد از آن یکی‌یکی می‌آیند.</value></data>
+  <data name="Web_Storage_CableFixed" xml:space="preserve"><value>کابل یا جای دیسک را عوض کردم</value></data>
+  <data name="Web_Storage_CableFixed_Hint" xml:space="preserve"><value>خطاهای اتصال (کابل) تا امروز کنار گذاشته می‌شود و فقط خطای تازه دوباره هشدار می‌دهد. خطایی که ۱۴ روز تکرار نشود خودش هم از هشدار می‌افتد.</value></data>
   <data name="Test_Thermal" xml:space="preserve"><value>توقف هنگام داغ شدن قطعه</value></data>
   <data name="Test_Thermal_Hint" xml:space="preserve"><value>وقتی دمای یک قطعه به سقفش برسد (۱۰۵ درجه؛ VRAM ‏۱۱۰؛ دیسک ۸۵) یا {5} دقیقه در حد دمایی خودش یا بالاتر بماند، کل جلسه متوقف می‌شود و می‌گوید کدام قطعه، چند درجه و در کدام آزمون. حدها (تنظیمات، Tray): پردازنده {0} درجه، کارت گرافیک {1}، نقطهٔ داغ {2}، VRAM ‏{3}، دیسک {4}.</value></data>
   <data name="Log_Thermal_Over" xml:space="preserve"><value>{0} به {1} درجه رسید، سقف مجاز آن ({2} درجه): جلسه متوقف می‌شود.</value></data>

@@ -67,7 +67,13 @@ public abstract class StorageExecutor : ITestExecutor
                     if (!many) return TestRunResult.Unsupported(Definition.Id, started, ex.Message);
                     details.Add($"{targets[i]} not tested: {ex.Message}"); continue;   // named in the result, so a skipped drive is never read as a passed one
                 }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                catch (UnauthorizedAccessException ex)
+                {
+                    // Windows refused the test file (the program is not elevated, or a protected folder): that says nothing about the drive, so it is named as not tested, never a failure.
+                    if (!many) return TestRunResult.Unsupported(Definition.Id, started, $"No access to {targets[i]}: {ex.Message} Run the program as administrator.");
+                    details.Add($"{targets[i]} not tested: no access ({ex.Message}). Run the program as administrator."); continue;
+                }
+                catch (IOException ex)
                 {
                     // Each drive's lines start with its letter, so a failure is never read as another drive's.
                     errors++; details.Add($"drive {targets[i]}"); details.Add($"I/O error while exercising the drive: {ex.Message}");

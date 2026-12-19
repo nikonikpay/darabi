@@ -44,7 +44,9 @@ export function mount(el, kind) {
   const specs = h("div", { class: "cols spec", style: { marginTop: "4px" } });
   const sensorBox = h("div", {}), runSlot = h("div", {});
   const lan = kind === "Network" ? lanPanel() : null;
-  el.append(runSlot, band, lan?.el ?? "", ...(kind === "Storage" ? [driveAgePanel(), bitlockerPanel()] : []),
+  // After a cable or the drive's slot was changed, the old connection errors are set aside; only a new one warns again.
+  const fixed = kind === "Storage" ? h("div", { class: "section" }, h("button", { class: "btn quiet", type: "button", title: t("Web_Storage_CableFixed_Hint"), onclick: () => call("drives.cableFixed").then(() => load()) }, t("Web_Storage_CableFixed")), h("p", { class: "caption" }, t("Web_Storage_CableFixed_Hint"))) : null;
+  el.append(runSlot, band, lan?.el ?? "", ...(kind === "Storage" ? [driveAgePanel(), bitlockerPanel(), fixed] : []),
     h("div", { class: "section" }, h("div", { class: "section-head" }, h("h2", { class: "h2" }, t("Web_Spec"))), specs),
     h("div", { class: "section" }, h("div", { class: "section-head" }, h("h2", { class: "h2" }, t("Nav_Monitoring"))), sensorBox));
   const offSensors = sensors(sensorBox, null, { kinds: [kind], page: PAGE[kind], runSlot });
