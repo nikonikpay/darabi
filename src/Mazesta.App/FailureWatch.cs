@@ -40,7 +40,7 @@ public sealed class FailureWatch : IDisposable
         if (!broke) return;
         _log.LogError(fault, "{Id} {Outcome} ({Errors} error(s)): {Detail}", id, outcome, errors, detail);
         var kind = FailureAdvice.Classify(id, detail);
-        lock (_lock) _pending.Add(new { id, name, outcome, kind = kind.ToString(), detail = Clip(detail), errors });
+        lock (_lock) _pending.Add(new { id, name, outcome, kind = kind.ToString(), detail = Clip(detail), errors, at = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() });
     }
 
     private static string? Clip(string? s) => s is { Length: > 600 } ? s[..600] + "…" : s;

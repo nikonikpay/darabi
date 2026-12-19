@@ -14,10 +14,13 @@ export function show(f, boot) {
   // One block per kind of cause: three memory tests that broke share one explanation.
   const kinds = [...new Set(f.items.map((i) => i.kind))];
   const list = h("ul", { class: "fail-list" }, f.items.map((i) => h("li", {}, h("b", {}, i.name), h("span", { class: "fail-out" }, i.outcome),
-    i.detail ? h("code", { class: "fail-detail lat" }, i.detail) : null)), f.more ? h("li", { class: "fail-more caption" }, t("Fail_More", f.more)) : null);
+    i.detail ? h("code", { class: "fail-detail lat" }, i.detail) : null,
+    i.at ? h("span", { class: "fail-when caption" }, t("Fail_When", new Date(i.at).toLocaleString())) : null)), f.more ? h("li", { class: "fail-more caption" }, t("Fail_More", f.more)) : null);
   const advice = kinds.map((k) => h("section", { class: "fail-advice" },
     h("h3", {}, t("Fail_Likely")), h("p", {}, t(`Advice_${k}_Cause`)),
-    h("h3", {}, t("Fail_Try")), h("ol", {}, t(`Advice_${k}_Steps`).split("|").map((s) => h("li", {}, s)))));
+    h("h3", {}, t("Fail_Try")), h("ol", {}, t(`Advice_${k}_Steps`).split("|").map((s) => h("li", {}, s))),
+    // A drive's connection was the suspect: once its cable or its place was changed, the old errors are set aside here, so only a new one warns again.
+    k === "Storage" ? h("button", { class: "btn", type: "button", title: t("Web_Storage_CableFixed_Hint"), onclick: (e) => { e.currentTarget.disabled = true; call("drives.cableFixed").then(() => toast(t("Fail_CableFixed_Done"))); } }, t("Web_Storage_CableFixed")) : null));
   const exportBtn = h("button", { class: "btn", type: "button", onclick: async (e) => {
     e.currentTarget.disabled = true;
     try { await call("diag.export"); toast(t("Web_Diag_Exported")); } catch (x) { toast(String(x.message || x), "fail"); } finally { e.currentTarget.disabled = false; }
