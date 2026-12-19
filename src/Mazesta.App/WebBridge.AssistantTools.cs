@@ -461,7 +461,7 @@ public sealed partial class WebBridge
                     return Json(new
                     {
                         tests = what != "benchmarks" ? _testVm?.Rows.Select(r => new { id = r.Definition.Id.Value, name = r.Name, seconds = r.DurationText, options = r.HasOptions ? Options(r.Options) : null, canNotRun = r.UnavailableText }) : null,
-                        profiles = what != "benchmarks" ? TestProfiles.All.Select(p => new { name = Loc.Get(p.NameKey), tests = p.Tests.Count, minutes = Math.Round(p.Tests.Sum(t => t.Seconds) / 60.0) }) : null,
+                        profiles = what != "benchmarks" ? TestProfiles.All.Select(p => new { name = Loc.Get(p.NameKey), tests = p.Tests.Count, minutes = Math.Round(p.Seconds / 60.0) }) : null,
                         runTogether = what != "benchmarks" ? _testVm?.Together : null,
                         benchmarks = what != "tests" ? _benchVm?.Rows.Select(r => new { id = r.Benchmark.Definition.Id.Value, name = r.Name, seconds = r.DurationText, options = r.HasOptions ? Options(r.Options) : null, canNotRun = r.UnavailableText }) : null,
                         note = "run_tests takes areas (all=true for every test of an area) or these test ids, and options as {key: value} with the keys and values listed here (an option with onlyWhen matters only with that other choice); run_benchmark takes its own names. Run together loads the processor, memory and graphics card at once.",

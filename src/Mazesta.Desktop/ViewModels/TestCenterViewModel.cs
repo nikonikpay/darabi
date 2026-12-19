@@ -125,7 +125,7 @@ public sealed partial class TestCenterViewModel : ObservableObject, IDisposable
         foreach (var row in Rows)
         {
             var entry = profile.Tests.FirstOrDefault(t => t.TestId == row.Definition.Id.Value);
-            row.IsSelected = entry is not null && row.IsAvailable;
+            row.IsSelected = entry is not null && row.IsAvailable; row.Parallel = entry?.Parallel == true;
             if (entry is null) continue;
             row.DurationText = entry.Seconds.ToString(System.Globalization.CultureInfo.InvariantCulture); row.Repeat = RepeatMode.Once;
             foreach (var (key, value) in entry.Options ?? new Dictionary<string, string>())

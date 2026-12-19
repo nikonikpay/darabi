@@ -89,6 +89,7 @@ export function mount(el) {
     const dur = durationField((v) => set("duration", v));
     const rep = h("select", { class: "field", onchange: (e) => set("repeat", e.target.value) }, s.repeatModes.map((m) => h("option", { value: m.value }, m.label)));
     const cnt = h("input", { class: "field lat short", inputmode: "numeric", oninput: (e) => set("count", e.target.value) });
+    const par = h("input", { type: "checkbox", class: "switch", "aria-label": t("Test_Parallel"), onchange: (e) => set("parallel", e.target.checked) });
     const opts = r.options.map((o) => {
       // a choice between off and on is a switch; a list of steps or stages (a preset's "custom") gets room to be read and typed
       const steps = o.kind === "Text" && (o.key === "sequence" || o.key === "stages");
@@ -110,11 +111,11 @@ export function mount(el) {
     const gear = h("button", { type: "button", class: "icon-btn hy-gear", title: t("Hy_Options"), "aria-label": t("Hy_Options"), "aria-expanded": "false" }, icon("sliders"));
     const row = h("div", { class: "q-row", style: { "--i": i } },
       h("span", { class: "step" }, fa(String(i + 1).padStart(2, "0"))), check, h("span", { class: "hy-pict" }, icon(part(partOfId(r.id)).icon)), h("span", { class: "name" }, r.name), len, gear,
-      h("div", { class: "ctrls" }, dur.el, rep, cnt),
+      h("div", { class: "ctrls" }, dur.el, rep, cnt, h("label", { class: "run-follow", title: t("Test_Parallel_Hint") }, par, t("Test_Parallel"))),
       opts.length ? h("div", { class: "extra" }, opts.map((x) => x.el)) : null,
       h("div", { class: "state" }, bar, h("span", {}, status, " ", errs), pill), unavailable, error, figs, detail, advice, support, finds);
     into.append(row); openable(row, gear);
-    rows.set(r.id, { row, len, check, dur, rep, cnt, opts, bar, status, pill, error, figs, detail, errs, unavailable, advice, support, finds });
+    rows.set(r.id, { row, len, check, par, dur, rep, cnt, opts, bar, status, pill, error, figs, detail, errs, unavailable, advice, support, finds });
   }
   function update(s) {
     if (!rows.size) build(s);
@@ -137,7 +138,7 @@ export function mount(el) {
     if (s.incomplete) notice.replaceChildren(h("span", { class: "grow" }, s.incomplete), h("button", { class: "btn", onclick: () => call("tests.exec", { cmd: "dismissIncomplete" }) }, t("Test_IncompleteSession_Dismiss")));
     for (const r of s.rows) {
       const x = rows.get(r.id); if (!x) continue;
-      x.check.checked = r.selected; x.check.disabled = !!r.unavailable; x.dur.set(r.duration); x.rep.value = r.repeat;
+      x.check.checked = r.selected; x.check.disabled = !!r.unavailable; x.par.checked = !!r.parallel; x.par.disabled = s.running; x.dur.set(r.duration); x.rep.value = r.repeat;
       x.len.textContent = lengthText(r.duration) + (r.repeat === "Count" ? ` × ${fa(r.count)}` : r.repeat === "Unlimited" ? " ∞" : "");
       x.row.classList.toggle("flag", r.outcome === "Failed" || r.outcome === "Error");   // a failure is never folded away
       // A test this machine cannot run is shown with the reason, never offered: it could only end Unsupported.

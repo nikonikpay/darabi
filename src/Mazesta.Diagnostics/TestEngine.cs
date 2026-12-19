@@ -119,16 +119,23 @@ public sealed class TestEngine(IEnumerable<ITestExecutor> executors, JsonStore<T
         }
         try
         {
-            var lanes = together ? Enumerable.Range(0, queue.Count).Where(i => LaneOf(queue[i].Definition.Id) is not null).GroupBy(i => LaneOf(queue[i].Definition.Id)).ToList() : [];
+            // Tests marked Parallel go first, all at once (two or more; a lone one is just a test); the rest follow as the run is set to go.
+            var group = Enumerable.Range(0, queue.Count).Where(i => queue[i].Parallel).ToList(); if (group.Count < 2) group = [];
+            if (group.Count > 0)
+            {
+                Emit(null, TestLogLevel.Info, "Log_Session_Group", null, group.Count);
+                await Task.WhenAll(group.Select(i => Task.Run(() => RunItem(i)))).ConfigureAwait(false);
+            }
+            var lanes = together ? Enumerable.Range(0, queue.Count).Where(i => !group.Contains(i) && LaneOf(queue[i].Definition.Id) is not null).GroupBy(i => LaneOf(queue[i].Definition.Id)).ToList() : [];
             if (lanes.Count > 1)
             {
                 Emit(null, TestLogLevel.Info, "Log_Session_Together", null, lanes.Count);
                 // Task.Run: an executor that works before its first await must not hold the other lanes back.
                 await Task.WhenAll(lanes.Select(lane => Task.Run(async () => { foreach (int i in lane) await RunItem(i).ConfigureAwait(false); }))).ConfigureAwait(false);
-                for (int i = 0; i < queue.Count; i++) if (LaneOf(queue[i].Definition.Id) is null) await RunItem(i).ConfigureAwait(false);
+                for (int i = 0; i < queue.Count; i++) if (LaneOf(queue[i].Definition.Id) is null && !group.Contains(i)) await RunItem(i).ConfigureAwait(false);
             }
             else
-                for (int i = 0; i < queue.Count; i++) await RunItem(i).ConfigureAwait(false);
+                for (int i = 0; i < queue.Count; i++) if (!group.Contains(i)) await RunItem(i).ConfigureAwait(false);
             reachedEnd = true;
             Emit(null, TestLogLevel.Info, "Log_Session_End", null);
         }

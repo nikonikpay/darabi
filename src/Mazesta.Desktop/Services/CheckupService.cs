@@ -220,12 +220,12 @@ public sealed class CheckupService
             }
             return figures;
         }
-        void Put(HardwareKind kind, string? name, IReadOnlyList<TempFigure> figures)
+        void Put(HardwareKind kind, string? name, IReadOnlyList<TempFigure> figures, IReadOnlyList<Finding>? found = null)
         {
             if (figures.Count == 0) return;
             int i = list.FindIndex(p => p.Part == kind);
-            if (i >= 0) list[i] = list[i] with { Temps = figures };
-            else list.Add(new(kind, name, null, null, [], null, figures));
+            if (i >= 0) list[i] = list[i] with { Temps = figures, Findings = [.. list[i].Findings, .. found ?? []] };
+            else list.Add(new(kind, name, null, null, found ?? [], null, figures));
         }
         try
         {
@@ -234,7 +234,17 @@ public sealed class CheckupService
                 ("Done_Temp_CpuPackage", [SensorRole.CpuPackageTemp, SensorRole.CpuTctlTdie, SensorRole.CpuCoreTemp]), ("Done_Temp_CpuCore", [SensorRole.CpuCoreTemp, SensorRole.CpuCcdTemp])));
             Put(HardwareKind.Gpu, gpuName, Figures("gpu.", HardwareKind.Gpu, GpuDevices.SensorNode(_engine, gpuName ?? ""),
                 ("Done_Temp_GpuCore", [SensorRole.GpuCoreTemp]), ("Done_Temp_GpuHotSpot", [SensorRole.GpuHotSpotTemp]), ("Done_Temp_GpuVram", [SensorRole.GpuVramTemp])));
-            Put(HardwareKind.Storage, null, Figures("storage.", HardwareKind.Storage, null, ("Done_Temp_Drive", [SensorRole.StorageTemp])));
+            // A drive's heat is read over every test, not the drive tests alone: the machine that resets in a game does it with the card and the cores busy and the drive idle beside them.
+            var drives = new List<Finding>(); var hottest = new List<double>();
+            foreach (var node in _engine.Hardware.Where(n => n.Kind == HardwareKind.Storage))
+            {
+                var peaks = results.Where(r => r.Outcome is not (TestOutcome.Unsupported or TestOutcome.NotRun) && r.FinishedAt is not null)
+                    .Select(r => SensorEvidence.Read(_engine, HardwareKind.Storage, SensorRole.StorageTemp, r.StartedAt, r.FinishedAt!.Value, n => n.Id == node.Id, null)?.Max).OfType<double>().ToList();
+                if (peaks.Count == 0) continue;
+                hottest.Add(peaks.Max());
+                if (DriveCheck.Heat(node.Name.Trim(), peaks.Max()) is { } hot) drives.Add(hot);
+            }
+            Put(HardwareKind.Storage, null, hottest.Count > 0 ? [new("Done_Temp_Drive", hottest.Max())] : [], drives);
         }
         catch (Exception e) { _log.LogWarning(e, "Reading the session's temperatures failed"); }
         return list;

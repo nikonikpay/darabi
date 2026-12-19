@@ -25,6 +25,17 @@ public class TestProfilesTests
     [Fact] public void Every_profile_with_a_graphics_test_also_runs_the_graphics_temperature_test()
         => Assert.All(TestProfiles.All.Where(p => p.Tests.Any(t => t.TestId.StartsWith("gpu."))), p => Assert.Contains(p.Tests, t => t.TestId == "gpu.thermal"));
 
+    [Fact] public void The_quick_and_default_sets_render_on_the_processor_and_the_card_at_once()
+    {
+        foreach (var id in new[] { "quick", "standard" })
+        {
+            var p = TestProfiles.All.Single(x => x.Id == id); var group = p.Tests.Where(t => t.Parallel).Select(t => t.TestId).ToList();
+            Assert.Equal(["cpu.render", "gpu.render"], group);
+            Assert.Equal(p.Tests.Single(t => t.TestId == "cpu.render").Seconds, p.Tests.Single(t => t.TestId == "gpu.render").Seconds);   // together for the same time
+            Assert.Equal(p.Tests.Sum(t => t.Seconds) - p.Tests.Single(t => t.TestId == "gpu.render").Seconds, p.Seconds);   // the overlap is counted once
+        }
+    }
+
     [Fact] public void Everyday_and_the_Windows_drive_profile_stay_within_their_hours()
     {
         Assert.InRange(TestProfiles.All.Single(p => p.Id == "everyday").Tests.Sum(t => t.Seconds), 1, 3600);

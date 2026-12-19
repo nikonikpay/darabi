@@ -59,11 +59,11 @@ public sealed partial class WebBridge
         object State() => new
         {
             running = tests.IsRunning, together = tests.Together, thermalStop = tests.ThermalStop, thermalLimits = new { cpu = _config.TrayCpuAlertC, gpu = _config.TrayGpuAlertC, hotspot = _config.TrayGpuHotSpotAlertC, vram = _config.TrayVramAlertC, drive = _config.TraySsdAlertC, minutes = _config.TrayHoldMinutes }, current = Current(), profileNote = tests.ProfileNote,
-            profiles = TestProfiles.All.Select(p => new { id = p.Id, name = Loc.Get(p.NameKey), minutes = (int)Math.Round(p.Tests.Sum(x => x.Seconds) / 60.0) }), canStart = tests.StartCommand.CanExecute(null), incomplete = tests.IncompleteSessionMessage, blocked = tests.BlockedMessage,
+            profiles = TestProfiles.All.Select(p => new { id = p.Id, name = Loc.Get(p.NameKey), minutes = (int)Math.Round(p.Seconds / 60.0) }), canStart = tests.StartCommand.CanExecute(null), incomplete = tests.IncompleteSessionMessage, blocked = tests.BlockedMessage,
             repeatModes = TestQueueRowViewModel.RepeatModes.Select(m => new { value = m.ToString(), label = Loc.Get($"Test_Repeat_{m}") }),
             rows = tests.Rows.Select(r => new
             {
-                id = r.Definition.Id.Value, name = r.Name, selected = r.IsSelected, duration = r.DurationText, repeat = r.Repeat.ToString(), count = r.RepeatCountText,
+                id = r.Definition.Id.Value, name = r.Name, selected = r.IsSelected, parallel = r.Parallel, duration = r.DurationText, repeat = r.Repeat.ToString(), count = r.RepeatCountText,
                 options = r.Options.Select(Option), error = r.ValidationError, outcome = ShownOutcome(r), outcomeText = ShownText(r), cleanShort = Shown(r) == ShownResult.Passed, lead = Lead(r), coverage = Shown(r) == ShownResult.Passed ? Words.Coverage(r.Short, IsRam(r)) : null,
                 percent = r.PercentComplete, status = r.StatusText, errors = r.HasErrors ? r.ErrorsText : null, detail = r.Detail, figures = View(r.Detail).Figures.Select(f => new { name = f.Name, value = f.Value, note = f.Note }), detailLines = View(r.Detail).Lines.Select(l => new { text = l.Text, lat = l.Latin }), advice = Advice(r), unavailable = r.UnavailableText,
                 // What the monitor's record of this test's last run says about the part it loaded (the diagnosis' rules), once the session has ended.
@@ -88,6 +88,7 @@ public sealed partial class WebBridge
                 case "duration": row.DurationText = value; break;
                 case "repeat": row.Repeat = Enum.Parse<RepeatMode>(value); break;
                 case "count": row.RepeatCountText = value; break;
+                case "parallel": row.Parallel = Bool(p, "value"); break;
                 case "option": SetOption(row.Options, Str(p, "key"), value); break;
                 default: throw new ArgumentException("unknown field");
             }

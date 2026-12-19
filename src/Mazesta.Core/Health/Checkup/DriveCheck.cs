@@ -7,6 +7,14 @@ namespace Mazesta.Core.Health.Checkup;
 /// </summary>
 public static class DriveCheck
 {
+    /// <summary>A drive that gets this hot while the machine is loaded (a card and every core busy at once, as in a game) throttles and may reset the PC.
+    /// 70 °C is where the warning starts (the tray's default alert); 80 °C is where NVMe drives commonly start to slow themselves hard.</summary>
+    public const double HotC = 70, VeryHotC = 80;
+
+    /// <summary>The finding for one drive's hottest reading over a session's tests, or null while it stayed under <see cref="HotC"/>.</summary>
+    public static Finding? Heat(string subject, double peakC) => peakC > HotC
+        ? new(FindingCode.DriveHot, peakC >= VeryHotC ? FindingLevel.Problem : FindingLevel.Attention, HardwareKind.Storage, [M("Check_M_DriveTempMax", peakC, Celsius)], subject) : null;
+
     public static IReadOnlyList<Finding> Evaluate(IEnumerable<DriveHealth> drives) => [.. drives.Select(One).OfType<Finding>()];
 
     private static Finding? One(DriveHealth d)

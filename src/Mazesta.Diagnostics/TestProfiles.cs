@@ -1,12 +1,17 @@
 namespace Mazesta.Diagnostics;
 
-/// <summary>One test of a profile, how long it runs, and the options it is set to (key → choice or value; the others keep their defaults).</summary>
-public sealed record ProfileTest(string TestId, int Seconds, IReadOnlyDictionary<string, string>? Options = null);
+/// <summary>One test of a profile, how long it runs, and the options it is set to (key → choice or value; the others keep their defaults). Parallel tests of a
+/// profile run together first (the processor and the card rendering at once, as a game loads them), then the others one by one.</summary>
+public sealed record ProfileTest(string TestId, int Seconds, IReadOnlyDictionary<string, string>? Options = null, bool Parallel = false);
 
 /// <summary>A ready-made selection of tests with their lengths for one purpose. A profile only picks tests and times: the minimum coverage is
 /// each test's own business (single-core cycling is Inconclusive when a core went untested, the RAM test says how many patterns ran), so a
 /// profile is never "complete" because its time ran out.</summary>
-public sealed record TestProfile(string Id, string NameKey, string NoteKey, IReadOnlyList<ProfileTest> Tests);
+public sealed record TestProfile(string Id, string NameKey, string NoteKey, IReadOnlyList<ProfileTest> Tests)
+{
+    /// <summary>The run's length: the parallel tests overlap, so the longest of them counts once.</summary>
+    public int Seconds => Tests.Where(t => !t.Parallel).Sum(t => t.Seconds) + Tests.Where(t => t.Parallel).Select(t => t.Seconds).DefaultIfEmpty(0).Max();
+}
 
 public static class TestProfiles
 {
@@ -20,10 +25,10 @@ public static class TestProfiles
         // The owner's choice: two minutes a test, one for the drive, and the 3D garden for one whole walk (162 s). On 64 GB of RAM two minutes may
         // not reach every pattern, and the RAM test then says Inconclusive rather than passing.
         new("quick", "Profile_Quick", "Profile_Quick_Note",
-            [new("cpu.stress", 120), new("cpu.render", 120), new("memory.pattern", 120), new("gpu.steady", 120), new("gpu.vram", 120), new("gpu.thermal", 120), new("gpu.scene.d3d", 162), new("power.combined", 120),
+            [new("cpu.stress", 120), new("cpu.render", 120, Parallel: true), new("gpu.render", 120, Parallel: true), new("memory.pattern", 120), new("gpu.steady", 120), new("gpu.vram", 120), new("gpu.thermal", 120), new("gpu.scene.d3d", 162), new("power.combined", 120),
              new("storage.sequential", 60), new("storage.smart", 5)]),
         new("standard", "Profile_Standard", "Profile_Standard_Note",
-            [new("cpu.stress", 300), new("cpu.vector", 300), new("cpu.linpack", 300), new("cpu.render", 450), new("cpu.singlecore", 600), new("memory.pattern", 900), new("memory.sequence", 600),
+            [new("cpu.stress", 300), new("cpu.vector", 300), new("cpu.linpack", 300), new("cpu.render", 450, Parallel: true), new("gpu.render", 450, Parallel: true), new("cpu.singlecore", 600), new("memory.pattern", 900), new("memory.sequence", 600),
              new("gpu.steady", 300), new("gpu.vram", 300), new("gpu.thermal", 300), new("gpu.scene.d3d", 120), new("storage.sequential", 60), new("storage.random4k", 60),
              new("network.latency", 30), new("network.speed", 30), new("power.combined", 300), new("storage.smart", 5)]),
         new("transient", "Profile_Transient", "Profile_Transient_Note",

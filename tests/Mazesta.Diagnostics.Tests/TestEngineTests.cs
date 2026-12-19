@@ -33,6 +33,26 @@ public class TestEngineTests : IDisposable
         Assert.Null(engine.FindIncompleteSession());   // saved Completed = true, so nothing looks like a crash
     }
 
+    [Fact] public async Task Tests_marked_parallel_run_at_the_same_time_and_before_the_rest()
+    {
+        var gate = new TaskCompletionSource(); var order = new List<string>(); int together = 0, most = 0;
+        async Task<TestRunResult> Side(string name, TestId id, TestExecutionRequest r)
+        {
+            lock (order) { order.Add(name); most = Math.Max(most, ++together); if (together == 2) gate.TrySetResult(); }
+            await gate.Task.WaitAsync(TimeSpan.FromSeconds(5));   // neither ends until both have started: only a concurrent run passes
+            lock (order) together--;
+            return Passed(id, r);
+        }
+        var def3 = new TestDefinition(new TestId("fake.c"), "Test_Fake_C", 5);
+        var e1 = new FakeTestExecutor(Def1, (r, ct) => Side("a", Def1.Id, r)); var e2 = new FakeTestExecutor(Def2, (r, ct) => Side("b", Def2.Id, r));
+        var e3 = new FakeTestExecutor(def3, (r, ct) => { lock (order) order.Add("c"); return Task.FromResult(Passed(def3.Id, r)); });
+        var engine = new TestEngine([e1, e2, e3], Store(), new FakeClock(T0));
+
+        await engine.RunAsync([Once(def3, 5), Once(Def1, 5) with { Parallel = true }, Once(Def2, 5) with { Parallel = true }], CancellationToken.None);
+
+        Assert.Equal(2, most); Assert.Equal("c", order[^1]);
+    }
+
     [Fact] public async Task A_flood_of_progress_reports_reaches_the_page_a_few_times_with_the_first_and_the_end_among_them()
     {
         var e1 = new FakeTestExecutor(Def1, (r, ct) => { for (int i = 0; i <= 100_000; i++) r.Progress?.Invoke(new TestProgress(i / 100_000.0, "Test_Status_Running")); return Task.FromResult(Passed(Def1.Id, r)); });

@@ -40,6 +40,8 @@ public sealed partial class TestQueueRowViewModel : ObservableObject
     /// <summary>Nothing is selected until the technician chooses (spec: the user's unchecked defaults are kept) - a
     /// RAM or VRAM test that starts by itself is not a harmless default.</summary>
     [ObservableProperty] private bool _isSelected;
+    /// <summary>Runs side by side with the other ticked tests that are marked the same, ahead of the rest, which then go one by one.</summary>
+    [ObservableProperty] private bool _parallel;
     [ObservableProperty] private string _durationText;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(IsRepeatCount))] private RepeatMode _repeat = RepeatMode.Once;
     [ObservableProperty] private string _repeatCountText = "1";
@@ -78,7 +80,7 @@ public sealed partial class TestQueueRowViewModel : ObservableObject
         { ValidationError = Loc.Get("Test_Validation_InvalidRepeatCount"); return null; }
         if (Options.FirstOrDefault(o => !o.IsValid) is { } bad)
         { ValidationError = Loc.Format("Test_Validation_InvalidOption", bad.Label); return null; }
-        return new QueuedTest(Definition, duration, Repeat, repeatCount, Options.ToDictionary(o => o.Option.Key, o => o.Value));
+        return new QueuedTest(Definition, duration, Repeat, repeatCount, Options.ToDictionary(o => o.Option.Key, o => o.Value), Parallel);
     }
 
     public void ResetRunState() { Outcome = TestOutcome.NotRun; PercentComplete = 0; StatusText = ""; ErrorCount = 0; Detail = null; Advice = null; Checks = 0; Short = default; TestedBytes = 0; RanSeconds = 0; }
