@@ -61,6 +61,7 @@ public static class AppGuide
         P("gpu", "Nav_Gpu", "the graphics card's specification and sensors"),
         P("ram", "Dashboard_Ram", "the memory modules and their sensors"),
         P("storage", "Nav_Storage", "the drives, their health and sensors"),
+        T("storage", "cable", "Web_Storage_CableFixed", "the button for after a drive's cable or its place was changed: sets aside the connection (cable) errors and the tests' read/write errors counted so far, so only a new one warns again; old errors also fade after 14 days", null),
         T("storage", "driveage", "DriveAge_Title", "checks whether a hard disk or SSD is new or second-hand from its own counters (power-on hours, power cycles, data written and read, life used), with the reason and the limit for each", null),
         T("storage", "bitlocker", "BitLocker_Title", "whether BitLocker has encrypted each drive (also suspended or waiting for activation), the recovery-key warning before a Windows reinstall or BIOS update, and how to turn it off", null),
         P("network", "Nav_Network", "the network adapters"),

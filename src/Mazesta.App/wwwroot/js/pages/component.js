@@ -48,7 +48,7 @@ export function mount(el, kind) {
   const ioBox = h("div", { class: "banner", role: "status", hidden: true });
   const loadIo = () => call("drives.ioFaults").then((l) => { ioBox.hidden = !l.length; ioBox.replaceChildren(...l.map((f) => h("p", {}, t("Web_Storage_IoFault", f.drive, f.count, new Date(f.last).toLocaleDateString())))); });
   if (kind === "Storage") loadIo();
-  const fixed = kind === "Storage" ? h("div", { class: "section" }, ioBox, h("button", { class: "btn quiet", type: "button", title: t("Web_Storage_CableFixed_Hint"), onclick: () => call("drives.cableFixed").then(() => { load(); loadIo(); }) }, t("Web_Storage_CableFixed")), h("p", { class: "caption" }, t("Web_Storage_CableFixed_Hint"))) : null;
+  const fixed = kind === "Storage" ? h("div", { class: "section", "data-a": "cable" }, ioBox, h("button", { class: "btn quiet", type: "button", title: t("Web_Storage_CableFixed_Hint"), onclick: () => call("drives.cableFixed").then(() => { load(); loadIo(); }) }, t("Web_Storage_CableFixed")), h("p", { class: "caption" }, t("Web_Storage_CableFixed_Hint"))) : null;
   el.append(runSlot, band, lan?.el ?? "", ...(kind === "Storage" ? [driveAgePanel(), bitlockerPanel(), fixed] : []),
     h("div", { class: "section" }, h("div", { class: "section-head" }, h("h2", { class: "h2" }, t("Web_Spec"))), specs),
     h("div", { class: "section" }, h("div", { class: "section-head" }, h("h2", { class: "h2" }, t("Nav_Monitoring"))), sensorBox));

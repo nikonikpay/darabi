@@ -4687,6 +4687,8 @@ Cancel: stop.</value></data>
   <data name="DriveAge_Faulty" xml:space="preserve"><value>Apart from new or used, this drive has a health problem; see its card under Specifications.</value></data>
   <data name="DriveAge_Empty" xml:space="preserve"><value>No drive was found whose status Windows reports.</value></data>
   <data name="Help_DriveAge_Title" xml:space="preserve"><value>Reads the drive's own counters (power-on hours, power cycles, data read and written, life used, unsafe shutdowns) and tells you for each hard disk or SSD whether it is new, doubtful or used, with the reason for each counter and the limit for new. Drives are remembered, and one newly added to this computer is marked.</value></data>
+  <data name="Help_Web_Storage_CableFixed" xml:space="preserve"><value>Press it after you replaced a drive's cable or moved it to another slot. The connection (cable) errors and the read/write errors the tests found on the drives are set aside, so only an error that comes after this warns again. Errors that stop coming for 14 days fade by themselves.</value></data>
+  <data name="HelpHow_Web_Storage_CableFixed" xml:space="preserve"><value>Replace the cable or move the drive to another slot.|Press the button on the Storage page.|Run the tests again; only a new error warns.</value></data>
   <data name="HelpHow_DriveAge_Title" xml:space="preserve"><value>Connect the drive, open the Storage page and press Check the drives before any test.|Read each drive's result with its reasons; a red row is the counter that shows it is used.</value></data>
   <data name="Rgb_Fx_Music" xml:space="preserve"><value>With sound</value></data>
   <data name="Rgb_Fx_Screen" xml:space="preserve"><value>Screen colours</value></data>
