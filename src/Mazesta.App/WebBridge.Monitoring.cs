@@ -55,8 +55,15 @@ public sealed partial class WebBridge
             var file = Mazesta.Persistence.CableFile.FileIn(_paths); var all = Mazesta.Persistence.CableFile.Read(file);
             foreach (var k in all.Keys.ToList()) all[k] = Mazesta.Core.Health.CableLedger.Replaced(all[k]);
             Directory.CreateDirectory(Path.GetDirectoryName(file)!); Mazesta.Persistence.CableFile.Write(file, all);
+            var io = Mazesta.Persistence.IoFaultFile.FileIn(_paths); var faults = Mazesta.Persistence.IoFaultFile.Read(io);
+            foreach (var k in faults.Keys.ToList()) faults[k] = Mazesta.Core.Health.IoLedger.Aside(faults[k], DateTimeOffset.UtcNow);
+            Mazesta.Persistence.IoFaultFile.Write(io, faults);
             return null;
         });
+
+        Method("drives.ioFaults", _ => Mazesta.Persistence.IoFaultFile.Read(Mazesta.Persistence.IoFaultFile.FileIn(_paths))
+            .Select(kv => (drive: kv.Key, fault: Mazesta.Core.Health.IoLedger.View(kv.Value, DateTimeOffset.UtcNow))).Where(x => x.fault is not null)
+            .Select(x => new { x.drive, last = x.fault!.Last.ToUnixTimeMilliseconds(), count = x.fault.Count }).OrderBy(x => x.drive).ToList());
 
         MethodAsync("inventory.get", async _ =>
         {

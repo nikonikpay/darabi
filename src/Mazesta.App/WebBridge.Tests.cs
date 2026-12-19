@@ -49,6 +49,16 @@ public sealed partial class WebBridge
             Push("testlog", LogLine(e));
             if (e.Level != TestLogLevel.Step || e.Key.EndsWith("_Stage", StringComparison.Ordinal)) _log.LogInformation("Test log: {Test} {Key} [{Args}]", e.Test?.Value, e.Key, string.Join(", ", e.Args));
         }
+        // A drive's read/write error met by a storage test is kept with its date (shown on the storage page until it fades or is set aside).
+        void OnStorageDone(TestId id, TestRunResult r)
+        {
+            if (!id.Value.StartsWith("storage.", StringComparison.Ordinal) || r.Outcome != TestOutcome.Failed || r.Detail is null) return;
+            var file = Mazesta.Persistence.IoFaultFile.FileIn(_paths); var all = Mazesta.Persistence.IoFaultFile.Read(file);
+            foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(r.Detail, @"drive ([A-Za-z]:\\); I/O error"))
+            { string k = m.Groups[1].Value.ToUpperInvariant(); all[k] = Mazesta.Core.Health.IoLedger.Record(all.GetValueOrDefault(k), DateTimeOffset.UtcNow); }
+            Mazesta.Persistence.IoFaultFile.Write(file, all);
+        }
+        engine.TestCompleted += OnStorageDone; _cleanup.Add(() => engine.TestCompleted -= OnStorageDone);
         engine.Logged += OnLogged; _cleanup.Add(() => engine.Logged -= OnLogged);
         Method("tests.log", _ => engine.RecentLog().Select(LogLine));
         var checkupService = _sp.GetRequiredService<Desktop.Services.CheckupService>();

@@ -303,6 +303,7 @@ const gpuFanState = () => ({ supported: true, error: null, name: "NVIDIA GeForce
 
 const msgs = [{ id: 2, title: "تخفیف ویژهٔ کارت‌های گرافیک", body: "این هفته روی کارت‌های سری RTX 40 تخفیف ویژه داریم. برای دیدن فهرست روی دکمه بزنید.", link: "https://www.dfmrendering.com/shop/", at: "2026-10-10T08:30:00Z", read: false },
   { id: 1, title: "به‌روزرسانی درایور", body: "درایور تازهٔ کارت گرافیک منتشر شد؛ از بخش درایورها بررسی کنید.", link: null, at: "2026-10-05T10:00:00Z", read: true }];
+const demoIo = [{ drive: "D:\\", last: Date.now() - 2 * 864e5, count: 2 }];
 export async function call(m, p, emit) {
   emitRef = emit;
   strings ??= await (await fetch("js/demo-strings.json")).json();
@@ -442,6 +443,8 @@ export async function call(m, p, emit) {
     case "tuning.state": return tuning();
     case "tuning.set": if (p.field === "curve") { form.core = p.core; form.coreValue = +p.core; form.capValue = +p.cap; form.maxClock = p.cap; } return null;
     case "reports.state": return reports();
+    case "drives.ioFaults": return demoIo.slice();
+    case "drives.cableFixed": demoIo.length = 0; return null;
     case "bitlocker.get": return { known: true, volumes: [{ letter: "C:", state: "WaitingForActivation", canLock: true, recovery: false }, { letter: "D:", state: "Off", canLock: false, recovery: null }] };
     case "tools.state": return { busy: false, status: strings.Tools_Result_Healthy, percent: 100, canCancel: false,
       output: ["Beginning system scan.  This process will take some time.", "", "Beginning verification phase of system scan.", "Verification 100% complete.", "", "Windows Resource Protection did not find any integrity violations."],
