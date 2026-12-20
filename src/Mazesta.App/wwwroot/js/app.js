@@ -1,5 +1,6 @@
 // The shell: boot from the host, the numbered index (Ctrl+1 … Ctrl+9 open the families, so the numbers carry meaning), the stage where one
 // page lives at a time, the assistant's column beside it (assistant.js; it stays while the pages change), and the status band. A page is a module exporting mount(el) that returns an unmount function.
+import { ribbon } from "./ribbon.js";
 import { call, on, live } from "./bridge.js";
 import { setStrings, t, fa } from "./i18n.js";
 import { setUnits } from "./format.js";
@@ -106,7 +107,7 @@ async function show(id) {
     const el = h("div", { class: "page" }); stage.append(el);
     stage.style.setProperty("--tabs-h", `${stage.querySelector(".tabs")?.offsetHeight || 0}px`);
     shownLocked = locked;
-    if (locked) el.append(lockedPage(boot)); else unmount = mod.mount(el, page.arg) || null;
+    if (locked) el.append(lockedPage(boot)); else { unmount = mod.mount(el, page.arg) || null; ribbon(el, page.id, t(page.key)); }
     document.title = `${t(page.key)} — Mazesta`;
   };
   if (document.startViewTransition && !still && !document.hidden && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
