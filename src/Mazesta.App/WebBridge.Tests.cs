@@ -181,7 +181,7 @@ public sealed partial class WebBridge
                 part = g.Key, level, name = judged?.Name, say = level == "Good" && g.Key is "Cpu" or "Gpu" && judged is null ? "Done_Passed_Good" : $"Done_{g.Key}_{level}", passed, failed, total = g.Count(),
                 errors = g.Sum(r => r.ErrorCount),
                 tempMax = judged?.TempMaxC, load = judged?.LoadPercent, fps = g.Key == "Gpu" ? FramesPerSecond(g.Select(r => r.Detail)) : null, temps = judged?.Temps?.Select(x => new { key = x.Key, value = x.C }),
-                tests = g.Select(r => new { name = Name(r.Id), outcome = r.Outcome.ToString(), outcomeText = Loc.Get("Test_Outcome_" + r.Outcome) }),
+                tests = g.Select(r => new { id = r.Id.Value, name = Name(r.Id), outcome = r.Outcome.ToString(), outcomeText = Loc.Get("Test_Outcome_" + r.Outcome), seconds = Math.Max(0, Math.Round(((r.FinishedAt ?? r.StartedAt) - r.StartedAt).TotalSeconds)) }),
                 findings = findings.Select(FindingJson),
             };
         }).ToList();

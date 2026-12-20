@@ -70,7 +70,7 @@ export function runPanel(onFocus, page = "monitoring") {
     if (p === lastPart) return;
     const moved = lastPart !== undefined && p !== null;   // not on arrival: a page the technician opened is not taken from them
     lastPart = p;
-    if (moved && follow && pageOfRun(current) !== page) { location.hash = `#/${pageOfRun(current)}`; return; }
+    if (moved && follow && page !== "tests" && pageOfRun(current) !== page) { location.hash = `#/${pageOfRun(current)}`; return; }
     onFocus?.(follow && p ? KINDS[p] || null : null, p);
   }
 
@@ -79,7 +79,7 @@ export function runPanel(onFocus, page = "monitoring") {
     const wasHidden = el.hidden;
     if (running) closed = false;
     close.hidden = running;
-    el.hidden = closed || (page === "monitoring" ? !running && !lines.childElementCount : !(current && pageOfRun(current) === page));
+    el.hidden = closed || (page === "monitoring" || page === "tests" ? !running && !lines.childElementCount : !(current && pageOfRun(current) === page));
     if (wasHidden && !el.hidden) requestAnimationFrame(() => { lines.scrollTop = lines.scrollHeight; });   // first shown: start at the newest line
     cancel.hidden = !running;
     if (current) {
@@ -104,6 +104,6 @@ export function runPanel(onFocus, page = "monitoring") {
   }
 
   call("tests.log").then((all) => { for (const l of all || []) append(l); return call("tests.state"); }).then(update).catch(() => {});
-  const offs = [on("tests", update), on("testlog", (l) => { append(l); if (el.hidden && !closed && page === "monitoring") { el.hidden = false; lines.scrollTop = lines.scrollHeight; } })];
+  const offs = [on("tests", update), on("testlog", (l) => { append(l); if (el.hidden && !closed && (page === "monitoring" || page === "tests")) { el.hidden = false; lines.scrollTop = lines.scrollHeight; } })];
   return { el, off: () => { for (const o of offs) o(); clearInterval(timer); } };
 }

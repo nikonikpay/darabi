@@ -1589,6 +1589,14 @@ The update services stopped and disabled</value></data>
   <data name="Tuning_Tab_Profiles" xml:space="preserve"><value>Profiles</value></data>
   <data name="Tuning_Tab_Memory" xml:space="preserve"><value>RAM and BIOS</value></data>
   <data name="Hy_Done" xml:space="preserve"><value>Done</value></data>
+  <data name="Hy_Left" xml:space="preserve"><value>left</value></data>
+  <data name="Live_Title" xml:space="preserve"><value>Changes during the run</value></data>
+  <data name="Live_Temps" xml:space="preserve"><value>Temperatures</value></data>
+  <data name="Live_Power" xml:space="preserve"><value>Power</value></data>
+  <data name="Live_Clocks" xml:space="preserve"><value>Frequencies</value></data>
+  <data name="Live_Load" xml:space="preserve"><value>Load</value></data>
+  <data name="Live_Rates" xml:space="preserve"><value>Drive speed</value></data>
+  <data name="Live_NoData" xml:space="preserve"><value>Waiting for the first readings…</value></data>
   <data name="Hy_LastRun" xml:space="preserve"><value>Last run</value></data>
   <data name="Hy_Details" xml:space="preserve"><value>Details and charts</value></data>
   <data name="Hy_Standing" xml:space="preserve"><value>This model's place</value></data>
@@ -2119,6 +2127,7 @@ Next: run DISM /RestoreHealth on the Windows Tools page, then sfc again; test th
   <data name="Apps_Suits" xml:space="preserve"><value>Suits</value></data>
   <data name="Apps_Next" xml:space="preserve"><value>For «{0}»:</value></data>
   <data name="Apps_Top" xml:space="preserve"><value>Meets every tier its publisher names.</value></data>
+  <data name="Apps_TierCount" xml:space="preserve"><value>{0} vendor tiers</value></data>
   <data name="Apps_Tiers" xml:space="preserve"><value>The publisher's tiers</value></data>
   <data name="Apps_Source" xml:space="preserve"><value>Figures from:</value></data>
   <data name="Apps_Ram" xml:space="preserve"><value>RAM</value></data>
@@ -4071,6 +4080,10 @@ Cancel: stop.</value></data>
   <data name="Done_Details" xml:space="preserve"><value>Details of what was checked</value></data>
   <data name="Done_Summary" xml:space="preserve"><value>Report summary</value></data>
   <data name="Done_Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Done_AllPassed" xml:space="preserve"><value>All the selected tests passed</value></data>
+  <data name="Done_NoErrors" xml:space="preserve"><value>No errors were recorded during the run.</value></data>
+  <data name="Done_SummaryTitle" xml:space="preserve"><value>Summary of the tests</value></data>
+  <data name="Done_BackToTests" xml:space="preserve"><value>Back to the tests</value></data>
   <data name="Done_NoReport" xml:space="preserve"><value>The report is still being saved; try again in a moment.</value></data>
   <data name="Done_Cpu_Good" xml:space="preserve"><value>The processor computed every result correctly under full load, and its temperature, clock and power stayed where they should for this model.</value></data>
   <data name="Done_Cpu_Attention" xml:space="preserve"><value>The processor computed correctly, but something in how it ran (heat, clock or power) is worth a look; see the points below.</value></data>

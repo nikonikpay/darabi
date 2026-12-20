@@ -5,6 +5,7 @@ import { call, on } from "./bridge.js";
 import { t, fa } from "./i18n.js";
 import { h, icon, toast } from "./ui.js";
 import { part } from "./parts.js";
+import { lengthText } from "./duration.js";
 import { findingCard, bySeverity } from "./pages/checkup.js";
 
 const LEVEL = { Good: "pass", Attention: "warn", Problem: "fail" };
@@ -64,13 +65,24 @@ export function show(s) {
   // A session the temperature guard stopped: which reading, how hot, in which test.
   const tr = s.trip, trip = tr ? h("div", { class: "done-trip", role: "alert" }, icon("alert"),
     h("span", {}, t(tr.sustained ? "Done_Thermal_Held" : "Done_Thermal_Over", t(tr.sensor), fa(tr.value), fa(tr.limit), fa(tr.minutes), tr.tests.length ? tr.tests.join(" + ") : "-"))) : null;
+  // The design's first view: a banner (passed of all, in words), then one line per test with its verdict and how long it ran; the part-by-part account is folded below.
+  const all = s.parts.flatMap((p) => p.tests.map((x) => ({ ...x, part: p.part })));
+  const passed = all.filter((x) => x.outcome === "Passed").length, errors = s.parts.reduce((a, p) => a + (p.errors || 0), 0);
+  const good = lvl === "pass" && !s.trip;
+  const banner = h("div", { class: `done-banner ${lvl}` },
+    h("div", { class: "done-ring", style: { "--p": all.length ? passed / all.length * 100 : 0 } }, h("b", { class: "num" }, `${fa(passed)}/${fa(all.length)}`)),
+    h("div", {}, h("h3", {}, t(good ? "Done_AllPassed" : s.onlyPartial ? "Done_Overall_Partial" : `Done_Overall_${s.level}`)), good && !errors ? h("p", {}, t("Done_NoErrors")) : null));
+  const OUT = { Passed: "pass", Failed: "fail", Error: "fail" };
+  const rows = h("div", { class: "done-tests" }, all.map((x) => h("div", { class: `done-test ${part(x.part).cls}` },
+    h("span", { class: "hy-pict" }, icon(part(x.part).icon)), h("span", { class: "grow" }, x.name),
+    h("span", { class: `done-out ${OUT[x.outcome] || "warn"}` }, x.outcomeText), x.seconds ? h("span", { class: "num done-len" }, lengthText(String(x.seconds))) : null)));
   dialog = h("dialog", { class: "upd-dialog done-dialog", "aria-labelledby": "done-title" },
     h("div", { class: "upd-box" },
-      h("header", { class: "upd-head" }, h("span", { class: `upd-mark done-mark ${lvl}` }, icon(lvl === "pass" ? "check" : "alert")),
-        h("div", {}, h("h2", { class: "upd-title", id: "done-title" }, t("Done_Title")), h("p", { class: "sup-sub" }, t(s.onlyPartial ? "Done_Overall_Partial" : `Done_Overall_${s.level}`)))),
-      trip,
-      h("div", { class: "done-body" }, s.parts.map(card)),
-      h("div", { class: "btn-row" }, h("button", { class: "btn primary", type: "button", autofocus: "", onclick: close }, icon("check"), t("Done_Close")), summary)));
+      h("header", { class: "upd-head" }, h("h2", { class: "upd-title grow", id: "done-title" }, t("Done_SummaryTitle")),
+        h("button", { class: "icon-btn", type: "button", title: t("Done_Close"), "aria-label": t("Done_Close"), onclick: close }, icon("x"))),
+      h("div", { class: "done-body" }, banner, trip, rows,
+        h("details", { class: "done-more done-all" }, h("summary", {}, t("Done_Details")), s.parts.map(card))),
+      h("div", { class: "btn-row" }, h("button", { class: "btn primary", type: "button", autofocus: "", onclick: () => { close(); location.hash = "#/tests"; } }, icon("flask"), t("Done_BackToTests")), summary)));
   dialog.addEventListener("close", () => { dialog?.remove(); dialog = null; });
   document.body.append(dialog); dialog.showModal();
 }

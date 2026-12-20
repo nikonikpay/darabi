@@ -40,26 +40,34 @@ export function mountList(el, games) {
   }
   function drawChips() { chips.replaceChildren(chip("", t("Apps_All")), ...s.categories.filter((c) => c.id !== "Game").map((c) => chip(c.id, c.name))); }
 
+  // The list shows a tile only (mark, name, its verdict; a game also its genre): everything else about the program opens in a window on a click.
+  function details(a) {
+    const tiers = h("table", { class: "apps-table" },
+      h("thead", {}, h("tr", {}, h("th", {}), games ? h("th", {}, t("Games_Target")) : null, h("th", {}, t("Apps_Ram")), h("th", {}, t("Apps_Vram")), h("th", {}, t("Apps_Gpu")), h("th", {}, t("Apps_Cpu")))),
+      h("tbody", {}, a.tiers.map((x) => h("tr", { class: x.met ? "met" : "" },
+        h("th", {}, h("span", { class: `pill ${x.met ? LEVEL[x.kind] : "none"}` }, x.name)),
+        games ? h("td", {}, x.target ? lat(x.target) : h("span", { class: "muted" }, t("Games_NoTargetShort"))) : null,
+        h("td", { class: "num" }, gb(x.ram)), h("td", { class: "num" }, gb(x.vram)),
+        h("td", {}, x.gpu ? lat(x.gpu) : "—", x.rt ? h("div", { class: "caption" }, t("Apps_RayTracing")) : null),
+        h("td", {}, x.cpu ? lat(x.cpu) : x.cores ? [h("span", { class: "num" }, x.cores), " ", t("Apps_Cores")] : "—")))));
+    const d = h("dialog", { class: "sheet hy-pop apps-pop" },
+      h("header", { class: "sheet-head" }, appIcon(a, 44), h("div", { class: "ttl" }, h("h2", { class: "panel-title" }, lat(a.name)), h("span", { class: "caption" }, a.vendor)), levelPill(a.label),
+        h("button", { class: "icon-btn", type: "button", "aria-label": t("Web_Peers_Close"), title: t("Web_Peers_Close"), onclick: () => d.close() }, icon("x"))),
+      h("div", { class: "sheet-body apps-pop-body" },
+        h("p", { class: "apps-purpose" }, a.purpose),
+        a.suits ? h("p", { class: "apps-suits" }, h("b", {}, t("Apps_Suits"), ": "), a.suits) : null,
+        a.next ? h("div", { class: "apps-next" }, h("span", { class: "caption" }, t("Apps_Next", a.nextName)), h("ul", {}, a.missing.map((m) => h("li", {}, m)))) : h("p", { class: "caption" }, icon("check"), " ", t(games ? "Games_Top" : "Apps_Top")),
+        a.unchecked && a.unchecked.length ? h("p", { class: "caption apps-unchecked" }, t("Apps_Unchecked"), " ", a.unchecked.join("، ")) : null,
+        a.note ? h("p", { class: "caption apps-note" }, a.note) : null, tiers,
+        h("p", { class: "caption" }, t("Apps_Source"), " ", lat(a.source))));
+    d.addEventListener("close", () => d.remove());
+    document.body.append(d); d.showModal();
+  }
   function card(a) {
-    const tiers = h("details", { class: "apps-tiers" }, h("summary", {}, t(games ? "Games_Tiers" : "Apps_Tiers")),
-      h("table", { class: "apps-table" },
-        h("thead", {}, h("tr", {}, h("th", {}), games ? h("th", {}, t("Games_Target")) : null, h("th", {}, t("Apps_Ram")), h("th", {}, t("Apps_Vram")), h("th", {}, t("Apps_Gpu")), h("th", {}, t("Apps_Cpu")))),
-        h("tbody", {}, a.tiers.map((x) => h("tr", { class: x.met ? "met" : "" },
-          h("th", {}, h("span", { class: `pill ${x.met ? LEVEL[x.kind] : "none"}` }, x.name)),
-          games ? h("td", {}, x.target ? lat(x.target) : h("span", { class: "muted" }, t("Games_NoTargetShort"))) : null,
-          h("td", { class: "num" }, gb(x.ram)), h("td", { class: "num" }, gb(x.vram)),
-          h("td", {}, x.gpu ? lat(x.gpu) : "—", x.rt ? h("div", { class: "caption" }, t("Apps_RayTracing")) : null),
-          h("td", {}, x.cpu ? lat(x.cpu) : x.cores ? [h("span", { class: "num" }, x.cores), " ", t("Apps_Cores")] : "—"))))),
-      h("p", { class: "caption" }, t("Apps_Source"), " ", lat(a.source)));
-    return h("article", { class: `apps-card lv-${a.label === "Meets" ? "Recommended" : a.level || (a.label === "BelowRec" ? "Minimum" : "Below")}`, "data-app": a.id },
-      h("header", { class: "apps-head" }, appIcon(a),
-        h("div", { class: "apps-name" }, h("h3", {}, lat(a.name)), h("span", { class: "caption" }, a.vendor)), levelPill(a.label)),
-      h("p", { class: "apps-purpose" }, a.purpose),
-      a.suits ? h("p", { class: "apps-suits" }, h("b", {}, t("Apps_Suits"), ": "), a.suits) : null,
-      a.next ? h("div", { class: "apps-next" }, h("span", { class: "caption" }, t("Apps_Next", a.nextName)),
-        h("ul", {}, a.missing.map((m) => h("li", {}, m)))) : h("p", { class: "caption" }, icon("check"), " ", t(games ? "Games_Top" : "Apps_Top")),
-      a.unchecked && a.unchecked.length ? h("p", { class: "caption apps-unchecked" }, t("Apps_Unchecked"), " ", a.unchecked.join("، ")) : null,
-      a.note ? h("p", { class: "caption apps-note" }, a.note) : null, tiers);
+    return h("button", { type: "button", class: `apps-card tile ${games ? "game" : ""} lv-${a.label === "Meets" ? "Recommended" : a.level || (a.label === "BelowRec" ? "Minimum" : "Below")}`, "data-app": a.id, style: { "--c": a.color }, onclick: () => details(a) },
+      appIcon(a, games ? 56 : 44),
+      h("span", { class: "apps-name" }, h("b", {}, lat(a.name)), games ? h("small", {}, a.purpose) : h("small", {}, t("Apps_TierCount", fa(a.tiers.length)))),
+      levelPill(a.label));
   }
 
   function draw() {

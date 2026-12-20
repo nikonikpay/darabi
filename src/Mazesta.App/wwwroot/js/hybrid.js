@@ -106,12 +106,14 @@ export function popup(title, nodes, back) {
 
 // The queue in the side panel: one line per ticked row (its part's mark, its name, its length, and a button that unticks it).
 // While something runs the summary's ring is that run's progress (its percent in the middle, filled in the part's hue); nothing else shows it.
-export function progressGauge(kind, percent) {
-  const p = Math.max(0, Math.min(100, Math.round(percent || 0)));
-  return h("div", { class: "hy-gauge", role: "progressbar", "aria-valuenow": String(p), style: { background: `conic-gradient(var(${part(kind).hue}) ${p}%, #434c50 ${p}%)` } }, h("b", { class: "num" }, `${fa(p)}%`), h("small", {}, t("Hy_Progress")));
+// With `left` (seconds still to run) the ring is the time left and runs down; its middle says it as m:ss.
+export function progressGauge(kind, percent, left = null) {
+  const p = Math.max(0, Math.min(100, Math.round(percent || 0))), fill = left === null ? p : 100 - p;
+  const mid = left === null ? `${fa(p)}%` : fa(`${Math.floor(left / 60)}:${String(Math.round(left % 60)).padStart(2, "0")}`);
+  return h("div", { class: "hy-gauge", role: "progressbar", "aria-valuenow": String(p), style: { background: `conic-gradient(var(${part(kind).hue}) ${fill}%, #434c50 ${fill}%)` } }, h("b", { class: "num" }, mid), h("small", {}, t(left === null ? "Hy_Progress" : "Hy_Left")));
 }
 export function queueLine({ kind, name, length, state, remove }) {
   const p = part(kind);
   return h("div", { class: `hy-q ${p.cls}` }, h("span", { class: "hy-pict" }, icon(p.icon)), h("span", { class: "hy-q-name" }, name), length ? h("span", { class: "num hy-q-len" }, length) : null,
-    state ? h("span", { class: `pill ${state.cls}` }, state.text) : remove ? h("button", { type: "button", class: "icon-btn", title: t("Hy_Remove"), "aria-label": t("Hy_Remove"), onclick: remove }, icon("x")) : null);
+    state ? h("span", { class: `pill ${state.cls}` }, state.cls === "pass" ? icon("check") : null, state.text) : remove ? h("button", { type: "button", class: "icon-btn", title: t("Hy_Remove"), "aria-label": t("Hy_Remove"), onclick: remove }, icon("x")) : null);
 }

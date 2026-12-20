@@ -1589,6 +1589,14 @@
   <data name="Tuning_Tab_Profiles" xml:space="preserve"><value>پروفایل‌ها</value></data>
   <data name="Tuning_Tab_Memory" xml:space="preserve"><value>رم و بایوس</value></data>
   <data name="Hy_Done" xml:space="preserve"><value>تمام</value></data>
+  <data name="Hy_Left" xml:space="preserve"><value>باقی‌مانده</value></data>
+  <data name="Live_Title" xml:space="preserve"><value>تغییرات حین اجرا</value></data>
+  <data name="Live_Temps" xml:space="preserve"><value>دماها</value></data>
+  <data name="Live_Power" xml:space="preserve"><value>توان‌ها</value></data>
+  <data name="Live_Clocks" xml:space="preserve"><value>فرکانس‌ها</value></data>
+  <data name="Live_Load" xml:space="preserve"><value>بار</value></data>
+  <data name="Live_Rates" xml:space="preserve"><value>سرعت دیسک</value></data>
+  <data name="Live_NoData" xml:space="preserve"><value>در انتظار اولین داده‌ها…</value></data>
   <data name="Hy_LastRun" xml:space="preserve"><value>آخرین اجرا</value></data>
   <data name="Hy_Details" xml:space="preserve"><value>جزئیات و نمودارها</value></data>
   <data name="Hy_Standing" xml:space="preserve"><value>جایگاه این مدل</value></data>
@@ -2119,6 +2127,7 @@
   <data name="Apps_Suits" xml:space="preserve"><value>مناسب برای</value></data>
   <data name="Apps_Next" xml:space="preserve"><value>برای سطح «{0}»:</value></data>
   <data name="Apps_Top" xml:space="preserve"><value>همهٔ سطح‌هایی که سازنده نام برده را دارد.</value></data>
+  <data name="Apps_TierCount" xml:space="preserve"><value>{0} سطح‌بندی سازنده</value></data>
   <data name="Apps_Tiers" xml:space="preserve"><value>سطح‌بندی سازنده</value></data>
   <data name="Apps_Source" xml:space="preserve"><value>منبع:</value></data>
   <data name="Apps_Ram" xml:space="preserve"><value>رم</value></data>
@@ -4071,6 +4080,10 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Done_Details" xml:space="preserve"><value>جزئیات موارد بررسی‌شده</value></data>
   <data name="Done_Summary" xml:space="preserve"><value>خلاصهٔ گزارش</value></data>
   <data name="Done_Close" xml:space="preserve"><value>بستن</value></data>
+  <data name="Done_AllPassed" xml:space="preserve"><value>همهٔ تست‌های انتخاب‌شده موفق بودند</value></data>
+  <data name="Done_NoErrors" xml:space="preserve"><value>خطایی در اجرا ثبت نشد.</value></data>
+  <data name="Done_SummaryTitle" xml:space="preserve"><value>خلاصهٔ تست‌ها</value></data>
+  <data name="Done_BackToTests" xml:space="preserve"><value>بازگشت به تست‌ها</value></data>
   <data name="Done_NoReport" xml:space="preserve"><value>گزارش هنوز در حال ذخیره است؛ چند لحظه دیگر دوباره امتحان کنید.</value></data>
   <data name="Done_Cpu_Good" xml:space="preserve"><value>پردازنده زیر بار کامل همهٔ نتیجه‌ها را درست حساب کرد و دما، فرکانس و توان آن در محدودهٔ مناسب این مدل ماند.</value></data>
   <data name="Done_Cpu_Attention" xml:space="preserve"><value>پردازنده درست محاسبه کرد، ولی چیزی در نحوهٔ کارش (دما، فرکانس یا توان) ارزش بررسی دارد؛ موارد زیر را ببینید.</value></data>

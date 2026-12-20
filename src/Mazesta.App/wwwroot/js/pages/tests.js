@@ -6,7 +6,7 @@ import { t, fa } from "../i18n.js";
 import { h, icon } from "../ui.js";
 import { partOfId, part } from "../parts.js";
 import { groupPanel, byPart } from "../groups.js";
-import { pageOfRun } from "../testrun.js";
+import { liveView } from "../testlive.js";
 import { durationField, lengthText } from "../duration.js";
 import { frame, deck, filters, applyFilter, popup, queueLine, progressGauge } from "../hybrid.js";
 import { findingCard, bySeverity } from "./checkup.js";
@@ -44,10 +44,9 @@ export function mount(el) {
     const l = s.last; if (!l) return;
     exitLast.hidden = false; exitLast.textContent = [l.at, l.status, l.code, l.closed, l.note].filter(Boolean).join(" — ");
   });
-  // Start goes to the live monitor as soon as the queue is really running; a row with a bad field keeps the page here, where its error shows.
-  let toMonitor = false;
-  const start = h("button", { class: "btn go", "data-a": "start", onclick: () => { toMonitor = true; call("tests.exec", { cmd: "start" }).finally(() => { toMonitor = false; }); } }, icon("play"), t("Test_Start"));
-  const watch = h("a", { class: "btn", href: "#/monitoring", hidden: true }, icon("pulse"), t("Web_Run_Live"));   // points at the running test's page
+  // A running queue stays on this page: the side column keeps the time left and the queue, the charts and the log take the list's place (testlive.js).
+  const start = h("button", { class: "btn go", "data-a": "start", onclick: () => call("tests.exec", { cmd: "start" }) }, icon("play"), t("Test_Start"));
+  const live = liveView();
   const cancel = h("button", { class: "btn stop", onclick: () => call("tests.exec", { cmd: "cancel" }) }, icon("stop"), t("Test_Cancel"));
   // Side by side: the processor's, the memory's and the graphics card's tests load the machine together, as real work does.
   const togetherBox = h("input", { type: "checkbox", class: "switch", "aria-label": t("Test_Together"), onchange: (e) => call("tests.exec", { cmd: "together", value: e.target.checked }) });
@@ -58,9 +57,10 @@ export function mount(el) {
   const hero = h("div", { class: "hy-hero" }), queueBox = h("div", { class: "hy-queue" });
   hy.slots.tools.append(h("div", { class: "profile-bar" }, h("span", { class: "caption" }, t("Profile_Title")), profiles));
   hy.slots.side.append(hero, queueBox, h("div", { class: "hy-notes" }, profileNote, exitBox, h("p", { class: "caption" }, t("Web_Tests_Lede"))));
+  hy.el.querySelector(".hy-work").prepend(live.el);
   el.append(
     notice, blocked, hy.el,
-    h("div", { class: "dock" }, h("span", { class: "dock-set" }, start, cancel, watch), h("span", { class: "dock-set" }, together, thermal), h("span", { class: "grow" }),
+    h("div", { class: "dock" }, h("span", { class: "dock-set" }, start, cancel), h("span", { class: "dock-set" }, together, thermal), h("span", { class: "grow" }),
       // One length for every test at once (each can still be changed after); the box goes back to its title so it can be picked again.
       h("select", { class: "field dock-len", "aria-label": t("Test_DurationAll"), title: t("Test_DurationAll"), onchange: (e) => { if (e.target.value) call("tests.exec", { cmd: "durationAll", value: e.target.value }); e.target.value = ""; } },
         h("option", { value: "" }, t("Test_DurationAll")), [1, 3, 5, 10, 15, 30, 60].map((m) => h("option", { value: String(m * 60) }, t("Web_Minutes", m)))),
@@ -129,15 +129,11 @@ export function mount(el) {
     for (const b of profiles.children) b.disabled = s.running;
     profileNote.hidden = !s.profileNote; profileNote.textContent = s.profileNote || "";
     exitGo.disabled = s.running;
-    start.disabled = !s.canStart; cancel.disabled = !s.running; watch.hidden = !s.running;
+    start.disabled = !s.canStart; cancel.disabled = !s.running;
+    hy.el.classList.toggle("is-run", !!s.running); live.update(s);
     togetherBox.checked = !!s.together; togetherBox.disabled = s.running;
     thermalBox.checked = !!s.thermalStop; thermalBox.disabled = s.running;
     if (s.thermalLimits) thermal.title = t("Test_Thermal_Hint", s.thermalLimits.cpu, s.thermalLimits.gpu, s.thermalLimits.hotspot, s.thermalLimits.vram, s.thermalLimits.drive, s.thermalLimits.minutes);
-    const livePage = s.current ? pageOfRun(s.current) : "monitoring";
-    watch.href = `#/${livePage}`;
-    // The tested part's page once the first test is under way (its page is known only then).
-    // (A test really under way: never the last session's last one, which is what "current" still names until the engine reports this run.)
-    if (toMonitor && s.running && s.current && s.current.outcome === "Running") { toMonitor = false; location.hash = `#/${livePage}`; return; }
     notice.hidden = !s.incomplete;
     blocked.hidden = !s.blocked; blocked.textContent = s.blocked || "";
     if (s.incomplete) notice.replaceChildren(h("span", { class: "grow" }, s.incomplete), h("button", { class: "btn", onclick: () => call("tests.exec", { cmd: "dismissIncomplete" }) }, t("Test_IncompleteSession_Dismiss")));
@@ -192,7 +188,7 @@ export function mount(el) {
     const gauge = h("div", { class: "hy-gauge", style: { background: sum ? `conic-gradient(${stops.join(",")})` : "" } }, h("b", { class: "num" }, String(+(total / 60).toFixed(total % 60 ? 1 : 0))), h("small", {}, t("Hy_Minutes")));
     const live = s.running ? s.rows.find((r) => r.outcome === "Running") : null;   // a row run by its own button is not ticked and still shows
     const line = live && !sel.includes(live) ? [live, ...sel] : sel;
-    if (live) hero.replaceChildren(h("h2", {}, live.name), h("div", { class: "hy-hero-row" }, progressGauge(partOfId(live.id), live.percent * 100), h("div", { class: "hy-legend" }, h("small", {}, t("Hy_Length")), h("b", { class: "num" }, lengthText(live.duration)))));
+    if (live) hero.replaceChildren(h("h2", {}, live.name), h("div", { class: "hy-hero-row" }, progressGauge(partOfId(live.id), live.percent * 100, Math.max(0, (Number.parseInt(live.duration, 10) || 0) * (1 - live.percent))), h("div", { class: "hy-legend" }, h("small", {}, t("Hy_Length")), h("b", { class: "num" }, lengthText(live.duration)))));
     else hero.replaceChildren(h("h2", {}, t("Hy_Plan")), h("div", { class: "hy-hero-row" }, gauge, h("div", { class: "hy-legend" }, ...[...per].map(([k, v]) => h("div", { class: `hy-key ${part(k).cls}` }, h("span", {}, t(part(k).key)), h("span", { class: "num" }, lengthText(v)))))));
     queueBox.replaceChildren(h("h2", {}, t("Hy_Queue", fa(line.length))), ...(line.length ? line.map((r) => queueLine({ kind: partOfId(r.id), name: r.name, length: lengthText(r.duration),
       state: s.running ? { cls: OUTCOME[r.outcome] || "none", text: r.outcomeText } : null, remove: () => call("tests.set", { id: r.id, field: "selected", value: false }) })) : [h("div", { class: "empty" }, t("Hy_QueueEmpty"))]));
@@ -202,5 +198,5 @@ export function mount(el) {
   window.addEventListener("tests:advanced", onAdv);
   call("tests.state").then(update);
   const off = on("tests", update);
-  return () => { off(); window.removeEventListener("tests:advanced", onAdv); for (const { g } of groups) g.dispose(); };
+  return () => { off(); live.off(); window.removeEventListener("tests:advanced", onAdv); for (const { g } of groups) g.dispose(); };
 }
