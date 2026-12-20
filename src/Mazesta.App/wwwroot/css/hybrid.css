@@ -398,3 +398,6 @@ button.tip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px
 .prof-card .sum { font-size: 12.5px; color: var(--paper-2); }
 .prof-card .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 @media (max-width: 1000px) { .auto-pair { grid-template-columns: 1fr; } .prof-card { grid-template-columns: auto minmax(0, 1fr); } .prof-card .acts { grid-column: 1 / -1; } }
+
+/* A benchmark opened by a click shows the models near its result straight under its line (the design); the run's own figures follow. */
+.hy .q-row.open > .peers { order: -1; margin-top: 6px; }
