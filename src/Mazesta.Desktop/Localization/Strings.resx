@@ -1589,6 +1589,15 @@ The update services stopped and disabled</value></data>
   <data name="Tuning_Tab_Profiles" xml:space="preserve"><value>Profiles</value></data>
   <data name="Tuning_Tab_Memory" xml:space="preserve"><value>RAM and BIOS</value></data>
   <data name="Hy_Done" xml:space="preserve"><value>Done</value></data>
+  <data name="Hy_LastRun" xml:space="preserve"><value>Last run</value></data>
+  <data name="Hy_Details" xml:space="preserve"><value>Details and charts</value></data>
+  <data name="Hy_Standing" xml:space="preserve"><value>This model's place</value></data>
+  <data name="Hy_Record" xml:space="preserve"><value>This system's record</value></data>
+  <data name="Hy_Compare" xml:space="preserve"><value>Compare models</value></data>
+  <data name="Hy_TabChart" xml:space="preserve"><value>Chart and sensors</value></data>
+  <data name="Hy_TabModels" xml:space="preserve"><value>Compare models</value></data>
+  <data name="Hy_TabHistory" xml:space="preserve"><value>Run history</value></data>
+  <data name="Hy_TabOptions" xml:space="preserve"><value>Settings</value></data>
   <data name="Web_Runs_Empty" xml:space="preserve"><value>No run of this benchmark has been recorded with this copy yet.</value></data>
   <data name="Web_Runs_Folder" xml:space="preserve"><value>Open the runs folder</value></data>
   <data name="Web_Runs_Note" xml:space="preserve"><value>Every run made with this copy, on any system (Data\benchmarks\runs). “Send results to the site” adds them to Mazesta's shared lists.</value></data>

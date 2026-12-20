@@ -54,4 +54,15 @@ public class ResourceParityTests
         Assert.NotEmpty(families);
         Assert.Empty(families.Where(k => !keys.Contains(k)).Select(k => "missing section intro: " + k));
     }
+
+    /// <summary>A page that asks <c>t("Key")</c> for a key the English table lacks shows the raw key: this once shipped for the benchmark side panel and details dialog.</summary>
+    [Fact] public void Every_literal_key_a_page_asks_for_exists()
+    {
+        string js = Path.Combine(RepoRoot(), "src", "Mazesta.App", "wwwroot", "js");
+        var keys = Read("Strings.resx").Keys.ToHashSet();
+        var missing = Directory.EnumerateFiles(js, "*.js", SearchOption.AllDirectories).Where(f => !Path.GetFileName(f).StartsWith("demo"))
+            .SelectMany(f => Regex.Matches(File.ReadAllText(f), @"(?<![\w.])t\(""([A-Za-z][A-Za-z0-9_]*)""").Select(m => m.Groups[1].Value).Where(k => !k.EndsWith('_') && !keys.Contains(k)).Select(k => Path.GetFileName(f) + ": " + k))
+            .Distinct().ToList();
+        Assert.Empty(missing);
+    }
 }
