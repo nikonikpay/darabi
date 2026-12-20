@@ -80,7 +80,33 @@ export function mount(el) {
         actions: [h("button", { class: "btn quiet", onclick: loadHosts }, icon("refresh"), t("Tools_Hosts_Reload")), h("button", { class: "btn quiet", onclick: () => call("hosts.notepad") }, icon("doc"), t("Tools_Hosts_Notepad"))],
         body: [hostsInfo, hostsMsg], more: [editor, problems, h("div", { class: "btn-row" }, saveBtn, forceBtn, restoreBtn), h("p", { class: "note" }, t("Tools_Hosts_Note"))] })),
     section("Tools_Sec_Files", "folder", "#ff7f6b", searchBox(7), spaceBox(8), lockBox(9), renameBox(10), imageBox(11, (ev, fn) => offs.push(on(ev, fn))), colorBox(12), mixerBox(13)));
-  for (const p of el.querySelectorAll(".tools-sec .panel[data-a]")) if (HUE[p.dataset.a]) p.style.setProperty("--hue", HUE[p.dataset.a]);
+  for (const p of el.querySelectorAll(".tools-sec .panel[data-a]")) if (HUE[p.dataset.a]) p.style.setProperty("--hue", HUE[p.dataset.a]);
+  // The design's way of showing it: a chip for each section, a tile for each tool in it, and only the chosen tool's box below.
+  const secs = [...el.querySelectorAll(".tools-sec")], chips = h("div", { class: "hy-chips tl-chips", role: "tablist" }), chosen = new Map();
+  const pick = (sec, panel) => {
+    chosen.set(sec, panel);
+    for (const p of sec.querySelectorAll(":scope > .panels > .panel")) p.classList.toggle("tl-off", p !== panel);
+    for (const b of sec.querySelectorAll(".tool-tile")) b.setAttribute("aria-pressed", String(b.__panel === panel));
+  };
+  const open = (sec) => {
+    for (const x of secs) x.classList.toggle("tl-off", x !== sec);
+    for (const c of chips.children) c.setAttribute("aria-selected", String(c.__sec === sec));
+  };
+  for (const sec of secs) {
+    const panels = [...sec.querySelectorAll(":scope > .panels > .panel")];
+    const tiles = h("div", { class: "tool-tiles" }, panels.map((p) => {
+      const b = h("button", { class: "tool-tile", type: "button", "aria-pressed": "false", style: { "--hue": p.style.getPropertyValue("--hue") || "var(--sec)" }, onclick: () => pick(sec, p) },
+        h("span", { class: "ico" }, p.querySelector(".panel-head .ico svg")?.cloneNode(true) || ""), p.querySelector(".panel-title")?.textContent || "");
+      b.__panel = p; return b;
+    }));
+    sec.querySelector(".tools-sec-title")?.after(tiles);
+    const chip = h("button", { class: "chip", type: "button", role: "tab", "aria-selected": "false", onclick: () => open(sec) }, h("span", { class: "sec-ico" }, sec.querySelector(".sec-ico svg")?.cloneNode(true) || ""), sec.querySelector(".tools-sec-title")?.textContent || "");
+    chip.__sec = sec; chips.append(chip);
+    pick(sec, panels[0]);
+  }
+  el.querySelector(".tools-sec")?.before(chips); open(secs[0]);
+  // a box the search or the assistant points at: its section and tile open first
+  el.addEventListener("reveal", (e) => { const p = e.target.closest?.(".panel"), sec = p?.closest(".tools-sec"); if (sec) { open(sec); pick(sec, p); } });
 
   // ——— Repair state (a session singleton on the host: a long sfc keeps running while the page is closed) ———
   let lines = 0;

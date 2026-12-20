@@ -220,6 +220,7 @@ export function mountAssistant(app, root) {
     const el = document.querySelector(`#stage [data-a="${CSS.escape(target)}"], #stage [data-app="${CSS.escape(target)}"]`);
     if (!el) { if (tries < 30) setTimeout(() => mark(target, tries + 1), 100); return; }
     el.closest("details")?.setAttribute("open", "");
+    el.dispatchEvent(new Event("reveal", { bubbles: true }));
     el.scrollIntoView({ block: "center", behavior: "smooth" });
     el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
     setTimeout(() => el.classList.remove("flash"), 3200);
