@@ -5,6 +5,7 @@ import { t, fa } from "./i18n.js";
 import { h, icon } from "./ui.js";
 import { part } from "./parts.js";
 import { hw } from "./store.js";
+import { model3d } from "./model3d.js";
 
 // The cards' pictures: drawn with the part's hue (currentColor), one per kind of part. (CPU, graphics card and memory are the design's own; the
 // drive and the network are drawn in the same hand.)
@@ -16,7 +17,13 @@ const DRAW = {
   Storage: `<g transform="translate(12 30) skewY(-10)"><path d="M10 6h124l6 8v40H10Z" fill="#1a1c2b"/><path d="M4 0h124l6 8v40H4Z" fill="#2c2a40"/><rect x="14" y="10" width="34" height="28" rx="3" fill="currentColor" fill-opacity=".2"/><rect x="56" y="10" width="26" height="28" rx="3" fill="#161826"/><rect x="88" y="10" width="26" height="28" rx="3" fill="#161826"/><path d="M118 8v32M18 44h20" fill="none"/></g>`,
   Network: `<g transform="translate(77 66)" fill="none"><path d="M-52 -14q52 -50 104 0M-36 2q36 -36 72 0M-20 18q20 -20 40 0" stroke-width="2.2"/><circle cx="0" cy="32" r="5" fill="currentColor" stroke="none"/><path d="M-70 40h140" stroke-opacity=".4"/></g>`,
 };
-export const drawing = (kind) => { const d = h("div", { class: "hy-art", "aria-hidden": "true" }); d.innerHTML = `<svg viewBox="0 0 154 110" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">${DRAW[kind] || ""}</svg>`; return d; };
+// The processor, graphics card and memory are 3D models (model3d.js) that turn when dragged; the other parts keep their drawn picture.
+const MODEL = { Cpu: "cpu", Gpu: "gpu", Memory: "ram" };
+const socketOf = (n) => /intel|core i|ultra/i.test(n) ? "Intel" : /ryzen\s*(?:[3579]\s*)?[789]\d{3}/i.test(n) ? "AM5" : "AM4";   // the shape only; no socket is written on the part
+export const drawing = (kind) => {
+  const d = h("div", { class: "hy-art", "aria-hidden": "true" });
+  if (MODEL[kind]) { const who = nameOf(kind)?.name || ""; d.classList.add("hy-3d"); model3d(d, MODEL[kind], { name: who, ram: who, socket: socketOf(who) }); return d; }
+  d.innerHTML = `<svg viewBox="0 0 154 110" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">${DRAW[kind] || ""}</svg>`; return d; };
 
 // What this machine calls the part: its first device's name, and how many more there are (two graphics cards, three drives).
 export function nameOf(kind) {
