@@ -5,9 +5,9 @@ namespace Mazesta.Hardware.Amd;
 /// Recognises an AMD Radeon and its Adrenalin driver and, when Adrenalin's ADLX opens the card for manual tuning (see <see cref="AmdTuningDevice"/>),
 /// lists it as a tunable device. When it cannot (no Adrenalin, a card or driver without manual tuning) the page says why, naming the card.
 /// </summary>
-public sealed class AmdTuningProvider(IWmiQuery wmi, Func<bool>? adrenalinPresent = null, Func<(IReadOnlyList<IGpuTuningDevice> Devices, string? Detail)>? open = null, ILogger? log = null) : IGpuTuningProvider
+public sealed class AmdTuningProvider(IWmiQuery wmi, Func<bool>? adrenalinPresent = null, Func<(IReadOnlyList<IGpuTuningDevice> Devices, string? Detail)>? open = null, ILogger? log = null, Func<(IReadOnlyList<IGpuTuningDevice> Devices, string? Detail)>? openOdn = null) : IGpuTuningProvider
 {
-    private readonly Lazy<(string? Reason, string? Detail, IReadOnlyList<IGpuTuningDevice> Devices, bool Any)> _state = new(() => Describe(Cards(wmi), (adrenalinPresent ?? AdrenalinInstalled)(), open ?? (() => AdlxTuningDevices.Open(log))));
+    private readonly Lazy<(string? Reason, string? Detail, IReadOnlyList<IGpuTuningDevice> Devices, bool Any)> _state = new(() => Describe(Cards(wmi), (adrenalinPresent ?? AdrenalinInstalled)(), open ?? (() => AdlxTuningDevices.Open(log)), openOdn ?? (open is null ? () => OverdriveNTuningDevices.Open(log) : null)));   // a test that injects ADLX does not touch the real driver through ADL
     public IReadOnlyList<IGpuTuningDevice> Devices => _state.Value.Devices;
     public string? UnavailableReasonKey => _state.Value.Reason;
     public string? UnavailableDetail => _state.Value.Detail;
@@ -37,13 +37,17 @@ public sealed class AmdTuningProvider(IWmiQuery wmi, Func<bool>? adrenalinPresen
         return File.Exists(Path.Combine(sys, "amdadlx64.dll")) || File.Exists(Path.Combine(sys, "atiadlxx.dll"));
     }
 
-    internal static (string? Reason, string? Detail, IReadOnlyList<IGpuTuningDevice> Devices, bool Any) Describe(IReadOnlyList<Card> cards, bool adrenalin, Func<(IReadOnlyList<IGpuTuningDevice> Devices, string? Detail)> open)
+    /// <summary>The way in is chosen from what the driver answers, never from a name the user gives: Adrenalin's ADLX first (current cards, RX 5000 up), and where it opens
+    /// no card, the older ADL OverdriveN for a card verified for it (<see cref="OverdriveNCards"/>, the RX 580). The detail says why neither opened.</summary>
+    internal static (string? Reason, string? Detail, IReadOnlyList<IGpuTuningDevice> Devices, bool Any) Describe(IReadOnlyList<Card> cards, bool adrenalin, Func<(IReadOnlyList<IGpuTuningDevice> Devices, string? Detail)> open, Func<(IReadOnlyList<IGpuTuningDevice> Devices, string? Detail)>? openOdn = null)
     {
         if (cards.Count == 0) return (null, null, [], false);
         string names = string.Join(", ", cards.Select(c => c.Driver.Length > 0 ? $"{c.Name}, {c.Driver}" : c.Name));
         if (!adrenalin || !cards.Any(c => c.AmdDriver)) return ("Tuning_Unavailable_AmdNoDriver", names, [], true);
         var (devices, why) = open();
-        return devices.Count > 0 ? (null, null, devices, true) : ("Tuning_Unavailable_Amd", why is null ? names : $"{names}; {why}", [], true);
+        if (devices.Count > 0) return (null, null, devices, true);
+        if (openOdn?.Invoke() is { Devices.Count: > 0 } odn) return (null, null, odn.Devices, true);
+        return ("Tuning_Unavailable_Amd", why is null ? names : $"{names}; {why}", [], true);
     }
 }
 
