@@ -16,6 +16,8 @@ public sealed class OpenRgbClient : IDisposable
     private readonly int[] _neoSizes = new int[AsusAuraNeo.Headers]; private readonly RgbColor[][] _neoLast = [[], [], []];
     // A laptop's keyboard through Windows' lighting standard (see LampArrayKeyboard): likewise a device of our own, and its writes never reach the server.
     private readonly LampArrayKeyboard _lamp = new(); private LampArrayKeyboard.Found? _lampFound; private bool _lampProbed; private RgbColor[] _lampLast = [];
+    // The laptop keyboards that Windows does not light through LampArray: a Legion's four zones (HID) or a TUF's one colour (ACPI); at most one of the three is ever found.
+    private LegionFourZoneKeyboard? _legion; private AsusTufKeyboard? _tuf; private RgbColor _tufLast;
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string, RgbColor[]> _onboard = new();   // what was last written to the lights the server does not know, by controller
 
     /// <summary>Whether this client looks for the ARGB headers of an ASUS "NEO" board and drives them itself. The app turns it on; it is off by default so that a client made to talk to a test server does not find this PC's board.</summary>
@@ -58,9 +60,18 @@ public sealed class OpenRgbClient : IDisposable
             if (_neoPath is not null && !list.Any(d => d.Location.Contains(AsusAuraNeo.Id, StringComparison.OrdinalIgnoreCase))) list.Add(AsusAuraNeo.Device(_neoPath, _neoBoard, _neoSizes, _neoLast));
             if (DriveLampArray && !_lampProbed)
             {
-                _lampFound = await Task.Run(() => { if (!RgbAutoStart.IsLaptop) return null; var (maker, model) = LampArrayKeyboard.Machine(); var f = LampArrayKeyboard.Find(maker, model); return f is not null && _lamp.Open(f) ? f : null; }).ConfigureAwait(false); _lampProbed = true;
+                await Task.Run(() =>
+                {
+                    if (!RgbAutoStart.IsLaptop) return;
+                    var (maker, model) = LampArrayKeyboard.Machine(); var f = LampArrayKeyboard.Find(maker, model);
+                    if (f is not null && _lamp.Open(f)) { _lampFound = f; return; }
+                    _legion = LegionFourZoneKeyboard.Open(maker, model);
+                    if (_legion is null) _tuf = AsusTufKeyboard.Open(maker);
+                }).ConfigureAwait(false); _lampProbed = true;
             }
             if (_lampFound is not null) list.Add(LampArrayKeyboard.Device(_lampFound, _lamp.Lamps, _lampLast));
+            if (_legion is not null) list.Add(_legion.Device());
+            if (_tuf is not null) list.Add(AsusTufKeyboard.Device(_tufLast));
             return _devices = list;
         }
         finally { _gate.Release(); }
@@ -222,6 +233,8 @@ public sealed class OpenRgbClient : IDisposable
     {
         if (d.Index == AsusAuraNeo.Base) { PaintNeo(d, colors); return; }
         if (d.Index == LampArrayKeyboard.Base) { _lampLast = [.. colors]; _lamp.Paint(colors); return; }
+        if (d.Index == LegionFourZoneKeyboard.Base) { _legion?.Paint(colors); return; }
+        if (d.Index == AsusTufKeyboard.Base) { if (colors.Count > 0) _tufLast = colors[0]; _tuf?.Paint(colors); return; }
         int own = d.Onboard?.Leds ?? 0;
         await SendAsync(d.Index, OpenRgbProtocol.UpdateLeds, OpenRgbProtocol.Leds(own == 0 ? colors : [.. colors.SkipLast(own)]), ct).ConfigureAwait(false);
         if (d.Onboard is { } lights) { RgbColor[] last = [.. colors.TakeLast(own)]; _onboard[lights.Path] = last; AsusAuraOnboard.Paint(lights, last); }
@@ -261,6 +274,6 @@ public sealed class OpenRgbClient : IDisposable
     }
 
     public void Disconnect() => Close();
-    private void Close() { _lamp.Yield(); _stream?.Dispose(); _tcp?.Dispose(); _stream = null; _tcp = null; _devices = []; }
+    private void Close() { _lamp.Yield(); _legion?.Dispose(); _legion = null; _tuf?.Dispose(); _tuf = null; _stream?.Dispose(); _tcp?.Dispose(); _stream = null; _tcp = null; _devices = []; }
     public void Dispose() { Close(); _neo.Dispose(); _lamp.Dispose(); _gate.Dispose(); }
 }
