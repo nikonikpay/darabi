@@ -21,6 +21,11 @@
   <PropertyGroup Condition="'$(MazestaEdition)' == 'Client'">
     <DefineConstants>$(DefineConstants);MAZESTA_CLIENT</DefineConstants>
   </PropertyGroup>
+  <!-- Windows splits more than 64 logical processors into groups (a dual-Xeon box does): .NET keeps a process, its thread pool and
+       Environment.ProcessorCount in one group unless told otherwise, so a stress test used one CPU of two. -->
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="System.Threading.Thread.UseAllCpuGroups" Value="true" />
+  </ItemGroup>
   <ItemGroup>
     <Using Remove="System.Windows.Forms" />
     <Using Remove="System.Drawing" />
