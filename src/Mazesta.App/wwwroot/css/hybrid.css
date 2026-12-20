@@ -555,8 +555,8 @@ button.tip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px
 .ck-main, .ck-side { background: var(--ink-2); border: 1px solid var(--rule); border-radius: 12px; padding: 14px 16px; min-width: 0; }
 .ck-main > .h2, .ck-side > .h2 { margin: 0 0 12px; font-size: 14.5px; }
 .ck-acc { display: grid; gap: 8px; }
-.ck-item { border: 1px solid var(--rule); border-inline-start: 3px solid var(--rule-2); border-radius: 10px; background: var(--ink-3, transparent); }
-.ck-item.lv-Problem { border-inline-start-color: var(--fail); } .ck-item.lv-Attention { border-inline-start-color: var(--warn); } .ck-item.lv-Good { border-inline-start-color: var(--pass); }
+.ck-item { border: 1px solid var(--rule-2); border-radius: 10px; background: var(--ink-3, transparent); }
+.ck-item.lv-Problem { border-color: color-mix(in srgb, var(--fail) 55%, var(--rule)); } .ck-item.lv-Attention { border-color: color-mix(in srgb, var(--warn) 55%, var(--rule)); } .ck-item.lv-Good { border-color: color-mix(in srgb, var(--pass) 40%, var(--rule)); }
 .ck-item > summary { display: flex; align-items: center; gap: 10px; padding: 10px 12px; cursor: pointer; list-style: none; }
 .ck-item > summary::-webkit-details-marker { display: none; }
 .ck-item > summary b { flex: 1; min-width: 0; font-size: 13.5px; }
@@ -574,7 +574,7 @@ button.tip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px
 .rp-list .report.rp { margin: 0; display: grid; grid-template-columns: auto auto minmax(0, 1fr); grid-template-areas: "chk pill title" ". sum sum"; gap: 6px 10px; align-items: center; }
 .rp-list .report.rp .check { grid-area: chk; } .rp-list .report.rp .pill { grid-area: pill; } .rp-list .report.rp .title { grid-area: title; font-weight: 700; } .rp-list .report.rp .sum { grid-area: sum; color: var(--paper-3); font-size: 12px; }
 .rp-side { background: var(--ink-2); border: 1px solid var(--rule); border-radius: 12px; padding: 16px; display: grid; gap: 12px; align-content: start; min-width: 0; }
-.rp-head { display: grid; gap: 6px; padding: 16px; border-radius: 12px; background: linear-gradient(135deg, color-mix(in srgb, var(--pass) 12%, var(--ink-3)), var(--ink-3)); border-top: 3px solid var(--pass); }
+.rp-head { display: grid; gap: 6px; padding: 16px; border-radius: 12px; background: linear-gradient(135deg, color-mix(in srgb, var(--pass) 12%, var(--ink-3)), var(--ink-3)); border: 1px solid color-mix(in srgb, var(--pass) 40%, var(--rule)); }
 .rp-head h2 { margin: 0; font-size: 20px; } .rp-head small { color: var(--paper-3); } .rp-head p { margin: 0; font-size: 12.5px; color: var(--paper-2); }
 .rp-file svg { width: 26px; height: 26px; stroke: var(--yellow); fill: none; stroke-width: 2; }
 .rp-side .acts { display: flex; flex-wrap: wrap; gap: 8px; }
