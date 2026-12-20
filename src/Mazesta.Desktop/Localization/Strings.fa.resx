@@ -844,6 +844,8 @@
   <data name="Reports_SummaryDone" xml:space="preserve"><value>خلاصه‌ی گزارش آماده شد؛ از نمایشگر PDF چاپش کنید.</value></data>
   <data name="Reports_SummaryFailed" xml:space="preserve"><value>خلاصه‌ی گزارش ساخته نشد: {0}</value></data>
   <data name="Reports_Saved" xml:space="preserve"><value>گزارش‌های ذخیره‌شده</value></data>
+  <data name="Reports_Search" xml:space="preserve"><value>جستجو در گزارش‌ها</value></data>
+  <data name="Reports_Actions" xml:space="preserve"><value>خروجی و عملیات</value></data>
   <data name="Overlay_Temp" xml:space="preserve"><value>دما</value></data>
   <data name="Overlay_Load" xml:space="preserve"><value>بار</value></data>
   <data name="Overlay_Clock" xml:space="preserve"><value>فرکانس</value></data>
@@ -2909,6 +2911,13 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Nav_Checkup" xml:space="preserve"><value>عیب‌یابی هوشمند</value></data>
   <data name="Checkup_Lede" xml:space="preserve"><value>آیا این سیستم درست کار می‌کند؟ از روی اندازه‌گیری‌های خودش قضاوت می‌شود: یک تست کوتاه از هر قطعه و تنظیمات فعلی سیستم.</value></data>
   <data name="Checkup_Run" xml:space="preserve"><value>اجرای عیب‌یابی</value></data>
+  <data name="Checkup_Tab_Priority" xml:space="preserve"><value>اولویت رسیدگی</value></data>
+  <data name="Checkup_Priority" xml:space="preserve"><value>یافته‌ها به ترتیب اهمیت</value></data>
+  <data name="Checkup_LastRuns" xml:space="preserve"><value>آخرین اجراها</value></data>
+  <data name="Checkup_Stat_Run" xml:space="preserve"><value>آزمون اجراشده</value></data>
+  <data name="Checkup_Stat_Failed" xml:space="preserve"><value>آزمون ناموفق</value></data>
+  <data name="Checkup_Stat_Problems" xml:space="preserve"><value>یافتهٔ مشکل‌دار</value></data>
+  <data name="Checkup_Stat_Review" xml:space="preserve"><value>نیازمند بررسی</value></data>
   <data name="Checkup_RunHint" xml:space="preserve"><value>حدود {0} دقیقه: {1}. قبلش برنامه‌های دیگر را ببندید.</value></data>
   <data name="Checkup_Setup" xml:space="preserve"><value>تنظیمات سیستم</value></data>
   <data name="Checkup_Runs" xml:space="preserve"><value>اجراهای بنچمارک</value></data>

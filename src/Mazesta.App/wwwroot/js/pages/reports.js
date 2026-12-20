@@ -2,8 +2,7 @@
 // before/after comparison of two ticked reports.
 import { call, on } from "../bridge.js";
 import { t } from "../i18n.js";
-import { h, toast } from "../ui.js";
-import { box } from "../groups.js";
+import { h, icon, toast } from "../ui.js";
 import { boot } from "../app.js";
 
 const BADGE = { Passed: "pass", Failed: "fail", Incomplete: "warn", Benchmark: "run" };
@@ -16,11 +15,22 @@ export function mount(el) {
   const pick = (cmd) => call("reports.setSource", { cmd }).then((r) => { if (r.error) toast(r.error, "fail"); else update(r); }).catch((e) => toast(String(e.message || e), "fail"));
   const sourceBar = boot.staff ? h("div", { class: "btn-row" }, h("button", { class: "btn primary", "data-a": "browse", onclick: () => pick("browse") }, t("Reports_Source_Browse")),
     h("button", { class: "btn", onclick: () => pick("usual") }, t("Reports_Source_Usual")), h("button", { class: "btn quiet", onclick: () => pick("own") }, t("Reports_Source_Own"))) : null;
-  const list = h("div", {}), status = h("p", { class: "caption", style: { minHeight: "1.6em" } });
-  const count = h("span", { class: "group-count" });
-  el.append(h("header", { class: "page-head" }, h("div", {}, h("h1", { class: "page-title" }, t("Nav_Reports")))),
-    h("div", { class: "panels", style: { gridTemplateColumns: "1fr" } },
-      box({ kind: "System", ico: "doc", title: t("Reports_Saved"), sub: t("Reports_CompareHint"), i: 0, actions: [count, remove, compare], body: [...(boot.staff ? [sourceLine, sourceBar] : []), status, list] })));
+  const list = h("div", { class: "rp-list" }), status = h("p", { class: "caption", style: { minHeight: "1.6em" } });
+  const count = h("span", { class: "group-count" }), side = h("aside", { class: "rp-side" });
+  // The design's archive: a bar with the search and the selection's buttons, tabs by kind, the list, and the chosen report's own card beside it.
+  let tab = "all", last = null;
+  const search = h("input", { class: "field", type: "search", placeholder: t("Reports_Search"), "aria-label": t("Reports_Search"), oninput: () => filterList() });
+  const tabs = h("div", { class: "ck-tabs", role: "tablist" }, [["all", "Hy_All"], ["tests", "Nav_Tests"], ["bench", "Nav_Benchmarks"]].map(([k, key]) => h("button", { type: "button", role: "tab", "aria-selected": String(k === tab), onclick: (e) => {
+    tab = k; for (const b of tabs.children) b.setAttribute("aria-selected", String(b === e.currentTarget)); filterList();
+  } }, t(key))));
+  el.append(h("header", { class: "page-head ck-banner" }, h("div", {}, h("h1", { class: "page-title" }, t("Reports_Saved")), h("p", { class: "page-lede" }, t("Reports_CompareHint"))),
+    h("div", { class: "rp-bar" }, search, count, remove, compare)),
+    ...(boot.staff ? [sourceLine, sourceBar] : []), status, tabs, h("div", { class: "ck-work" }, list, side));
+  // A row shows when its kind is the chosen tab's and the search words are in its title or summary.
+  function filterList() {
+    const q = search.value.trim().toLowerCase();
+    for (const row of list.querySelectorAll(".rp")) row.hidden = !(tab === "all" || (tab === "bench") === (row.dataset.kind === "Benchmark")) || (!!q && !row.textContent.toLowerCase().includes(q));
+  }
   const act = (cmd, id, key, cls = "btn") => h("button", { class: cls, onclick: () => call("reports.exec", { cmd, id }) }, t(key));
   let shown = "", making = false;
   // The summary of one report goes to the shop's site, where colleagues print it for the serviced case.
@@ -66,7 +76,12 @@ export function mount(el) {
     pick.value = r.stage || "";
     return pick;
   }
-  let openId = null;   // the report whose exports and notes are unfolded (a click on its card)
+  let openId = null;   // the report whose card is shown beside the list (a click on its row)
+  // The chosen report's card: what it is, how it ended, and everything that can be done with it.
+  function detail({ r, acts, notes }) {
+    side.replaceChildren(h("div", { class: "rp-head" }, h("span", { class: "rp-file" }, icon("doc")), h("small", { class: "lat" }, "MAZESTA / SYSTEM REPORT"), h("h2", { class: "lat" }, r.title), h("span", { class: `pill ${BADGE[r.badge] || "none"}` }, r.verdict), h("p", {}, r.summary)),
+      h("h3", { class: "h3" }, t("Reports_Actions")), acts, notes);
+  }
   function update(s) {
     if (boot.staff && s.source) sourceLine.textContent = s.source.own ? t("Reports_Source_Own") : t("Reports_Source_Current", s.source.path);
     if (boot.staff && s.source && s.source.own && !s.source.usual && !s.items.length) sourceLine.textContent = t("Reports_Source_Missing");
@@ -75,20 +90,24 @@ export function mount(el) {
     const key = JSON.stringify([s.source, s.items.map((i) => [i.id, i.selected, i.site, i.service, i.notes, i.stage])]);
     if (key === shown) return; shown = key;
     count.textContent = s.items.length ? t("Web_Group_Count", s.items.length, s.items.filter((i) => i.selected).length) : "";
-    if (!s.items.length) { list.replaceChildren(h("p", { class: "caption" }, t("Reports_Empty"))); return; }
+    if (!s.items.length) { list.replaceChildren(h("p", { class: "caption" }, t("Reports_Empty"))); side.replaceChildren(); return; }
+    const cards = new Map();
     list.replaceChildren(...s.items.map((r) => {
       const summary = act("summary", r.id, "Reports_Summary", "btn primary"); summary.dataset.summary = ""; summary.disabled = making;
-      const row = h("div", { class: `report rp${openId === r.id ? " open" : ""}`, title: t("Hy_Options"), onclick: (e) => { if (e.target.closest("button,input,select,textarea,label,a,summary,details")) return; openId = openId === r.id ? null : r.id; row.classList.toggle("open", openId === r.id); } },
-        h("input", { type: "checkbox", class: "check", checked: r.selected, "aria-label": t("Reports_CompareHint"), onchange: (e) => call("reports.select", { id: r.id, value: e.target.checked }) }),
-        h("span", { class: `pill ${BADGE[r.badge] || "none"}` }, r.verdict), h("span", { class: "title" }, r.title),
-        h("div", { class: "acts" }, boot.staff ? stagePick(r) : null, summary, act("html", r.id, "Reports_Html"), act("pdf", r.id, "Reports_Pdf"), act("text", r.id, "Reports_Text"), act("json", r.id, "Reports_Json"),
+      const acts = h("div", { class: "acts" }, boot.staff ? stagePick(r) : null, summary, act("html", r.id, "Reports_Html"), act("pdf", r.id, "Reports_Pdf"), act("text", r.id, "Reports_Text"), act("json", r.id, "Reports_Json"),
           act("folder", r.id, "Reports_Folder"),
           boot.staff ? h("button", { class: "btn", "data-a": "send-site", onclick: (e) => send(r.id, e.currentTarget) }, t("Site_Report_Send")) : null,
           boot.staff && r.site ? h("button", { class: "btn quiet", onclick: () => call("site.open", { url: r.site }) }, t("Site_Report_Open")) : null,
-          act("delete", r.id, "Reports_Delete", "btn stop")),
-        h("span", { class: "sum" }, r.summary), boot.staff ? h("details", { style: { gridColumn: "1 / -1" } }, h("summary", { class: "caption" }, t("Reports_Notes") + (r.service ? ` · ${r.service}` : "") + (r.notes ? " ✓" : "")), notesEditor(r)) : null);
+          act("delete", r.id, "Reports_Delete", "btn stop"));
+      const notes = boot.staff ? h("details", {}, h("summary", { class: "caption" }, t("Reports_Notes") + (r.service ? ` · ${r.service}` : "") + (r.notes ? " ✓" : "")), notesEditor(r)) : null;
+      cards.set(r.id, { r, acts, notes });
+      const row = h("div", { class: `report rp${openId === r.id ? " open" : ""}`, "data-kind": r.badge, onclick: (e) => { if (e.target.closest("button,input,select,textarea,label,a,summary,details")) return; openId = r.id; for (const x of list.children) x.classList.toggle("open", x === row); detail(cards.get(r.id)); } },
+        h("input", { type: "checkbox", class: "check", checked: r.selected, "aria-label": t("Reports_CompareHint"), onchange: (e) => call("reports.select", { id: r.id, value: e.target.checked }) }),
+        h("span", { class: `pill ${BADGE[r.badge] || "none"}` }, r.verdict), h("span", { class: "title" }, r.title), h("span", { class: "sum" }, r.summary));
       return row;
     }));
+    last = cards; filterList();
+    const chosen = cards.get(openId) || cards.get(s.items[0].id); openId = chosen.r.id; for (const x of list.children) x.classList.toggle("open", x.querySelector(".title").textContent === chosen.r.title); detail(chosen);
   }
   call("reports.state").then(update);
   return on("reports", update);

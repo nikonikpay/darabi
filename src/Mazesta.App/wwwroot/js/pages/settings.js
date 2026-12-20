@@ -20,7 +20,7 @@ export function mount(el) {
   const f = {};
   const input = (field, cls = "field lat short") => (f[field] = h("input", { class: cls, oninput: (e) => set(field, e.target.value) }));
   const select = (field) => (f[field] = h("select", { class: "field", onchange: (e) => set(field, e.target.value) }));
-  const row = (label, control) => [h("dt", {}, label), h("dd", { style: { textAlign: "left" } }, control)];
+  const row = (label, control) => h("div", { class: "set-row" }, h("dt", {}, label), h("dd", {}, control));
   const message = h("p", { class: "msg" }), trayMessage = h("p", { class: "msg" });
   const trayStatus = h("span", {});
   const findings = h("ul", { class: "findings" }), notes = h("ul", { class: "findings notes" }), notesHead = h("p", { class: "note", hidden: true }, h("b", {}, t("Web_Diag_NotesTitle")), " ", t("Web_Diag_NotesNote"));

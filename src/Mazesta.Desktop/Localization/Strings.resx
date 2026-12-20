@@ -844,6 +844,8 @@
   <data name="Reports_SummaryDone" xml:space="preserve"><value>The summary is ready; print it from the PDF viewer.</value></data>
   <data name="Reports_SummaryFailed" xml:space="preserve"><value>The summary could not be made: {0}</value></data>
   <data name="Reports_Saved" xml:space="preserve"><value>Saved reports</value></data>
+  <data name="Reports_Search" xml:space="preserve"><value>Search the reports</value></data>
+  <data name="Reports_Actions" xml:space="preserve"><value>Output and actions</value></data>
   <data name="Overlay_Temp" xml:space="preserve"><value>Temp</value></data>
   <data name="Overlay_Load" xml:space="preserve"><value>Load</value></data>
   <data name="Overlay_Clock" xml:space="preserve"><value>Clock</value></data>
@@ -2909,6 +2911,13 @@ Next: repeat with another cable and port; connect the two computers directly; up
   <data name="Nav_Checkup" xml:space="preserve"><value>Checkup</value></data>
   <data name="Checkup_Lede" xml:space="preserve"><value>Is this computer working as it should? It is judged from its own measurements: a short test of each part, and the system's setup as it is now.</value></data>
   <data name="Checkup_Run" xml:space="preserve"><value>Run the checkup</value></data>
+  <data name="Checkup_Tab_Priority" xml:space="preserve"><value>Priority</value></data>
+  <data name="Checkup_Priority" xml:space="preserve"><value>Findings, most important first</value></data>
+  <data name="Checkup_LastRuns" xml:space="preserve"><value>Latest runs</value></data>
+  <data name="Checkup_Stat_Run" xml:space="preserve"><value>Tests run</value></data>
+  <data name="Checkup_Stat_Failed" xml:space="preserve"><value>Failed tests</value></data>
+  <data name="Checkup_Stat_Problems" xml:space="preserve"><value>Problems found</value></data>
+  <data name="Checkup_Stat_Review" xml:space="preserve"><value>Need review</value></data>
   <data name="Checkup_RunHint" xml:space="preserve"><value>About {0} minutes: {1}. Close other programs first.</value></data>
   <data name="Checkup_Setup" xml:space="preserve"><value>Setup</value></data>
   <data name="Checkup_Runs" xml:space="preserve"><value>Benchmark runs</value></data>

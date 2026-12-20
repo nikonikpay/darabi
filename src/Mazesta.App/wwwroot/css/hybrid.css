@@ -468,9 +468,9 @@ button.tip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px
 .tool-tile[aria-pressed="true"] { border-color: var(--hue); background: color-mix(in oklab, var(--hue) 10%, transparent); color: var(--paper); }
 
 /* Settings: the boxes as a list at the side, the theme as two previews */
-.set-split { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 16px; align-items: start; }
-.set-split > .set-stage { grid-column: 1; grid-row: 1; margin: 0; }
-.set-split > .set-nav { grid-column: 2; grid-row: 1; display: flex; flex-direction: column; gap: 6px; position: sticky; top: 8px; }
+.set-split { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 16px; align-items: start; }
+.set-split > .set-stage { grid-column: 2; grid-row: 1; margin: 0; }
+.set-split > .set-nav { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; gap: 6px; position: sticky; top: 8px; }
 .set-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 10px; background: transparent; color: var(--paper-2); font: inherit; font-size: 13px; text-align: start; cursor: pointer; }
 .set-item .ico { width: 24px; height: 24px; display: grid; place-items: center; flex: none; color: var(--accent); }
 .set-item .ico svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; }
@@ -541,3 +541,54 @@ button.tip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px
 .apps-pop-body .apps-table { width: 100%; }
 .done-test .grow, .upd-head .grow { flex: 1; min-width: 0; }
 .apps-pop p svg { width: 14px; height: 14px; vertical-align: -2px; stroke: var(--pass); fill: none; stroke-width: 2.4; }
+
+/* Diagnosis: a banner, four counts, tabs, the findings folding by importance, the latest runs at the side. */
+.ck-banner { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 22px; border-radius: 14px; border: 1px solid var(--rule); background: linear-gradient(135deg, color-mix(in srgb, var(--c-gpu, #3aa) 14%, var(--ink-2)), var(--ink-2)); margin-bottom: 12px; flex-wrap: wrap; }
+.ck-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 12px; }
+.ck-stat { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 14px 18px; border-radius: 12px; border: 1px solid var(--rule); background: var(--ink-2); }
+.ck-stat b { font-size: 26px; } .ck-stat span { font-size: 12.5px; color: var(--paper-2); }
+.ck-stat.fail b { color: var(--fail); } .ck-stat.warn b { color: var(--warn); }
+.ck-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--rule); margin-bottom: 12px; flex-wrap: wrap; }
+.ck-tabs button { padding: 9px 16px; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--paper-2); font: inherit; font-weight: 600; cursor: pointer; }
+.ck-tabs button[aria-selected="true"] { color: var(--paper); border-bottom-color: var(--yellow); }
+.ck-work { display: grid; grid-template-columns: minmax(0, 1fr) clamp(260px, 26vw, 340px); gap: 14px; align-items: start; }
+.ck-main, .ck-side { background: var(--ink-2); border: 1px solid var(--rule); border-radius: 12px; padding: 14px 16px; min-width: 0; }
+.ck-main > .h2, .ck-side > .h2 { margin: 0 0 12px; font-size: 14.5px; }
+.ck-acc { display: grid; gap: 8px; }
+.ck-item { border: 1px solid var(--rule); border-inline-start: 3px solid var(--rule-2); border-radius: 10px; background: var(--ink-3, transparent); }
+.ck-item.lv-Problem { border-inline-start-color: var(--fail); } .ck-item.lv-Attention { border-inline-start-color: var(--warn); } .ck-item.lv-Good { border-inline-start-color: var(--pass); }
+.ck-item > summary { display: flex; align-items: center; gap: 10px; padding: 10px 12px; cursor: pointer; list-style: none; }
+.ck-item > summary::-webkit-details-marker { display: none; }
+.ck-item > summary b { flex: 1; min-width: 0; font-size: 13.5px; }
+.ck-item .finding { border: 0; padding: 0 14px 12px; background: none; }
+.ck-plus::before { content: "+"; font-style: normal; font-size: 16px; color: var(--paper-3); } .ck-item[open] .ck-plus::before { content: "−"; }
+.ck-last { display: flex; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--rule); font-size: 13px; }
+.ck-last small { display: block; }
+.ck-side .btn-row { margin-top: 12px; }
+@media (max-width: 980px) { .ck-work { grid-template-columns: 1fr; } }
+
+/* Reports as an archive: the list, and the chosen report's card beside it. */
+.rp-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rp-bar .field { min-width: 200px; }
+.rp-list { display: grid; gap: 8px; align-content: start; min-width: 0; }
+.rp-list .report.rp { margin: 0; display: grid; grid-template-columns: auto auto minmax(0, 1fr); grid-template-areas: "chk pill title" ". sum sum"; gap: 6px 10px; align-items: center; }
+.rp-list .report.rp .check { grid-area: chk; } .rp-list .report.rp .pill { grid-area: pill; } .rp-list .report.rp .title { grid-area: title; font-weight: 700; } .rp-list .report.rp .sum { grid-area: sum; color: var(--paper-3); font-size: 12px; }
+.rp-side { background: var(--ink-2); border: 1px solid var(--rule); border-radius: 12px; padding: 16px; display: grid; gap: 12px; align-content: start; min-width: 0; }
+.rp-head { display: grid; gap: 6px; padding: 16px; border-radius: 12px; background: linear-gradient(135deg, color-mix(in srgb, var(--pass) 12%, var(--ink-3)), var(--ink-3)); border-top: 3px solid var(--pass); }
+.rp-head h2 { margin: 0; font-size: 20px; } .rp-head small { color: var(--paper-3); } .rp-head p { margin: 0; font-size: 12.5px; color: var(--paper-2); }
+.rp-file svg { width: 26px; height: 26px; stroke: var(--yellow); fill: none; stroke-width: 2; }
+.rp-side .acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.rp-side .h3 { margin: 0; font-size: 13.5px; }
+
+/* Settings rows as bars (the label with the control at the end), one box in a card. */
+.set-stage .kv { grid-template-columns: 1fr; gap: 8px; }
+.set-stage .kv > .set-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 14px; border: 1px solid var(--rule); border-radius: 10px; background: var(--ink-3); }
+.set-stage .kv > .set-row dt, .set-stage .kv > .set-row dd { border: 0; padding: 0; }
+.set-stage .kv > .set-row dd { text-align: end; }
+.set-stage .kv > .set-row .field { max-width: 100%; }
+/* Game tile, settled: mark and name side by side, the verdict under them; every tile of a row as tall as its tallest. */
+.apps-grid:has(.game) { align-items: stretch; }
+.apps-card.tile.game { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "ico name" "pill pill"; align-items: start; align-content: space-between; gap: 10px 12px; position: static; text-align: start; flex-wrap: nowrap; }
+.apps-card.tile.game .app-ico { grid-area: ico; position: static; inset: auto; }
+.apps-card.tile.game .apps-name { grid-area: name; align-self: start; }
+.apps-card.tile.game .pill { grid-area: pill; justify-self: start; }

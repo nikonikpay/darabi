@@ -12,9 +12,10 @@ const RANK = { Problem: 0, Attention: 1, Note: 2, Good: 3 };
 export const bySeverity = (list) => [...list].sort((a, b) => RANK[a.level] - RANK[b.level]);
 
 // One finding: its level as a stamp, its title, what it means and what to do, the line its measurements point to, and the numbers themselves.
-export function findingCard(f) {
+// bare: without its head (the priority list's folding row already shows it).
+export function findingCard(f, bare = false) {
   return h("div", { class: `finding lv-${f.level}` },
-    h("div", { class: "finding-head" }, h("span", { class: `pill ${PILL[f.level] || "none"}` }, f.levelName), h("b", {}, f.title), f.subject ? h("span", { class: "caption lat" }, f.subject) : null),
+    bare === true ? null : h("div", { class: "finding-head" }, h("span", { class: `pill ${PILL[f.level] || "none"}` }, f.levelName), h("b", {}, f.title), f.subject ? h("span", { class: "caption lat" }, f.subject) : null),
     h("p", { class: "finding-text" }, f.text),
     f.hint ? h("p", { class: "finding-hint" }, f.hint) : null,
     f.level === "Problem" ? supportNote() : null,
@@ -28,43 +29,56 @@ export function mount(el) {
   const run = h("button", { class: "btn go", "data-a": "run", onclick: async () => { run.disabled = true; if (!(await call("checkup.run"))) run.disabled = false; } }, icon("play"), t("Checkup_Run"));
   const hint = h("span", { class: "caption" }, t("Checkup_RunHint"));
   const live = h("a", { class: "btn", href: "#/tests", hidden: true }, icon("flask"), t("Checkup_Watch"));
-  const summary = h("div", { class: "checkup-sum" });
-  const setup = h("div", { class: "findings" }, h("p", { class: "page-lede" }, t("Checkup_Loading")));
-  const tests = h("div", { class: "findings checkup-runs" }), runs = h("div", { class: "findings checkup-runs" }), runsSection = h("div", { class: "section", hidden: true }, h("div", { class: "section-head" }, h("h2", { class: "h2" }, t("Checkup_Runs"))), runs);
-  el.append(h("header", { class: "page-head" }, h("div", {}, h("h1", { class: "page-title" }, t("Nav_Checkup")), h("p", { class: "page-lede" }, t("Checkup_Lede"))),
+  const summary = h("div", { class: "checkup-sum" }), stats = h("div", { class: "ck-stats" });
+  const priority = h("div", { class: "ck-acc" }), setup = h("div", { class: "findings" }, h("p", { class: "page-lede" }, t("Checkup_Loading")));
+  const tests = h("div", { class: "findings checkup-runs" }), runs = h("div", { class: "findings checkup-runs" }), latest = h("div", { class: "ck-latest" });
+  // The design's order: what needs attention first, then the tests' own account, the setup, the benchmarks.
+  const TABS = [["Checkup_Tab_Priority", priority], ["Checkup_Tests", tests], ["Checkup_Setup", setup], ["Checkup_Runs", runs]];
+  const tabBar = h("div", { class: "ck-tabs", role: "tablist" }, TABS.map(([key, pane], i) => h("button", { type: "button", role: "tab", "aria-selected": String(i === 0), onclick: () => pick(i) }, t(key))));
+  const panes = TABS.map(([, pane], i) => { pane.hidden = i > 0; return pane; });
+  function pick(i) { panes.forEach((p, j) => { p.hidden = j !== i; }); [...tabBar.children].forEach((b, j) => b.setAttribute("aria-selected", String(j === i))); }
+  el.append(h("header", { class: "page-head ck-banner" }, h("div", {}, h("h1", { class: "page-title" }, t("Nav_Checkup")), summary, h("p", { class: "page-lede" }, t("Checkup_Lede"))),
     h("div", { class: "checkup-run" }, run, live, hint)),
-    summary,
-    h("div", { class: "section" }, h("div", { class: "section-head" }, h("h2", { class: "h2" }, t("Checkup_Tests"))), tests),
-    h("div", { class: "section" }, h("div", { class: "section-head" }, h("h2", { class: "h2" }, t("Checkup_Setup"))), setup),
-    runsSection);
+    stats, tabBar,
+    h("div", { class: "ck-work" }, h("section", { class: "ck-main" }, h("h2", { class: "h2" }, t("Checkup_Priority")), ...panes), h("aside", { class: "ck-side" }, h("h2", { class: "h2" }, t("Checkup_LastRuns")), latest)));
 
   let setupList = [], state = null;
+  // Everything the diagnosis has said, most important first. A test that failed is a problem by itself, whatever the sensors said; one that did not
+  // finish is something to look at, never a pass.
+  function everything() {
+    const own = (state?.tests || []).filter((r) => r.outcome !== "Passed").map((r) => ({ level: r.outcome === "Failed" ? "Problem" : "Attention", levelName: r.outcomeText, title: r.name, subject: r.at, text: r.note || r.lead || "", measures: [] }));
+    return bySeverity([...own, ...setupList, ...(state?.tests || []).flatMap((r) => r.findings), ...(state?.runs || []).flatMap((r) => r.findings)]);
+  }
   function paintSummary() {
-    const all = [...setupList, ...(state?.tests || []).flatMap((r) => r.findings), ...(state?.runs || []).flatMap((r) => r.findings)];
-    // A test that failed is a problem by itself, whatever the sensors said; one that did not finish is something to look at, never a pass.
-    const failed = (state?.tests || []).filter((r) => r.outcome === "Failed").length, open = (state?.tests || []).filter((r) => !["Passed", "Failed"].includes(r.outcome)).length;
-    const problems = all.filter((f) => f.level === "Problem").length + failed, looks = all.filter((f) => f.level === "Attention").length + open;
+    const all = everything(), failed = (state?.tests || []).filter((r) => r.outcome === "Failed").length;
+    const problems = all.filter((f) => f.level === "Problem").length, looks = all.filter((f) => f.level === "Attention").length;
     const [cls, text] = problems ? ["fail", t("Checkup_Summary_Problem", fa(problems))] : looks ? ["warn", t("Checkup_Summary_Attention", fa(looks))] : ["pass", t("Checkup_Summary_Good")];
     summary.replaceChildren(all.length || state?.tests?.length ? h("span", { class: `pill ${cls}` }, text) : "");
     if (problems && looks) summary.append(h("span", { class: "pill warn" }, t("Checkup_Summary_Attention", fa(looks))));
+    const tile = (key, n, c) => h("div", { class: `ck-stat ${c}` }, h("b", { class: "num" }, fa(n)), h("span", {}, t(key)));
+    stats.replaceChildren(tile("Checkup_Stat_Run", state?.tests?.length || 0, ""), tile("Checkup_Stat_Failed", failed, failed ? "fail" : ""), tile("Checkup_Stat_Problems", problems, problems ? "fail" : ""), tile("Checkup_Stat_Review", looks, looks ? "warn" : ""));
+    priority.replaceChildren(...(all.length ? all.map((f, i) => h("details", { class: `ck-item lv-${f.level}`, open: i === 0 && f.level !== "Good" },
+      h("summary", {}, h("span", { class: `pill ${PILL[f.level] || "none"}` }, f.levelName), h("b", {}, f.title), f.subject ? h("span", { class: "caption lat" }, f.subject) : null, h("i", { class: "ck-plus", "aria-hidden": "true" })),
+      findingCard(f, true))) : [h("p", { class: "rec-none" }, t("Checkup_Loading"))]));
   }
   function paint(s) {
     state = s; run.disabled = !!s.running; live.hidden = !s.own;
     hint.textContent = s.own ? t("Checkup_Running") : t("Checkup_RunHint", fa(s.minutes), (s.plan || []).join("، "));
+    latest.replaceChildren(...(s.tests.length ? s.tests.map((r) => h("div", { class: "ck-last" }, h("span", { class: "grow" }, r.name, h("small", { class: "caption lat" }, r.at)), h("span", { class: `pill ${OUTCOME[r.outcome] || "none"}` }, r.outcomeText))) : [h("p", { class: "rec-none" }, t("Checkup_NoTests"))]),
+      h("div", { class: "btn-row" }, h("a", { class: "btn", href: "#/monitoring" }, t("Nav_Monitoring")), h("a", { class: "btn", href: "#/reports" }, t("Nav_Reports"))));
     tests.replaceChildren(...(s.tests.length ? s.tests.map((r) => h("div", { class: "checkup-run-block" },
       h("div", { class: "col-head" }, h("span", { class: "h3" }, r.name), h("span", { class: `pill ${OUTCOME[r.outcome] || "none"}` }, r.outcomeText), h("span", { class: "caption lat" }, r.at)),
       r.lead ? h("p", { class: "done-say", dir: "auto" }, r.lead) : null,
       r.note ? h("p", { class: "done-say warn-text", dir: "auto" }, r.note) : null,
       r.coverage ? h("details", { class: "done-more" }, h("summary", {}, t("Done_Details")), h("p", { class: "done-say", dir: "auto" }, r.coverage)) : null,
-      ...bySeverity(r.findings).map(findingCard))) : [h("p", { class: "rec-none" }, t("Checkup_NoTests"))]));
-    runsSection.hidden = !s.runs.length;
-    runs.replaceChildren(...s.runs.map((r) => h("div", { class: "checkup-run-block" },
+      ...bySeverity(r.findings).map((f) => findingCard(f)))) : [h("p", { class: "rec-none" }, t("Checkup_NoTests"))]));
+    runs.replaceChildren(...(s.runs.length ? s.runs.map((r) => h("div", { class: "checkup-run-block" },
       h("div", { class: "col-head" }, h("span", { class: "h3" }, r.name), h("span", { class: "caption lat" }, r.at)),
-      ...(r.findings.length ? bySeverity(r.findings).map(findingCard) : [h("p", { class: "rec-none" }, t("Checkup_Nothing"))]))));
+      ...(r.findings.length ? bySeverity(r.findings).map((f) => findingCard(f)) : [h("p", { class: "rec-none" }, t("Checkup_Nothing"))]))) : [h("p", { class: "rec-none" }, t("Checkup_Nothing"))]));
     paintSummary();
   }
   call("checkup.state").then(paint);
-  call("checkup.setup").then((list) => { setupList = list || []; setup.replaceChildren(...bySeverity(setupList).map(findingCard)); paintSummary(); })
+  call("checkup.setup").then((list) => { setupList = list || []; setup.replaceChildren(...bySeverity(setupList).map((f) => findingCard(f))); paintSummary(); })
     .catch(() => setup.replaceChildren());
   return on("checkup", paint);
 }

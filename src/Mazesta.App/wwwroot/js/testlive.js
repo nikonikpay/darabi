@@ -23,14 +23,14 @@ const store = (key, fallback) => { try { return JSON.parse(localStorage.getItem(
 const keep = (key, v) => { try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* not kept */ } };
 
 // Several lines on one scale, as drawChart draws one: dotted graticule, the scale written at the start.
-function drawLines(canvas, lines, windowSec) {
+function drawLines(canvas, lines, windowSec, na) {
   const dpr = window.devicePixelRatio || 1, w = canvas.clientWidth, hgt = canvas.clientHeight;
   if (!w || !hgt) return;
   canvas.width = w * dpr; canvas.height = hgt * dpr;
   const g = canvas.getContext("2d"); g.scale(dpr, dpr); g.clearRect(0, 0, w, hgt);
   const css = getComputedStyle(document.documentElement);
   const live = lines.map((l) => ({ ...l, pts: l.series ? l.series.sec.map((s, i) => [s, l.series.val[i]]).filter(([s, v]) => s >= l.series.now - windowSec && v !== null) : [] })).filter((l) => l.pts.length);
-  if (!live.length) { g.fillStyle = css.getPropertyValue("--paper-3"); g.font = "600 13px Vazirmatn"; g.textAlign = "center"; g.fillText(t("Live_NoData"), w / 2, hgt / 2); return; }
+  if (!live.length) { g.fillStyle = css.getPropertyValue("--paper-3"); g.font = "600 13px Vazirmatn"; g.textAlign = "center"; g.fillText(t(na ? "Value_NotAvailable" : "Live_NoData"), w / 2, hgt / 2); return; }
   const now = Math.max(...live.map((l) => l.series.now)), start = now - windowSec, all = live.flatMap((l) => l.pts.map((p) => p[1]));
   let lo = Math.min(...all), hi = Math.max(...all); if (hi - lo < 1e-6) { lo -= 1; hi += 1; }
   const pad = (hi - lo) * 0.12; lo -= pad; hi += pad;
@@ -56,7 +56,7 @@ export function liveView() {
   const run = runPanel(null, "tests");
   const el = h("section", { class: "hy-live" }, h("div", { class: "live-charts" }, h("header", { class: "live-head" }, h("h2", {}, t("Live_Title")), ranges), body), run.el);
 
-  const redraw = () => { for (const c of cards) drawLines(c.canvas, c.lines.filter((l) => !off.has(l.id)), windowSec); };
+  const redraw = () => { for (const c of cards) drawLines(c.canvas, c.lines.filter((l) => !off.has(l.id)), windowSec, c.lines.every((l) => value(l.id) === null)); };
   const paint = () => { for (const c of cards) for (const l of c.lines) l.now.textContent = fmt(value(l.id), l.unit) ?? ""; };
   async function refresh() {
     await Promise.all(cards.flatMap((c) => c.lines).map(async (l) => { try { l.series = await call("history.get", { id: l.id }); } catch { /* no history yet */ } }));
