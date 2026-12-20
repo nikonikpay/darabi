@@ -2,8 +2,12 @@
 // double-click to stand them back up. A card's picture is an illustration of its kind of part, never a brand or model; the processor's own name is
 // written on its metal and the socket picks the Intel or AMD shape. Drawing stops while the page is hidden or off screen, while a benchmark runs and
 // with reduced motion (one still frame), and ends by itself when its card leaves the page.
-export function model3d(host, kind, { name: partName = '', socket = 'AM4', ram = '', colors = null } = {}) {
+// The memory's module count comes from the inventory once (a drawing of the real number of sticks); a caller that knows it (one stick per lights tab) passes `modules`.
+let ramCount
+const ramModules = () => ramCount ??= import('./bridge.js').then(m => m.call('inventory.get')).then(i => i?.ramModules || 0).catch(() => 0)
+export function model3d(host, kind, { name: partName = '', socket = 'AM4', ram = '', colors = null, modules = 0 } = {}) {
 let socket6 = socket, cpuText6 = partName, motionOff6 = matchMedia('(prefers-reduced-motion: reduce)').matches
+let ramN = Math.min(4, modules || 2), fit = 1, zoom = 1
 const canvas=host.ownerDocument.createElement('canvas')
 canvas.style.cssText="width:100%;height:100%;display:block;cursor:grab;touch-action:none"
 canvas.setAttribute('aria-label','مدل سه‌بعدی • برای چرخش بکشید')
@@ -64,8 +68,11 @@ function mesh(){
  box(.7,1.09,-.15,.59,.22,.37,black)
  for(let j=0;j<6;j++)box(.48+j*.09,1.206,-.12,.06,.02,.08,metal)
  }else if(kind==='ram'){
- for(let n=0;n<2;n++){
- let x=n*.53-.25,y=n*1.2-.63,z=-n*.77
+ // sticks in slot order: pairs side by side, one gap, then the next pair (A1 A2 _ B1 B2)
+ let pos=Array.from({length:ramN},(_,i)=>i+(i>=2?.9:0)),mid=pos[ramN-1]/2
+ fit=Math.max(1,(pos[ramN-1]*1.2+1.4)/3.4)
+ for(let n=0;n<ramN;n++){
+ let k=pos[n]-mid,x=k*.53,y=k*1.2,z=-k*.77
  box(x,y,z,5.45,1.29,.17,black)
  for(let i=0;i<64;i++)if(i!==29)box(x-2.63+i*.0835,y-.658,z,.056,.17,.19,gold)
  for(let side of [-1,1]){
@@ -88,7 +95,8 @@ function mesh(){
  for(let j=0;j<72;j++){let t=j*Math.PI/36;meta=[j/72,72,2];disc(Math.cos(t)*1.334,Math.sin(t)*1.334,.32,.064,cyan,0,10)}
  meta=[0,0,0];for(let x of [-1.32,1.32])for(let y of [-1.32,1.32])bolt(x,y,.27)
  }else if(kind==='cpu'){
- let intel=socket6==='Intel',am5=socket6==='AM5',w=intel?2.33:2.76,h=2.8
+ // four shapes by the processor's own name: Ryzen (AM4 pins / AM5 stepped lid), Core (LGA lid), Core Ultra (LGA with notched lid), Threadripper/EPYC (large)
+ let ultra=socket6==='Ultra',tr=socket6==='TR',intel=socket6==='Intel'||ultra,am5=socket6==='AM5',w=tr?3.6:intel?2.33:2.76,h=tr?3.0:2.8
  box(0,0,0,w,h,.115,0x196854)
  for(let i=0;i<26;i++)for(let j=0;j<26;j++)if(i<9||i>16||j<9||j>16)box((i-12.5)*w/28,(j-12.5)*h/28,socket6==='AM4'?-.15:-.07,.055,.055,socket6==='AM4'?.19:.019,gold)
  for(let i=0;i<20;i++)for(let j of [-1,1])box((i-9.5)*w/22,1.29*j,.075,.061,.035,.02,gold)
@@ -103,9 +111,11 @@ function mesh(){
  box(0,0,.125,w-.24,h-.31,.15,metal)
  box(0,0,.235,w-.39,h-.46,.14,0xc0c7ca)
  box(0,0,.308,w-.47,h-.54,.015,0xd7dada)
+ if(ultra)for(let i of [-1,1])for(let j of [-1,1])box(i*(w/2-.3),j*(h/2-.33),.32,.34,.26,.02,0x9aa3a6)
+ if(tr)for(let i of [-1,1])box(i*(w/2-.4),0,.32,.08,h-.9,.02,0x9aa3a6)
  }
- tri([-w/2+.03,-1.36,.1],[-w/2+.23,-1.36,.1],[-w/2+.03,-1.16,.1],gold)
- label(0,0,.344,1.89,1.78)
+ tri([-w/2+.03,-h/2+.04,.1],[-w/2+.23,-h/2+.04,.1],[-w/2+.03,-h/2+.24,.1],gold)
+ label(0,0,.344,tr?2.5:1.89,1.78)
  }else{
  box(0,0,0,2.7,3.26,.1,0x18272b)
  for(let j=0;j<27;j++)box(-1.22+j*.09,0,.055,.009,3.14,.005,0x455356)
@@ -127,6 +137,8 @@ function label(x,y,z,w,h){
 }
 
 mesh()
+function rebuild(){data=[];mesh();if(gl)gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);draw()}
+if(kind==='ram'&&!modules)ramModules().then(n=>{if(n>0&&n!==ramN&&!stopped){ramN=Math.min(4,n);rebuild()}})
 let p,tex,lastName='',stopped=false,frame=0,last=0,grab=0,seen=false
 let tc=document.createElement('canvas');tc.width=512;tc.height=kind==='ram'?128:512
 function refresh(){
@@ -169,7 +181,7 @@ function draw(now=performance.now()){
  let W=canvas.clientWidth*2,H=canvas.clientHeight*2
  if(!W||!H||stopped)return
  if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
- let scale=Math.min(H/3.92,W/(['gpu','ram'].includes(kind)?6.9:4))
+ let scale=Math.min(H/3.92,W/(['gpu','ram'].includes(kind)?6.9:kind==='cpu'&&socket6==='TR'?5:4))/fit*zoom
  let tm=motionOff6?0:now,ang=a+(grab?0:.46*Math.sin(tm*.00052))
  lights(tm);refresh()
  if(gl){
@@ -191,7 +203,9 @@ let drag6=false
 canvas.addEventListener('click',e=>{if(drag6)e.stopPropagation()})
 canvas.onpointerdown=e=>{drag6=false;grab=1;canvas.setPointerCapture(e.pointerId)}
 canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId)){if(e.movementX||e.movementY)drag6=true;a+=e.movementX*.014;b=Math.max(-1.5,Math.min(1.5,b+e.movementY*.014));draw()}}
-canvas.ondblclick=()=>{a=-.32;b=.34;grab=0;draw()}
+canvas.ondblclick=()=>{a=-.32;b=.34;grab=0;zoom=1;draw()}
+// wheel zoom, 100% to 150%; the page keeps scrolling once the limit is reached
+canvas.addEventListener('wheel',e=>{let z=Math.max(1,Math.min(1.5,zoom*(e.deltaY<0?1.1:1/1.1)));if(z===zoom)return;e.preventDefault();zoom=z;draw()},{passive:false})
 let ro=new ResizeObserver(()=>draw());ro.observe(host)
 function tick(t){if(stopped)return;if(host.isConnected)seen=true;else if(seen){stop();return}if(!document.hidden&&visible6&&document.getElementById('app')?.dataset.bench!=='on'&&(!motionOff6||last===0)&&t-last>(gl?(kind==='gpu'||kind==='fan'?34:65):230)&&host.offsetWidth){draw(t);last=t}frame=requestAnimationFrame(tick)}
 function stop(){stopped=true;cancelAnimationFrame(frame);ro.disconnect();watch.disconnect();if(gl)gl.getExtension('WEBGL_lose_context')?.loseContext()}

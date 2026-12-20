@@ -241,7 +241,7 @@ export function mount(el) {
       if (!b) {
         const model = MODEL3D[kind] ? h("div", { class: "rgb-part-model" }) : null;
         b = h("button", { type: "button", class: `rgb-part ${cls}${model ? " has-model" : ""}`, "data-key": key, onclick: (e) => { if (!e.target.closest("canvas") || !b.dragged) select(key); } }, model ?? icon(ico), h("span", { dir: "auto" }), h("i"));
-        if (model) { model3d(model, MODEL3D[kind], { name, ram: name, colors: () => b.colors }); model.addEventListener("pointerdown", () => { b.dragged = false; }); model.addEventListener("pointermove", () => { b.dragged = true; }); }
+        if (model) { model3d(model, MODEL3D[kind], { name, ram: name, colors: () => b.colors, modules: 1 }); model.addEventListener("pointerdown", () => { b.dragged = false; }); model.addEventListener("pointermove", () => { b.dragged = true; }); }
         rails.set(key, b);
       }
       b.colors = colors; b.title = name; b.querySelector("span").textContent = name; b.querySelector("i").style.background = glow(colors);
@@ -272,7 +272,8 @@ export function mount(el) {
     lapBox.hidden = !s.laptop; lapAuto.checked = !!s.laptopAuto;
     start.hidden = s.connected || s.connecting; release.hidden = !s.connected && !(s.makers || []).length; dark.hidden = !s.connected; dark.lastChild.textContent = t(s.dark ? "Rgb_Dark_On" : "Rgb_Dark_Off");
     clearTimeout(poll); if (s.connecting && alive) poll = setTimeout(() => alive && run("rgb.state", undefined, true), 2000);   // the first search runs on its own: ask again until it is done
-    msg.className = `msg ${s.error ? "fail" : ""}`; msg.textContent = s.error || (s.connecting ? t("Rgb_Connecting") : !s.found && !s.connected ? t("Rgb_NotFound") : s.connected && !s.devices.length ? t("Rgb_Empty") : "");
+    if (!s.error && s.connecting) busy(t("Rgb_Connecting"));
+    else { msg.className = `msg ${s.error ? "fail" : ""}`; msg.textContent = s.error || (!s.found && !s.connected ? t("Rgb_NotFound") : s.connected && !s.devices.length ? t("Rgb_Empty") : ""); }
     const shown = s.makers?.length ? t("Rgb_Makers_Stopped", s.makers.join("، ")) : s.running?.length ? t("Rgb_Makers_Running", s.running.join("، ")) : "";
     makers.hidden = !shown; makers.textContent = shown;
     const only = s.unsupported || []; foundBox.hidden = !only.length;
@@ -383,9 +384,12 @@ export function mount(el) {
     return rows.length ? h("section", { class: "rgb-hdrs" }, h("h3", { class: "h3" }, t("Rgb_Hdrs")), h("p", { class: "caption" }, t("Rgb_Hdrs_Sub")), ...rows, h("div", { class: "rgb-tip" }, icon("bulb"), h("span", {}, t("Rgb_LedTip")))) : null;
   }
 
+  // a turning ring beside the words, so it is clear the search is running
+  function busy(text) { msg.className = "msg busy"; msg.replaceChildren(h("span", { class: "as-ring", "aria-hidden": "true" }), text); }
+
   async function run(method, params) {
-    msg.className = "msg"; msg.textContent = t("Tools_Working"); start.disabled = true;
-    try { show(await call(method, params)); } catch (e) { msg.className = "msg fail"; msg.textContent = String(e.message || e); } finally { start.disabled = false; }
+    busy(t("Tools_Working")); start.disabled = true; start.classList.add("busy");
+    try { show(await call(method, params)); } catch (e) { msg.className = "msg fail"; msg.textContent = String(e.message || e); } finally { start.disabled = false; start.classList.remove("busy"); }
   }
 
   const allBox = box({ cls: "p-lights-all", ico: "sliders", title: t("Rgb_All"), sub: t("Rgb_All_Sub"), i: 1, body: [allBody] });

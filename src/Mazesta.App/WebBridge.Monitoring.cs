@@ -75,7 +75,7 @@ public sealed partial class WebBridge
                 components = new[] { HardwareKind.Cpu, HardwareKind.Gpu, HardwareKind.Storage, HardwareKind.Network }
                     .ToDictionary(k => k.ToString(), k => SystemInfoViewModel.Component(inv, k).Select(Section)),
                 cpu = inv.Cpu?.Name?.Trim(), gpus = inv.Gpus.Select(g => g.Name?.Trim()), board = inv.Motherboard is { } b ? $"{b.Manufacturer} {b.Product}".Trim() : null,
-                bios = inv.Bios?.Version, ramBytes = inv.TotalPhysicalMemoryBytes, os = inv.Os?.Caption, errors = inv.Errors,
+                bios = inv.Bios?.Version, ramModules = inv.MemoryModules.Count, ramBytes = inv.TotalPhysicalMemoryBytes, os = inv.Os?.Caption, errors = inv.Errors,
                 drives = inv.Storage.Select(d => new { name = d.FriendlyName, health = SystemInfoViewModel.DriveHealth(d.HealthStatus, d.WearPercent), status = Mazesta.Core.Health.DriveAttention.Verdict(d.HealthStatus, d.WearPercent), pct = Mazesta.Core.Health.DriveAttention.HealthPercent(d.WearPercent), letters = d.Letters }),
             };
         });

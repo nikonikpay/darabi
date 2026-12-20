@@ -19,7 +19,8 @@ const DRAW = {
 };
 // The processor, graphics card and memory are 3D models (model3d.js) that turn when dragged; the other parts keep their drawn picture.
 const MODEL = { Cpu: "cpu", Gpu: "gpu", Memory: "ram" };
-export const socketOf = (n) => /intel|core i|ultra/i.test(n) ? "Intel" : /ryzen\s*(?:[3579]\s*)?[789]\d{3}/i.test(n) ? "AM5" : "AM4";   // the shape only; no socket is written on the part
+// the shape only (picked from the processor's own name); no socket is written on the part
+export const socketOf = (n) => /threadripper|epyc|xeon/i.test(n) ? "TR" : /core\s*ultra|ultra\s*\d/i.test(n) ? "Ultra" : /intel|core\s*i|pentium|celeron/i.test(n) ? "Intel" : /ryzen\s*(?:[3579]\s*)?[789]\d{3}/i.test(n) ? "AM5" : "AM4";
 export const drawing = (kind) => {
   const d = h("div", { class: "hy-art", "aria-hidden": "true" });
   if (MODEL[kind]) { const who = nameOf(kind)?.name || ""; d.classList.add("hy-3d"); model3d(d, MODEL[kind], { name: who, ram: who, socket: socketOf(who) }); return d; }
