@@ -463,3 +463,21 @@ button.tip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px
 .tool-tile .ico { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; color: var(--hue); background: color-mix(in oklab, var(--hue) 14%, transparent); }
 .tool-tile .ico svg { width: 19px; height: 19px; stroke: currentColor; fill: none; stroke-width: 2; }
 .tool-tile[aria-pressed="true"] { border-color: var(--hue); background: color-mix(in oklab, var(--hue) 10%, transparent); color: var(--paper); }
+
+/* Settings: the boxes as a list at the side, the theme as two previews */
+.set-split { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 16px; align-items: start; }
+.set-split > .set-stage { grid-column: 1; grid-row: 1; margin: 0; }
+.set-split > .set-nav { grid-column: 2; grid-row: 1; display: flex; flex-direction: column; gap: 6px; position: sticky; top: 8px; }
+.set-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 10px; background: transparent; color: var(--paper-2); font: inherit; font-size: 13px; text-align: start; cursor: pointer; }
+.set-item .ico { width: 24px; height: 24px; display: grid; place-items: center; flex: none; color: var(--accent); }
+.set-item .ico svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; }
+.set-item[aria-current="true"] { background: var(--yellow); border-color: var(--yellow); color: var(--on-yellow, #1a1400); font-weight: 700; }
+.set-item[aria-current="true"] .ico { color: inherit; }
+.theme-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: min(100%, 420px); }
+.theme-card { display: flex; flex-direction: column; gap: 8px; align-items: center; padding: 10px; border: 1px solid var(--rule); border-radius: 12px; background: transparent; color: var(--paper-2); font: inherit; font-size: 13px; cursor: pointer; }
+.theme-card[aria-checked="true"] { border-color: var(--accent); color: var(--paper); }
+.tc-prev { display: flex; gap: 5px; width: 100%; padding: 8px; border-radius: 8px; }
+.tc-prev i { flex: 1; height: 26px; border-radius: 4px; }
+.theme-card.dark .tc-prev { background: #12151b; } .theme-card.dark .tc-prev i { background: #262b35; }
+.theme-card.light .tc-prev { background: #f3ecd9; } .theme-card.light .tc-prev i { background: #fff; }
+@media (max-width: 820px) { .set-split { grid-template-columns: 1fr; } .set-split > .set-nav { grid-column: 1; grid-row: 1; flex-direction: row; flex-wrap: wrap; position: static; } .set-split > .set-stage { grid-row: 2; } }

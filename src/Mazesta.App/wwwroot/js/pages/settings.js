@@ -13,6 +13,10 @@ export function mount(el) {
   // The look is the viewer's own (kept in the browser profile, applied at once), not a program setting, so it is not saved with the rest.
   const themeSelect = h("select", { class: "field", "aria-label": t("Settings_Theme"), onchange: (e) => setTheme(e.target.value === "light") }, h("option", { value: "dark" }, t("Theme_Dark")), h("option", { value: "light" }, t("Theme_Light")));
   themeSelect.value = isLight() ? "light" : "dark";
+  // the two looks as small previews, as the design shows them
+  const themeCards = h("div", { class: "theme-cards", role: "radiogroup", "aria-label": t("Settings_Theme") }, [["dark", "Theme_Dark"], ["light", "Theme_Light"]].map(([v, k]) =>
+    h("button", { class: "theme-card " + v, type: "button", role: "radio", "aria-checked": String(themeSelect.value === v), onclick: () => { themeSelect.value = v; setTheme(v === "light"); for (const c of themeCards.children) c.setAttribute("aria-checked", String(c.classList.contains(v))); } },
+      h("span", { class: "tc-prev" }, h("i"), h("i"), h("i")), h("b", {}, t(k)))));
   const f = {};
   const input = (field, cls = "field lat short") => (f[field] = h("input", { class: cls, oninput: (e) => set(field, e.target.value) }));
   const select = (field) => (f[field] = h("select", { class: "field", onchange: (e) => set(field, e.target.value) }));
@@ -52,7 +56,7 @@ export function mount(el) {
   el.append(h("header", { class: "page-head" }, h("div", {}, h("h1", { class: "page-title" }, t("Nav_Settings")))),
     h("div", { class: "panels flow", style: { marginTop: 0 } },
       box({ kind: "Cpu", ico: "win", title: t("Web_Settings_General"), sub: t("Web_Settings_General_Sub"), i: 0,
-        body: [h("dl", { class: "kv" }, row(t("Settings_Language"), select("language")), row(t("Settings_Theme"), themeSelect), row(t("Settings_FastInterval"), input("interval")), row(t("Settings_StorageInterval"), input("storageInterval")),
+        body: [h("dl", { class: "kv" }, row(t("Settings_Language"), select("language")), row(t("Settings_Theme"), themeCards), row(t("Settings_FastInterval"), input("interval")), row(t("Settings_StorageInterval"), input("storageInterval")),
           nameRow, row(t("Settings_RenderMode"), select("renderMode"))),
         h("div", { class: "btn-row" }, h("button", { class: "btn primary", onclick: () => call("settings.exec", { cmd: "save" }) }, t("Settings_Save"))), message] }),
       // The background monitor: its state first, then when it checks, then what it warns about; one Save for the whole box.
@@ -84,6 +88,12 @@ export function mount(el) {
           h("div", { class: "btn-row" }, h("button", { class: "btn", onclick: async () => { for (const [name] of KEYS) { try { await call("overlay.set", { field: "key." + name, value: DEFAULT_KEYS[name] }); } catch { /* one that is taken stays; the rest still go back */ } } call("overlay.state").then(showKeys); } }, t("Settings_Keys_Reset")))] }),
       box({ kind: "Motherboard", ico: "folder", title: t("Settings_DataFolder"), i: 4,
         body: [folder, h("div", { class: "btn-row" }, h("button", { class: "btn", onclick: () => call("settings.exec", { cmd: "openFolder" }) }, t("Settings_OpenFolder"))), h("p", { class: "note" }, version)] })));
+  // The design's way: the boxes as a list at the side, one shown at a time; search and the assistant open the one holding what they point at.
+  const stage = el.querySelector(":scope > .panels"), boxes = [...stage.children], nav = h("nav", { class: "set-nav", "aria-label": t("Nav_Settings") });
+  const choose = (p) => { for (const x of boxes) x.classList.toggle("tl-off", x !== p); for (const b of nav.children) b.setAttribute("aria-current", String(b.__box === p)); };
+  for (const p of boxes) { const b = h("button", { class: "set-item", type: "button", onclick: () => choose(p) }, h("span", { class: "ico" }, p.querySelector(".panel-head .ico svg")?.cloneNode(true) || ""), p.querySelector(".panel-title")?.textContent || ""); b.__box = p; nav.append(b); }
+  stage.classList.add("set-stage"); stage.before(nav); el.append(h("div", { class: "set-split" }, nav, stage)); choose(boxes[0]);
+  el.addEventListener("reveal", (e) => { const p = e.target.closest?.(".panel"); if (p && boxes.includes(p)) choose(p); });
   let built = false;
   function update(s) {
     if (!built) {
