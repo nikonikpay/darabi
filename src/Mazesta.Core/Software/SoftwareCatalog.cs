@@ -80,7 +80,7 @@ public static class SoftwareCatalog
             "docs.chaos.com (Enscape system requirements, Windows)", null, "En", "#e0303a", ["enscape", "انسکیپ", "اینسکیپ", "انسکیب"], "Soft_Purpose_Enscape"),
         new("vantage", "Chaos Vantage", "Chaos", SoftCategory.Visualization, SoftGpu.RayTracing,
             [Min(8, gpu: "NVIDIA RTX 20+ · AMD RX 6000+ · Intel Arc (DXR)", cpu: "AVX2", perVram: 1), Rec(8, perVram: 2)],
-            "docs.chaos.com (Vantage system requirements)", null, "Va", "#e0303a", ["vantage", "chaos vantage", "ونتیج", "ونتج", "وانتیج", "ونتیژ", "وَنتیج"], "Soft_Purpose_Vantage", "Soft_Note_Vantage"),
+            "docs.chaos.com (Vantage system requirements)", "vantage.svg", "Va", "#e0303a", ["vantage", "chaos vantage", "ونتیج", "ونتج", "وانتیج", "ونتیژ", "وَنتیج"], "Soft_Purpose_Vantage", "Soft_Note_Vantage"),
         new("unity", "Unity 6.6 (Editor)", "Unity", SoftCategory.Visualization, SoftGpu.Any,
             [Min(8, gpu: "DirectX 10 / 11 / 12 · Vulkan", cpu: "x64 · SSE2")],
             "docs.unity3d.com (System requirements for Unity 6.6: the Editor)", null, "U", "#222c37", ["unity", "یونیتی", "یونیتي"], "Soft_Purpose_Unity", "Soft_Note_Unity"),
@@ -102,7 +102,7 @@ public static class SoftwareCatalog
         // ——— Architecture and CAD ———
         new("revit", "Revit 2026", "Autodesk", SoftCategory.Architecture, SoftGpu.Dedicated,
             [Min(16, 4, gpu: "DirectX 11 · Shader Model 5", scale: "Soft_Scale_Revit_Min"), Rec(32, 4, scale: "Soft_Scale_Revit_Rec"), High(64, 4, scale: "Soft_Scale_Revit_High")],
-            "autodesk.com (System requirements for Revit 2026)", null, "R", "#1d6fb8", ["revit", "رویت", "روت"], "Soft_Purpose_Revit"),
+            "autodesk.com (System requirements for Revit 2026)", "revit.svg", "R", "#1d6fb8", ["revit", "رویت", "روت"], "Soft_Purpose_Revit"),
         new("archicad", "Archicad 28", "Graphisoft", SoftCategory.Architecture, SoftGpu.Dedicated,
             [Min(8, gpu: "DirectX 11", scale: "Soft_Scale_Archicad_Base"),
              Rec(16, 4, gpu: "DirectX 11", cpu: "Core i5 · Ryzen 5", scale: "Soft_Scale_Archicad_Min", label: "Soft_Tier_Archicad_Entry"),
@@ -168,7 +168,7 @@ public static class SoftwareCatalog
         // ——— Video editing ———
         new("premiere", "Premiere Pro 2025", "Adobe", SoftCategory.Video, SoftGpu.Any,
             [Min(8, 2, cpu: "Intel 6th gen · Ryzen 1000+ (AVX2)"), Rec(16, 8, cpu: "Intel 11th gen · Ryzen 3000+", scale: "Soft_Scale_Hd"), High(32, 8, scale: "Soft_Scale_4k")],
-            "helpx.adobe.com/premiere-pro/system-requirements.html", null, "Pr", "#2a1466", ["premiere", "premiere pro", "پریمیر", "پرمیر", "پریمیر پرو"], "Soft_Purpose_Premiere"),
+            "helpx.adobe.com/premiere-pro/system-requirements.html", "premiere.svg", "Pr", "#2a1466", ["premiere", "premiere pro", "پریمیر", "پرمیر", "پریمیر پرو"], "Soft_Purpose_Premiere"),
         new("resolve", "DaVinci Resolve 21", "Blackmagic Design", SoftCategory.Video, SoftGpu.Dedicated,
             [Min(16, 4, gpu: "CUDA 12.8 · OpenCL 1.2"), Rec(32, 4, scale: "Soft_Scale_Fusion")],
             "blackmagicdesign.com (About DaVinci Resolve 21.0.4: minimum system requirements for Windows)", null, "Dv", "#3c3c3c", ["davinci", "davinci resolve", "resolve", "داوینچی", "داوینچی ریزالو"], "Soft_Purpose_Resolve"),
