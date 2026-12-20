@@ -8,7 +8,7 @@ import { partOfId, part } from "../parts.js";
 import { groupPanel, byPart } from "../groups.js";
 import { pageOfRun } from "../testrun.js";
 import { durationField, lengthText } from "../duration.js";
-import { frame, deck, filters, applyFilter, openable, queueLine, progressGauge } from "../hybrid.js";
+import { frame, deck, filters, applyFilter, popup, queueLine, progressGauge } from "../hybrid.js";
 import { findingCard, bySeverity } from "./checkup.js";
 import { supportNote } from "../support.js";
 
@@ -114,7 +114,12 @@ export function mount(el) {
       h("div", { class: "ctrls" }, dur.el, rep, cnt, h("label", { class: "run-follow", title: t("Test_Parallel_Hint") }, par, t("Test_Parallel"))),
       opts.length ? h("div", { class: "extra" }, opts.map((x) => x.el)) : null,
       h("div", { class: "state" }, bar, h("span", {}, status, " ", errs), pill), unavailable, error, figs, detail, advice, support, finds);
-    into.append(row); openable(row, gear);
+    into.append(row);
+    // The test's length, repeats, options and (once it has run) its figures and account open in a dialog; the row itself stays one plain line.
+    let dlg = null;
+    const show = () => { if (dlg) return; const kids = [...row.children].filter((c) => c.matches(".ctrls,.extra,.figs,.detail,.advice,.support,.row-checkup")); dlg = popup(r.name, kids, () => { for (const k of kids) row.append(k); dlg = null; gear.setAttribute("aria-expanded", "false"); }); gear.setAttribute("aria-expanded", "true"); };
+    row.addEventListener("click", (e) => { if (!e.target.closest("button,input,select,textarea,label,a,summary,details,.dur-choice")) show(); });
+    gear.addEventListener("click", (e) => { e.stopPropagation(); show(); });
     rows.set(r.id, { row, len, check, par, dur, rep, cnt, opts, bar, status, pill, error, figs, detail, errs, unavailable, advice, support, finds });
   }
   function update(s) {
@@ -192,8 +197,8 @@ export function mount(el) {
     queueBox.replaceChildren(h("h2", {}, t("Hy_Queue", fa(line.length))), ...(line.length ? line.map((r) => queueLine({ kind: partOfId(r.id), name: r.name, length: lengthText(r.duration),
       state: s.running ? { cls: OUTCOME[r.outcome] || "none", text: r.outcomeText } : null, remove: () => call("tests.set", { id: r.id, field: "selected", value: false }) })) : [h("div", { class: "empty" }, t("Hy_QueueEmpty"))]));
   }
-  // The assistant can open or close every test's options at once.
-  const onAdv = (e) => { for (const x of rows.values()) { x.row.classList.toggle("open", !!e.detail); x.row.querySelector(".hy-gear")?.setAttribute("aria-expanded", String(!!e.detail)); } };
+  // The assistant can open every test's options (the dialog of the first test) or close them.
+  const onAdv = (e) => { if (e.detail) rows.values().next().value?.row.querySelector(".hy-gear")?.click(); else document.querySelector("dialog.hy-pop")?.close(); };
   window.addEventListener("tests:advanced", onAdv);
   call("tests.state").then(update);
   const off = on("tests", update);

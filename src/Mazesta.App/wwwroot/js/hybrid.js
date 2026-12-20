@@ -83,6 +83,19 @@ export function openable(row, gear) {
   return flip;
 }
 
+// A row's settings and results in a dialog, as the design has them (a click on the row, no folding "Advanced"): the nodes move in while it is open and
+// are handed back to `back()` when it closes, so everything the page keeps bound to them goes on working.
+export function popup(title, nodes, back) {
+  const d = h("dialog", { class: "sheet hy-pop" },
+    h("header", { class: "sheet-head" }, h("div", { class: "ttl" }, h("h2", { class: "panel-title" }, title)),
+      h("button", { class: "icon-btn", type: "button", "aria-label": t("Web_Peers_Close"), title: t("Web_Peers_Close"), onclick: () => d.close() }, icon("x"))),
+    h("div", { class: "sheet-body q-row hy-poprow" }, nodes.filter(Boolean)),
+    h("footer", { class: "hy-pop-foot" }, h("button", { class: "btn primary", type: "button", onclick: () => d.close() }, t("Hy_Done"))));
+  d.addEventListener("close", () => { back(); d.remove(); });
+  document.body.append(d); d.showModal();
+  return d;
+}
+
 // The queue in the side panel: one line per ticked row (its part's mark, its name, its length, and a button that unticks it).
 // While something runs the summary's ring is that run's progress (its percent in the middle, filled in the part's hue); nothing else shows it.
 export function progressGauge(kind, percent) {

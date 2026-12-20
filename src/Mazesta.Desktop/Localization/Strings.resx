@@ -1581,6 +1581,7 @@ The update services stopped and disabled</value></data>
   <data name="Web_Peers_Built" xml:space="preserve"><value>list of {0}</value></data>
   <data name="Web_Peers_Note" xml:space="preserve"><value>One row per model. Where Mazesta has verified reference results for a model, the row's number is their median (marked “Reference”); otherwise it is the median of the best run of each of that model's systems, each system once. The gap is always said from the faster side: a percentage up to double (25% faster), a multiple from there (3.2× faster). An overclocked model has a row of its own. Click a row to open that model's systems one by one, with the run's conditions and specifications beside this system's.</value></data>
   <data name="Web_Peers_Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Hy_Done" xml:space="preserve"><value>Done</value></data>
   <data name="Web_Runs_Empty" xml:space="preserve"><value>No run of this benchmark has been recorded with this copy yet.</value></data>
   <data name="Web_Runs_Folder" xml:space="preserve"><value>Open the runs folder</value></data>
   <data name="Web_Runs_Note" xml:space="preserve"><value>Every run made with this copy, on any system (Data\benchmarks\runs). “Send results to the site” adds them to Mazesta's shared lists.</value></data>

@@ -353,3 +353,17 @@ button.tip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px
 }
 @media (max-width: 1199px) { .index { padding-bottom: 14px; } .index-support { margin-bottom: 4px; } }
 .sup-short { display: none; }
+
+/* A row's settings in a dialog (tests): two columns of labelled fields, what the row's folding part used to hold. */
+.hy-pop { width: min(640px, calc(100vw - 32px)); }
+.hy-poprow.q-row { display: flex; flex-direction: column; gap: 16px; padding: 16px 18px; border: 0; background: none; box-shadow: none; }
+.hy-poprow .ctrls, .hy-poprow .extra { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px; grid-column: auto; justify-content: stretch; align-items: end; }
+.hy-poprow .ctrls label, .hy-poprow .extra label { display: flex; flex-direction: column; align-items: stretch; gap: 6px; font-size: 13px; color: var(--paper-2); }
+.hy-poprow .extra label.wide, .hy-poprow .extra label:has(textarea) { grid-column: 1 / -1; }
+.hy-poprow .extra label[hidden] { display: none; }
+.hy-poprow .ctrls > :first-child { grid-column: 1 / -1; }
+.hy-poprow .ctrls > label.run-follow { flex-direction: row; align-items: center; gap: 10px; }
+.hy-poprow .field, .hy-poprow select { width: 100%; min-width: 0; }
+.hy-poprow .figs:not([hidden]) { display: flex; flex-wrap: wrap; gap: 10px; }
+.hy-pop-foot { display: flex; justify-content: flex-end; padding: 12px 18px 16px; border-top: 1px solid var(--rule); }
+@media (max-width: 520px) { .hy-poprow .ctrls, .hy-poprow .extra { grid-template-columns: 1fr; } }
