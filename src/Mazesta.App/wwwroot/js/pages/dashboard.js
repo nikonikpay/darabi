@@ -59,7 +59,19 @@ export function mount(el) {
       share: percentOf(pick(net, "NetUtilization")), foot: net.name, page: "network", i: 3 }),
   ].filter(Boolean);
   for (const x of tiles) updates.push(x.update);
+  // The load of the graphics card, the processor and the memory as three rings, from the readings the tiles use; a part with no reading leaves its ring empty.
+  const RINGS = [["Gpu", percentOf(gpuLoad), 70], ["Cpu", percentOf(cpuLoad), 55], ["Memory", ramLoad ? percentOf(ramLoad) : ratioOf(ramUsed, ramTotal), 40]];
+  const ringEls = RINGS.map(([k, , r]) => { const c = document.createElementNS("http://www.w3.org/2000/svg", "circle"); for (const [a, v] of Object.entries({ cx: 85, cy: 85, r, pathLength: 100, class: `ring-fill ${part(k).cls}` })) c.setAttribute(a, v); return c; });
+  const ringNums = RINGS.map(([k]) => h("b", { class: "num" }, "—"));
+  const rings = h("div", { class: "dash-rings", role: "img", "aria-label": t("Web_Dash_Rings") },
+    (() => { const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); svg.setAttribute("viewBox", "0 0 170 170"); for (const [, , r] of RINGS) { const c = document.createElementNS("http://www.w3.org/2000/svg", "circle"); for (const [a, v] of Object.entries({ cx: 85, cy: 85, r, class: "ring-track" })) c.setAttribute(a, v); svg.append(c); } svg.append(...ringEls); return svg; })(),
+    h("div", { class: "ring-legend" }, RINGS.map(([k], i) => h("span", { class: part(k).cls }, h("i", {}), t(part(k).key), ringNums[i]))));
+  updates.push(() => RINGS.forEach(([, get], i) => { const v = get(); ringEls[i].style.strokeDashoffset = v === null ? 100 : 100 - Math.max(0, Math.min(100, v * 100)); ringNums[i].textContent = v === null ? "—" : `${fa(Math.round(v * 100))}%`; }));
+  status.append(rings);
   const plane = h("div", { class: "hero-row" }, status, h("div", { class: "tiles compact" }, tiles.map((x) => x.el)));
+  // Quick access: the tools people reach for most, one click away.
+  const dock = h("div", { class: "dash-dock" }, [["drivers", "Nav_Drivers", "board"], ["fans", "Nav_Fans", "fan"], ["tools", "Nav_WindowsTools", "wrench"], ["play", "Nav_Gaming", "gamepad"], ["overlay", "Nav_Overlay", "overlay"],
+    ["ai", "Nav_Ai", "sparkle"], ["lights", "Nav_Lights", "bulb"], ["tuning", "Nav_Tuning", "sliders"]].map(([id, key, ic]) => h("button", { type: "button", class: "btn", onclick: () => go(id) }, icon(ic), t(key))));
 
   // ——— Pieces a panel is made of; each registers its own update ———
   // A big reading: the number and its unit apart. A sensor that is missing, or has no reading now, is the hatch.
@@ -178,7 +190,7 @@ export function mount(el) {
   }
   // ——— The shop and its people ———
   const company = h("div", { class: "panels company" }, shopPanel("product"), shopPanel("system"), contactPanel());
-  el.append(plane, panels, h("h2", { class: "section-title" }, t("Web_Company_Title")), company);
+  el.append(plane, h("h2", { class: "section-title" }, t("Hy_Quick")), dock, panels, h("h2", { class: "section-title" }, t("Web_Company_Title")), company);
 
   const tick = () => { for (const fn of updates) fn(); };
   tick();

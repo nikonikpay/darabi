@@ -419,3 +419,26 @@ button.tip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px
 .apps-pc { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 24px; padding-top: 12px; border-top: 1px solid var(--rule); }
 .apps-pc > div, .apps-pc > div:first-child { flex: 0 1 auto; padding: 0; border: 0; background: none; }
 .apps-pc > div:first-child { flex-basis: 240px; }
+
+/* Reports as the design has them: a card is its status, date and summary; a click unfolds its exports and notes. */
+.report.rp { cursor: pointer; border-radius: 12px; }
+.report.rp:hover { background: rgb(var(--w) / 0.04); }
+.report.rp:not(.open) > .acts, .report.rp:not(.open) > details { display: none; }
+.report.rp.open { border-color: var(--accent); }
+.report.rp { margin-top: 8px; padding: 12px 14px; border: 1px solid var(--rule); background: var(--ink-3); }
+
+/* The dashboard's rings (three loads) and its dock of tools. */
+.status-card { position: relative; }
+.dash-rings { display: flex; align-items: center; gap: 16px; flex: none; padding-inline-start: 6px; }
+.dash-rings svg { width: 130px; height: 130px; transform: rotate(-90deg); }
+.dash-rings circle { fill: none; stroke-width: 9; }
+.dash-rings .ring-track { stroke: var(--rule); }
+.dash-rings .ring-fill { stroke: var(--hue, var(--accent)); stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; transition: stroke-dashoffset .6s ease; }
+.ring-legend { display: grid; gap: 6px; font-size: 12.5px; color: var(--paper-2); }
+.ring-legend span { display: flex; align-items: center; gap: 8px; }
+.ring-legend i { width: 9px; height: 9px; border-radius: 50%; background: var(--hue, var(--accent)); }
+.ring-legend b { margin-inline-start: auto; color: var(--paper); font-weight: 800; }
+.dash-dock { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-bottom: 14px; }
+.dash-dock .btn { justify-content: flex-start; gap: 10px; padding: 12px 14px; border-radius: 12px; }
+.dash-dock .btn svg { width: 18px; height: 18px; stroke: var(--accent); fill: none; }
+@media (prefers-reduced-motion: reduce) { .dash-rings .ring-fill { transition: none; } }

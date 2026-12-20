@@ -1599,6 +1599,8 @@ The update services stopped and disabled</value></data>
   <data name="Hy_TabHistory" xml:space="preserve"><value>Run history</value></data>
   <data name="Hy_TabOptions" xml:space="preserve"><value>Settings</value></data>
   <data name="Hy_Orbit" xml:space="preserve"><value>3D · drag to turn</value></data>
+  <data name="Hy_Quick" xml:space="preserve"><value>Quick access</value></data>
+  <data name="Web_Dash_Rings" xml:space="preserve"><value>Load of the graphics card, processor and memory</value></data>
   <data name="Web_Runs_Empty" xml:space="preserve"><value>No run of this benchmark has been recorded with this copy yet.</value></data>
   <data name="Web_Runs_Folder" xml:space="preserve"><value>Open the runs folder</value></data>
   <data name="Web_Runs_Note" xml:space="preserve"><value>Every run made with this copy, on any system (Data\benchmarks\runs). “Send results to the site” adds them to Mazesta's shared lists.</value></data>

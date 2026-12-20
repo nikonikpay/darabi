@@ -66,6 +66,7 @@ export function mount(el) {
     pick.value = r.stage || "";
     return pick;
   }
+  let openId = null;   // the report whose exports and notes are unfolded (a click on its card)
   function update(s) {
     if (boot.staff && s.source) sourceLine.textContent = s.source.own ? t("Reports_Source_Own") : t("Reports_Source_Current", s.source.path);
     if (boot.staff && s.source && s.source.own && !s.source.usual && !s.items.length) sourceLine.textContent = t("Reports_Source_Missing");
@@ -77,7 +78,7 @@ export function mount(el) {
     if (!s.items.length) { list.replaceChildren(h("p", { class: "caption" }, t("Reports_Empty"))); return; }
     list.replaceChildren(...s.items.map((r) => {
       const summary = act("summary", r.id, "Reports_Summary", "btn primary"); summary.dataset.summary = ""; summary.disabled = making;
-      return h("div", { class: "report" },
+      const row = h("div", { class: `report rp${openId === r.id ? " open" : ""}`, title: t("Hy_Options"), onclick: (e) => { if (e.target.closest("button,input,select,textarea,label,a,summary,details")) return; openId = openId === r.id ? null : r.id; row.classList.toggle("open", openId === r.id); } },
         h("input", { type: "checkbox", class: "check", checked: r.selected, "aria-label": t("Reports_CompareHint"), onchange: (e) => call("reports.select", { id: r.id, value: e.target.checked }) }),
         h("span", { class: `pill ${BADGE[r.badge] || "none"}` }, r.verdict), h("span", { class: "title" }, r.title),
         h("div", { class: "acts" }, boot.staff ? stagePick(r) : null, summary, act("html", r.id, "Reports_Html"), act("pdf", r.id, "Reports_Pdf"), act("text", r.id, "Reports_Text"), act("json", r.id, "Reports_Json"),
@@ -86,6 +87,7 @@ export function mount(el) {
           boot.staff && r.site ? h("button", { class: "btn quiet", onclick: () => call("site.open", { url: r.site }) }, t("Site_Report_Open")) : null,
           act("delete", r.id, "Reports_Delete", "btn stop")),
         h("span", { class: "sum" }, r.summary), boot.staff ? h("details", { style: { gridColumn: "1 / -1" } }, h("summary", { class: "caption" }, t("Reports_Notes") + (r.service ? ` · ${r.service}` : "") + (r.notes ? " ✓" : "")), notesEditor(r)) : null);
+      return row;
     }));
   }
   call("reports.state").then(update);
