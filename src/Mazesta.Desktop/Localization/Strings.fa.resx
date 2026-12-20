@@ -1581,6 +1581,13 @@
   <data name="Web_Peers_Built" xml:space="preserve"><value>فهرست {0}</value></data>
   <data name="Web_Peers_Note" xml:space="preserve"><value>برای هر مدل یک ردیف. اگر مازستا برای آن مدل نتیجهٔ مرجع تأیید کرده باشد، عدد ردیف میانهٔ نتایج مرجع است (با برچسب «مرجع»)؛ وگرنه میانهٔ بهترین اجرای سیستم‌های آن مدل است، هر سیستم یک بار. فاصله همیشه از طرف سیستم سریع‌تر گفته می‌شود: تا دو برابر به درصد (۲۵٪ سریع‌تر)، از دو برابر به بعد به «چند برابر» (۳.۲ برابر سریع‌تر). مدل اورکلاک‌شده ردیف جدا دارد. روی هر ردیف بزنید تا تک‌تک سیستم‌های آن مدل، شرایط اجرا و مشخصاتش کنار این سیستم باز شود.</value></data>
   <data name="Web_Peers_Close" xml:space="preserve"><value>بستن</value></data>
+  <data name="Tuning_Tab_Curve" xml:space="preserve"><value>منحنی و تنظیم دستی</value></data>
+  <data name="Tuning_Tab_Fan" xml:space="preserve"><value>فن گرافیک</value></data>
+  <data name="Tuning_Tab_Auto" xml:space="preserve"><value>تنظیم خودکار</value></data>
+  <data name="Tuning_Tab_Scene" xml:space="preserve"><value>تست صحنه</value></data>
+  <data name="Tuning_Tab_Rules" xml:space="preserve"><value>قوانین برنامه‌ها</value></data>
+  <data name="Tuning_Tab_Profiles" xml:space="preserve"><value>پروفایل‌ها</value></data>
+  <data name="Tuning_Tab_Memory" xml:space="preserve"><value>رم و بایوس</value></data>
   <data name="Hy_Done" xml:space="preserve"><value>تمام</value></data>
   <data name="Web_Runs_Empty" xml:space="preserve"><value>هنوز اجرایی از این بنچمارک با این نسخه ثبت نشده است.</value></data>
   <data name="Web_Runs_Folder" xml:space="preserve"><value>باز کردن پوشه اجراها</value></data>

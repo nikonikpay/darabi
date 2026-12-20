@@ -168,7 +168,9 @@ export function mount(el) {
   const running = h("div", { hidden: true, style: { marginTop: "18px" } });
   const result = h("p", { class: "h3", style: { whiteSpace: "pre-line", marginTop: "16px" } });
   const log = h("div", {}), profiles = h("div", {}), memory = h("dl", { class: "kv" });
-  const autoU = h("button", { class: "btn go", "data-a": "autoundervolt", onclick: () => risky("auto", "autoUndervolt") }, t("Tuning_AutoUndervolt"));
+  // One framed card per automatic search: its mark, what it does, and the button that starts it.
+  const autoCard = (ic, k, btn, nv = false) => h("div", { class: "auto-card", ...(nv ? { "data-nv": "" } : {}) }, h("span", { class: "auto-ico" }, icon(ic)), h("div", { class: "h3" }, t(`${k}_Title`)), h("p", { class: "note" }, t(`${k}_Desc`)), btn);
+  const autoU = h("button", { class: "btn primary", "data-a": "autoundervolt", onclick: () => risky("auto", "autoUndervolt") }, t("Tuning_AutoUndervolt"));
   const autoP = h("button", { class: "btn primary", "data-a": "autooverclockplus", onclick: () => risky("auto", "autoOverclockPlus") }, t("Tuning_AutoOverclockPlus"));
   const autoO = h("button", { class: "btn primary", "data-a": "autooverclock", onclick: () => risky("auto", "autoOverclock") }, t("Tuning_AutoOverclock"));
   const sceneBtn = h("button", { class: "btn", title: t("Tuning_SceneTest_Hint"), onclick: () => exec("sceneTest") }, t("Tuning_SceneTest"));
@@ -250,10 +252,7 @@ export function mount(el) {
         body: [h("p", { class: "caption", style: { maxWidth: "90ch", marginTop: 0 } }, t("Tuning_FanCurve_Lede")), fan.banner, fan.body] }),
       box({ kind: "Power", ico: "bolt", title: t("Tuning_Auto"), sub: t("Tuning_Auto_Sub"), i: 2, actions: cancel,
         body: [h("p", { class: "caption", style: { maxWidth: "90ch", marginTop: 0 } }, t("Tuning_Auto_Note")),
-          h("div", { class: "auto-pair" },
-            h("div", {}, h("div", { class: "h3" }, t("Tuning_AutoUndervolt_Title")), h("p", { class: "caption" }, t("Tuning_AutoUndervolt_Desc")), autoU),
-            h("div", {}, h("div", { class: "h3", style: { color: "var(--hue)" } }, t("Tuning_AutoOverclock_Title")), h("p", { class: "caption" }, t("Tuning_AutoOverclock_Desc")), autoO),
-            h("div", { "data-nv": "" }, h("div", { class: "h3", style: { color: "var(--hue)" } }, t("Tuning_AutoOverclockPlus_Title")), h("p", { class: "caption" }, t("Tuning_AutoOverclockPlus_Desc")), autoP)),
+          h("div", { class: "auto-pair" }, autoCard("drop", "Tuning_AutoUndervolt", autoU), autoCard("bolt", "Tuning_AutoOverclock", autoO), autoCard("sparkle", "Tuning_AutoOverclockPlus", autoP, true)),
           running, result, log] }),
       box({ kind: "Gpu", ico: "chart", title: t("Tuning_SceneTest_Title"), sub: t("Tuning_SceneTest_Sub"), i: 3, a: "scene", actions: h("div", { class: "toolbar" }, sceneOpts, sceneBtn, sceneClear), body: [sceneList] }),
       box({ kind: "Power", ico: "bolt", title: t("Tuning_Rules_Title"), sub: t("Tuning_Rules_Sub"), i: 3, a: "rules",
@@ -270,7 +269,7 @@ export function mount(el) {
 
   // The design's sub-tabs: the card's own strip stays on top and one of the seven sections shows at a time (all of them are still built, so nothing they do changes).
   const secs = [...el.querySelectorAll(".has-device > .panel")].slice(1).concat(el.querySelector(".panels:not(.has-device) > .panel"));
-  const TABS = [["chart", "Tuning_Curve_Title"], ["fan", "Tuning_FanCurve_Title"], ["bolt", "Tuning_Auto"], ["gamepad", "Tuning_SceneTest_Title"], ["apps", "Tuning_Rules_Title"], ["layers", "Tuning_Profiles"], ["ram", "Tuning_Memory"]];
+  const TABS = [["chart", "Tuning_Tab_Curve"], ["fan", "Tuning_Tab_Fan"], ["bolt", "Tuning_Tab_Auto"], ["gamepad", "Tuning_Tab_Scene"], ["apps", "Tuning_Tab_Rules"], ["layers", "Tuning_Tab_Profiles"], ["ram", "Tuning_Tab_Memory"]];
   let tabAt = 0;
   const tabBar = h("div", { class: "tune-seg", role: "group", "aria-label": t("Nav_Tuning") }, TABS.map(([ic, k], i) => h("button", { type: "button", "aria-pressed": "false", onclick: () => pick(i) }, icon(ic), t(k))));
   const pick = (i) => { tabAt = i; secs.forEach((x, j) => { x.hidden = j !== i; }); [...tabBar.children].forEach((b, j) => b.setAttribute("aria-pressed", String(j === i))); };
@@ -337,21 +336,22 @@ export function mount(el) {
       rulesList.replaceChildren(...(x.rules.apps.length ? x.rules.apps.map((a) => {
         const sel = h("select", { class: "field", onchange: (e) => rule("profile", { exe: a.exe, profile: e.target.value }) }, ...profileNames.map((n) => h("option", { value: n }, n)));
         if (!profileNames.includes(a.profile)) sel.prepend(h("option", { value: a.profile }, a.profile)); sel.value = a.profile;
-        return h("div", { class: "toolbar", style: { padding: "4px 0" } }, h("b", {}, a.name), h("span", { class: "caption lat" }, a.exe), sel,
-          h("button", { class: "btn stop", onclick: () => rule("remove", { exe: a.exe }) }, t("Tuning_Delete")));
+        return h("div", { class: "prof-card" }, h("span", { class: "prof-ico" }, icon("apps")), h("div", { class: "prof-main" }, h("b", {}, a.name), h("span", { class: "caption lat" }, a.exe)),
+          h("div", { class: "acts" }, sel, h("button", { class: "btn stop", onclick: () => rule("remove", { exe: a.exe }) }, t("Tuning_Delete"))));
       }) : [h("p", { class: "caption" }, t("Tuning_Rules_Empty"))]));
     }
     const pk = JSON.stringify(x.profiles);
     if (pk !== shownProfiles) {
       shownProfiles = pk;
-      profiles.replaceChildren(...(x.profiles.length ? x.profiles.map((p) => h("div", { class: `report ${p.startup ? "active" : ""}`, style: { gridTemplateColumns: "auto 1fr auto" } },
-        h("span", { class: `pill ${p.kind === "Manual" ? "none" : "run"}` }, p.kindText),
-        h("span", {}, h("b", {}, p.name), "  ", h("span", { class: "caption lat" }, p.created), p.startup ? [" ", h("span", { class: "pill pass", title: t("Tuning_Startup_Hint") }, t("Tuning_Startup"))] : null),
-        h("div", { class: "acts", style: { gridColumn: 3, gridRow: "1 / 3" } },
+      profiles.replaceChildren(...(x.profiles.length ? x.profiles.map((p) => h("div", { class: `prof-card ${p.startup ? "active" : ""}` },
+        h("span", { class: "prof-ico" }, icon(p.kind === "Manual" ? "sliders" : "bolt")),
+        h("div", { class: "prof-main" }, h("div", { class: "row1" }, h("b", {}, p.name), h("span", { class: `pill ${p.kind === "Manual" ? "none" : "run"}` }, p.kindText),
+          p.startup ? h("span", { class: "pill pass", title: t("Tuning_Startup_Hint") }, t("Tuning_Startup")) : null, h("span", { class: "caption lat" }, p.created)),
+          h("span", { class: "sum" }, p.summary, p.evidence ? h("br") : null, p.evidence)),
+        h("div", { class: "acts" },
           h("button", { class: "btn", title: t("Tuning_LoadProfile_Hint"), onclick: () => exec("loadProfile", { index: String(p.index) }) }, t("Tuning_LoadProfile")),
           h("button", { class: "btn primary", onclick: () => exec("applyProfile", { index: String(p.index) }) }, t("Tuning_Apply")),
-          h("button", { class: "btn stop", onclick: () => exec("deleteProfile", { index: String(p.index) }) }, t("Tuning_Delete"))),
-        h("span", { class: "sum", style: { gridColumn: 2 } }, p.summary, p.evidence ? h("br") : null, p.evidence)))
+          h("button", { class: "btn stop", onclick: () => exec("deleteProfile", { index: String(p.index) }) }, t("Tuning_Delete")))))
         : [h("p", { class: "caption" }, t("Tuning_Profiles_Empty"))]));
     }
     memory.replaceChildren(...x.memory.flatMap((m) => [h("dt", { class: "lat" }, m.label), h("dd", {}, m.value)]));
