@@ -34,7 +34,7 @@ public static class LampArrayAdmission
         return null;
     }
 
-    private static bool Has(string text, string word) => text.Split([' ', '_', '-', '(', ')'], StringSplitOptions.RemoveEmptyEntries).Any(t => t.Equals(word, StringComparison.OrdinalIgnoreCase));
+    internal static bool Has(string text, string word) => text.Split([' ', '_', '-', '(', ')'], StringSplitOptions.RemoveEmptyEntries).Any(t => t.Equals(word, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>A keyboard that lights every key by itself: many lamps, and almost every letter key has one. Otherwise the lamps are zones and are drawn as a strip.</summary>
     public static bool PerKey(int lamps, int letterKeysWithALamp) => lamps >= 50 && letterKeysWithALamp >= 24;
