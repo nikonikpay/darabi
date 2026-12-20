@@ -2,7 +2,7 @@
 // double-click to stand them back up. A card's picture is an illustration of its kind of part, never a brand or model; the processor's own name is
 // written on its metal and the socket picks the Intel or AMD shape. Drawing stops while the page is hidden or off screen, while a benchmark runs and
 // with reduced motion (one still frame), and ends by itself when its card leaves the page.
-export function model3d(host, kind, { name: partName = '', socket = 'AM4', ram = '' } = {}) {
+export function model3d(host, kind, { name: partName = '', socket = 'AM4', ram = '', colors = null } = {}) {
 let socket6 = socket, cpuText6 = partName, motionOff6 = matchMedia('(prefers-reduced-motion: reduce)').matches
 const canvas=host.ownerDocument.createElement('canvas')
 canvas.style.cssText="width:100%;height:100%;display:block;cursor:grab;touch-action:none"
@@ -156,7 +156,7 @@ let pixels=new Uint8Array(512)
 function lights(t){
  const time=t*.0002
  for(let j=0;j<128;j++){
- const q=j/128,hue=((q*.35+time)%1)*360,c=fromHsl(hue,1,.57)
+ const q=j/128,own=colors?.(),hex=own?.length?own[Math.min(own.length-1,Math.floor(q*own.length))]:null,c=/^#[0-9a-f]{6}$/i.test(hex||'')?parseInt(hex.slice(1),16):fromHsl(((q*.35+time)%1)*360,1,.57)
  for(let m=0;m<3;m++)pixels[j*4+m]=(c>>(16-8*m))&255
  pixels[j*4+3]=255
  }

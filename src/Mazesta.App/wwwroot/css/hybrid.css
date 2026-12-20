@@ -442,3 +442,9 @@ button.tip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px
 .dash-dock .btn { justify-content: flex-start; gap: 10px; padding: 12px 14px; border-radius: 12px; }
 .dash-dock .btn svg { width: 18px; height: 18px; stroke: var(--accent); fill: none; }
 @media (prefers-reduced-motion: reduce) { .dash-rings .ring-fill { transition: none; } }
+/* The row of lights parts: a part with a model is that model, its name and a bar of its colours. */
+.rgb-part.has-model { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 112px auto auto; gap: 4px; align-items: stretch; padding: 8px 10px; min-width: 170px; text-align: start; }
+.rgb-part-model { position: relative; color: var(--accent); min-height: 0; }
+.rgb-part.has-model > span { font-weight: 700; font-size: 13px; }
+.rgb-part.has-model > i { display: block; height: 4px; border-radius: 3px; }
+.rgb-part { min-height: 150px; }

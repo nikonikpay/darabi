@@ -3,6 +3,7 @@
 // then a card for each device with the same choice and its own modes, and, for a board, the number of LEDs of each output (an addressable header is listed with
 // none until it is told). The makers' own lighting programs are stopped while the page holds the lights and started again when it lets go; the page says which.
 // Nothing is shown as done that the program refused.
+import { model3d } from "../model3d.js";
 import { call } from "../bridge.js";
 import { t } from "../i18n.js";
 import { h, icon } from "../ui.js";
@@ -10,6 +11,7 @@ import { box } from "../groups.js";
 import { coolerScreen } from "../cooler-screen.js";
 import { schematic, play, halt } from "../schematic.js";
 
+const MODEL3D = { Memory: "ram", Graphics: "gpu", Motherboard: "board", Cooler: "fan" };
 const ICON = { Motherboard: "board", Memory: "ram", Graphics: "gpu", Cooler: "fan", Strip: "strip", Keyboard: "keyboard", Mouse: "mouse", Storage: "drive", Case: "case", Other: "bolt" };
 const HUE = { Motherboard: "p-board", Memory: "p-ram", Graphics: "p-gpu", Cooler: "p-cpu", Storage: "p-storage", Strip: "p-net" };
 const PALETTE = ["#ff0000", "#ff5a00", "#ffa000", "#ffd400", "#a8ff00", "#00e676", "#00e5ff", "#2979ff", "#3d2bff", "#8e44ff", "#ff2bd6", "#ffffff"];
@@ -230,12 +232,25 @@ export function mount(el) {
   const partName = (all, i) => { const same = all.filter((x) => x.name === all[i].name); return same.length > 1 ? `${all[i].name} (${same.indexOf(all[i]) + 1})` : all[i].name; };
   const rail = h("div", { class: "rgb-rail", role: "group", "aria-label": t("Rgb_All"), hidden: true });
   const glow = (colors) => { const step = Math.max(1, Math.floor(colors.length / 8)), cs = colors.filter((_, i) => i % step === 0); return cs.length > 1 ? `linear-gradient(90deg, ${cs.join(", ")})` : cs[0] || "#000000"; };
+  const rails = new Map();
   function drawRail(s) {
     if (chosen !== "all" && !s.devices.some((d) => d.key === chosen)) chosen = "all";
-    const part = (key, ico, name, colors, cls) => h("button", { type: "button", class: `rgb-part ${cls}`, "data-key": key, title: name, onclick: () => select(key) }, icon(ico), h("span", { dir: "auto" }, name), h("i", { style: { background: glow(colors) } }));
+    // A part with a model is its own 3D picture (lit with the colours it reports), turned by dragging; the buttons are made once, so the models are not rebuilt at every poll.
+    const part = (key, ico, name, colors, cls, kind) => {
+      let b = rails.get(key);
+      if (!b) {
+        const model = MODEL3D[kind] ? h("div", { class: "rgb-part-model" }) : null;
+        b = h("button", { type: "button", class: `rgb-part ${cls}${model ? " has-model" : ""}`, "data-key": key, onclick: (e) => { if (!e.target.closest("canvas") || !b.dragged) select(key); } }, model ?? icon(ico), h("span", { dir: "auto" }), h("i"));
+        if (model) { model3d(model, MODEL3D[kind], { name, ram: name, colors: () => b.colors }); model.addEventListener("pointerdown", () => { b.dragged = false; }); model.addEventListener("pointermove", () => { b.dragged = true; }); }
+        rails.set(key, b);
+      }
+      b.colors = colors; b.title = name; b.querySelector("span").textContent = name; b.querySelector("i").style.background = glow(colors);
+      return b;
+    };
     rail.hidden = !s.devices.length;
     rail.replaceChildren(part("all", "sliders", t("Rgb_All"), s.devices.map((d) => d.colors[0] || "#000000"), "p-lights-all"),
-      ...s.devices.map((d, i) => part(d.key, ICON[d.kind] || "bolt", partName(s.devices, i), d.colors, HUE[d.kind] || "p-tool")));
+      ...s.devices.map((d, i) => part(d.key, ICON[d.kind] || "bolt", partName(s.devices, i), d.colors, HUE[d.kind] || "p-tool", d.kind)));
+    for (const b of rail.children) b.setAttribute("aria-pressed", String(b.dataset.key === chosen));
   }
   function select(key) {
     chosen = key;
