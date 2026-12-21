@@ -217,7 +217,15 @@ public sealed class FrameRateMonitor(ILogger log) : IFrameRateSource, IDisposabl
         double[]? app; lock (_lock) app = _appFrames.TryGetValue(target.Pid, out var aq) && aq.Count > 0 ? [.. aq] : null;
         double[] lag; lock (_lock) lag = _lags.TryGetValue(target.Pid, out var lq) ? [.. lq.Where(s => now - s.At <= LagWindowSeconds).Select(s => s.Ms).Order()] : [];
         // The median of at least three test inputs; fewer say nothing.
-        return FrameTimeStats.Compute(frames[target.Pid], now, target.Pid, name, app) is { } reading ? reading with { InputLagMs = lag.Length >= 3 ? lag[lag.Length / 2] : null } : null;
+        if (FrameTimeStats.Compute(frames[target.Pid], now, target.Pid, name, app) is not { } reading) return null;
+        // The window in front is the one being drawn (a child process draws for it); a program drawing behind another's window says nothing of its size.
+        var (up, gen) = GameFacts.Of(target.Link == FrameLink.Descendant ? foreground : target.Pid);
+        return reading with
+        {
+            InputLagMs = lag.Length >= 3 ? lag[lag.Length / 2] : null,
+            OutputResolution = target.Link != FrameLink.Busiest ? GameFacts.OutputResolution(hwnd) : null,
+            Upscaler = up, FrameGenTech = reading.Multiplier is > 1 ? gen : null,
+        };
     }
 
     private static string? Name(int pid) { try { using var p = Process.GetProcessById(pid); return p.ProcessName; } catch (Exception e) when (e is ArgumentException or InvalidOperationException) { return null; } }

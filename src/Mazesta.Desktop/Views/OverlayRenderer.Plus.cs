@@ -23,7 +23,7 @@ public static partial class OverlayRenderer
         {
             string[] first = ["low1", "low01", "fps.avg", "fps.min", "fps.max"];
             bool generating = Fg().Length > 0;
-            return s.Rows.Where(r => generating || r.Id is not ("appfps" or "fgx" or "appft" or "inputlag"))
+            return s.Rows.Where(r => generating || r.Id is not ("appfps" or "fgx" or "fgtech" or "appft" or "inputlag"))
                 .OrderBy(r => Array.IndexOf(first, r.Id) is var i && i < 0 ? first.Length : i);
         }
         private IEnumerable<OverlaySection> InOrder(params OverlayPart[] parts) => vm.Sections.Where(s => parts.Contains(s.Part)).OrderBy(s => Array.IndexOf(parts, s.Part));

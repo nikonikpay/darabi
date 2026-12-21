@@ -3450,6 +3450,9 @@ Next: repeat with another cable and port; connect the two computers directly; up
   <data name="Web_Runs_Note_Client" xml:space="preserve"><value>The recorded runs of this benchmark, newest first.</value></data>
   <data name="Overlay_Low01" xml:space="preserve"><value>0.1% low</value></data>
   <data name="Overlay_AppFps" xml:space="preserve"><value>Game frames (without generated)</value></data>
+  <data name="Overlay_FgTech" xml:space="preserve"><value>Frame generation type</value></data>
+  <data name="Overlay_Res" xml:space="preserve"><value>Output resolution</value></data>
+  <data name="Overlay_Upscaler" xml:space="preserve"><value>Upscaler (DLSS, FSR, XeSS)</value></data>
   <data name="Overlay_FgX" xml:space="preserve"><value>Frame generation (×)</value></data>
   <data name="Overlay_InputLag" xml:space="preserve"><value>Game input lag (to present)</value></data>
   <data name="Overlay_AppFrameTime" xml:space="preserve"><value>Game frame time (without generated)</value></data>

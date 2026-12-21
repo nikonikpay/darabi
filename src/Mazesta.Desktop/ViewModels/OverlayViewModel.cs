@@ -118,12 +118,12 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
     public static bool HasFixedSet(string layout) => ThemeSet(layout) is not null;
     private static string? ThemeSet(string layout) => layout switch
     {
-        "bar" => "fps fgx frametime gpu.load gpu.temp gpu.power cpu.load cpu.temp cpu.power ram.used net.ping net.down net.up",
-        "performance" or "table" => "fps low1 low01 fgx frametime gpu.load gpu.temp gpu.power cpu.load cpu.temp cpu.power gpu.vram gpu.vramload ram.used ram.load net.ping net.down net.up",
+        "bar" => "fps fgx fgtech res upscaler frametime gpu.load gpu.temp gpu.power cpu.load cpu.temp cpu.power ram.used net.ping net.down net.up",
+        "performance" or "table" => "fps low1 low01 fgx fgtech res upscaler frametime gpu.load gpu.temp gpu.power cpu.load cpu.temp cpu.power gpu.vram gpu.vramload ram.used ram.load net.ping net.down net.up",
         "thermals" => "cpu.temp cpu.hotcore cpu.tctl cpu.ccdtemp1 cpu.ccdtemp2 cpu.ccdtemp3 cpu.ccdtemp4 cpu.ccdtemp5 cpu.ccdtemp6 cpu.ccdtemp7 cpu.ccdtemp8 gpu.hotspot gpu.temp gpu.vramtemp ram.temp storage.temp",
         "sensors" => "cpu.load cpu.maxthread cpu.temp cpu.hotcore cpu.tctl cpu.ccdtemp1 cpu.ccdtemp2 cpu.ccdtemp3 cpu.ccdtemp4 cpu.ccdtemp5 cpu.ccdtemp6 cpu.ccdtemp7 cpu.ccdtemp8 cpu.clock cpu.maxclock cpu.power cpu.voltage gpu.load gpu.temp gpu.hotspot gpu.vramtemp gpu.vram gpu.vramload gpu.clock gpu.memclock gpu.power gpu.voltage gpu.fan gpu.fanrpm ram.load ram.used ram.temp ram.speed storage.temp storage.activity storage.read storage.write",
-        "cards" => "fps fgx frametime low1 low01 gpu.load gpu.temp gpu.clock gpu.power gpu.voltage cpu.load cpu.temp cpu.clock cpu.power cpu.voltage ram.used ram.load net.ping net.loss net.jitter net.down net.up",
-        "column" => "fps fgx frametime low1 low01 gpu.load gpu.temp gpu.clock gpu.power cpu.load cpu.temp cpu.clock cpu.power gpu.vram gpu.vramload ram.used ram.load net.ping net.loss net.down net.up",
+        "cards" => "fps fgx fgtech res upscaler frametime low1 low01 gpu.load gpu.temp gpu.clock gpu.power gpu.voltage cpu.load cpu.temp cpu.clock cpu.power cpu.voltage ram.used ram.load net.ping net.loss net.jitter net.down net.up",
+        "column" => "fps fgx fgtech res upscaler frametime low1 low01 gpu.load gpu.temp gpu.clock gpu.power cpu.load cpu.temp cpu.clock cpu.power gpu.vram gpu.vramload ram.used ram.load net.ping net.loss net.down net.up",
         "heat" => "cpu.temp cpu.hotcore cpu.tctl cpu.ccdtemp1 cpu.ccdtemp2 cpu.ccdtemp3 cpu.ccdtemp4 cpu.ccdtemp5 cpu.ccdtemp6 cpu.ccdtemp7 cpu.ccdtemp8 gpu.temp gpu.hotspot gpu.vramtemp ram.temp storage.temp",
         _ => null,
     };
@@ -131,8 +131,8 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
     /// <summary>What a look shows when the user has not chosen: its places, less the ones it offers but starts without.</summary>
     private static string? ThemeStart(string layout) => layout switch
     {
-        "cards" => "fps fgx frametime low1 low01 gpu.load gpu.temp gpu.clock gpu.power cpu.load cpu.temp cpu.clock cpu.power ram.used net.ping net.loss",
-        "column" => "fps fgx frametime low1 low01 gpu.load gpu.temp gpu.power cpu.load cpu.temp cpu.power gpu.vram gpu.vramload ram.used ram.load net.ping net.down net.up",
+        "cards" => "fps fgx fgtech res upscaler frametime low1 low01 gpu.load gpu.temp gpu.clock gpu.power cpu.load cpu.temp cpu.clock cpu.power ram.used net.ping net.loss",
+        "column" => "fps fgx fgtech res upscaler frametime low1 low01 gpu.load gpu.temp gpu.power cpu.load cpu.temp cpu.power gpu.vram gpu.vramload ram.used ram.load net.ping net.down net.up",
         "heat" => "cpu.temp cpu.hotcore cpu.tctl cpu.ccdtemp1 cpu.ccdtemp2 gpu.temp gpu.hotspot gpu.vramtemp ram.temp storage.temp",
         _ => ThemeSet(layout),
     };
@@ -213,7 +213,7 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
         var game = Sections.FirstOrDefault(s => s.Part == OverlayPart.Gaming)?.Rows ?? [];
         HeroFps = game.FirstOrDefault(r => r.Id == "fps"); HeroLow = game.FirstOrDefault(r => r.Id == "low1"); HeroLow01 = game.FirstOrDefault(r => r.Id == "low01"); HeroFrameTime = game.FirstOrDefault(r => r.Id == "frametime");
         HeroAvg = game.FirstOrDefault(r => r.Id == "fps.avg"); HeroMin = game.FirstOrDefault(r => r.Id == "fps.min"); HeroMax = game.FirstOrDefault(r => r.Id == "fps.max");
-        HeroExtra = [.. from x in new[] { ("appfps", "RAW FPS"), ("fgx", "FG"), ("appft", "RAW MS"), ("inputlag", "LAG MS") }
+        HeroExtra = [.. from x in new[] { ("res", "RES"), ("upscaler", "SCALER"), ("appfps", "RAW FPS"), ("fgx", "FG"), ("fgtech", "FG TYPE"), ("appft", "RAW MS"), ("inputlag", "LAG MS") }
                         let row = game.FirstOrDefault(r => r.Id == x.Item1) where row is not null select (row, x.Item2)];
         engine.SnapshotPublished += OnSnapshot;
     }
@@ -297,6 +297,12 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
             else if (section.Part == OverlayPart.Storage && DriveSubtitle(section) is { } drive) section.Subtitle = drive;
             foreach (var row in section.Rows)
             {
+                if (row.Item.IsTextItem)
+                {
+                    // Words, not a number: no chart, no peak, no bar.
+                    row.Value = TextValue(row.Id, Frames) ?? Missing; row.Number = row.Value; row.UnitText = ""; row.Fraction = 0;
+                    continue;
+                }
                 double? v = row.Item.IsStatic ? StaticValue(row.Id) : row.Item.IsFrameItem ? FrameValue(row.Id, Frames) : row.Item.IsPingItem ? PingValue(row.Id, Ping)
                     : row.Item.Of is not null ? Share(_latest.GetValueOrDefault(row.Sensors[0]), _latest.GetValueOrDefault(row.Sensors[1]))
                     : OverlayCatalog.Combine(row.Item.Aggregate, row.Sensors.Select(id => _latest.GetValueOrDefault(id)));
@@ -320,6 +326,9 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
 
     /// <summary>What the machine is, not what it does: the speed the RAM is set to run at (the app read it once from the modules); null until known, then the dash.</summary>
     private double? StaticValue(string id) => id == "ram.speed" ? _memory?.Invoke()?.SpeedMts : null;
+
+    /// <summary>The words of a text item, or null while the game is not drawing or the thing cannot be told.</summary>
+    internal static string? TextValue(string id, FrameRateReading? f) => f is null ? null : id switch { "res" => f.OutputResolution, "upscaler" => f.Upscaler, "fgtech" => f.FrameGenTech, _ => null };
 
     private double? FrameValue(string id, FrameRateReading? f) => id switch
     {

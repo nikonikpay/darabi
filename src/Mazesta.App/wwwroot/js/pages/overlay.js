@@ -198,6 +198,7 @@ export function mount(el) {
   function current(it) {
     if (it.id === "ram.speed") return it.fixedText ? { v: 0, text: it.fixedText } : null;   // what the RAM is set to run at: a fact, not a sensor
     if (it.frame) {
+      if (it.id === "res" || it.id === "upscaler" || it.id === "fgtech") { const w = frames && frames[it.id]; return w ? { v: 0, text: w } : null; }
       const v = frames && { fps: frames.fps, low1: frames.low1, low01: frames.low01, appfps: frames.appfps, fgx: frames.fgx, frametime: frames.frametime, appft: frames.appft, inputlag: frames.inputlag, "fps.avg": frames.avg, "fps.min": frames.min, "fps.max": frames.max,
         "net.ping": frames.ping, "net.loss": frames.loss, "net.jitter": frames.jitter }[it.id];
       if (v === null || v === undefined) return null;
@@ -234,7 +235,7 @@ export function mount(el) {
   // in the part's colour under its bold title, each reading's number with its unit small, a scale for a share of a fixed top or its trace.
   // As a line: the same boxes in one strip, each reading a label over its number ———
   function split(c) { if (!c) return ["—", ""]; const i = c.text.lastIndexOf(" "); return i > 0 ? [c.text.slice(0, i), c.text.slice(i + 1)] : [c.text, ""]; }
-  const EXTRA = [["appfps", "RAW FPS"], ["fgx", "FG"], ["appft", "RAW MS"], ["inputlag", "LAG MS"]];
+  const EXTRA = [["res", "RES"], ["upscaler", "SCALER"], ["appfps", "RAW FPS"], ["fgx", "FG"], ["fgtech", "FG TYPE"], ["appft", "RAW MS"], ["inputlag", "LAG MS"]];
   function renderPreview() {
     preview.classList.toggle("themed", !!state.themed);
     if (state.themed) { if (picture.parentNode !== preview) preview.replaceChildren(picture); return; }

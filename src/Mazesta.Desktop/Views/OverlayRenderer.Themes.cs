@@ -64,9 +64,13 @@ public static partial class OverlayRenderer
         private static string Join(params string?[] parts) => string.Join("  ·  ", parts.Where(p => !string.IsNullOrEmpty(p) && p != OverlayViewModel.Missing));
         /// <summary>"8.2 / 24 GB" when the whole is known, else the used figure alone.</summary>
         private string Of(string id, string? whole) => whole is null || N(id) == OverlayViewModel.Missing ? V(id) : $"{N(id)} / {whole}";
+        /// <summary>The size the game is drawn at and the upscaler it has loaded: "1920×1080  ·  DLSS".</summary>
+        private string Scale() => Join(Has("res") ? N("res") : null, Has("upscaler") ? N("upscaler") : null);
+        /// <summary>The line under the frame rate: the size and upscaler, then the frame-generation figures.</summary>
+        private string FgLine() => Join(Scale(), Fg());
         /// <summary>The frame-generation figures, only while frames are being generated: "FG ×2.0 · RAW 56 FPS · LAG 48 ms".</summary>
         private string Fg() => R("fgx") is { } x && x.Number.StartsWith('×') && x.Number != "×1"
-            ? Join(Say("Fg") + " " + x.Number, Has("appfps") ? Say("Raw") + " " + V("appfps") : null, Has("inputlag") ? Say("Lag") + " " + V("inputlag") : null) : "";
+            ? Join(Say("Fg") + " " + x.Number + (Has("fgtech") && N("fgtech") != OverlayViewModel.Missing ? " " + N("fgtech") : ""), Has("appfps") ? Say("Raw") + " " + V("appfps") : null, Has("inputlag") ? Say("Lag") + " " + V("inputlag") : null) : "";
 
         /// <summary>Where something <paramref name="w"/> wide at <paramref name="x"/> goes: unchanged in English, mirrored in Persian.</summary>
         private float X(float x, float w = 0) => vm.English || _g is null ? x : _size.Width - x - w;
@@ -183,7 +187,7 @@ public static partial class OverlayRenderer
                 T(N("fps"), 28, Color.White, x, H / 2, num: true); x += slot + 5;
                 x += T("FPS", 11, Yellow, x, H / 2 + 6) + 10;
                 if (Has("frametime")) { Graph(new RectangleF(x, 16, 70, 24), Trend("frametime"), Yellow); x += 70; }
-                if (Fg() is var fg && fg.Length > 0) x += T(fg, 10.5f, Yellow, x + 10, H / 2) + 10;
+                if (FgLine() is var fg && fg.Length > 0) x += T(fg, 10.5f, Yellow, x + 10, H / 2) + 10;
                 x += 14;
             }
             void Cell(string name, Color hue, string main, string sub)
@@ -216,7 +220,7 @@ public static partial class OverlayRenderer
                 T("0.1% LOW", 10.5f, Soft, x + w / 2, y + 10); T(N("low01"), 16, Color.White, x + w, y + 10, 1, num: true);
                 y += 24;
             }
-            if (Fg() is var fg && fg.Length > 0) { T(fg, 10.5f, Yellow, x, y + 8); y += 18; }
+            if (FgLine() is var fg && fg.Length > 0) { T(fg, 10.5f, Yellow, x, y + 8); y += 18; }
             y += 4;
             void Line(string name, Color hue, string main, string side)
             {
@@ -250,7 +254,7 @@ public static partial class OverlayRenderer
                 float a = T("1% LOW", 10.5f, Soft, x, y + 9); T(N("low1"), 15, Color.White, x + a + 10, y + 9, num: true);
                 a = T("0.1% LOW", 10.5f, Soft, x + w / 2, y + 9); T(N("low01"), 15, Color.White, x + w / 2 + a + 10, y + 9, num: true);
                 y += 22;
-                if (Fg() is var fg && fg.Length > 0) { T(fg, 10.5f, Yellow, x, y + 8); y += 18; }
+                if (FgLine() is var fg && fg.Length > 0) { T(fg, 10.5f, Yellow, x, y + 8); y += 18; }
                 Rule(x - 6, y + 2, x + w + 6, y + 2, rule); y += 6;
             }
             float c1 = x + 182, c2 = x + 252, c3 = x + w;

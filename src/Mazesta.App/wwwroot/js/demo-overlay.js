@@ -72,6 +72,6 @@ export function frames(emit) {
   // A scene that swings and now and then stutters, so the preview's trace has something to show.
   const fps = 128 + 16 * Math.sin(Date.now() / 9000) + Math.random() * 8 - (Math.random() < 0.12 ? 40 : 0);
   session.n++; session.sum += fps; session.min = Math.min(session.min, fps); session.max = Math.max(session.max, fps);
-  emit("overlayFrames", { fps, low1: 96 + Math.random() * 6, frametime: 1000 / fps, app: "Cyberpunk2077", avg: session.sum / session.n, min: session.min, max: session.max,
+  emit("overlayFrames", { fps, low1: 96 + Math.random() * 6, frametime: 1000 / fps, res: "1920×1080", upscaler: "DLSS", app: "Cyberpunk2077", avg: session.sum / session.n, min: session.min, max: session.max,
     ping: 38 + Math.random() * 9, loss: Math.random() < 0.2 ? 3.3 : 0, jitter: 2 + Math.random() * 3 });
 }

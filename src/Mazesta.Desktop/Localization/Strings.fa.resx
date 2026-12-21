@@ -3450,6 +3450,9 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Web_Runs_Note_Client" xml:space="preserve"><value>اجراهای ثبت‌شدهٔ این بنچمارک، تازه‌ترین اول.</value></data>
   <data name="Overlay_Low01" xml:space="preserve"><value>0.1% low</value></data>
   <data name="Overlay_AppFps" xml:space="preserve"><value>فریم خام بازی (بدون جنریت‌شده)</value></data>
+  <data name="Overlay_FgTech" xml:space="preserve"><value>نوع فریم جنریشن</value></data>
+  <data name="Overlay_Res" xml:space="preserve"><value>رزولوشن خروجی</value></data>
+  <data name="Overlay_Upscaler" xml:space="preserve"><value>آپ‌اسکیلر (DLSS، FSR، XeSS)</value></data>
   <data name="Overlay_FgX" xml:space="preserve"><value>ضریب فریم جنریشن</value></data>
   <data name="Overlay_InputLag" xml:space="preserve"><value>تأخیر ورودی بازی (تا ارسال فریم)</value></data>
   <data name="Overlay_AppFrameTime" xml:space="preserve"><value>زمان فریم خام (بدون جنریت‌شده)</value></data>

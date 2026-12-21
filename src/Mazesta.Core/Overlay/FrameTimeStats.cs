@@ -11,6 +11,12 @@ public sealed record FrameRateReading(double Fps, double? Low1Fps, double FrameT
     public double? AppFrameTimeMs => AppFps > 0 ? 1000 / AppFps : null;
     /// <summary>From a test input reaching the game to the present of the frame that took it; mouse and screen are not in it.</summary>
     public double? InputLagMs { get; init; }
+    /// <summary>The size of the window being drawn ("1920×1080"): the surface the game presents, after any upscaling. Null when the window cannot be told.</summary>
+    public string? OutputResolution { get; init; }
+    /// <summary>The upscalers among the libraries the game has loaded ("DLSS", "FSR", "XeSS"; several joined by " / "). A loaded library is not proof it is the one in use.</summary>
+    public string? Upscaler { get; init; }
+    /// <summary>The frame-generation libraries the game has loaded, only while frames are really being generated (the measured multiplier is above 1).</summary>
+    public string? FrameGenTech { get; init; }
 }
 
 /// <summary>

@@ -75,6 +75,12 @@ public class OverlayTests
         Assert.Equal(10, r.Low01Fps!.Value, 1); Assert.True(r.Low1Fps!.Value > 90);
         var few = Frames(100, 4); Assert.Null(FrameTimeStats.Compute(few, few[^1], 1, null)!.Low01Fps);   // 400 intervals: under the 500 needed
     }
+    [Theory] [InlineData(124, 40, 3.0)] [InlineData(140, 40, 3.5)] [InlineData(160, 80, 2.0)] [InlineData(108, 40, 2.5)]
+    public void The_multiplier_snaps_to_whole_or_half_steps(int shown, int game, double expected)
+    {
+        var s = Frames(shown, 3); var g = Frames(game, 3);
+        Assert.Equal(expected, FrameTimeStats.Compute(s, s[^1], 1, null, g)!.Multiplier!.Value, 3);
+    }
     [Fact] public void The_multiplier_is_measured_from_both_rates_and_absent_without_game_frames()
     {
         var shown = Frames(120, 3); var game = Frames(40, 3);

@@ -19,7 +19,7 @@ public static partial class OverlayRenderer
                 if (Has("low01")) { T("0.1% LOW", 10.5f, Soft, x + w / 2, y + 10); T(N("low01"), 16, Color.White, x + w, y + 10, 1, num: true); }
                 y += 26;
             }
-            if (Fg() is var fg && fg.Length > 0) { T(fg, 10.5f, Yellow, x, y + 8); y += 18; }
+            if (FgLine() is var fg && fg.Length > 0) { T(fg, 10.5f, Yellow, x, y + 8); y += 18; }
             return y;
         }
 
