@@ -203,7 +203,7 @@ export function mount(el) {
       if (v === null || v === undefined) return null;
       // The link's figures come from the echoes the overlay sends while it is on screen: ping and jitter in ms, loss in percent.
       if (it.id.startsWith("net.")) return { v, text: it.id === "net.loss" ? `${Math.round(v)} %` : `${it.id === "net.jitter" ? v.toFixed(1) : Math.round(v)} ms` };
-      return { v, text: it.id === "frametime" || it.id === "appft" || it.id === "inputlag" ? `${v.toFixed(1)} ms` : it.id === "fgx" ? `×${v.toFixed(1)}` : `${Math.round(v)} FPS` };
+      return { v, text: it.id === "frametime" || it.id === "appft" || it.id === "inputlag" ? `${v.toFixed(1)} ms` : it.id === "fgx" ? `×${Math.round(v * 2) / 2}` : `${Math.round(v)} FPS` };
     }
     // A share of a whole (graphics memory in use): the first sensor over the second, as a percentage; nothing when either is missing.
     if (it.aggregate === "Share") {

@@ -65,7 +65,7 @@ public static partial class OverlayRenderer
         /// <summary>"8.2 / 24 GB" when the whole is known, else the used figure alone.</summary>
         private string Of(string id, string? whole) => whole is null || N(id) == OverlayViewModel.Missing ? V(id) : $"{N(id)} / {whole}";
         /// <summary>The frame-generation figures, only while frames are being generated: "FG ×2.0 · RAW 56 FPS · LAG 48 ms".</summary>
-        private string Fg() => R("fgx") is { } x && x.Number.StartsWith('×') && x.Number != "×1.0"
+        private string Fg() => R("fgx") is { } x && x.Number.StartsWith('×') && x.Number != "×1"
             ? Join(Say("Fg") + " " + x.Number, Has("appfps") ? Say("Raw") + " " + V("appfps") : null, Has("inputlag") ? Say("Lag") + " " + V("inputlag") : null) : "";
 
         /// <summary>Where something <paramref name="w"/> wide at <paramref name="x"/> goes: unchanged in English, mirrored in Persian.</summary>

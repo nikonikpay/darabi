@@ -36,7 +36,8 @@ public static class FrameTimeStats
         if (now - (presents.Count > 0 ? presents[^1] : double.MinValue) > StaleSeconds || Rate(presents) is not { } fps) return null;
         double newest = presents[^1];
         double? appFps = appFrames is { Count: > 1 } a && now - a[^1] <= StaleSeconds ? Rate(a) : null;
-        double? multiplier = appFps is > 0 ? Math.Round(fps / appFps.Value, 1) : null;
+        // Frame generation comes in whole steps or half steps (2x, 3x, 3.5x): a measured 3.1 is 3, never "3.1x".
+        double? multiplier = appFps is > 0 ? Math.Round(fps / appFps.Value * 2, MidpointRounding.AwayFromZero) / 2 : null;
 
         double? low = Low(presents, newest, LowWindowSeconds, MinFramesForLow, 0.99), low01 = Low(presents, newest, Low01WindowSeconds, MinFramesForLow01, 0.999);
         return new FrameRateReading(fps, low, 1000 / fps, processId, app, low01, appFps, multiplier);

@@ -348,7 +348,7 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
     internal static string FormatPing(string id, double v) => id == "net.loss" ? v.ToString("F0", CultureInfo.InvariantCulture) + " %" : v.ToString(id == "net.jitter" ? "F1" : "F0", CultureInfo.InvariantCulture) + " ms";
     private static string Text(OverlayRow row, double v) => row.Item.IsStatic ? v.ToString("F0", CultureInfo.InvariantCulture) + " MT/s" : row.Item.IsFrameItem ? FormatFrame(row.Id, v) : row.Item.IsPingItem ? FormatPing(row.Id, v) : Format(v, row.Unit);
 
-    internal static string FormatFrame(string id, double v) => id == "fgx" ? "×" + v.ToString("F1", CultureInfo.InvariantCulture) : id is "frametime" or "appft" or "inputlag" ? v.ToString("F1", CultureInfo.InvariantCulture) + " ms" : v.ToString("F0", CultureInfo.InvariantCulture) + " FPS";
+    internal static string FormatFrame(string id, double v) => id == "fgx" ? "×" + v.ToString("0.#", CultureInfo.InvariantCulture) : id is "frametime" or "appft" or "inputlag" ? v.ToString("F1", CultureInfo.InvariantCulture) + " ms" : v.ToString("F0", CultureInfo.InvariantCulture) + " FPS";
 
     /// <summary>Short forms for a glance: whole numbers except voltage; memory in GB once it passes a gigabyte.</summary>
     internal static string Format(double v, Unit unit)
