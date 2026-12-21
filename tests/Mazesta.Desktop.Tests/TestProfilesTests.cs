@@ -17,7 +17,7 @@ public class TestProfilesTests
     [Fact] public void Quick_runs_each_test_two_minutes_the_drive_one_and_the_3d_scene_one_walk_but_no_network_test()
     {
         var quick = TestProfiles.All.Single(p => p.Id == "quick").Tests;
-        Assert.All(quick, t => Assert.Equal(t.TestId switch { "storage.smart" => 5, "storage.sequential" => 60, "gpu.scene.d3d" => 162, _ => 120 }, t.Seconds));
+        Assert.All(quick, t => Assert.Equal(t.TestId switch { "storage.smart" => 5, "storage.sequential" => 60, "gpu.scene.d3d" => 162, "power.combined" => 180, _ => 120 }, t.Seconds));
         Assert.Contains(quick, t => t.TestId == "power.combined"); Assert.Contains(quick, t => t.TestId == "gpu.vram"); Assert.DoesNotContain(quick, t => t.TestId.StartsWith("network."));
         Assert.DoesNotContain(TestProfiles.All, p => p.Id == "deep");
     }
@@ -25,14 +25,15 @@ public class TestProfilesTests
     [Fact] public void Every_profile_with_a_graphics_test_also_runs_the_graphics_temperature_test()
         => Assert.All(TestProfiles.All.Where(p => p.Tests.Any(t => t.TestId.StartsWith("gpu."))), p => Assert.Contains(p.Tests, t => t.TestId == "gpu.thermal"));
 
-    [Fact] public void The_quick_and_default_sets_render_on_the_processor_and_the_card_at_once()
+    [Fact] public void The_quick_and_default_sets_run_one_by_one_and_end_with_the_processor_the_card_and_the_ram_together()
     {
         foreach (var id in new[] { "quick", "standard" })
         {
-            var p = TestProfiles.All.Single(x => x.Id == id); var group = p.Tests.Where(t => t.Parallel).Select(t => t.TestId).ToList();
-            Assert.Equal(["cpu.render", "gpu.render"], group);
-            Assert.Equal(p.Tests.Single(t => t.TestId == "cpu.render").Seconds, p.Tests.Single(t => t.TestId == "gpu.render").Seconds);   // together for the same time
-            Assert.Equal(p.Tests.Sum(t => t.Seconds) - p.Tests.Single(t => t.TestId == "gpu.render").Seconds, p.Seconds);   // the overlap is counted once
+            var p = TestProfiles.All.Single(x => x.Id == id);
+            Assert.DoesNotContain(p.Tests, t => t.Parallel);   // no overlap before the end: one round of single tests
+            Assert.Equal("power.combined", p.Tests[^1].TestId);   // the combined test (processor, card and RAM at once) comes last
+            Assert.Contains(p.Tests, t => t.TestId == "cpu.linpack"); Assert.Contains(p.Tests, t => t.TestId == "memory.sequence");
+            Assert.Equal(p.Tests.Sum(t => t.Seconds), p.Seconds);
         }
     }
 
@@ -66,7 +67,7 @@ public class TestProfilesTests
         string dir = Path.Combine(Path.GetTempPath(), "mazesta-profile-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(dir);
         try
         {
-            ITestExecutor[] executors = [new Stub(new(new TestId("cpu.stress"), "Test_Cpu_Stress", 60)), new Stub(new(new TestId("memory.pattern"), "Test_Memory_Pattern", 60)), new Stub(new(new TestId("cpu.fft"), "Test_Cpu_Fft", 60))];
+            ITestExecutor[] executors = [new Stub(new(new TestId("cpu.stress"), "Test_Cpu_Stress", 60)), new Stub(new(new TestId("memory.sequence"), "Test_Memory_Sequence", 60)), new Stub(new(new TestId("cpu.fft"), "Test_Cpu_Fft", 60))];
             var engine = new TestEngine(executors, new JsonStore<TestSessionCheckpoint>(Path.Combine(dir, "cp.json"), new SchemaMigrator([]), TestSessionCheckpoint.CurrentSchemaVersion, NullLogger.Instance), new Clock());
             using var vm = new TestCenterViewModel(engine, executors, a => { a(); return null!; });
             vm.Rows[2].IsSelected = true;   // chosen before: a profile replaces the selection

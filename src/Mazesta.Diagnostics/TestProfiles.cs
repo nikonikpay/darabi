@@ -25,12 +25,13 @@ public static class TestProfiles
         // The owner's choice: two minutes a test, one for the drive, and the 3D garden for one whole walk (162 s). On 64 GB of RAM two minutes may
         // not reach every pattern, and the RAM test then says Inconclusive rather than passing.
         new("quick", "Profile_Quick", "Profile_Quick_Note",
-            [new("cpu.stress", 120), new("cpu.render", 120, Parallel: true), new("gpu.render", 120, Parallel: true), new("memory.pattern", 120), new("gpu.steady", 120), new("gpu.vram", 120), new("gpu.thermal", 120), new("gpu.scene.d3d", 162), new("power.combined", 120),
-             new("storage.sequential", 60), new("storage.smart", 5)]),
+            // One round of the tests one by one, then the processor, the card and the RAM together for the last minutes (power.combined carries all three).
+            [new("cpu.stress", 120), new("cpu.linpack", 120), new("cpu.render", 120), new("gpu.render", 120), new("memory.sequence", 120, Preset("all")), new("gpu.steady", 120), new("gpu.vram", 120), new("gpu.thermal", 120), new("gpu.scene.d3d", 162),
+             new("storage.sequential", 60), new("storage.smart", 5), new("power.combined", 180)]),
         new("standard", "Profile_Standard", "Profile_Standard_Note",
-            [new("cpu.stress", 300), new("cpu.vector", 300), new("cpu.linpack", 300), new("cpu.render", 450, Parallel: true), new("gpu.render", 450, Parallel: true), new("cpu.singlecore", 600), new("memory.pattern", 900), new("memory.sequence", 600),
+            [new("cpu.stress", 300), new("cpu.vector", 300), new("cpu.linpack", 300), new("cpu.render", 450), new("gpu.render", 450), new("cpu.singlecore", 600), new("memory.pattern", 900), new("memory.sequence", 600, Preset("all")),
              new("gpu.steady", 300), new("gpu.vram", 300), new("gpu.thermal", 300), new("gpu.scene.d3d", 120), new("storage.sequential", 60), new("storage.random4k", 60),
-             new("network.latency", 30), new("network.speed", 30), new("power.combined", 300), new("storage.smart", 5)]),
+             new("network.latency", 30), new("network.speed", 30), new("storage.smart", 5), new("power.combined", 300)]),
         new("transient", "Profile_Transient", "Profile_Transient_Note",
             [new("cpu.singlecore", 1200), new("cpu.vector", 300), new("gpu.variable", 600), new("gpu.pulse", 600), new("gpu.thermal", 300), new("power.combined", 600)]),
         // A working day's changes of state instead of full load: for the machine that passes every stress test and still crashes at the desk.

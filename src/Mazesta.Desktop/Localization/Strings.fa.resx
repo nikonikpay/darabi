@@ -435,7 +435,7 @@
     <value>GPU · رندر صحنه Ray Tracing</value>
   </data>
   <data name="Test_Power_Combined" xml:space="preserve">
-    <value>توان · CPU و GPU هم‌زمان</value>
+    <value>توان · CPU، GPU و RAM هم‌زمان</value>
   </data>
   <data name="Test_Option_MemoryMb" xml:space="preserve">
     <value>حافظه مورد آزمون (MB، ۰ = خودکار)</value>
@@ -1751,6 +1751,7 @@
   <data name="Log_Smart" xml:space="preserve"><value>خواندن سلامت SMART همهٔ درایوها از ویندوز.</value></data>
   <data name="Log_Surface_Open" xml:space="preserve"><value>پویش {0} ({1} مگابایت) فقط با خواندن و مستقیم از دستگاه: چیزی نوشته نمی‌شود.</value></data>
   <data name="Log_Surface_Bad" xml:space="preserve"><value>{0}: بلوک در {1} مگابایتی خوانده نشد؛ {2} سکتور خراب در آن پیدا شد.</value></data>
+  <data name="Log_Power_Ram" xml:space="preserve"><value>رم هم در همین دقیقه‌ها زیر بار می‌رود (پیش‌تنظیم پهنای باند)، پس هر سه با هم اجرا می‌شوند.</value></data>
   <data name="Log_Power_Start" xml:space="preserve"><value>بار CPU و GPU هم‌زمان اجرا می‌شود: بیشترین کشش از منبع تغذیه.</value></data>
   <data name="Web_Run_Title" xml:space="preserve"><value>آزمون در حال اجرا</value></data>
   <data name="Web_Run_Idle" xml:space="preserve"><value>آزمونی در حال اجرا نیست. از صفحهٔ آزمون‌ها شروع کنید تا اینجا نمایش داده شود.</value></data>
@@ -1911,9 +1912,9 @@
   <data name="Nav_Search_None" xml:space="preserve"><value>چیزی پیدا نشد</value></data>
   <data name="Profile_Title" xml:space="preserve"><value>پروفایل‌ها:</value></data>
   <data name="Profile_Quick" xml:space="preserve"><value>بررسی سریع</value></data>
-  <data name="Profile_Quick_Note" xml:space="preserve"><value>حدود ۱۶ دقیقه: هر کدام دو دقیقه CPU، دو دقیقهٔ رندر CPU با هر سه موتور (موتور مازستا، موتور مازستا با AVX-512 خاموش که فقط روی پردازندهٔ دارای AVX-512 اجرا می‌شود، و Embree)، RAM، بار گرافیک، حافظهٔ تصویر، دمای گرافیک و آزمون توان، یک دور صحنهٔ سه‌بعدی (۲:۴۲)، یک دقیقه خواندن و نوشتن درایو و سپس بررسی SMART. فقط نگاه اول است؛ خطاهای گاه‌به‌گاه پوشش داده نمی‌شوند و روی رم زیاد دو دقیقه ممکن است به همهٔ الگوها نرسد. رندر CPU و رندر Raytracing کارت گرافیک هم‌زمان اجرا می‌شوند (مثل بازی) و دمای همهٔ قطعات، از جمله SSD، در همین مدت سنجیده می‌شود؛ SSD بالای ۷۰ درجه هشدار می‌گیرد.</value></data>
+  <data name="Profile_Quick_Note" xml:space="preserve"><value>حدود ۲۳ دقیقه: هر کدام دو دقیقه CPU، Linpack، رندر CPU، رندر گرافیک و آزمون ترتیبی RAM (همهٔ پیش‌تنظیم‌ها، با پهنای باند در آغاز)، سپس بار گرافیک، حافظهٔ تصویر، دمای گرافیک، یک دور صحنهٔ سه‌بعدی، یک دقیقه خواندن و نوشتن درایو و بررسی SMART. همه یکی‌یکی اجرا می‌شوند؛ در پایان پردازنده، کارت گرافیک و RAM سه دقیقه با هم زیر بار می‌روند. فقط نگاه اول است؛ خطاهای گاه‌به‌گاه پوشش داده نمی‌شوند و روی رم زیاد دو دقیقه ممکن است به همهٔ الگوها نرسد. دمای همهٔ قطعات، از جمله SSD، در همین مدت سنجیده می‌شود؛ SSD بالای ۷۰ درجه هشدار می‌گیرد.</value></data>
   <data name="Profile_Standard" xml:space="preserve"><value>پیش‌فرض مازستا</value></data>
-  <data name="Profile_Standard_Note" xml:space="preserve"><value>حدود ۱ ساعت و ۷ دقیقه: هر قطعه یک بار زیر بار واقعی، با زمان کافی برای همهٔ الگوهای RAM در بیشتر سیستم‌ها، همهٔ هسته‌ها به نوبت، آزمون دمای گرافیک و آزمون توان ترکیبی. رندر CPU و رندر Raytracing کارت گرافیک هم‌زمان اجرا می‌شوند و بقیه یکی‌یکی؛ SSD که در آزمون‌ها از ۷۰ درجه بگذرد هشدار می‌گیرد.</value></data>
+  <data name="Profile_Standard_Note" xml:space="preserve"><value>حدود ۱ ساعت و ۷ دقیقه: هر قطعه یک بار زیر بار واقعی، با زمان کافی برای همهٔ الگوهای RAM در بیشتر سیستم‌ها، همهٔ هسته‌ها به نوبت، Linpack و آزمون دمای گرافیک. همه یکی‌یکی اجرا می‌شوند و در پایان آزمون ترکیبی می‌آید که پردازنده، کارت گرافیک و RAM را با هم زیر بار می‌برد؛ SSD که در آزمون‌ها از ۷۰ درجه بگذرد هشدار می‌گیرد.</value></data>
   <data name="Profile_Transient" xml:space="preserve"><value>ناپایداری گذرا</value></data>
   <data name="Profile_Transient_Note" xml:space="preserve"><value>باری که مدام تغییر می‌کند: هسته‌ها تک‌تک داخل و خارج از بوست، پله و پالس روی GPU، آزمون دمای گرافیک، CPU و GPU با هم. برای کرش در بار سبک، هنگام بازی یا در حالت بیکار.</value></data>
   <data name="Profile_OsStorage" xml:space="preserve"><value>درایو ویندوز</value></data>

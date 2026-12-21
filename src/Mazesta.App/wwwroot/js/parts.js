@@ -20,7 +20,7 @@ export const part = (kind) => PART[kind] || PART.System;
 export function hueOf(kind) { return getComputedStyle(document.documentElement).getPropertyValue(part(kind).hue).trim() || "#fdd400"; }
 
 // Tests and benchmarks belong to a part by their id; an id the table does not know goes to System, never nowhere.
-const PREFIX = [[/cpu/i, "Cpu"], [/gpu/i, "Gpu"], [/mem|ram/i, "Memory"], [/stor|disk|drive/i, "Storage"], [/net|internet|latency/i, "Network"],
+const PREFIX = [[/linpack/i, "Memory"], [/cpu/i, "Cpu"], [/gpu/i, "Gpu"], [/mem|ram/i, "Memory"], [/stor|disk|drive/i, "Storage"], [/net|internet|latency/i, "Network"],
   [/power|psu/i, "Power"], [/win|sfc|dism/i, "Windows"]];
 export function partOfId(id) { for (const [re, kind] of PREFIX) if (re.test(id)) return kind; return "System"; }
 

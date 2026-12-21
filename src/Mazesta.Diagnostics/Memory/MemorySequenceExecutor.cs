@@ -15,10 +15,10 @@ public sealed class MemorySequenceExecutor(IMemoryProbe probe) : ITestExecutor
 {
     public const string PresetOption = "preset", SequenceOption = "sequence";
     private static readonly string[] Groups = ["bandwidth", "quick", "extreme", "heat", "spike", "margin"];
-    private static readonly string[] PresetIds = [.. Groups, MemorySequence.All, MemorySequence.Custom];
+    private static readonly string[] PresetIds = [MemorySequence.All, .. Groups, MemorySequence.Custom];
     public static readonly TestDefinition Definition = new(new TestId("memory.sequence"), "Test_Memory_Sequence", 900,
     [
-        new TestOption(PresetOption, "Test_Option_MemPreset", TestOptionKind.Choice, "bandwidth",
+        new TestOption(PresetOption, "Test_Option_MemPreset", TestOptionKind.Choice, MemorySequence.All,
             () => [.. PresetIds.Select(p => new OptionChoice(p, $"Test_MemPreset_{p}", true,
                 p == MemorySequence.Custom ? null : p == MemorySequence.All ? string.Join(" + ", Groups) : MemorySequence.Presets[p]))]),
         new TestOption(SequenceOption, "Test_Option_MemSequence", TestOptionKind.Text, MemorySequence.Presets["quick"], When: PresetOption + "=" + MemorySequence.Custom),

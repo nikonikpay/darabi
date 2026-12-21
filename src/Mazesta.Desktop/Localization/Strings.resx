@@ -435,7 +435,7 @@
     <value>GPU · Ray-Traced Scene</value>
   </data>
   <data name="Test_Power_Combined" xml:space="preserve">
-    <value>Power · CPU + GPU Together</value>
+    <value>Power · CPU, GPU and RAM together</value>
   </data>
   <data name="Test_Option_MemoryMb" xml:space="preserve">
     <value>Memory to test (MB, 0 = automatic)</value>
@@ -1751,6 +1751,7 @@ The update services stopped and disabled</value></data>
   <data name="Log_Smart" xml:space="preserve"><value>Reading every drive's SMART health from Windows.</value></data>
   <data name="Log_Surface_Open" xml:space="preserve"><value>Scanning {0} ({1} MiB) read-only, straight from the device: nothing is written.</value></data>
   <data name="Log_Surface_Bad" xml:space="preserve"><value>{0}: the block at {1} MiB could not be read; {2} bad sector(s) found in it.</value></data>
+  <data name="Log_Power_Ram" xml:space="preserve"><value>The RAM is loaded in the same minutes (its bandwidth preset), so all three run together.</value></data>
   <data name="Log_Power_Start" xml:space="preserve"><value>The CPU and GPU loads run together: the highest draw on the power supply.</value></data>
   <data name="Web_Run_Title" xml:space="preserve"><value>Test in progress</value></data>
   <data name="Web_Run_Idle" xml:space="preserve"><value>No test is running. Start one on the Tests page and it will show here.</value></data>
@@ -1911,9 +1912,9 @@ The update services stopped and disabled</value></data>
   <data name="Nav_Search_None" xml:space="preserve"><value>Nothing found</value></data>
   <data name="Profile_Title" xml:space="preserve"><value>Profiles:</value></data>
   <data name="Profile_Quick" xml:space="preserve"><value>Quick check</value></data>
-  <data name="Profile_Quick_Note" xml:space="preserve"><value>About 16 minutes: two minutes each of CPU, two minutes of CPU render with all three engines (Mazesta engine, Mazesta engine with AVX-512 off - only on processors that have AVX-512 - and Embree), RAM, graphics load, video memory, graphics temperature and the power test, one walk of the 3D scene (2:42), one minute of drive read and write, then the SMART check. A first look only - intermittent faults are not covered, and on a lot of RAM two minutes may not reach every pattern. The processor render and the graphics card ray-tracing render run together, as a game loads them, and the temperatures of every part, the SSD included, are checked over that time; an SSD over 70 °C is flagged.</value></data>
+  <data name="Profile_Quick_Note" xml:space="preserve"><value>About 23 minutes: two minutes each of CPU, Linpack, CPU render, graphics render and the RAM sequence test (every preset, the memory-bus one first), then graphics load, graphics memory, graphics temperature, one round of the 3D scene, a minute of drive reading and writing and the SMART check. They run one by one; last, the processor, the graphics card and the RAM are all loaded together for three minutes. A first look only: occasional faults are not covered, and on a lot of RAM two minutes may not reach every pattern. The temperature of every part, the SSD included, is measured throughout; an SSD above 70 degrees is warned.</value></data>
   <data name="Profile_Standard" xml:space="preserve"><value>Mazesta default</value></data>
-  <data name="Profile_Standard_Note" xml:space="preserve"><value>About an hour and seven minutes: every part under a real load once, with enough RAM time for every pattern on most machines, every core in turn, the graphics temperature test and the combined power test. The processor render and the graphics card ray-tracing render run together, then the rest one by one; an SSD that passes 70 °C during the tests is flagged.</value></data>
+  <data name="Profile_Standard_Note" xml:space="preserve"><value>About an hour and 7 minutes: every part once under real load, with time for every RAM pattern on most systems, every core in turn, Linpack, the graphics temperature test. They run one by one; last comes the combined test, where the processor, the graphics card and the RAM are loaded together. An SSD that goes over 70 degrees in the tests is warned.</value></data>
   <data name="Profile_Transient" xml:space="preserve"><value>Transient instability</value></data>
   <data name="Profile_Transient_Note" xml:space="preserve"><value>Load that keeps changing: single cores in and out of boost, GPU steps and pulses, the graphics temperature test, CPU and GPU together. For crashes at light load, in games, or at idle.</value></data>
   <data name="Profile_OsStorage" xml:space="preserve"><value>Windows drive</value></data>
