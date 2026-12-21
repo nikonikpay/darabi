@@ -65,6 +65,8 @@ public static partial class TestDetailText
 
     private static readonly Lazy<Rule[]> Parts = new(() =>
     [
+        R(@"stopped by the temperature guard: (\w+) reached (\d+) °C \((ceiling|limit) (\d+) °C(?: held)?\)", "Detail_Heat", m => [Loc.Get("Thermal_" + G(m, 1)), G(m, 2), G(m, 4), Loc.Get("Detail_Heat_" + G(m, 3))]),
+        R(@"no temperature was read from the card", "Detail_Gpu_NoTemp"),
         // ——— processor ———
         R(@"matrix load (\d+)x\d+, (\d+) fixed input sets, every product checked in full against a precomputed checksum", "Detail_Cpu_Matrix"),
         R(@"full load in (\d+) stages of (\d+) s on (\d+) threads, every block checked against a value worked out in advance", "Detail_Cpu_Stress"),

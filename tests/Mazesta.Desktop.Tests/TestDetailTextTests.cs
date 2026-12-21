@@ -6,6 +6,16 @@ public class TestDetailTextTests
     // The line of the owner's own run (RTX 4070, steady GPU load), as the executor wrote it.
     private const string Gpu = "GPU Steady compute stress on NVIDIA GeForce RTX 4070; dispatches=21360; 6813 Gop/s integer; verified 2,734,080 of 44,795,166,720 thread results through chained dispatches (a sample, not every thread); measured GPU load avg 93.5% (n=11); GPU core avg 68.3°C max 72.0°C (n=11); GPU hot spot avg 87.2°C max 94.6°C (n=11); GPU power avg 176.3 W max 196.2 W (n=11)";
 
+    [Fact] public void Every_heat_stop_is_worded_with_the_part_and_its_limit()
+    {
+        foreach (var s in Enum.GetValues<Mazesta.Core.Health.ThermalSensor>())
+        {
+            var line = Assert.Single(TestDetailText.Lines($"stopped by the temperature guard: {s} reached 111 °C (ceiling 110 °C)"));
+            Assert.False(line.Latin); Assert.NotEqual("Thermal_" + s, Loc.Get("Thermal_" + s)); Assert.Contains(Loc.Get("Thermal_" + s), line.Text); Assert.Contains("110", line.Text);
+        }
+        Assert.False(Assert.Single(TestDetailText.Lines("stopped by the temperature guard: GpuVram reached 97 °C (limit 95 °C held)")).Latin);
+    }
+
     [Fact] public void A_known_detail_becomes_one_worded_line_per_part_with_the_same_numbers()
     {
         var lines = TestDetailText.Lines(Gpu);

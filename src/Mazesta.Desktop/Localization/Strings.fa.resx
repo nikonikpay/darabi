@@ -1695,8 +1695,8 @@
   <data name="Web_Storage_CableFixed" xml:space="preserve"><value>کابل یا جای دیسک را عوض کردم</value></data>
   <data name="Web_Storage_CableFixed_Hint" xml:space="preserve"><value>خطاهای اتصال (کابل) تا امروز کنار گذاشته می‌شود و فقط خطای تازه دوباره هشدار می‌دهد. خطایی که ۱۴ روز تکرار نشود خودش هم از هشدار می‌افتد.</value></data>
   <data name="Web_Storage_IoFault" xml:space="preserve"><value>دیسک {0} در آزمون خطای خواندن/نوشتن داد ({1} بار تا حالا؛ آخرین بار {2}). اگر ۱۴ روز خطای تازه نیاید از هشدار می‌افتد.</value></data>
-  <data name="Test_Thermal" xml:space="preserve"><value>توقف هنگام داغ شدن قطعه</value></data>
-  <data name="Test_Thermal_Hint" xml:space="preserve"><value>وقتی دمای یک قطعه به سقفش برسد (۱۰۵ درجه؛ VRAM ‏۱۱۰؛ دیسک ۸۵) یا {5} دقیقه در حد دمایی خودش یا بالاتر بماند، کل جلسه متوقف می‌شود و می‌گوید کدام قطعه، چند درجه و در کدام آزمون. حدها (تنظیمات، Tray): پردازنده {0} درجه، کارت گرافیک {1}، نقطهٔ داغ {2}، VRAM ‏{3}، دیسک {4}.</value></data>
+  <data name="Test_Thermal" xml:space="preserve"><value>توقف هنگام داغ ماندن قطعه هم</value></data>
+  <data name="Test_Thermal_Hint" xml:space="preserve"><value>هر جلسه خودش وقتی دمای یک قطعه به سقفش برسد متوقف می‌شود (۱۰۵ درجه؛ نقطهٔ داغ و VRAM ‏۱۱۰؛ دیسک و رم ۸۵). با روشن کردن این گزینه، وقتی قطعه‌ای {5} دقیقه در حد دمایی خودش یا بالاتر بماند هم جلسه متوقف می‌شود و می‌گوید کدام قطعه، چند درجه و در کدام آزمون. حدها (تنظیمات، Tray): پردازنده {0} درجه، کارت گرافیک {1}، نقطهٔ داغ {2}، VRAM ‏{3}، دیسک {4}.</value></data>
   <data name="Log_Thermal_Over" xml:space="preserve"><value>{0} به {1} درجه رسید، سقف مجاز آن ({2} درجه): جلسه متوقف می‌شود.</value></data>
   <data name="Log_Thermal_Held" xml:space="preserve"><value>{0} به مدت {3} دقیقه در {2} درجه یا بالاتر ماند (اکنون {1} درجه): جلسه متوقف می‌شود.</value></data>
   <data name="Thermal_CpuPackage" xml:space="preserve"><value>دمای پردازنده</value></data>
@@ -1705,6 +1705,15 @@
   <data name="Thermal_GpuHotSpot" xml:space="preserve"><value>نقطهٔ داغ کارت گرافیک</value></data>
   <data name="Thermal_GpuVram" xml:space="preserve"><value>حافظهٔ کارت گرافیک (VRAM)</value></data>
   <data name="Thermal_Drive" xml:space="preserve"><value>داغ‌ترین دیسک</value></data>
+  <data name="Thermal_Ram" xml:space="preserve"><value>داغ‌ترین ماژول رم</value></data>
+  <data name="Done_Temp_Ram" xml:space="preserve"><value>داغ‌ترین ماژول رم</value></data>
+  <data name="Done_Heat" xml:space="preserve"><value>این قطعه هنگام آزمون‌ها بیش از حد داغ شد؛ نکته‌های زیر را ببینید.</value></data>
+  <data name="Detail_Heat" xml:space="preserve"><value>برای محافظت از سیستم متوقف شد: {0} به {1} درجه رسید ({3} {2} درجه)</value></data>
+  <data name="Detail_Heat_ceiling" xml:space="preserve"><value>سقف آن</value></data>
+  <data name="Detail_Heat_limit" xml:space="preserve"><value>ماندن در حد دمایی یا بالاتر از آن:</value></data>
+  <data name="Detail_Gpu_NoTemp" xml:space="preserve"><value>هیچ دمایی از این کارت خوانده نشد؛ پس این اجرا دربارهٔ داغ شدن آن چیزی نمی‌گوید</value></data>
+  <data name="Check_RamHot" xml:space="preserve"><value>رم زیر بار داغ می‌شود</value></data>
+  <data name="Check_RamHot_Text" xml:space="preserve"><value>در این آزمون‌ها دمای یکی از ماژول‌های رم به ۷۰ درجه یا بیشتر رسید. رم داغ داده را کمتر مطمئن نگه می‌دارد و این می‌تواند به شکل خطا، صفحهٔ آبی یا ری‌استارت در بازی‌های طولانی دیده شود، به‌ویژه وقتی XMP یا EXPO روشن است. جریان هوا را به ماژول‌ها برسانید (یک فن کیس رو به آن‌ها، بدون خنک‌کننده یا کابل بزرگی که راه هوا را ببندد)؛ اگر باز هم خطا بود، سرعت یا ولتاژ رم را در BIOS کم کنید و دوباره آزمون بگیرید.</value></data>
   <data name="Done_Thermal_Over" xml:space="preserve"><value>آزمون متوقف شد: {0} به {1} درجه رسید و از سقف خود ({2} درجه) گذشت. در آن لحظه در حال اجرا: {4}. اگر موضوع جدی است یا تکرار می‌شود، می‌توانید با پشتیبانی مازستا در تماس باشید؛ دکمه را بزنید و آنچه دیدید را به ما بگویید.</value></data>
   <data name="Done_Thermal_Held" xml:space="preserve"><value>آزمون متوقف شد: {0} به مدت {3} دقیقه در {2} درجه یا بالاتر ماند و به {1} درجه رسید. در آن لحظه در حال اجرا: {4}. اگر موضوع جدی است یا تکرار می‌شود، می‌توانید با پشتیبانی مازستا در تماس باشید؛ دکمه را بزنید و آنچه دیدید را به ما بگویید.</value></data>
   <data name="Done_Temp_CpuPackage" xml:space="preserve"><value>دمای پردازنده</value></data>

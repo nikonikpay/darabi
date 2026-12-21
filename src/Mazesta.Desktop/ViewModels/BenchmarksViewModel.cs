@@ -110,7 +110,7 @@ public sealed partial class BenchmarksViewModel : ObservableObject, IDisposable
         foreach (var s in result.Setup ?? []) row.Metrics.Add(new(Loc.Get(s.Key), s.Value));   // how the run was set up: its length, version, resolution
         row.Detail = result.Detail;
         if (result.Status == BenchmarkStatus.Completed) { row.StatusText = Loc.Format("Bench_Status_CompletedAt", result.FinishedAt.ToLocalTime().ToString("HH:mm", CultureInfo.InvariantCulture)); row.PercentComplete = 100; }
-        else { row.StatusText = Loc.Get("Bench_Status_" + result.Status); row.PercentComplete = 0; }
+        else { row.StatusText = result.Status == BenchmarkStatus.Cancelled && result.Detail is { } why ? Services.TestDetailText.Lines(why)[0].Text : Loc.Get("Bench_Status_" + result.Status); row.PercentComplete = 0; }
     }
 
     [RelayCommand(CanExecute = nameof(CanRun))]

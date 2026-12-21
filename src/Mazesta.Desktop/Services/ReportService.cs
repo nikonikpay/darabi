@@ -94,7 +94,7 @@ public sealed class ReportService
             var benchmarks = _benchmarks.Completed().Select(ToEntry).ToList();
             var peaks = SensorSummarizer.Peaks(_polling, sensors, tests.Where(t => t.Outcome != ReportOutcome.NotRun).Select(t => (t.StartedAt, t.FinishedAt)));
             var findings = await Setup().ConfigureAwait(false);
-            findings.AddRange(_checkup.Runs().SelectMany(c => c.All).Select(CheckupText.Entry));
+            findings.AddRange(_checkup.SessionFindings().Concat(_checkup.Runs().SelectMany(c => c.All)).Select(CheckupText.Entry));   // (the session was judged before this: the checkup hears of its end first)
             Save(SessionReport.Create(Brand, AppVersion, _clock.UtcNow, tests, sensors, machine, benchmarks: benchmarks, serviceNumber: service) with { Peaks = peaks, Findings = findings.Count > 0 ? findings : null, TestSensors = SensorSummarizer.PerTest(_polling, tests.Where(t => t.Outcome != ReportOutcome.NotRun).Select(t => (t.Id, t.StartedAt, t.FinishedAt)).Concat(benchmarks.Select(x => (ReportHtml.BenchKey(x), x.StartedAt ?? x.FinishedAt, x.FinishedAt)))) });
         }
         catch (Exception e) { _log.LogError(e, "Creating the test report failed"); }

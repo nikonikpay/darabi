@@ -1695,8 +1695,8 @@ The update services stopped and disabled</value></data>
   <data name="Web_Storage_CableFixed" xml:space="preserve"><value>I changed the cable or the drive's place</value></data>
   <data name="Web_Storage_CableFixed_Hint" xml:space="preserve"><value>Sets aside the connection (cable) errors counted so far; only an error that comes after this warns again. Errors that stop coming for 14 days also fade by themselves.</value></data>
   <data name="Web_Storage_IoFault" xml:space="preserve"><value>Drive {0} gave a read/write error in a test ({1} time(s) so far; last on {2}). It fades after 14 days without a new one.</value></data>
-  <data name="Test_Thermal" xml:space="preserve"><value>Stop if a part overheats</value></data>
-  <data name="Test_Thermal_Hint" xml:space="preserve"><value>Stops the whole session and says which part, how hot and in which test, when a reading reaches its ceiling (105 °C; VRAM 110 °C; drive 85 °C) or stays at or above its limit for {5} minutes. Limits (settings, tray): processor {0} °C, graphics card {1} °C, hot spot {2} °C, VRAM {3} °C, drive {4} °C.</value></data>
+  <data name="Test_Thermal" xml:space="preserve"><value>Also stop when a part stays hot</value></data>
+  <data name="Test_Thermal_Hint" xml:space="preserve"><value>Every session stops by itself when a part reaches its ceiling (105 °C; hot spot and VRAM 110 °C; drive and RAM 85 °C). With this on, it also stops when a part stays at or above its own limit for {5} minutes, and says which part, how hot and in which test. Limits (settings, tray): processor {0} °C, graphics card {1} °C, hot spot {2} °C, VRAM {3} °C, drive {4} °C.</value></data>
   <data name="Log_Thermal_Over" xml:space="preserve"><value>{0} reached {1} °C, the ceiling for it ({2} °C): the session is stopping.</value></data>
   <data name="Log_Thermal_Held" xml:space="preserve"><value>{0} stayed at or above {2} °C for {3} minutes (now {1} °C): the session is stopping.</value></data>
   <data name="Thermal_CpuPackage" xml:space="preserve"><value>Processor temperature</value></data>
@@ -1705,6 +1705,15 @@ The update services stopped and disabled</value></data>
   <data name="Thermal_GpuHotSpot" xml:space="preserve"><value>Graphics card hot spot</value></data>
   <data name="Thermal_GpuVram" xml:space="preserve"><value>Graphics card memory (VRAM)</value></data>
   <data name="Thermal_Drive" xml:space="preserve"><value>Hottest drive</value></data>
+  <data name="Thermal_Ram" xml:space="preserve"><value>Hottest memory module</value></data>
+  <data name="Done_Temp_Ram" xml:space="preserve"><value>hottest memory module</value></data>
+  <data name="Done_Heat" xml:space="preserve"><value>This part got too hot while the tests ran; see the points below.</value></data>
+  <data name="Detail_Heat" xml:space="preserve"><value>Stopped to protect the machine: {0} reached {1} °C ({3} {2} °C)</value></data>
+  <data name="Detail_Heat_ceiling" xml:space="preserve"><value>its ceiling is</value></data>
+  <data name="Detail_Heat_limit" xml:space="preserve"><value>it stayed at or above its limit of</value></data>
+  <data name="Detail_Gpu_NoTemp" xml:space="preserve"><value>No temperature could be read from this card, so this run says nothing about its heat</value></data>
+  <data name="Check_RamHot" xml:space="preserve"><value>The memory gets hot under load</value></data>
+  <data name="Check_RamHot_Text" xml:space="preserve"><value>While the tests ran, a memory module reached 70 °C or more. Hot memory holds its data less surely, which can show as errors, a blue screen or a restart in long games, above all with XMP or EXPO on. Give the modules some airflow (a case fan towards them, no large cooler or cable blocking the air); if errors remain, lower the memory speed or voltage in the BIOS and test again.</value></data>
   <data name="Done_Thermal_Over" xml:space="preserve"><value>Test stopped: {0} reached {1} °C, over its ceiling of {2} °C. Running at that moment: {4}. If this is serious or keeps happening, you can contact Mazesta support: press the button and tell us what you saw.</value></data>
   <data name="Done_Thermal_Held" xml:space="preserve"><value>Test stopped: {0} stayed at or above {2} °C for {3} minutes and reached {1} °C. Running at that moment: {4}. If this is serious or keeps happening, you can contact Mazesta support: press the button and tell us what you saw.</value></data>
   <data name="Done_Temp_CpuPackage" xml:space="preserve"><value>processor temperature</value></data>

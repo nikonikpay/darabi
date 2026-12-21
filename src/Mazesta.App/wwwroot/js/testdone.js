@@ -22,7 +22,7 @@ function whenFree(go) {
 function card(p) {
   const pt = part(p.part), lvl = LEVEL[p.level] || "warn";
   const figs = [
-    [t("Done_Tests"), `${fa(p.passed)} / ${fa(p.total)}`],
+    p.total ? [t("Done_Tests"), `${fa(p.passed)} / ${fa(p.total)}`] : null,   // none: a part shown for its heat alone
     // Every temperature the session reached on the part (core and hot spot, VRAM, the hottest core, the drive); the one figure when the host sent none.
     ...(p.temps?.length ? p.temps.map((x) => [t(x.key), `${fa(Math.round(x.value))} °C`]) : [p.tempMax != null ? [t("Done_TempMax"), `${fa(Math.round(p.tempMax))} °C`] : null]),
     p.load != null ? [t("Done_Load"), `${fa(Math.round(p.load))}%`] : null,

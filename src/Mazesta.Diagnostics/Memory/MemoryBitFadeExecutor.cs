@@ -32,7 +32,8 @@ public sealed class MemoryBitFadeExecutor(IMemoryProbe probe) : ITestExecutor
     {
         var blocks = new List<NativeBlock>(); long errors = 0; MemoryFault? first = null; int locked = 0; var sw = Stopwatch.StartNew(); RamLock? ramLock = null;
         var total = TimeSpan.FromSeconds(request.DurationSeconds); var held = new List<double>();
-        string Detail() => Evidence.SensorEvidence.Join(Describe(blocks.Count, locked, first, held), MemoryRules.Coverage((long)blocks.Count * BlockBytes, installed, asked), MemoryRules.TrimNote(trimmed));
+        string Detail() => Evidence.SensorEvidence.Join(Describe(blocks.Count, locked, first, held), MemoryRules.Coverage((long)blocks.Count * BlockBytes, installed, asked), MemoryRules.TrimNote(trimmed),
+            Evidence.SensorEvidence.Read(request.Engine, Mazesta.Core.Hardware.HardwareKind.Memory, Mazesta.Core.Hardware.SensorRole.DimmTemp, started, request.Clock.UtcNow)?.Format("RAM temperature", "°C", includeMax: true));
         try
         {
             for (long allocated = 0; allocated + BlockBytes <= budget; allocated += BlockBytes) { ct.ThrowIfCancellationRequested(); var b = new NativeBlock(BlockBytes); b.Span.Clear(); blocks.Add(b); }
@@ -53,16 +54,7 @@ public sealed class MemoryBitFadeExecutor(IMemoryProbe probe) : ITestExecutor
                 held.Add(hold.Elapsed.TotalSeconds);
                 Parallel.For(0, blocks.Count, options, i =>
                 {
-                    var words = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, ulong>(blocks[i].Span);
-                    ulong expected = value * 0x0101010101010101UL; long bad = 0;
-                    for (int at = words.IndexOfAnyExcept(expected), from = 0; at >= 0; at = words[from..].IndexOfAnyExcept(expected))
-                    {
-                        int w = from + at; ulong actual = words[w];
-                        // The word as the search found it may read right now: the fault happened all the same.
-                        Interlocked.CompareExchange(ref first, new(i, w * 8L, expected, actual, "hold " + name, request.Clock.UtcNow), null);
-                        bad += Math.Max(1, BytesDiffering(actual ^ expected));
-                        from = w + 1;
-                    }
+                    long bad = Faded(blocks[i].Span, value, (at, expected, actual) => Interlocked.CompareExchange(ref first, new(i, at, expected, actual, "hold " + name, request.Clock.UtcNow), null));
                     if (bad > 0) Interlocked.Add(ref errors, bad);
                 });
                 request.Note("Log_Mem_BitFade_Checked", null, name, Interlocked.Read(ref errors));
@@ -81,6 +73,22 @@ public sealed class MemoryBitFadeExecutor(IMemoryProbe probe) : ITestExecutor
         long checks = locked > 0 ? held.Count(h => h >= 1) : 0; long bytesHeld = (long)blocks.Count * BlockBytes;
         return new(Definition.Id, outcome, started, request.Clock.UtcNow, errors, Detail())
         { Checks = checks, TestedBytes = checks > 0 ? bytesHeld : 0, Short = MemoryRules.Shortfall(checks, held.Count >= 2 && held.Min() >= MinHoldSeconds, bytesHeld, installed, asked, locked, blocks.Count) };
+    }
+
+    /// <summary>The bytes of a block that no longer hold the pattern; each wrong word is told (its offset, what it should be, what it is).</summary>
+    internal static long Faded(ReadOnlySpan<byte> block, byte value, Action<long, ulong, ulong> found)
+    {
+        var words = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, ulong>(block);
+        ulong expected = value * 0x0101010101010101UL; long bad = 0;
+        for (int at = words.IndexOfAnyExcept(expected), from = 0; at >= 0; at = words[from..].IndexOfAnyExcept(expected))
+        {
+            int w = from + at; ulong actual = words[w];
+            // The word as the search found it may read right now: the fault happened all the same.
+            found(w * 8L, expected, actual);
+            bad += Math.Max(1, BytesDiffering(actual ^ expected));
+            from = w + 1;
+        }
+        return bad;
     }
 
     private static int BytesDiffering(ulong x) { x |= x >> 4; x |= x >> 2; x |= x >> 1; return System.Numerics.BitOperations.PopCount(x & 0x0101010101010101UL); }

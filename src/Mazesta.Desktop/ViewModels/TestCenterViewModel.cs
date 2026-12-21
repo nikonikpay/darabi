@@ -26,7 +26,7 @@ public sealed partial class TestCenterViewModel : ObservableObject, IDisposable
     public TestQueueRowViewModel? CurrentRow => CurrentIndex >= 0 && CurrentIndex < RunQueue.Count ? RowFor(RunQueue[CurrentIndex]) : null;
     /// <summary>Runs the processor's, the memory's and the graphics card's tests side by side instead of one by one (<see cref="TestEngine.LaneOf"/>).</summary>
     [ObservableProperty] private bool _together;
-    /// <summary>Stop the session when a part reaches its ceiling or stays at its limit for the hold (see <see cref="Core.Health.ThermalGuard"/>); the limits are the settings'.</summary>
+    /// <summary>Stop the session also when a part stays at its limit for the hold (see <see cref="Core.Health.ThermalGuard"/>); the limits are the settings'. A part at its ceiling stops it whatever this says.</summary>
     [ObservableProperty] private bool _thermalStop;
     public Func<Core.Health.ThermalLimits>? ThermalLimits { get; set; }
     /// <summary>The tests under way now, in the queue's order: several only in a run <see cref="Together"/>.</summary>

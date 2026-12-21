@@ -80,21 +80,18 @@ public sealed class TestEngine(IEnumerable<ITestExecutor> executors, JsonStore<T
         lock (_logLock) _log.Clear();
         LastTrip = null; lock (_active) _active.Clear();
         SetState(TestEngineState.Running); SessionStarted?.Invoke(queue);
-        var guard = thermal is null || liveEngine is null ? null : new ThermalGuard(thermal);
-        int tripped = 0;
-        void OnSnapshot(SensorSnapshot snap)
+        void OnTrip(ThermalTrip trip)
         {
-            var h = HealthSampler.From(liveEngine!.Hardware, snap.Readings);
-            if (guard!.Evaluate(new(h.CpuTempC, h.CpuHottestCoreC, h.GpuTempC, h.GpuHotSpotC, h.GpuVramC, h.SsdTempC), snap.Timestamp) is not { } trip || Interlocked.Exchange(ref tripped, 1) == 1) return;
             LastTrip = trip;
             TestId[] running; lock (_active) running = [.. _active];
-            string? lane = trip.Sensor switch { ThermalSensor.Drive => "storage", ThermalSensor.CpuPackage or ThermalSensor.CpuHottestCore => "cpu", _ => "gpu" };
-            var named = running.Where(r => r.Value.StartsWith(lane + ".", StringComparison.Ordinal)).ToList() is { Count: > 0 } own ? own : running.ToList();
-            Emit(named.Count > 0 ? named[0] : null, TestLogLevel.Error, trip.Sustained ? "Log_Thermal_Held" : "Log_Thermal_Over", null, "@Thermal_" + trip.Sensor, Math.Round(trip.ValueC), Math.Round(trip.LimitC), (int)Math.Round(thermal!.Hold.TotalMinutes));
+            string lane = ThermalGuard.PartOf(trip.Sensor).ToString();
+            var named = running.Where(r => r.Value.StartsWith(lane + ".", StringComparison.OrdinalIgnoreCase)).ToList() is { Count: > 0 } own ? own : running.ToList();
+            Emit(named.Count > 0 ? named[0] : null, TestLogLevel.Error, trip.Sustained ? "Log_Thermal_Held" : "Log_Thermal_Over", null, "@Thermal_" + trip.Sensor, Math.Round(trip.ValueC), Math.Round(trip.LimitC), (int)Math.Round(thermal?.Hold.TotalMinutes ?? 0));
             ThermalStopped?.Invoke(trip, running);
             _cts?.Cancel();
         }
-        if (guard is not null) liveEngine!.SnapshotPublished += OnSnapshot;
+        // The parts' ceilings are watched in every session; the limits held for a while only where the caller gives them.
+        var watch = liveEngine is null ? null : new ThermalWatch(liveEngine, thermal, readDrives: true, OnTrip);
         Emit(null, TestLogLevel.Info, "Log_Session_Start", null, queue.Count);
         bool reachedEnd = false;
         var saving = new object();   // lanes share the checkpoint
@@ -145,7 +142,7 @@ public sealed class TestEngine(IEnumerable<ITestExecutor> executors, JsonStore<T
             // the loop leaves the checkpoint at the item it was on, so the next start says the session broke off there instead of hiding it.
             if (reachedEnd) { checkpoint.CurrentIndex = queue.Count; checkpoint.Completed = true; }
             checkpoint.LastUpdatedAt = clock.UtcNow; checkpoints.Save(checkpoint);
-            if (guard is not null) liveEngine!.SnapshotPublished -= OnSnapshot;
+            watch?.Dispose();
             _cts.Dispose(); _cts = null;
             SetState(TestEngineState.Stopped);
         }
@@ -204,7 +201,7 @@ public sealed class TestEngine(IEnumerable<ITestExecutor> executors, JsonStore<T
         }
         while (item.Repeat switch { RepeatMode.Once => false, RepeatMode.Count => iteration < item.RepeatCount, RepeatMode.Unlimited => true, _ => false });
         if (LastTrip is { } stop && (total!.Outcome == TestOutcome.Cancelled || ct.IsCancellationRequested))
-            total = total with { Detail = SensorEvidence.Join(total.Detail, $"stopped by the temperature guard: {stop.Sensor} reached {stop.ValueC:F0} °C ({(stop.Sustained ? $"limit {stop.LimitC:F0} °C held" : $"ceiling {stop.LimitC:F0} °C")})") };
+            total = total with { Detail = SensorEvidence.Join(total.Detail, ThermalWatch.Describe(stop)) };
         if (total!.Outcome is not (TestOutcome.Unsupported or TestOutcome.Error) && footprint.Stop().Describe() is { } load) total = total with { Detail = SensorEvidence.Join(total.Detail, load) };
         return WithNvmeLog(WithStorageEvents(WithHardwareErrors(total!, started), started), nvmeBefore);
     }

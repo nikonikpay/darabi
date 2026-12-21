@@ -11,6 +11,12 @@ public static partial class MemoryCheck
     // Slot names that carry the channel letter on common boards: "DIMM_A1", "DIMMA2", "DDR4_B1", "ChannelA-DIMM0", "P0 CHANNEL A".
     [GeneratedRegex(@"(?:DIMM|DDR\d)_?\s?([A-H])\d|CHANNEL\s?-?([A-H])\b", RegexOptions.IgnoreCase)] private static partial Regex ChannelName();
 
+    /// <summary>Memory modules are rated to 85 °C and hold their data less surely well before it; these are Mazesta's own lines.</summary>
+    public const double HotC = 70, VeryHotC = 80;
+    /// <summary>The finding for the hottest module over a session's tests, or null while it stayed under <see cref="HotC"/> (or no module reports its temperature).</summary>
+    public static Finding? Heat(double? peakC) => peakC >= HotC
+        ? new(FindingCode.RamHot, peakC >= VeryHotC ? FindingLevel.Problem : FindingLevel.Attention, HardwareKind.Memory, [M("Check_M_TempMax", peakC.Value, Celsius)]) : null;
+
     public static IReadOnlyList<Finding> Evaluate(IReadOnlyList<MemoryModuleInfo> modules, IReadOnlyList<SpdModule> spd)
     {
         var found = new List<Finding>();

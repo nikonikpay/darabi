@@ -119,7 +119,9 @@ public sealed class BenchmarkRunner(IEnumerable<IBenchmark> benchmarks, IClock c
         var snapshot = new Dictionary<string, string>(options);   // the run's own copy: the caller's dictionary may be the page's live one
         // A run of another length than the benchmark's own is a different list: its length goes into the options its record and list are keyed by.
         if (seconds != benchmark.Definition.DefaultDurationSeconds) snapshot[BenchmarkRecords.DurationOption] = seconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
-        options = snapshot;
+        options = snapshot; Mazesta.Core.Health.ThermalTrip? trip = null;
+        // The parts' ceilings end a benchmark too, and the queue with it. The drives keep their own pace: reading them would cost the run.
+        using var watch = engine is null ? null : new Evidence.ThermalWatch(engine, null, readDrives: false, t => { trip = t; Cancel(); });
         try
         {
             Started?.Invoke(benchmark, snapshot);
@@ -130,6 +132,7 @@ public sealed class BenchmarkRunner(IEnumerable<IBenchmark> benchmarks, IClock c
         }
         catch (OperationCanceledException) { result = BenchmarkResult.Cancelled(id, clock.UtcNow, clock.UtcNow); }
         catch (Exception e) { result = BenchmarkResult.Error(id, clock.UtcNow, clock.UtcNow, e); Crashed?.Invoke(id, e); }   // escaped the benchmark's own handling: the program's fault
+        if (trip is { } hot && result.Status == BenchmarkStatus.Cancelled) result = result with { Detail = Evidence.ThermalWatch.Describe(hot) };
         if (result.Status == BenchmarkStatus.Completed) result = result with { Setup = [.. Setup(benchmark.Definition, seconds, snapshot), .. result.Setup ?? []] };
         lock (_lock)
         {

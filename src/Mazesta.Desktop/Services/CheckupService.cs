@@ -56,9 +56,9 @@ public sealed class CheckupService
     // ——— Every test session is judged as it ends: the diagnosis is made from the Tests page's own tests, whoever started them ———
     private void OnTestsStarted(IReadOnlyList<QueuedTest> queue)
     {
-        string? gpu = queue.FirstOrDefault(q => q.Definition.Id.Value.StartsWith("gpu.", StringComparison.Ordinal)) is { } g ? GpuName(g.Options ?? new Dictionary<string, string>()) : null;
+        string? gpu = queue.FirstOrDefault(q => q.Definition.Id.Value.StartsWith("gpu.", StringComparison.Ordinal) || q.Definition.Id.Value == PowerTest) is { } g ? GpuName(g.Options ?? new Dictionary<string, string>()) : null;
         var watch = WatchTests(gpu);
-        lock (_lock) { _sessionWatch?.Dispose(); _sessionWatch = watch; _sessionQueue = queue; _sessionDone.Clear(); _trip = null; _tripTests = null; }
+        lock (_lock) { _sessionWatch?.Dispose(); _sessionWatch = watch; _sessionQueue = queue; _sessionDone.Clear(); _sessionFindings = []; _trip = null; _tripTests = null; }
     }
     private void OnTestDone(TestId id, TestRunResult result) { lock (_lock) { _sessionDone.RemoveAll(r => r.Id == id); _sessionDone.Add(result); } }   // (a repeated test: its last run)
     private void OnTestsState(TestEngineState state)
@@ -72,12 +72,12 @@ public sealed class CheckupService
         {
             parts = watch.Judge(done);
             var checks = done.Select(r => new TestCheck(r.Id.Value, queue.FirstOrDefault(q => q.Definition.Id == r.Id)?.Definition.NameKey ?? r.Id.Value, r.FinishedAt ?? r.StartedAt, r.Outcome,
-                parts.Select(p => p.ByTest?.GetValueOrDefault(r.Id.Value)).FirstOrDefault(f => f is not null) ?? [])
+                [.. parts.SelectMany(p => p.ByTest?.GetValueOrDefault(r.Id.Value) ?? [])])
                 {
                     Errors = r.ErrorCount, Checks = r.Checks, Short = r.Short, TestedBytes = r.TestedBytes, Seconds = ((r.FinishedAt ?? r.StartedAt) - r.StartedAt).TotalSeconds,
                     FullSeconds = queue.FirstOrDefault(q => q.Definition.Id == r.Id)?.Definition.DefaultDurationSeconds,
                 }).ToList();
-            lock (_lock) _tests = checks;
+            lock (_lock) { _tests = checks; _sessionFindings = [.. parts.SelectMany(p => p.Findings)]; }
             _log.LogInformation("Checkup of the test session: {Tests}", string.Join("; ", checks.Select(c => $"{c.Id} {c.Outcome} [{string.Join(", ", c.Findings.Select(f => $"{f.Code}/{f.Level}"))}]")));
         }
         catch (Exception e) { _log.LogWarning(e, "Checkup of the test session failed"); }
@@ -88,6 +88,10 @@ public sealed class CheckupService
 
     /// <summary>The tests of the last test session of this run of the app, each with how it ended and what its measurements say, in the order they ran.</summary>
     public IReadOnlyList<TestCheck> TestRuns() { lock (_lock) return _tests; }
+
+    /// <summary>What the last test session's measurements say about each part (a part that ran hot, above all), for its report.</summary>
+    public IReadOnlyList<Finding> SessionFindings() { lock (_lock) return _sessionFindings; }
+    private IReadOnlyList<Finding> _sessionFindings = [];
 
     public static bool IsCpu(string id) => id is "bench.cpu.single" or "bench.cpu.multi";
 
@@ -159,6 +163,10 @@ public sealed class CheckupService
     private static readonly string[] FullCpuTests = ["cpu.stress", "cpu.matrix", "cpu.linpack", "cpu.vector", "cpu.integer", "cpu.fft", "cpu.hash", "cpu.render"];
     /// <summary>The tests that hold the graphics card at a steady full load (the variable and pulsed ones leave it on purpose).</summary>
     private static readonly string[] FullGpuTests = ["gpu.steady", "gpu.thermal", "gpu.scene.d3d", "gpu.scene.rt"];
+    /// <summary>The combined power test heats the processor and the card more than any other, and is judged for that alone: its clocks are what the shared power leaves.</summary>
+    private const string PowerTest = "power.combined";
+    private static bool IsHeat(Finding f) => f.Level != FindingLevel.Good && f.Code is FindingCode.CpuAtTjMax or FindingCode.CpuNearTjMax or FindingCode.CpuHeldAtCeiling or FindingCode.CpuHotSteady
+        or FindingCode.GpuHwThermal or FindingCode.GpuThermalSlowdown or FindingCode.GpuRunsHot or FindingCode.GpuHotspotGap or FindingCode.GpuVramHot or FindingCode.GpuVramWarm;
     /// <summary>The median load under which a part is said not to have been fully used, as <see cref="CpuCheck"/> draws it.</summary>
     public const double FullLoadPercent = 85;
     private static readonly TimeSpan ShortestJudged = TimeSpan.FromSeconds(15);
@@ -195,8 +203,8 @@ public sealed class CheckupService
             var parts = new List<PartJudgment>();
             try
             {
-                if (ran.Where(r => r.Id.Value.StartsWith("cpu.", StringComparison.Ordinal)).ToList() is { Count: > 0 } cpuRuns) parts.Add(owner.JudgeCpu(cpuRuns, onBattery));
-                if (ran.Where(r => r.Id.Value.StartsWith("gpu.", StringComparison.Ordinal)).ToList() is { Count: > 0 } gpuRuns) parts.Add(owner.JudgeGpu(gpuRuns, gpuName, probed));
+                if (ran.Where(r => r.Id.Value.StartsWith("cpu.", StringComparison.Ordinal) || r.Id.Value == PowerTest).ToList() is { Count: > 0 } cpuRuns) parts.Add(owner.JudgeCpu(cpuRuns, onBattery));
+                if (ran.Where(r => r.Id.Value.StartsWith("gpu.", StringComparison.Ordinal) || r.Id.Value == PowerTest).ToList() is { Count: > 0 } gpuRuns && gpuName is not null) parts.Add(owner.JudgeGpu(gpuRuns, gpuName, probed));
             }
             catch (Exception e) { owner._log.LogWarning(e, "Checkup of a test run failed"); }
             return owner.WithTemps(parts, results, gpuName);
@@ -209,7 +217,7 @@ public sealed class CheckupService
         var list = parts.ToList();
         IReadOnlyList<TempFigure> Figures(string prefix, HardwareKind kind, Func<HardwareNode, bool>? node, params (string Key, SensorRole[] Roles)[] sensors)
         {
-            var runs = results.Where(r => r.Id.Value.StartsWith(prefix, StringComparison.Ordinal) && r.Outcome is not (TestOutcome.Unsupported or TestOutcome.NotRun) && r.FinishedAt is not null).ToList();
+            var runs = results.Where(r => (r.Id.Value.StartsWith(prefix, StringComparison.Ordinal) || r.Id.Value == PowerTest) && r.Outcome is not (TestOutcome.Unsupported or TestOutcome.NotRun) && r.FinishedAt is not null).ToList();
             // The graphics card's heat is the temperature test's (the other loads, a ray-traced scene above all, run hotter than a card ever does at the desk).
             if (runs.Where(r => r.Id.Value == "gpu.thermal").ToList() is { Count: > 0 } only) runs = only;
             var figures = new List<TempFigure>();
@@ -244,6 +252,10 @@ public sealed class CheckupService
                 hottest.Add(peaks.Max());
                 if (DriveCheck.Heat(node.Name.Trim(), peaks.Max()) is { } hot) drives.Add(hot);
             }
+            // The memory's too: the card's and the processor's heat reaches the modules in every test.
+            var ram = results.Where(r => r.Outcome is not (TestOutcome.Unsupported or TestOutcome.NotRun) && r.FinishedAt is not null)
+                .Select(r => SensorEvidence.Read(_engine, HardwareKind.Memory, SensorRole.DimmTemp, r.StartedAt, r.FinishedAt!.Value)?.Max).Max();
+            Put(HardwareKind.Memory, null, ram is { } top ? [new("Done_Temp_Ram", top)] : [], MemoryCheck.Heat(ram) is { } warm ? [warm] : []);
             Put(HardwareKind.Storage, null, hottest.Count > 0 ? [new("Done_Temp_Drive", hottest.Max())] : [], drives);
         }
         catch (Exception e) { _log.LogWarning(e, "Reading the session's temperatures failed"); }
@@ -258,8 +270,9 @@ public sealed class CheckupService
         foreach (var r in runs)
         {
             bool full = FullCpuTests.Contains(r.Id.Value) && r.Detail?.Contains(Mazesta.Diagnostics.Cpu.CpuStressExecutor.PartLoadMark, StringComparison.Ordinal) != true;   // (a run asked to swing or hold back its load is not judged as a full one)
-            var trace = CheckupTraces.Cpu(_engine, r.StartedAt, r.FinishedAt!.Value, full, cpu?.MaxClockMhz, onBattery, CpuSpecs.Find(name));
+            var trace = CheckupTraces.Cpu(_engine, r.StartedAt, r.FinishedAt!.Value, full || r.Id.Value == PowerTest, cpu?.MaxClockMhz, onBattery, CpuSpecs.Find(name));
             if (trace.Temp is { Count: > 0 } t) temp = Math.Max(temp ?? double.MinValue, t.Max());
+            if (r.Id.Value == PowerTest) { var heat = CpuCheck.Evaluate(trace).Where(IsHeat).ToList(); findings.AddRange(heat); byTest[r.Id.Value] = heat; }
             if (!full) continue;
             if (trace.Load?.Between(CpuCheck.WarmupSeconds, double.MaxValue) is { Count: >= CpuCheck.MinSamples } load) loads.Add(load.Median());
             var found = CpuCheck.Evaluate(trace); findings.AddRange(found); byTest[r.Id.Value] = found;
@@ -276,6 +289,7 @@ public sealed class CheckupService
         {
             var trace = CheckupTraces.Gpu(_engine, r.StartedAt, r.FinishedAt!.Value, GpuDevices.SensorNode(_engine, name ?? ""), name, probed?.Counts, link);
             if (trace.CoreTemp is { Count: > 0 } t) temp = Math.Max(temp ?? double.MinValue, t.Max());
+            if (r.Id.Value == PowerTest) { var heat = GpuCheck.Evaluate(trace).Where(IsHeat).ToList(); findings.AddRange(heat); byTest[r.Id.Value] = heat; }
             if (!FullGpuTests.Contains(r.Id.Value)) continue;
             if (trace.Load?.Between(CpuCheck.WarmupSeconds, double.MaxValue) is { Count: >= CpuCheck.MinSamples } load) loads.Add(load.Median());
             var found = GpuCheck.Evaluate(trace); findings.AddRange(found); byTest[r.Id.Value] = found;

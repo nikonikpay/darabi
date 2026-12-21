@@ -152,19 +152,26 @@ public sealed partial class WebBridge
     {
         static string PartOf(string id) => id.Split('.')[0] switch { "cpu" => "Cpu", "memory" => "Memory", "gpu" => "Gpu", "storage" => "Storage", _ => "System" };
         string Name(TestId id) => j.Queue.FirstOrDefault(q => q.Definition.Id == id)?.Definition.NameKey is { } k ? Loc.Get(k) : id.Value;
-        var parts = j.Results.GroupBy(r => PartOf(r.Id.Value)).OrderBy(g => Array.IndexOf(new[] { "Cpu", "Memory", "Gpu", "Storage", "System" }, g.Key)).Select(g =>
+        string[] order = ["Cpu", "Memory", "Gpu", "Storage", "System"];
+        var groups = j.Results.GroupBy(r => PartOf(r.Id.Value)).Select(g => (g.Key, Runs: g.ToList())).ToList();
+        // A part none of whose own tests ran is shown when it got hot beside the ones that did (a drive in a graphics test, the card in the power test).
+        groups.AddRange(j.Parts.Where(p => p.Findings.Any(f => f.Level >= Mazesta.Core.Health.Checkup.FindingLevel.Attention)).Select(p => p.Part.ToString())
+            .Concat(j.Trip is { } over ? [Mazesta.Core.Health.ThermalGuard.PartOf(over.Sensor).ToString()] : []).Distinct().Where(k => groups.All(g => g.Key != k)).ToList().Select(k => (k, new List<TestRunResult>())));
+        var parts = groups.OrderBy(g => Array.IndexOf(order, g.Key)).Select(g =>
         {
             var judged = j.Parts.FirstOrDefault(p => p.Part.ToString() == g.Key);
             var findings = judged?.Findings ?? [];
             static ShownResult Shown(TestRunResult r) => ShownRule.Of(r.Outcome == TestOutcome.Inconclusive, r.ErrorCount, r.Checks, r.Short);
-            var clean = g.Where(r => Shown(r) == ShownResult.Passed).ToList();
-            int passed = g.Count(r => r.Outcome == TestOutcome.Passed) + clean.Count, failed = g.Count(r => r.Outcome is TestOutcome.Failed or TestOutcome.Error);
-            bool unsure = g.Any(r => r.Outcome is TestOutcome.Inconclusive or TestOutcome.Cancelled or TestOutcome.Unsupported && Shown(r) != ShownResult.Passed);
-            bool stopped = j.Trip is { } tr && PartOf(tr.Sensor switch { Mazesta.Core.Health.ThermalSensor.Drive => "storage.", Mazesta.Core.Health.ThermalSensor.CpuPackage or Mazesta.Core.Health.ThermalSensor.CpuHottestCore => "cpu.", _ => "gpu." }) == g.Key;
+            var clean = g.Runs.Where(r => Shown(r) == ShownResult.Passed).ToList();
+            int passed = g.Runs.Count(r => r.Outcome == TestOutcome.Passed) + clean.Count, failed = g.Runs.Count(r => r.Outcome is TestOutcome.Failed or TestOutcome.Error);
+            bool unsure = g.Runs.Any(r => r.Outcome is TestOutcome.Inconclusive or TestOutcome.Cancelled or TestOutcome.Unsupported && Shown(r) != ShownResult.Passed);
+            bool stopped = j.Trip is { } tr && Mazesta.Core.Health.ThermalGuard.PartOf(tr.Sensor).ToString() == g.Key;
             string level = failed > 0 || stopped || findings.Any(f => f.Level == Mazesta.Core.Health.Checkup.FindingLevel.Problem) ? "Problem"
                 : unsure || findings.Any(f => f.Level == Mazesta.Core.Health.Checkup.FindingLevel.Attention) ? "Attention" : "Good";
+            // The memory's and the drives' sentences speak of wrong data: a part that only got hot says that instead.
+            bool heatOnly = level != "Good" && failed == 0 && (g.Runs.Count == 0 || g.Key is "Memory" or "Storage" && (stopped || findings.Any(f => f.Level >= Mazesta.Core.Health.Checkup.FindingLevel.Attention)));
             bool partial = level == "Good" && clean.Count > 0;
-            var timeNotes = g.Where(r => Shown(r) != ShownResult.Raw).Select(r => Shown(r) == ShownResult.NotChecked
+            var timeNotes = g.Runs.Where(r => Shown(r) != ShownResult.Raw).Select(r => Shown(r) == ShownResult.NotChecked
                 ? new { name = Name(r.Id), ok = string.Join(" ", Words.NotCheckedName + ".", Words.NotCheckedNote), coverage = (string?)null, advice = (string?)null }
                 : new
                 {
@@ -178,10 +185,10 @@ public sealed partial class WebBridge
                 // Something besides these notes is open (a test that failed, was stopped or ended without a known reason): the part's own sentence is kept.
                 open = level != "Good",
                 // The sentence about heat and clocks only when the monitor's record of them was judged (a run too short, or no sensors: only the tests' word).
-                part = g.Key, level, name = judged?.Name, say = level == "Good" && g.Key is "Cpu" or "Gpu" && judged is null ? "Done_Passed_Good" : $"Done_{g.Key}_{level}", passed, failed, total = g.Count(),
-                errors = g.Sum(r => r.ErrorCount),
-                tempMax = judged?.TempMaxC, load = judged?.LoadPercent, fps = g.Key == "Gpu" ? FramesPerSecond(g.Select(r => r.Detail)) : null, temps = judged?.Temps?.Select(x => new { key = x.Key, value = x.C }),
-                tests = g.Select(r => new { id = r.Id.Value, name = Name(r.Id), outcome = r.Outcome.ToString(), outcomeText = Loc.Get("Test_Outcome_" + r.Outcome), seconds = Math.Max(0, Math.Round(((r.FinishedAt ?? r.StartedAt) - r.StartedAt).TotalSeconds)) }),
+                part = g.Key, level, name = judged?.Name, say = heatOnly ? "Done_Heat" : level == "Good" && g.Key is "Cpu" or "Gpu" && judged is null ? "Done_Passed_Good" : $"Done_{g.Key}_{level}", passed, failed, total = g.Runs.Count(),
+                errors = g.Runs.Sum(r => r.ErrorCount),
+                tempMax = judged?.TempMaxC, load = judged?.LoadPercent, fps = g.Key == "Gpu" ? FramesPerSecond(g.Runs.Select(r => r.Detail)) : null, temps = judged?.Temps?.Select(x => new { key = x.Key, value = x.C }),
+                tests = g.Runs.Select(r => new { id = r.Id.Value, name = Name(r.Id), outcome = r.Outcome.ToString(), outcomeText = Loc.Get("Test_Outcome_" + r.Outcome), seconds = Math.Max(0, Math.Round(((r.FinishedAt ?? r.StartedAt) - r.StartedAt).TotalSeconds)) }),
                 findings = findings.Select(FindingJson),
             };
         }).ToList();

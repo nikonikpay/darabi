@@ -24,6 +24,7 @@ public enum FindingCode
     ScreenOnIntegrated,
     DriveEncrypted, GpuTuneInterrupted, GpuTunedNow,
     GpuRunsHot, DriveHot,
+    RamHot,
 }
 
 /// <summary>A second sentence a finding may carry: what the measurements beside it point to.</summary>

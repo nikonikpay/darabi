@@ -9,6 +9,7 @@ public class HealthSamplerTests
     private static HealthSample Sample(params (SensorDefinition d, SensorReading r)[] s)
         => HealthSampler.From([new HardwareNode(new HardwareId("cpu/0"), HardwareKind.Cpu, HardwareVendor.Unknown, "CPU", null, true, s.Select(x => x.d).ToList())], s.Select(x => x.r).ToList());
 
+    [Fact] public void The_hottest_memory_module_is_read() => Assert.Equal(61, Sample(S("a", SensorRole.DimmTemp, 58), S("b", SensorRole.DimmTemp, 61)).RamC);
     [Fact] public void The_hottest_cpu_temperature_role_wins() => Assert.Equal(83, Sample(S("a", SensorRole.CpuPackageTemp, 70), S("b", SensorRole.CpuCoreTemp, 83)).CpuTempC);
     [Fact] public void Untrustworthy_readings_are_ignored() => Assert.Null(Sample(S("a", SensorRole.CpuPackageTemp, 200, DataQuality.Invalid)).CpuTempC);
     [Fact] public void Effective_clock_is_preferred_over_the_reported_one() => Assert.Equal(3000, Sample(S("a", SensorRole.CpuCoreClockAverage, 4500), S("b", SensorRole.CpuEffectiveClockAverage, 3000)).CpuClockMhz);

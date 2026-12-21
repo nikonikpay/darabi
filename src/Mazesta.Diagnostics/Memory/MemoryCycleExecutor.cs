@@ -31,7 +31,8 @@ public sealed class MemoryCycleExecutor(IMemoryProbe probe, IMemoryWorkerHost ho
             $"RAM load and let-go cycles; {done} of {cycles} cycles of {seconds} s ran to a normal exit of their own process; largest {largest >> 20} MiB; {checks} full checks; {errors} wrong word(s)"
             + (broke.Length > 0 ? $"; process failure (not a data error): {broke}" : "") + (fault.Length > 0 ? $"; {fault}" : "") + (exits.Count > 0 ? "; " + string.Join(", ", exits) : "")
             + "; this is the exit of the test's own worker process, not of this program",
-            MemoryRules.Coverage(largest, status.TotalBytes, asked), blocks > 0 ? MemoryPatternExecutor.Locks(locked, blocks) : null, MemoryRules.TrimNote(options.Get(MemoryPatternExecutor.TrimOption) == "on")));
+            MemoryRules.Coverage(largest, status.TotalBytes, asked), blocks > 0 ? MemoryPatternExecutor.Locks(locked, blocks) : null, MemoryRules.TrimNote(options.Get(MemoryPatternExecutor.TrimOption) == "on"),
+            Evidence.SensorEvidence.Read(request.Engine, Mazesta.Core.Hardware.HardwareKind.Memory, Mazesta.Core.Hardware.SensorRole.DimmTemp, started, request.Clock.UtcNow)?.Format("RAM temperature", "°C", includeMax: true)));
 
         for (int i = 0; i < cycles; i++)
         {
