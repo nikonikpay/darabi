@@ -12,30 +12,37 @@ public static class GameFacts
     /// <summary>The upscaler and frame-generation names a module list holds: the one most likely in use; null for none.</summary>
     public static (string? Upscaler, string? FrameGen) Technologies(IEnumerable<string> moduleNames)
     {
-        var up = new SortedSet<int>(); var fg = new SortedSet<int>();
-        foreach (string raw in moduleNames)
-        {
-            string m = raw.ToLowerInvariant();
-            if (m is "nvngx_dlss.dll" or "nvngx_dlssd.dll") up.Add(0);
-            if (m is "nvngx_dlssg.dll" or "sl.dlss_g.dll") fg.Add(0);
-            if (m.StartsWith("amd_fidelityfx_upscaler", StringComparison.Ordinal) || m.StartsWith("ffx_fsr2_api", StringComparison.Ordinal) || m.StartsWith("ffx_fsr3upscaler", StringComparison.Ordinal)
-                || m.StartsWith("ffx_fsr3_", StringComparison.Ordinal) || m == "amd_fidelityfx_dx12.dll" || m == "amd_fidelityfx_vk.dll") up.Add(1);
-            if (m.StartsWith("amd_fidelityfx_framegeneration", StringComparison.Ordinal) || m.StartsWith("ffx_frameinterpolation", StringComparison.Ordinal)
-                || m.StartsWith("ffx_fsr3_", StringComparison.Ordinal) || m == "amd_fidelityfx_dx12.dll") fg.Add(1);
-            if (m is "libxess.dll" or "libxess_dx11.dll") up.Add(2);
-            if (m is "libxess_fg.dll") fg.Add(2);
-        }
-        return (First(up, ["DLSS", "FSR", "XeSS"]), First(fg, ["DLSS FG", "FSR FG", "XeSS FG"]));
-        // Only one upscaler (and one frame generator) works at a time. DLSS's library is loaded when its feature is created, while FSR's and
-        // XeSS's come in with the game's start whether chosen or not, so DLSS wins, then XeSS, then FSR. ponytail: a game switched from DLSS to FSR
-        // without restarting still names DLSS; the module list cannot tell which feature is live.
-        static string? First(SortedSet<int> set, string[] names) => set.Count == 0 ? null : names[set.Contains(0) ? 0 : set.Contains(2) ? 2 : 1];
+        var names = moduleNames.Select(Kinds).ToList();
+        return (Name(Pick(names.Select(k => k.Up)), ["DLSS", "FSR", "XeSS"]), Name(Pick(names.Select(k => k.Fg)), ["DLSS FG", "FSR FG", "XeSS FG"]));
     }
 
-    /// <summary>True for a module name that tells of an upscaler or frame generator: what the trace keeps of every image Windows loads.</summary>
-    public static bool Relevant(string name) => Technologies([name]) != (null, null);
+    /// <summary>The family a module name belongs to as an upscaler and as a frame generator (0 DLSS, 1 FSR, 2 XeSS; -1 for none).</summary>
+    private static (int Up, int Fg) Kinds(string raw)
+    {
+        string m = raw.ToLowerInvariant(); int up = -1, fg = -1;
+        if (m is "nvngx_dlss.dll" or "nvngx_dlssd.dll") up = 0;
+        if (m is "nvngx_dlssg.dll" or "sl.dlss_g.dll") fg = 0;
+        if (m.StartsWith("amd_fidelityfx_upscaler", StringComparison.Ordinal) || m.StartsWith("ffx_fsr2_api", StringComparison.Ordinal) || m.StartsWith("ffx_fsr3upscaler", StringComparison.Ordinal)
+            || m.StartsWith("ffx_fsr3_", StringComparison.Ordinal) || m == "amd_fidelityfx_dx12.dll" || m == "amd_fidelityfx_vk.dll") up = 1;
+        if (m.StartsWith("amd_fidelityfx_framegeneration", StringComparison.Ordinal) || m.StartsWith("ffx_frameinterpolation", StringComparison.Ordinal)
+            || m.StartsWith("ffx_fsr3_", StringComparison.Ordinal) || m == "amd_fidelityfx_dx12.dll") fg = 1;
+        if (m is "libxess.dll" or "libxess_dx11.dll") up = 2;
+        if (m is "libxess_fg.dll") fg = 2;
+        return (up, fg);
+    }
 
-    private static readonly Dictionary<int, (DateTime At, string[] Names)> Cache = [];
+    private static string? Name(int family, string[] names) => family < 0 ? null : names[family];
+
+    // Only one upscaler (and one frame generator) works at a time. With no order to go by, DLSS's library (loaded when its feature is created)
+    // wins over XeSS, and XeSS over FSR, whose libraries a game often loads at its start whether chosen or not.
+    private static int Pick(IEnumerable<int> families) { var set = families.Where(f => f >= 0).ToHashSet(); return set.Count == 0 ? -1 : set.Contains(0) ? 0 : set.Contains(2) ? 2 : 1; }
+
+    /// <summary>True for a module name that tells of an upscaler or frame generator.</summary>
+    public static bool Relevant(string name) => Kinds(name) != (-1, -1);
+
+    // What a game has loaded, in the order it was seen; Initial is what was there at the first look (the game's start), the rest came later.
+    private sealed record Seen(DateTime At, List<string> Order, HashSet<string> Initial, bool Guarded);
+    private static readonly Dictionary<int, Seen> Cache = [];
     private static readonly HashSet<int> Reading = [];
     private static readonly object Gate = new();
 
@@ -47,13 +54,26 @@ public static class GameFacts
         lock (Gate)
         {
             bool known = Cache.TryGetValue(pid, out var c);
-            if ((!known || DateTime.UtcNow - c.At >= TimeSpan.FromSeconds(60)) && Reading.Add(pid))
+            // A guarded game is looked at every 5 s: a switch of upscaler in its settings loads the new library, which is the only sign of it.
+            if ((!known || DateTime.UtcNow - c!.At >= TimeSpan.FromSeconds(c.Guarded ? 5 : 60)) && Reading.Add(pid))
             {
                 if (Cache.Count > 32) Cache.Clear();
                 _ = Task.Run(() => Look(pid));
             }
-            return Technologies(known ? c.Names : []);
+            return known ? Choose(c!.Order, c.Initial) : (null, null);
         }
+    }
+
+    /// <summary>A game keeps a library loaded after the setting that used it is switched away, so of the libraries that came later than the game's
+    /// start the newest is the one in use; with none later, the likeliest of those loaded. ponytail: switching back to a library already loaded
+    /// brings no new one, so the name stays that of the last one that came.</summary>
+    public static (string? Upscaler, string? FrameGen) Choose(IReadOnlyList<string> order, ISet<string> initial)
+    {
+        var later = order.Where(n => !initial.Contains(n)).Select(Kinds).ToList();
+        int up = later.Select(k => k.Up).LastOrDefault(f => f >= 0, -1), fg = later.Select(k => k.Fg).LastOrDefault(f => f >= 0, -1);
+        if (up < 0) up = Pick(order.Select(n => Kinds(n).Up));
+        if (fg < 0) fg = Pick(order.Select(n => Kinds(n).Fg));
+        return (Name(up, ["DLSS", "FSR", "XeSS"]), Name(fg, ["DLSS FG", "FSR FG", "XeSS FG"]));
     }
 
     private static void Look(int pid)
@@ -61,8 +81,15 @@ public static class GameFacts
         string[] found = [];
         try { using var p = Process.GetProcessById(pid); found = [.. p.Modules.Cast<ProcessModule>().Select(m => m.ModuleName).Where(Relevant)]; }
         catch (Exception e) when (e is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException) { }
-        if (found.Length == 0) found = ViaRestartManager(pid);
-        lock (Gate) { Cache[pid] = (DateTime.UtcNow, found); Reading.Remove(pid); }
+        bool guarded = found.Length == 0;
+        if (guarded) found = ViaRestartManager(pid);
+        lock (Gate)
+        {
+            Cache.TryGetValue(pid, out var before);
+            List<string> order = before is null ? [.. found] : [.. before.Order.Where(found.Contains), .. found.Where(n => !before.Order.Contains(n))];
+            Cache[pid] = new(DateTime.UtcNow, order, before?.Initial ?? [.. found], guarded);
+            Reading.Remove(pid);
+        }
     }
 
     // A game guarded by an anti-cheat refuses its module list (empty, no error). Windows' Restart Manager still tells which process has a given
