@@ -23,7 +23,7 @@ public sealed class MemoryCycleExecutor(IMemoryProbe probe, IMemoryWorkerHost ho
         var started = request.Clock.UtcNow; var options = request.Options ?? TestOptions.None(Definition);
         if (request.DurationSeconds <= 0) return TestRunResult.Unsupported(Definition.Id, started, "Duration must be positive.");
         var status = MemoryPatternExecutor.Status(probe, options); int asked = options.GetInt(MemoryPatternExecutor.SizeOption);
-        long budget = MemoryPatternExecutor.Budget(status, asked) / Block * Block;
+        long budget = MemoryPatternExecutor.Budget(status, asked, deep: true) / Block * Block;
         if (budget < Block) return TestRunResult.Unsupported(Definition.Id, started, "Not enough free RAM above the OS reserve for one 64 MiB block.");
         int cycles = Cycles(request.DurationSeconds), seconds = Math.Max(1, request.DurationSeconds / cycles);
         long errors = 0, checks = 0, largest = 0; int done = 0, blocks = 0, locked = 0; string fault = "", broke = ""; var exits = new List<string>();

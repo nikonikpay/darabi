@@ -3,7 +3,7 @@ namespace Mazesta.Diagnostics.Tests;
 
 public class SequenceSchedulerTests
 {
-    private static readonly string[] Five = ["quick", "extreme", "heat", "spike", "margin"];
+    private static readonly string[] Five = ["bandwidth", "quick", "extreme", "heat", "spike", "margin"];
     private static IReadOnlyList<SequenceGroup> All => [.. Five.Select(g => new SequenceGroup(g, Parse(Presets[g])))];
 
     /// <summary>A machine that exists only as arithmetic: each pass over a block takes a fixed time, on a clock the test moves.</summary>

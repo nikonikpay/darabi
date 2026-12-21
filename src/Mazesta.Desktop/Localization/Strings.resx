@@ -3894,6 +3894,7 @@ Cancel: stop.</value></data>
   <data name="Test_MemPreset_extreme" xml:space="preserve"><value>Extreme: many sweeps between checks (like TM5 Extreme1)</value></data>
   <data name="Test_MemPreset_heat" xml:space="preserve"><value>Heat: fastest writes, warms DDR5 up (recommended)</value></data>
   <data name="Test_MemPreset_spike" xml:space="preserve"><value>Spike: flat out and idle in turn (memory controller)</value></data>
+  <data name="Test_MemPreset_bandwidth" xml:space="preserve"><value>Bandwidth: constant fills and many sweeps, the memory bus kept full</value></data>
   <data name="Test_MemPreset_margin" xml:space="preserve"><value>Margin: pattern changes, inversions, short pauses</value></data>
   <data name="Test_MemPreset_custom" xml:space="preserve"><value>Custom sequence</value></data>
   <data name="Test_Option_MemSequence" xml:space="preserve"><value>Steps (fill, arith, invert, flip, mirror, read, idle, check, loop N { … })</value></data>
@@ -4829,8 +4830,8 @@ Cancel: stop.</value></data>
   <data name="Log_MemCycle_Fault" xml:space="preserve"><value>Worker reported: {0}</value></data>
   <data name="Test_MemPreset_all" xml:space="preserve"><value>Comprehensive: all five presets</value></data>
   <data name="Test_Option_MemTrim" xml:space="preserve"><value>Other programs' memory</value></data>
-  <data name="Test_MemTrim_off" xml:space="preserve"><value>Left alone (normal)</value></data>
-  <data name="Test_MemTrim_on" xml:space="preserve"><value>Trim first (for comparison)</value></data>
+  <data name="Test_MemTrim_off" xml:space="preserve"><value>Left alone</value></data>
+  <data name="Test_MemTrim_on" xml:space="preserve"><value>Trim first (normal)</value></data>
   <data name="Profile_Ram10" xml:space="preserve"><value>RAM, short check</value></data>
   <data name="Profile_Ram10_Note" xml:space="preserve"><value>About ten minutes of the four RAM tests: every operation is tried with less intensity. No error seen is not a full confirmation; 60 to 120 minutes are recommended for a deeper check.</value></data>
   <data name="Profile_Bsod60" xml:space="preserve"><value>Blue-screen hunt, 1 hour</value></data>

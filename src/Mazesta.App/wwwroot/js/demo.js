@@ -65,7 +65,7 @@ const demoVm = () => ({ ramMb: 65536, managed: true, pending: null, inUse: [{ pa
 const DEMO_HOSTS = "# Copyright (c) 1993-2009 Microsoft Corp.\n#\n# This is a sample HOSTS file used by Microsoft TCP/IP for Windows.\n\n127.0.0.1       localhost\n::1             localhost\n";
 const TESTS = ["Test_Cpu_Matrix", "Test_Memory_Pattern", "Test_Storage_Sequential", "Test_Cpu_Cycle", "Test_Memory_Sequence", "Test_Gpu_Cycle", "Test_Storage_Daily", "Test_System_Daily", "Test_Storage_Random4k", "Test_Network_Latency", "Test_Gpu_Steady", "Test_Gpu_Variable", "Test_Gpu_Pulse", "Test_Gpu_Thermal", "Test_Gpu_Vram", "Test_Gpu_Render", "Test_Power_Combined", "Test_Windows_Sfc", "Test_Windows_Dism", "Test_Storage_Smart"];
 // The presets of the cycle tests, as the host sends them (prefix of the choice's string key, values).
-const PRESETS = { Test_Cpu_Cycle: ["Test_CpuPreset_", ["full", "instructions", "transient", "custom"]], Test_Memory_Sequence: ["Test_MemPreset_", ["heat", "quick", "extreme", "spike", "margin", "custom"]],
+const PRESETS = { Test_Cpu_Cycle: ["Test_CpuPreset_", ["full", "instructions", "transient", "custom"]], Test_Memory_Sequence: ["Test_MemPreset_", ["bandwidth", "heat", "quick", "extreme", "spike", "margin", "custom"]],
   Test_Gpu_Cycle: ["Test_GpuPreset_", ["full", "transient", "memory", "custom"]] };
 const OUT = ["Passed", "Passed", "Running", "NotRun"];
 // A running session for the live monitor: test 3 of 6 (storage), and the log lines such a run writes.

@@ -40,6 +40,9 @@ public static class MemorySequence
         // After TestMem5's "Extreme1" (anta777) as OCCT 17 ships it: many full sweeps between checks, from SSE-sized to page-sized pieces.
         ["extreme"] = "loop 8 { fill simple 4; check } loop 8 { fill random 16; check } loop 8 { fill random; mirror 128 32; check } "
                     + "loop 8 { fill random; mirror 128 256; check } loop 8 { fill random; mirror 2 64; mirror 4 64; check } loop 8 { arith 16 0 0; check } loop 8 { arith 32 0 0; invert 31; check }",
+        // Bandwidth: flat out on the memory bus - constant fills, many read-modify-write sweeps and a vector-wide check, the way OCCT's memory test
+        // keeps every channel saturated. A fault that shows only when the controller, the modules and their supply are all loaded at once is found here.
+        ["bandwidth"] = "loop 4 { fill ones; flip 24; check; invert 25; check; fill zeros; flip 24; check; invert 25; check }",
         // Heat: the most writes per second the RAM takes, little time spent checking - how DDR5 modules reach the temperature where marginal ones fail.
         ["heat"] = "loop 4 { fill random 4; mirror 128 32; flip 16; mirror 4 32; arith 16 0 0; check }",
         // Spike: full-speed sweeps on every thread broken by pauses, so the memory controller and its supply go from idle to flat out over and over.
@@ -137,6 +140,14 @@ public static class MemorySequence
         public void Inverted() { A = 0 - A; B = 0 - B - 1; }
         public void Mirrored(int chunk) { if (_mirrors.Count > 0 && _mirrors[^1] == chunk) _mirrors.RemoveAt(_mirrors.Count - 1); else _mirrors.Add(chunk); }
 
+        /// <summary>The one value every word must hold when the fill is all zeros or all ones (a mirror moves nothing then): such a block is compared
+        /// a whole vector at a time, which keeps the memory bus as busy as the CPU can make it.</summary>
+        public bool TryConstant(out ulong value)
+        {
+            value = Fill switch { Pattern.Zeros => B, Pattern.Ones => A * ulong.MaxValue + B, _ => 0 };
+            return Fill is Pattern.Zeros or Pattern.Ones;
+        }
+
         public ulong At(long blockIndex, long i, long words)
         {
             for (int m = _mirrors.Count - 1; m >= 0; m--) i = MirrorIndex(i, _mirrors[m], words);
@@ -216,6 +227,7 @@ public static class MemorySequence
     public static (long Words, long Bits) Check(ReadOnlySpan<ulong> w, Expected e, long blockIndex, out (long Offset, ulong Expected, ulong Actual)? first)
     {
         long words = 0, bits = 0; first = null;
+        if (e.TryConstant(out ulong c)) return CheckConstant(w, default, c, out first);
         for (int i = 0; i < w.Length; i++)
         {
             ulong expected = e.At(blockIndex, i, w.Length), actual = w[i], d = actual ^ expected;
@@ -230,6 +242,7 @@ public static class MemorySequence
     public static (long Words, long Bits) CheckAndFill(Span<ulong> w, Expected e, long blockIndex, out (long Offset, ulong Expected, ulong Actual)? first)
     {
         long words = 0, bits = 0; first = null;
+        if (e.TryConstant(out ulong c)) return CheckConstant(w, w, c, out first);
         for (int i = 0; i < w.Length; i++)
         {
             ulong expected = e.At(blockIndex, i, w.Length), actual = w[i], d = actual ^ expected;
@@ -239,5 +252,31 @@ public static class MemorySequence
             words++; bits += System.Numerics.BitOperations.PopCount(d);
         }
         return (words, bits);
+    }
+
+    /// <summary>A block that must hold one value everywhere, compared a vector at a time (the fast path of the two checks above); a vector that
+    /// differs is gone over word by word, so the count and the first wrong word are the same as the scalar path gives.</summary>
+    private static (long Words, long Bits) CheckConstant(ReadOnlySpan<ulong> w, Span<ulong> write, ulong c, out (long Offset, ulong Expected, ulong Actual)? first)
+    {
+        long words = 0, bits = 0; (long, ulong, ulong)? found = null;
+        int n = System.Numerics.Vector<ulong>.Count; var cv = new System.Numerics.Vector<ulong>(c);
+        var v = MemoryMarshal.Cast<ulong, System.Numerics.Vector<ulong>>(w); var o = MemoryMarshal.Cast<ulong, System.Numerics.Vector<ulong>>(write);
+        for (int k = 0; k < v.Length; k++)
+        {
+            if (v[k] != cv) Scan(w.Slice(k * n, n), k * n);
+            if (!o.IsEmpty) o[k] = cv;
+        }
+        int tail = v.Length * n;
+        if (tail < w.Length) { Scan(w[tail..], tail); if (!write.IsEmpty) write[tail..].Fill(c); }
+        first = found; return (words, bits);
+
+        void Scan(ReadOnlySpan<ulong> part, int at)
+        {
+            for (int i = 0; i < part.Length; i++)
+            {
+                ulong d = part[i] ^ c; if (d == 0) continue;
+                found ??= ((at + i) * 8L, c, part[i]); words++; bits += System.Numerics.BitOperations.PopCount(d);
+            }
+        }
     }
 }

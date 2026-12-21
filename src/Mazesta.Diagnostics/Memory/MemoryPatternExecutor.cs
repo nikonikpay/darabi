@@ -5,7 +5,7 @@ namespace Mazesta.Diagnostics.Memory;
 /// RAM test (spec §10): allocates the free memory it may use, then repeatedly verifies the previous pass's
 /// pattern over <b>every allocated byte</b> and overwrites it with the next one. A read-back difference is a
 /// counted error, not an exception - the run keeps going so the technician sees how bad it is. Memory the OS
-/// needs to stay alive is never taken: the reserve is the larger of 1.5 GiB and a 24th of installed RAM. Before it measures what is free,
+/// needs to stay alive is never taken: the reserve is the larger of 1 GiB and a 20th of installed RAM. Before it measures what is free,
 /// the other programs' working sets are trimmed (<see cref="IMemoryProbe.FreeUp"/>): their pages go to the page file, nothing is closed.
 /// A clean run passes only when every pattern was verified and every algorithm ran; a run too short for that is Inconclusive. So is one that,
 /// left to size itself, reached less than half of the installed RAM (<see cref="MinShare"/>): the untested half may hold the fault.
@@ -14,8 +14,8 @@ namespace Mazesta.Diagnostics.Memory;
 public sealed class MemoryPatternExecutor(IMemoryProbe probe) : ITestExecutor
 {
     public const string SizeOption = "sizeMb", TrimOption = "trim";
-    /// <summary>Trimming other programs' working sets reaches more RAM but changes the system's state, so it is off unless chosen.</summary>
-    internal static TestOption TrimChoice => new(TrimOption, "Test_Option_MemTrim", TestOptionKind.Choice, "off",
+    /// <summary>Trimming other programs' working sets reaches far more of the RAM (a fault in the part left untested is missed) and only moves their pages to the page file, so it is on unless switched off.</summary>
+    internal static TestOption TrimChoice => new(TrimOption, "Test_Option_MemTrim", TestOptionKind.Choice, "on",
         () => [new("off", "Test_MemTrim_off", true, "other programs left alone"), new("on", "Test_MemTrim_on", true, "working sets trimmed first")]);
     internal static MemoryStatus Status(IMemoryProbe probe, TestOptions o) => o.Get(TrimOption) == "on" ? probe.FreeUp() : probe.Read();
     public static readonly TestDefinition Definition = new(new TestId("memory.pattern"), "Test_Memory_Pattern", 300,
@@ -28,9 +28,10 @@ public sealed class MemoryPatternExecutor(IMemoryProbe probe) : ITestExecutor
         + (locked < blocks ? " - Windows would not lock the rest, so they may have been paged out while waiting and their result says nothing about the RAM" : "");
 
     /// <summary>What the test may take: the free RAM above the OS reserve, or less if the technician asked for less.</summary>
-    internal static long Budget(MemoryStatus status, int requestedMb)
+    internal static long Budget(MemoryStatus status, int requestedMb, bool deep = false)
     {
-        long reserve = Math.Max(3L << 29, status.TotalBytes / 24);
+        // The RAM tests themselves (deep) leave the OS a 20th: a fault in the part a test never reaches is missed, and OCCT takes up to 95%.
+        long reserve = deep ? Math.Max(1L << 30, status.TotalBytes / 20) : Math.Max(3L << 29, status.TotalBytes / 24);
         // Free RAM, but never more than Windows will still let programs commit: with no page file (or a small one) memory others reserved and did not
         // touch counts against the commit limit, not against free RAM, and taking it all makes every other program's allocations fail.
         long free = status.AvailableCommitBytes > 0 ? Math.Min(status.AvailableBytes, status.AvailableCommitBytes) : status.AvailableBytes;
@@ -44,7 +45,7 @@ public sealed class MemoryPatternExecutor(IMemoryProbe probe) : ITestExecutor
         if (request.DurationSeconds <= 0) return Task.FromResult(TestRunResult.Unsupported(Definition.Id, started, "Duration must be positive."));
         var options = request.Options ?? TestOptions.None(Definition);
         var status = Status(probe, options); int asked = options.GetInt(SizeOption); bool trimmed = options.Get(TrimOption) == "on";
-        long budget = Budget(status, asked);
+        long budget = Budget(status, asked, deep: true);
         if (budget < BlockBytes) return Task.FromResult(TestRunResult.Unsupported(Definition.Id, started, $"Only {budget >> 20} MiB of free RAM is available above the OS reserve; at least {BlockBytes >> 20} MiB is needed."));
         return Task.Run(() => Run(request, budget, status.TotalBytes, asked, trimmed, started, ct), CancellationToken.None);
     }
@@ -68,7 +69,7 @@ public sealed class MemoryPatternExecutor(IMemoryProbe probe) : ITestExecutor
                 request.Progress?.Invoke(new TestProgress(0, "Test_Status_Allocating"));
             }
             held = new RamLock(blocks);
-            request.Note("Log_Mem_Allocated", "reserve = max(1.5 GiB, RAM / 24);  budget = free RAM − reserve", (long)blocks.Count * BlockBytes >> 20, blocks.Count);
+            request.Note("Log_Mem_Allocated", "reserve = max(1 GiB, RAM / 20);  budget = free RAM − reserve", (long)blocks.Count * BlockBytes >> 20, blocks.Count);
             var duration = TimeSpan.FromSeconds(request.DurationSeconds);
             timed.Restart();
             do

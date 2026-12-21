@@ -31,6 +31,7 @@ public class MemoryTests
     {
         Assert.Equal(60 * GiB - (64 * GiB) / 24, MemoryPatternExecutor.Budget(new(64 * GiB, 60 * GiB), 0));   // a 24th of 64 GiB beats 1.5 GiB
         Assert.Equal(3 * GiB / 2, MemoryPatternExecutor.Budget(new(16 * GiB, 3 * GiB), 0));                     // 1.5 GiB beats a 24th of 16 GiB
+        Assert.Equal(2 * GiB, MemoryPatternExecutor.Budget(new(16 * GiB, 3 * GiB), 0, deep: true));         // a RAM test leaves 1 GiB or a 20th
         Assert.Equal(0, MemoryPatternExecutor.Budget(new(16 * GiB, 1 * GiB), 0));                               // nothing above the reserve
     }
     [Fact] public void A_requested_size_can_only_lower_the_budget()
@@ -103,12 +104,12 @@ public class MemoryTests
         Assert.Equal(TestOutcome.Failed, MemoryRules.Judge(1, false, 64L << 20, 16 * GiB, 0, 0, 1));
     }
 
-    // The audit's own case: 32 GiB installed, 1600 MiB free, so 64 MiB is all a test may hold. Each of these was Passed.
+    // The audit's own case: 32 GiB installed, 1703 MiB free, so 64 MiB is all a test may hold. Each of these was Passed.
     [Theory]
     [InlineData("memory.pattern", 8192)] [InlineData("memory.sequence", 8192)] [InlineData("memory.bitfade", 8192)] [InlineData("memory.bitfade", 0)]
     public async Task With_64_mib_of_a_32_gib_machine_no_ram_test_passes(string id, int sizeMb)
     {
-        var probe = new FixedProbe(32 * GiB, 1600L << 20);
+        var probe = new FixedProbe(32 * GiB, 1703L << 20);
         ITestExecutor exec = id == "memory.pattern" ? new MemoryPatternExecutor(probe) : id == "memory.sequence" ? new MemorySequenceExecutor(probe) : new MemoryBitFadeExecutor(probe);
         var options = new TestOptions(exec.Definition, new Dictionary<string, string> { [MemoryPatternExecutor.SizeOption] = sizeMb.ToString() });
         var result = await exec.RunAsync(new(id == "memory.pattern" ? 4 : 2, new FakeClock(T0), null, null, options), CancellationToken.None);
@@ -118,7 +119,7 @@ public class MemoryTests
 
     [Fact] public async Task A_run_that_checked_nothing_is_not_shown_as_passed()
     {
-        var probe = new FixedProbe(32 * GiB, 1600L << 20);
+        var probe = new FixedProbe(32 * GiB, 1703L << 20);
         // Only idle and a check, before anything was written by the sequence: no sweep, no comparison.
         var custom = new TestOptions(MemorySequenceExecutor.Definition, new Dictionary<string, string> { [MemoryPatternExecutor.SizeOption] = "64", [MemorySequenceExecutor.PresetOption] = "custom", [MemorySequenceExecutor.SequenceOption] = "idle 1500; check" });
         var idle = await new MemorySequenceExecutor(probe).RunAsync(new(1, new FakeClock(T0), null, null, custom), CancellationToken.None);
@@ -131,7 +132,7 @@ public class MemoryTests
 
     [Fact] public async Task A_short_run_that_really_checked_is_shown_as_passed_with_why_it_is_short()
     {
-        var result = await new MemoryPatternExecutor(new FixedProbe(32 * GiB, 1600L << 20)).RunAsync(Request(1, 8192), CancellationToken.None);
+        var result = await new MemoryPatternExecutor(new FixedProbe(32 * GiB, 1703L << 20)).RunAsync(Request(1, 8192), CancellationToken.None);
         Assert.Equal(TestOutcome.Inconclusive, result.Outcome); Assert.True(result.Checks > 0); Assert.Equal(64L << 20, result.TestedBytes);
         Assert.True(result.Short.HasFlag(ShortReason.Coverage)); Assert.Equal(ShownResult.Passed, Shown(result));
     }

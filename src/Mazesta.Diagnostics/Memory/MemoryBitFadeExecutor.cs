@@ -23,7 +23,7 @@ public sealed class MemoryBitFadeExecutor(IMemoryProbe probe) : ITestExecutor
         if (request.DurationSeconds <= 0) return Task.FromResult(TestRunResult.Unsupported(Definition.Id, started, "Duration must be positive."));
         var options = request.Options ?? TestOptions.None(Definition);
         var status = MemoryPatternExecutor.Status(probe, options); int asked = options.GetInt(MemoryPatternExecutor.SizeOption); bool trimmed = options.Get(MemoryPatternExecutor.TrimOption) == "on";
-        long budget = MemoryPatternExecutor.Budget(status, asked);
+        long budget = MemoryPatternExecutor.Budget(status, asked, deep: true);
         if (budget < BlockBytes) return Task.FromResult(TestRunResult.Unsupported(Definition.Id, started, $"Only {budget >> 20} MiB of free RAM is available above the OS reserve; at least {BlockBytes >> 20} MiB is needed."));
         return Task.Run(() => Run(request, budget, status.TotalBytes, asked, trimmed, started, ct), CancellationToken.None);
     }

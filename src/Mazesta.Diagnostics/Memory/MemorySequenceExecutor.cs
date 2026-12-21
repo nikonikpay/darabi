@@ -14,11 +14,11 @@ namespace Mazesta.Diagnostics.Memory;
 public sealed class MemorySequenceExecutor(IMemoryProbe probe) : ITestExecutor
 {
     public const string PresetOption = "preset", SequenceOption = "sequence";
-    private static readonly string[] Groups = ["quick", "extreme", "heat", "spike", "margin"];
+    private static readonly string[] Groups = ["bandwidth", "quick", "extreme", "heat", "spike", "margin"];
     private static readonly string[] PresetIds = [.. Groups, MemorySequence.All, MemorySequence.Custom];
     public static readonly TestDefinition Definition = new(new TestId("memory.sequence"), "Test_Memory_Sequence", 900,
     [
-        new TestOption(PresetOption, "Test_Option_MemPreset", TestOptionKind.Choice, "heat",
+        new TestOption(PresetOption, "Test_Option_MemPreset", TestOptionKind.Choice, "bandwidth",
             () => [.. PresetIds.Select(p => new OptionChoice(p, $"Test_MemPreset_{p}", true,
                 p == MemorySequence.Custom ? null : p == MemorySequence.All ? string.Join(" + ", Groups) : MemorySequence.Presets[p]))]),
         new TestOption(SequenceOption, "Test_Option_MemSequence", TestOptionKind.Text, MemorySequence.Presets["quick"], When: PresetOption + "=" + MemorySequence.Custom),
@@ -48,7 +48,7 @@ public sealed class MemorySequenceExecutor(IMemoryProbe probe) : ITestExecutor
         try { groups = GroupsOf(options); }
         catch (FormatException e) { return Task.FromResult(TestRunResult.Unsupported(Definition.Id, started, $"The sequence cannot be read: {e.Message}")); }
         var status = MemoryPatternExecutor.Status(probe, options); int asked = options.GetInt(MemoryPatternExecutor.SizeOption);
-        long budget = MemoryPatternExecutor.Budget(status, asked);
+        long budget = MemoryPatternExecutor.Budget(status, asked, deep: true);
         if (budget < BlockBytes) return Task.FromResult(TestRunResult.Unsupported(Definition.Id, started, $"Only {budget >> 20} MiB of free RAM is available above the OS reserve; at least {BlockBytes >> 20} MiB is needed."));
         bool trimmed = options.Get(MemoryPatternExecutor.TrimOption) == "on";
         return Task.Run(() => new Run(request, options.Get(PresetOption), groups, budget, status.TotalBytes, asked, trimmed, started, ct, Timer).Go(), CancellationToken.None);
