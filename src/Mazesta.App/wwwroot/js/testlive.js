@@ -4,19 +4,20 @@
 import { call } from "./bridge.js";
 import { t } from "./i18n.js";
 import { fmt } from "./format.js";
-import { hw, value, subscribe, pick } from "./store.js";
+import { hw, value, subscribe, pick, topNodes } from "./store.js";
 import { h } from "./ui.js";
-import { part, partOfId, hueOf } from "./parts.js";
+import { part, hueOf, sensorsUnder } from "./parts.js";
 import { RANGES } from "./chartcard.js";
 import { runPanel } from "./testrun.js";
 
-// [title key, [part, roles that name the sensor (the first one found is used)] ...]
+// [title key, [part, roles that name the sensor (the first one found is used), every = one line per device of that part (two processors, several drives)] ...]
+// Every main part is drawn whatever test runs, so the heat of the neighbours shows while one part is loaded.
 const CARDS = [
-  ["Live_Temps", ["Cpu", ["CpuPackageTemp", "CpuTctlTdie", "CpuCoreTemp"]], ["Gpu", ["GpuHotSpotTemp", "GpuCoreTemp"]], ["Memory", ["DimmTemp"]], ["Storage", ["StorageTemp"]]],
-  ["Live_Power", ["Cpu", ["CpuPackagePower"]], ["Gpu", ["GpuPower"]]],
-  ["Live_Clocks", ["Cpu", ["CpuEffectiveClockAverage", "CpuCoreClockAverage", "CpuCoreClock"]], ["Gpu", ["GpuCoreClock"]], ["Gpu", ["GpuMemoryClock"]]],
-  ["Live_Load", ["Cpu", ["CpuTotalLoad"]], ["Gpu", ["GpuLoad3D", "GpuLoadD3D3D", "GpuLoadCompute"]], ["Memory", ["RamLoad"]]],
-  ["Live_Rates", ["Storage", ["StorageReadRate"]], ["Storage", ["StorageWriteRate"]]],
+  ["Live_Temps", ["Cpu", ["CpuPackageTemp", "CpuTctlTdie", "CpuCoreTemp"], true], ["Gpu", ["GpuHotSpotTemp", "GpuCoreTemp"], true], ["Memory", ["DimmTemp"]], ["Motherboard", ["BoardTemp"]], ["Storage", ["StorageTemp"], true]],
+  ["Live_Power", ["Cpu", ["CpuPackagePower"], true], ["Gpu", ["GpuPower"], true]],
+  ["Live_Clocks", ["Cpu", ["CpuEffectiveClockAverage", "CpuCoreClockAverage", "CpuCoreClock"], true], ["Gpu", ["GpuCoreClock"], true], ["Gpu", ["GpuMemoryClock"]]],
+  ["Live_Load", ["Cpu", ["CpuTotalLoad"], true], ["Gpu", ["GpuLoad3D", "GpuLoadD3D3D", "GpuLoadCompute"], true], ["Memory", ["RamLoad"]]],
+  ["Live_Rates", ["Storage", ["StorageReadRate"], true], ["Storage", ["StorageWriteRate"], true]],
 ];
 const SPARE = ["#7cc4ff", "#c4a3ff", "#ffb86b", "#f0e6cc"];   // a part's second line wears another colour
 const store = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
@@ -34,15 +35,28 @@ function drawLines(canvas, lines, windowSec, na) {
   const now = Math.max(...live.map((l) => l.series.now)), start = now - windowSec, all = live.flatMap((l) => l.pts.map((p) => p[1]));
   let lo = Math.min(...all), hi = Math.max(...all); if (hi - lo < 1e-6) { lo -= 1; hi += 1; }
   const pad = (hi - lo) * 0.12; lo -= pad; hi += pad;
-  const L = 46, R = 8, T = 10, B = 20, X = (s) => L + ((s - start) / windowSec) * (w - L - R), Y = (v) => T + (1 - (v - lo) / (hi - lo)) * (hgt - T - B);
+  // The end of each line is tagged with its name and last value (as the design's chart); the margin on that side is as wide as the widest tag.
+  g.font = "600 11px Vazirmatn";
+  const tags = live.map((l) => { const last = l.pts[l.pts.length - 1][1], text = `${l.label}  ${fmt(last, l.unit) ?? ""}`; return { l, last, text, tw: g.measureText(text).width + 16 }; });
+  const L = 46, R = Math.min(w * 0.4, Math.max(...tags.map((x) => x.tw)) + 14), T = 10, B = 20, X = (s) => L + ((s - start) / windowSec) * (w - L - R), Y = (v) => T + (1 - (v - lo) / (hi - lo)) * (hgt - T - B);
   g.strokeStyle = css.getPropertyValue("--rule-2"); g.lineWidth = 1; g.setLineDash([1, 3]); g.fillStyle = css.getPropertyValue("--paper-3"); g.font = "500 11px Archivo"; g.textAlign = "right";
   for (let i = 1; i < 10; i++) { const x = Math.round(L + ((w - L - R) * i) / 10) + 0.5; g.beginPath(); g.moveTo(x, T); g.lineTo(x, hgt - B); g.stroke(); }
   for (let i = 0; i <= 4; i++) { const v = lo + ((hi - lo) * i) / 4, y = Math.round(Y(v)) + 0.5; g.beginPath(); g.moveTo(L, y); g.lineTo(w - R, y); g.stroke(); g.fillText(v.toFixed(hi - lo < 10 ? 1 : 0), L - 8, y + 4); }
+  g.textAlign = "center"; g.direction = "ltr";   // the page is right to left; the axis "−10:00" must not turn around
+  for (let i = 0; i <= 10; i += 2) { const sec = Math.round((windowSec * (10 - i)) / 10); g.fillText(sec ? `−${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}` : "0:00", L + ((w - L - R) * i) / 10, hgt - 5); }
   g.setLineDash([]); g.lineWidth = 2; g.lineJoin = "round";
   for (const l of live) {
     g.strokeStyle = l.color; g.beginPath(); let prev = null;
     for (const [s, v] of l.pts) { if (prev === null || s - prev > 8) g.moveTo(X(s), Y(v)); else g.lineTo(X(s), Y(v)); prev = s; }
     g.stroke();
+  }
+  // Tags from the top down, pushed apart so two close lines do not hide each other.
+  tags.sort((a, b) => Y(b.last) - Y(a.last)); let floor = -Infinity;
+  for (const x of tags) {
+    const cy = Math.max(Y(x.last), floor + 19); floor = cy; x.cy = cy;
+    g.fillStyle = x.l.color; g.beginPath(); g.arc(X(now), Y(x.last), 3.5, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.roundRect(w - R + 6, cy - 9, R - 6, 18, 5); g.fill();
+    g.fillStyle = "#14161b"; g.font = "700 11px Vazirmatn"; g.textAlign = "center"; g.fillText(x.text, w - R + 6 + (R - 6) / 2, cy + 4);
   }
 }
 
@@ -54,7 +68,9 @@ export function liveView() {
     windowSec = s; keep("mazesta.testlive.window", s); for (const b of ranges.children) b.classList.toggle("primary", b === e.currentTarget); redraw();
   } }, t("Web_Minutes", s / 60))));
   const run = runPanel(null, "tests");
-  const el = h("section", { class: "hy-live" }, h("div", { class: "live-charts" }, h("header", { class: "live-head" }, h("h2", {}, t("Live_Title")), ranges), body), run.el);
+  // The clock stays on top while the charts scroll under it: the test running and the time it has left.
+  const clockName = h("b", {}), clockLeft = h("b", { class: "num lat" }), clock = h("div", { class: "live-clock" }, clockName, h("span", {}, t("Hy_Left")), clockLeft);
+  const el = h("section", { class: "hy-live" }, h("div", { class: "live-charts" }, h("header", { class: "live-head" }, clock, ranges), body), run.el);
 
   const redraw = () => { for (const c of cards) drawLines(c.canvas, c.lines.filter((l) => !off.has(l.id)), windowSec, c.lines.every((l) => value(l.id) === null)); };
   const paint = () => { for (const c of cards) for (const l of c.lines) l.now.textContent = fmt(value(l.id), l.unit) ?? ""; };
@@ -62,15 +78,18 @@ export function liveView() {
     await Promise.all(cards.flatMap((c) => c.lines).map(async (l) => { try { l.series = await call("history.get", { id: l.id }); } catch { /* no history yet */ } }));
     redraw();
   }
-  function build(kinds) {
+  function build() {
     cards = []; body.replaceChildren();
     for (const [title, ...wants] of CARDS) {
       const lines = [], used = new Map();
-      for (const [kind, roles] of wants) {
-        if (!kinds.has(kind)) continue;
-        const s = pick(hw.nodes.find((n) => n.kind === kind && !n.parent), ...roles); if (!s) continue;
-        const nth = used.get(kind) || 0; used.set(kind, nth + 1);
-        lines.push({ id: s.id, unit: s.unit, color: nth ? SPARE[nth - 1] : hueOf(kind), label: nth ? `${t(part(kind).key)} · ${s.name}` : t(part(kind).key), series: null, now: h("b", { class: "num" }) });
+      for (const [kind, roles, every] of wants) {
+        const nodes = topNodes(kind);
+        (every ? nodes : nodes.slice(0, 1)).forEach((n, i) => {
+          const s = kind === "Motherboard" ? sensorsUnder(n).find((x) => roles.includes(x.role)) : pick(n, ...roles); if (!s) return;
+          const nth = used.get(kind) || 0; used.set(kind, nth + 1);
+          const many = every && nodes.length > 1, name = t(part(kind).key) + (many ? ` ${i + 1}` : "");   // two drives are Storage 1 and Storage 2, as the design has them
+          lines.push({ id: s.id, unit: s.unit, color: nth ? SPARE[(nth - 1) % SPARE.length] : hueOf(kind), label: name, series: null, now: h("b", { class: "num" }) });
+        });
       }
       if (!lines.length) continue;
       const canvas = h("canvas", { class: "chart", role: "img", "aria-label": t(title) });
@@ -85,14 +104,15 @@ export function liveView() {
     }
     paint(); refresh();
   }
-  // The parts the queue loads (the combined power test loads the processor and the graphics card).
+  // All the main parts are drawn for every test; the clock names the test that runs and its time left.
   function update(s) {
     if (!s.running) { built = ""; return; }
-    const kinds = new Set();
-    for (const r of s.rows) if (r.selected || r.outcome === "Running") { const k = partOfId(r.id); if (k === "Power") { kinds.add("Cpu"); kinds.add("Gpu"); } else kinds.add(k); }
-    if (!kinds.size) for (const k of ["Cpu", "Gpu", "Memory", "Storage"]) kinds.add(k);
-    const key = [...kinds].sort().join() + hw.nodes.length;
-    if (key !== built) { built = key; build(kinds); }
+    const key = String(hw.nodes.length);
+    if (key !== built) { built = key; build(); }
+    const now = s.rows.find((r) => r.outcome === "Running");
+    clockName.textContent = now ? now.name : "";
+    const left = now ? Math.max(0, (Number.parseInt(now.duration, 10) || 0) * (1 - now.percent)) : null;
+    clockLeft.textContent = left === null ? "" : `${Math.floor(left / 60)}:${String(Math.round(left % 60)).padStart(2, "0")}`;
   }
   const offSub = subscribe(() => { if (!el.offsetParent) return; paint(); refresh(); });
   const ro = new ResizeObserver(() => requestAnimationFrame(redraw)); ro.observe(body);
