@@ -39,6 +39,7 @@ public class OverlayViewModelTests
     }
     private static OverlayRow Row(OverlayViewModel vm, string section, string key) => vm.Sections.Single(s => s.Title == section).Rows.Single(r => r.Label == Loc.Get(key));
 
+    [Fact] public void The_frame_extras_follow_the_users_order() => Assert.Equal(["inputlag", "appfps"], Build([new("inputlag", false), new("appfps", false)]).Vm.HeroExtra.Select(x => x.Row.Id));
     [Fact] public void Only_sensors_the_machine_has_become_rows()
     {
         var (vm, _, _, _) = Build();

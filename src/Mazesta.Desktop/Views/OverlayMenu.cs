@@ -172,7 +172,7 @@ public sealed class OverlayMenu : Form
                 // Offered where the look draws it; a ring already chosen stays named under another look.
                 if (item.FixedMax is not null && (OverlayViewModel.DrawsRing(_overlay.Layout) || style == "ring")) styles.Add(new("ring", T("Overlay_Chart_Ring")));
                 void Set(bool on, string s) => _overlay.SetItem(item.Id, on, s.Length > 0, s.Length > 0 ? s : null);
-                var tick = Put(new Tick(this) { Text = label, Checked = choice is not null }, "i:" + item.Id, 0, wide - Px(fixedSet ? 116 : 172), Px(30));
+                var tick = Put(new Tick(this) { Text = label, Checked = choice is not null }, "i:" + item.Id, 0, wide - Px(fixedSet || choice is null ? 116 : 172), Px(30));
                 if (!fixedSet && choice is not null)
                 {
                     var peers = shown.Where(p => p.Device == item.Device).ToList(); int at = peers.FindIndex(p => p.Id == item.Id);

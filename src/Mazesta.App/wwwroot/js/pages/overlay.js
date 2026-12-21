@@ -235,7 +235,7 @@ export function mount(el) {
   // in the part's colour under its bold title, each reading's number with its unit small, a scale for a share of a fixed top or its trace.
   // As a line: the same boxes in one strip, each reading a label over its number ———
   function split(c) { if (!c) return ["—", ""]; const i = c.text.lastIndexOf(" "); return i > 0 ? [c.text.slice(0, i), c.text.slice(i + 1)] : [c.text, ""]; }
-  const EXTRA = [["res", "RES"], ["upscaler", "SCALER"], ["appfps", "RAW FPS"], ["fgx", "FG"], ["fgtech", "FG TYPE"], ["appft", "RAW MS"], ["inputlag", "LAG MS"]];
+  const EXTRA = [["res", "RES"], ["upscaler", "SCALER"], ["appfps", "REAL FPS"], ["fgx", "FG"], ["fgtech", "FG TYPE"], ["appft", "REAL MS"], ["inputlag", "LAG MS"]];
   function renderPreview() {
     preview.classList.toggle("themed", !!state.themed);
     if (state.themed) { if (picture.parentNode !== preview) preview.replaceChildren(picture); return; }
