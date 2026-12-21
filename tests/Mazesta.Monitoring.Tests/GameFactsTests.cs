@@ -11,6 +11,6 @@ public sealed class GameFactsTests
     [Fact] public void An_upscaler_alone_is_not_a_frame_generator() => Assert.Equal(("DLSS", null), GameFacts.Technologies(["nvngx_dlss.dll"]));
     [Fact] public void A_library_that_came_after_the_start_is_the_one_in_use()
         => Assert.Equal(("FSR", "FSR FG"), GameFacts.Choose(["nvngx_dlss.dll", "amd_fidelityfx_framegeneration_dx12.dll", "amd_fidelityfx_upscaler_dx12.dll"], new HashSet<string> { "nvngx_dlss.dll", "amd_fidelityfx_framegeneration_dx12.dll" }));
-    [Fact] public void With_nothing_later_the_likeliest_of_the_start_is_named()
-        => Assert.Equal(("DLSS", "FSR FG"), GameFacts.Choose(["nvngx_dlss.dll", "amd_fidelityfx_upscaler_dx12.dll", "amd_fidelityfx_framegeneration_dx12.dll"], new HashSet<string> { "nvngx_dlss.dll", "amd_fidelityfx_upscaler_dx12.dll", "amd_fidelityfx_framegeneration_dx12.dll" }));
+    [Fact] public void With_nothing_later_and_several_loaded_no_upscaler_is_named()
+        => Assert.Equal((null, "FSR FG"), GameFacts.Choose(["nvngx_dlss.dll", "amd_fidelityfx_upscaler_dx12.dll", "amd_fidelityfx_framegeneration_dx12.dll"], new HashSet<string> { "nvngx_dlss.dll", "amd_fidelityfx_upscaler_dx12.dll", "amd_fidelityfx_framegeneration_dx12.dll" }));
 }

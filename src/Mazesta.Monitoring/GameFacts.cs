@@ -65,13 +65,13 @@ public static class GameFacts
     }
 
     /// <summary>A game keeps a library loaded after the setting that used it is switched away, so of the libraries that came later than the game's
-    /// start the newest is the one in use; with none later, the likeliest of those loaded. ponytail: switching back to a library already loaded
+    /// start the newest is the one in use; with none later and one family loaded, that one; with several loaded the upscaler is not named (no guess). ponytail: switching back to a library already loaded
     /// brings no new one, so the name stays that of the last one that came.</summary>
     public static (string? Upscaler, string? FrameGen) Choose(IReadOnlyList<string> order, ISet<string> initial)
     {
         var later = order.Where(n => !initial.Contains(n)).Select(Kinds).ToList();
         int up = later.Select(k => k.Up).LastOrDefault(f => f >= 0, -1), fg = later.Select(k => k.Fg).LastOrDefault(f => f >= 0, -1);
-        if (up < 0) up = Pick(order.Select(n => Kinds(n).Up));
+        if (up < 0) { var ups = order.Select(n => Kinds(n).Up).Where(f => f >= 0).Distinct().ToList(); up = ups.Count == 1 ? ups[0] : -1; } // several loaded and none newer: which one is used is not known, so none is named
         if (fg < 0) fg = Pick(order.Select(n => Kinds(n).Fg));
         return (Name(up, ["DLSS", "FSR", "XeSS"]), Name(fg, ["DLSS FG", "FSR FG", "XeSS FG"]));
     }
