@@ -83,9 +83,9 @@ public sealed record SessionReport(int SchemaVersion, string Id, DateTimeOffset 
     [System.Text.Json.Serialization.JsonIgnore]
     public ReportVerdict? ShownVerdict => Verdict == ReportVerdict.Incomplete && Tests.Count > 0 && Tests.All(t => t.ShownOutcome == ReportOutcome.Passed) ? ReportVerdict.Passed : Verdict;
 
-    /// <summary>A verdict raised to passed beside a finding that asks to be looked at: it says so instead of a plain pass.</summary>
+    /// <summary>A verdict raised to passed beside a finding that asks to be looked at, or a full pass beside a problem (a part that ran too hot): it says so instead of a plain pass.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public bool ShownNeedsAttention => ShownVerdict == ReportVerdict.Passed && Verdict != ShownVerdict && (Findings ?? []).Any(f => f.Level is "Attention" or "Problem");
+    public bool ShownNeedsAttention => ShownVerdict == ReportVerdict.Passed && (Findings ?? []).Any(f => f.Level is "Problem" || f.Level is "Attention" && Verdict != ShownVerdict);
 
     [System.Text.Json.Serialization.JsonIgnore]
     public ReportCounts ShownCounts => Counts with { Passed = Counts.Passed + Tests.Count(t => t.CleanButShort), NotRun = Counts.NotRun + Tests.Count(t => t.NothingChecked) };   // a run that checked nothing is "not done"

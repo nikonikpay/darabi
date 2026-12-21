@@ -50,7 +50,7 @@ public sealed class GpuRenderExecutor : ITestExecutor, ITestAvailability
             while (clock.Elapsed.TotalSeconds < request.DurationSeconds);
         }
         catch (OperationCanceledException) { return new(Definition.Id, TestOutcome.Cancelled, started, request.Clock.UtcNow, errors, Describe(device, frames, clock, request, started)); }
-        catch (Exception ex) { return Benchmarks.GpuFault.Result(Definition.Id, started, request.Clock.UtcNow, errors, ex, "rendering"); }
+        catch (Exception ex) { return Benchmarks.GpuFault.Result(Definition.Id, started, request.Clock.UtcNow, errors, ex, "rendering", device); }
         request.Progress?.Invoke(new TestProgress(1, "Test_Status_Running"));
         return new(Definition.Id, errors > 0 ? TestOutcome.Failed : TestOutcome.Passed, started, request.Clock.UtcNow, errors, Describe(device, frames, clock, request, started));
     }

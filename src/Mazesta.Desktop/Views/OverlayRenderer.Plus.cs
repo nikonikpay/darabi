@@ -15,16 +15,11 @@ public static partial class OverlayRenderer
             if (row.Style != "bars" && row.Unit == Unit.Celsius) Swing(r, row.Trend, c);
             else Chart(r, row, c);
         }
-        /// <summary>The order the two processor columns list their readings in.</summary>
-        private static readonly string[] Order = [".load", ".temp", ".clock", ".pclock", ".eclock", ".power", ".voltage", ".hotspot", ".vramtemp", ".vram", ".vramload", ".memclock", ".fan", ".fanrpm", ".hotcore"];
-        private static int Rank(OverlayRow r) { int i = Array.FindIndex(Order, r.Id.EndsWith); return i < 0 ? Order.Length : i; }
-        /// <summary>The frame figures: the lows and the session's first, then the frame-generation ones, those only while frames are being generated.</summary>
+        /// <summary>The frame figures in the user's order, the frame-generation ones only while frames are being generated.</summary>
         private IEnumerable<OverlayRow> FrameRows(OverlaySection s)
         {
-            string[] first = ["low1", "low01", "fps.avg", "fps.min", "fps.max"];
             bool generating = Fg().Length > 0;
-            return s.Rows.Where(r => generating || r.Id is not ("appfps" or "fgx" or "fgtech" or "appft" or "inputlag"))
-                .OrderBy(r => Array.IndexOf(first, r.Id) is var i && i < 0 ? first.Length : i);
+            return s.Rows.Where(r => generating || r.Id is not ("appfps" or "fgx" or "fgtech" or "appft" or "inputlag"));
         }
         private IEnumerable<OverlaySection> InOrder(params OverlayPart[] parts) => vm.Sections.Where(s => parts.Contains(s.Part)).OrderBy(s => Array.IndexOf(parts, s.Part));
         private static float Gigabytes(string? text) => text is not null && float.TryParse(text.Split(' ')[0], NumberStyles.Float, CultureInfo.InvariantCulture, out var v)
@@ -95,7 +90,7 @@ public static partial class OverlayRenderer
             }
 
             // The processor and the card side by side; a chart sits under its own label, the width of the column.
-            var pair = InOrder(OverlayPart.Cpu, OverlayPart.Gpu).Select(s => (Section: s, Rows: s.Rows.Where(r => !inRings.Contains(r.Id)).OrderBy(Rank).ToList())).Where(p => p.Rows.Count > 0).ToList();
+            var pair = InOrder(OverlayPart.Cpu, OverlayPart.Gpu).Select(s => (Section: s, Rows: s.Rows.Where(r => !inRings.Contains(r.Id)).ToList())).Where(p => p.Rows.Count > 0).ToList();
             if (pair.Count > 0)
             {
                 float top = y + 4, bottom = top, cw = pair.Count == 1 ? w - 12 : (w - 12) / 2 - 10;
@@ -202,7 +197,7 @@ public static partial class OverlayRenderer
                 var load = s.Part == OverlayPart.Memory ? null : s.Rows.FirstOrDefault(r => r.Id.EndsWith(".load", StringComparison.Ordinal) && r.Style == "ring");
                 var (memId, memLabel, whole) = s.Part == OverlayPart.Gpu ? ("gpu.vram", "VRAM", vm.VramTotalText) : s.Part == OverlayPart.Memory ? ("ram.used", Say("Used"), vm.RamTotalText) : ("", "", null);
                 var mem = s.Rows.FirstOrDefault(r => r.Id == memId && Gigabytes(whole) > 0);
-                var beside = s.Rows.Where(r => r != load && r != mem && !Charted(r)).OrderBy(Rank).ToList(); var plots = s.Rows.Where(r => r != load && r != mem && Charted(r)).ToList();
+                var beside = s.Rows.Where(r => r != load && r != mem && !Charted(r)).ToList(); var plots = s.Rows.Where(r => r != load && r != mem && Charted(r)).ToList();
                 float side = Math.Max(beside.Count * 23, load is null ? 0 : 106), h = 28 + side + plots.Count * 23 + (mem is null ? 0 : 27) + 10;
                 if (!first) Rule(0, y, Wd, y, edge);
                 first = false;

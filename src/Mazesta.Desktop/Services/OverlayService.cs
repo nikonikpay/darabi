@@ -85,6 +85,14 @@ public sealed class OverlayService(PollingEngine engine, AppConfig config, IFram
         Configure(list, "custom");
     }
 
+    /// <summary>Two items of the user's set change places (the menu's arrows); a fixed look has no order to change.</summary>
+    public void Swap(string a, string b)
+    {
+        var list = Items.ToList(); int i = list.FindIndex(c => c.Id == a), j = list.FindIndex(c => c.Id == b);
+        if (FixedLook || i < 0 || j < 0) return;
+        (list[i], list[j]) = (list[j], list[i]); Configure(list, "custom");
+    }
+
     /// <summary>One reading of a fixed look on or off, and whether its graph is drawn; kept for that look only.</summary>
     private void SetLookItem(string id, bool on, bool chart)
     {

@@ -11,12 +11,12 @@ public class ThermalWatchTests : IDisposable
 
     private sealed class Sensors : ISensorProvider
     {
-        public double Vram = 60; public List<PollRequest> Requests { get; } = [];
+        public double Vram = 60, Drive = 40; public DateTimeOffset? DriveReadAt; public List<PollRequest> Requests { get; } = [];
         private readonly HardwareNode[] _nodes = [Node(HardwareKind.Gpu, "gpu/x", SensorRole.GpuVramTemp), Node(HardwareKind.Storage, "storage/x", SensorRole.StorageTemp)];
         public string Name => "fake"; public ProviderStatus Status => ProviderStatus.Ready(2); public IReadOnlyList<HardwareNode> Hardware => _nodes;
         public event Action<ProviderStatus>? StatusChanged { add { } remove { } }
         public void Start() { }
-        public PollResult Poll(PollRequest r) { Requests.Add(r); return new([new(_nodes[0].Sensors[0].Id, Vram, r.Now, DataQuality.Ok, Name), new(_nodes[1].Sensors[0].Id, 40, r.Now, DataQuality.Ok, Name)], _nodes.ToDictionary(n => n.Id, _ => NodeStatus.Healthy(r.Now))); }
+        public PollResult Poll(PollRequest r) { Requests.Add(r); return new([new(_nodes[0].Sensors[0].Id, Vram, r.Now, DataQuality.Ok, Name), new(_nodes[1].Sensors[0].Id, Drive, DriveReadAt ?? r.Now, DataQuality.Ok, Name)], _nodes.ToDictionary(n => n.Id, _ => NodeStatus.Healthy(r.Now))); }
         public void Dispose() { }
         private static HardwareNode Node(HardwareKind kind, string id, SensorRole role)
         { var hid = new HardwareId(id); return new(hid, kind, HardwareVendor.Unknown, id, null, true, [new(SensorId.Create(hid, "temperature/0"), hid, "t", SensorKind.Temperature, Unit.Celsius, role, 0)]); }
@@ -55,6 +55,14 @@ public class ThermalWatchTests : IDisposable
         BenchmarkResult? got = null; var runner = new BenchmarkRunner([bench], clock, live); runner.Finished += r => got = r.Result;
         await runner.RunAsync(bench, 5, new Dictionary<string, string>());
         Assert.Equal(BenchmarkStatus.Cancelled, got!.Status); Assert.Contains("ceiling 110 °C", got.Detail);
+    }
+
+    [Fact] public void One_bad_drive_reading_repeated_until_the_next_read_does_not_stop_the_run()
+    {
+        var (live, sensors, clock) = Build(); int stops = 0; sensors.Drive = 120; sensors.DriveReadAt = T0.AddSeconds(1);
+        using var watch = new Evidence.ThermalWatch(live, null, readDrives: true, _ => stops++);
+        Tick(live, clock, 10); Assert.Equal(0, stops);
+        sensors.DriveReadAt = null; Tick(live, clock, 1); Assert.Equal(1, stops);   // read again and still as hot
     }
 
     [Fact] public void Drives_are_read_every_half_minute_while_tests_run_not_every_quarter_hour()

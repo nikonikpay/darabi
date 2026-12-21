@@ -1696,7 +1696,7 @@ The update services stopped and disabled</value></data>
   <data name="Web_Storage_CableFixed_Hint" xml:space="preserve"><value>Sets aside the connection (cable) errors counted so far; only an error that comes after this warns again. Errors that stop coming for 14 days also fade by themselves.</value></data>
   <data name="Web_Storage_IoFault" xml:space="preserve"><value>Drive {0} gave a read/write error in a test ({1} time(s) so far; last on {2}). It fades after 14 days without a new one.</value></data>
   <data name="Test_Thermal" xml:space="preserve"><value>Also stop when a part stays hot</value></data>
-  <data name="Test_Thermal_Hint" xml:space="preserve"><value>Every session stops by itself when a part reaches its ceiling (105 °C; hot spot and VRAM 110 °C; drive and RAM 85 °C). With this on, it also stops when a part stays at or above its own limit for {5} minutes, and says which part, how hot and in which test. Limits (settings, tray): processor {0} °C, graphics card {1} °C, hot spot {2} °C, VRAM {3} °C, drive {4} °C.</value></data>
+  <data name="Test_Thermal_Hint" xml:space="preserve"><value>Every session stops by itself when a part reaches its ceiling (processor 105 °C or a little past its own limit; graphics core and VRAM 110 °C; hot spot 115 °C; drive and RAM 85 °C). With this on, it also stops when a part stays at or above its own limit for {5} minutes, and says which part, how hot and in which test. Limits (settings, tray): processor {0} °C, graphics card {1} °C, hot spot {2} °C, VRAM {3} °C, drive {4} °C.</value></data>
   <data name="Log_Thermal_Over" xml:space="preserve"><value>{0} reached {1} °C, the ceiling for it ({2} °C): the session is stopping.</value></data>
   <data name="Log_Thermal_Held" xml:space="preserve"><value>{0} stayed at or above {2} °C for {3} minutes (now {1} °C): the session is stopping.</value></data>
   <data name="Thermal_CpuPackage" xml:space="preserve"><value>Processor temperature</value></data>
@@ -3458,13 +3458,13 @@ Next: repeat with another cable and port; connect the two computers directly; up
   <data name="Web_Peers_ReferenceMedian" xml:space="preserve"><value>Median of the {0} reference result(s) Mazesta verified for this model</value></data>
   <data name="Web_Runs_Note_Client" xml:space="preserve"><value>The recorded runs of this benchmark, newest first.</value></data>
   <data name="Overlay_Low01" xml:space="preserve"><value>0.1% low</value></data>
-  <data name="Overlay_AppFps" xml:space="preserve"><value>Game frames (without generated)</value></data>
+  <data name="Overlay_AppFps" xml:space="preserve"><value>Real FPS (without generated)</value></data>
   <data name="Overlay_FgTech" xml:space="preserve"><value>Frame generation type</value></data>
   <data name="Overlay_Res" xml:space="preserve"><value>Output resolution</value></data>
   <data name="Overlay_Upscaler" xml:space="preserve"><value>Upscaler (DLSS, FSR, XeSS)</value></data>
   <data name="Overlay_FgX" xml:space="preserve"><value>Frame generation (×)</value></data>
   <data name="Overlay_InputLag" xml:space="preserve"><value>Game input lag (to present)</value></data>
-  <data name="Overlay_AppFrameTime" xml:space="preserve"><value>Game frame time (without generated)</value></data>
+  <data name="Overlay_AppFrameTime" xml:space="preserve"><value>Real frame time (without generated)</value></data>
   <data name="Overlay_PClock" xml:space="preserve"><value>P-cores clock</value></data>
   <data name="Overlay_EClock" xml:space="preserve"><value>E-cores clock</value></data>
   <data name="Web_Overlay_Agg_Average" xml:space="preserve"><value>average</value></data>
@@ -4241,7 +4241,7 @@ Cancel: stop.</value></data>
   <data name="HelpHow_Gaming_GameMode" xml:space="preserve"><value>Open the Gaming page and read whether Game Mode and HAGS are on.|Press a button to open that Windows setting.|Change it there; HAGS needs a restart.</value></data>
   <data name="HelpHow_GameBoost_Title" xml:space="preserve"><value>Open More details in the game mode box and tick the services to stop.|Turn the switch on before you play.|Turn it off when you finish; every service comes back as it was.</value></data>
   <data name="HelpHow_Nav_Games" xml:space="preserve"><value>Open Games.|Search for a game.|See whether this system meets its minimum, recommended and high specs.</value></data>
-  <data name="HelpHow_Nav_Overlay" xml:space="preserve"><value>Open Overlay and turn it on; the page shows its settings only while it is on.|Pick a look (Orbit + is the default, Racing + the second; Cards, Column and Heat table are the designed ones) or a preset, then turn readings on or off and choose each chart: line, bars, or a ring where the look draws it. A look with places of its own (Cards, Column, Heat table, Bar, Performance, Device table, Thermals, Full sensors) lists only the readings it can draw, and a graph only where it draws one.|Type the sensor refresh in milliseconds (50 to 10000, 400 by default; 50 reads the sensors back to back). The same field is in the Alt+I menu.|Start a game and press Alt+I: the menu opens over it with the look, readings, size, opacity, refresh and language (the overlay is English until you choose Persian).|In that menu, save the current settings under a name of your own, or choose move and resize (also Alt+M) and drag it with the mouse; the Save position button beside the overlay ends the mode, so Alt+M is not needed.|Alt+O shows or hides it. Game frame time, input lag and the frame-generation multiplier appear only when the game itself reports them (NVIDIA latency markers).</value></data>
+  <data name="HelpHow_Nav_Overlay" xml:space="preserve"><value>Open Overlay and turn it on; the page shows its settings only while it is on.|Pick a look (Orbit + is the default, Racing + the second; Cards, Column and Heat table are the designed ones) or a preset, then turn readings on or off and choose each chart: line, bars, or a ring where the look draws it. A look with places of its own (Cards, Column, Heat table, Bar, Performance, Device table, Thermals, Full sensors) lists only the readings it can draw, and a graph only where it draws one.|Type the sensor refresh in milliseconds (50 to 10000, 400 by default; 50 reads the sensors back to back). The same field is in the Alt+I menu.|Start a game and press Alt+I: the menu opens over it with the look, readings, size, opacity, refresh and language (the overlay is English until you choose Persian).|In that menu, save the current settings under a name of your own, or choose move and resize (also Alt+M) and drag it with the mouse; the Save position button beside the overlay ends the mode, so Alt+M is not needed. The arrows beside a chosen reading change its place inside its group (in the looks with places of their own the order is fixed).|Alt+O shows or hides it. Game frame time, input lag and the frame-generation multiplier appear only when the game itself reports them (NVIDIA latency markers).</value></data>
   <data name="HelpHow_Nav_Tuning" xml:space="preserve"><value>Open Tuning and read the card's current limits.|Move one slider a small step (clock, voltage, power or fan) and apply.|Test it with the scene test or a game; if it crashes, step back.|Restart or reset to return to the factory settings.</value></data>
   <data name="HelpHow_Tuning_Curve_Title" xml:space="preserve"><value>Open Tuning and find the curve.|Compare the factory curve with yours after each change.|A lower curve at the same clock is an undervolt.</value></data>
   <data name="HelpHow_Tuning_Profiles" xml:space="preserve"><value>Set the card the way you like.|Save it as a profile with a name.|Apply it later with one click.</value></data>
@@ -4961,14 +4961,14 @@ Cancel: stop.</value></data>
   <data name="Overlay_Word_FullSensors" xml:space="preserve"><value>FULL SENSORS</value></data>
   <data name="Overlay_Word_Installed" xml:space="preserve"><value>installed</value></data>
   <data name="Overlay_Word_Used" xml:space="preserve"><value>Used</value></data>
-  <data name="Overlay_Word_RawFps" xml:space="preserve"><value>Raw FPS</value></data>
-  <data name="Overlay_Word_RawTime" xml:space="preserve"><value>Raw time</value></data>
+  <data name="Overlay_Word_RawFps" xml:space="preserve"><value>Real FPS</value></data>
+  <data name="Overlay_Word_RawTime" xml:space="preserve"><value>Real FT</value></data>
   <data name="Overlay_Word_Fg" xml:space="preserve"><value>FG</value></data>
   <data name="Overlay_Word_Res" xml:space="preserve"><value>Resolution</value></data>
   <data name="Overlay_Word_Scaler" xml:space="preserve"><value>Upscaler</value></data>
   <data name="Overlay_Word_FgType" xml:space="preserve"><value>FG type</value></data>
   <data name="Overlay_Word_InputLag" xml:space="preserve"><value>Input lag</value></data>
-  <data name="Overlay_Word_Raw" xml:space="preserve"><value>RAW</value></data>
+  <data name="Overlay_Word_Raw" xml:space="preserve"><value>REAL</value></data>
   <data name="Overlay_Word_Lag" xml:space="preserve"><value>LAG</value></data>
   <data name="Overlay_Word_Game" xml:space="preserve"><value>GAME</value></data>
   <data name="Settings_Theme" xml:space="preserve">

@@ -198,13 +198,13 @@ public sealed class CheckupService
         /// <summary>Judges the processor and the graphics card over the tests that ran (a test that did not run adds nothing).</summary>
         public IReadOnlyList<PartJudgment> Judge(IReadOnlyList<TestRunResult> results)
         {
-            var probed = _probe?.Stop(); Dispose();
+            var probe = _probe; var probed = probe?.Stop(); Dispose();
             var ran = results.Where(r => r.Outcome is TestOutcome.Passed or TestOutcome.Failed or TestOutcome.Inconclusive && r.FinishedAt - r.StartedAt >= ShortestJudged).ToList();
             var parts = new List<PartJudgment>();
             try
             {
                 if (ran.Where(r => r.Id.Value.StartsWith("cpu.", StringComparison.Ordinal) || r.Id.Value == PowerTest).ToList() is { Count: > 0 } cpuRuns) parts.Add(owner.JudgeCpu(cpuRuns, onBattery));
-                if (ran.Where(r => r.Id.Value.StartsWith("gpu.", StringComparison.Ordinal) || r.Id.Value == PowerTest).ToList() is { Count: > 0 } gpuRuns && gpuName is not null) parts.Add(owner.JudgeGpu(gpuRuns, gpuName, probed));
+                if (ran.Where(r => r.Id.Value.StartsWith("gpu.", StringComparison.Ordinal) || r.Id.Value == PowerTest).ToList() is { Count: > 0 } gpuRuns && gpuName is not null) parts.Add(owner.JudgeGpu(gpuRuns, gpuName, probed, probe));
             }
             catch (Exception e) { owner._log.LogWarning(e, "Checkup of a test run failed"); }
             return owner.WithTemps(parts, results, gpuName);
@@ -280,14 +280,16 @@ public sealed class CheckupService
         return new(HardwareKind.Cpu, name?.Trim(), temp, loads.Count > 0 ? loads.Min() : null, Worst(findings), byTest);
     }
 
-    private PartJudgment JudgeGpu(IReadOnlyList<TestRunResult> runs, string? name, (GpuThrottleCounts Counts, int? Gen, int? Width)? probed)
+    private PartJudgment JudgeGpu(IReadOnlyList<TestRunResult> runs, string? name, (GpuThrottleCounts Counts, int? Gen, int? Width)? probed, NvidiaRunProbe? probe)
     {
         var slot = SlotOf(name);
         var link = slot is null ? null : new GpuLink(probed?.Gen ?? slot.Port.CurrentGen, probed?.Width ?? slot.Port.CurrentWidth, slot.CardMaxGen, slot.CardMaxWidth, slot.Port.MaxGen, slot.Port.MaxWidth, probed?.Gen is not null);
         double? temp = null; var loads = new List<double>(); var findings = new List<Finding>(); var byTest = new Dictionary<string, IReadOnlyList<Finding>>();
         foreach (var r in runs)
         {
-            var trace = CheckupTraces.Gpu(_engine, r.StartedAt, r.FinishedAt!.Value, GpuDevices.SensorNode(_engine, name ?? ""), name, probed?.Counts, link);
+            // The driver's word over this test alone; with next to none of it, the temperatures judge.
+            var throttle = probe?.Counts(r.StartedAt, r.FinishedAt!.Value) is { Samples: >= 5 } own ? own : null;
+            var trace = CheckupTraces.Gpu(_engine, r.StartedAt, r.FinishedAt!.Value, GpuDevices.SensorNode(_engine, name ?? ""), name, throttle, link);
             if (trace.CoreTemp is { Count: > 0 } t) temp = Math.Max(temp ?? double.MinValue, t.Max());
             if (r.Id.Value == PowerTest) { var heat = GpuCheck.Evaluate(trace).Where(IsHeat).ToList(); findings.AddRange(heat); byTest[r.Id.Value] = heat; }
             if (!FullGpuTests.Contains(r.Id.Value)) continue;

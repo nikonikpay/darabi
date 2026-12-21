@@ -19,6 +19,12 @@ public class ReportEvidenceTests
         Assert.Contains(ReportText.Persian.OutcomeAttention, html); Assert.Contains(ReportText.Persian.VerdictAttention, html);
     }
 
+    [Fact] public void A_full_pass_beside_a_part_that_ran_too_hot_is_not_headlined_as_a_plain_pass()
+    {
+        SessionReport Passed(string level) => SessionReport.Create("shop", "1", At, [new TestEntry("gpu.thermal", "T", ReportOutcome.Passed, At, At.AddSeconds(60), 1, 0, "", new Dictionary<string, string>(), null, 60)], [], HardwareInventory.Empty) with { Findings = [new(level, "hot", "", null, null, [])] };
+        Assert.True(Passed("Problem").ShownNeedsAttention); Assert.False(Passed("Attention").ShownNeedsAttention); Assert.False(Passed("Good").ShownNeedsAttention);
+    }
+
     [Fact] public void The_specs_table_says_what_the_checkup_judged_not_windows_healthy()
     {
         var finding = new FindingEntry("Attention", "رو به فرسودگی", "", null, "ADATA X (NVMe SSD, 256 GB, C:)", [new("عمر", "77 %")]);

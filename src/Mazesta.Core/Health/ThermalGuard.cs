@@ -13,15 +13,17 @@ public sealed record ThermalLimits(double CpuC, double GpuC, double GpuHotSpotC,
 public sealed record ThermalTrip(ThermalSensor Sensor, double ValueC, double LimitC, bool Sustained, DateTimeOffset At);
 
 /// <summary>
-/// The tests' "stop when a part overheats" rule. A part is stopped at once when it reaches its ceiling (<see cref="Ceiling"/>: 105 °C, the highest limit the settings allow;
+/// The tests' "stop when a part overheats" rule. A part is stopped at once when it reaches its ceiling (<see cref="Ceiling"/>: a processor 5 °C past the limit it holds itself to, 105 °C at least; a card's core 110 °C;
 /// GDDR6X slows itself near 110 °C; a drive throttles from about 85 °C; memory modules are rated to 85 °C) and after <see cref="ThermalLimits.Hold"/> (10 minutes by default) of staying at or above its own
 /// limit (the tray's temperature limits). The ceilings always hold; without limits they are all there is. A ceiling needs two readings in a row, so one misread value does not end a session. Unlike <see cref="HealthAlerts"/> no load condition applies: the test is the load.
 /// </summary>
-public sealed class ThermalGuard(ThermalLimits? limits = null)
+/// <param name="cpuTjMaxC">The processor's own limit (its maker's or as it reports it): it holds itself there, so a healthy one built for 105 °C sits at it. Null when not known.</param>
+public sealed class ThermalGuard(ThermalLimits? limits = null, double? cpuTjMaxC = null)
 {
-    public const double CpuCeilingC = 105, GpuCeilingC = 105, VramCeilingC = 110, DriveCeilingC = 85, RamCeilingC = 85;
-    /// <summary>The hottest point of the die, not its edge: Radeon cards are built to run it up to 110 °C, so stopping at the core's 105 °C ended the test of a healthy one.</summary>
-    public const double GpuHotSpotCeilingC = 110;
+    /// <summary>Above what healthy parts are built to run at, since these stop every session: a processor's own graphics share its limit (105 °C on some), so a card's core has 110.</summary>
+    public const double CpuCeilingC = 105, GpuCeilingC = 110, VramCeilingC = 110, DriveCeilingC = 85, RamCeilingC = 85;
+    /// <summary>The hottest point of the die, not its edge: Radeon cards are built to hold it at 110 °C, so the ceiling is past that.</summary>
+    public const double GpuHotSpotCeilingC = 115;
     private readonly Dictionary<ThermalSensor, DateTimeOffset> _since = [];
     private readonly Dictionary<ThermalSensor, DateTimeOffset> _last = [];
     private readonly HashSet<ThermalSensor> _over = [];
@@ -33,7 +35,7 @@ public sealed class ThermalGuard(ThermalLimits? limits = null)
         ThermalSensor.Drive => HardwareKind.Storage, ThermalSensor.Ram => HardwareKind.Memory, _ => throw new ArgumentOutOfRangeException(nameof(s)),
     };
 
-    public static double Ceiling(ThermalSensor s) => s switch { ThermalSensor.GpuVram => VramCeilingC, ThermalSensor.Drive => DriveCeilingC, ThermalSensor.Ram => RamCeilingC, ThermalSensor.GpuHotSpot => GpuHotSpotCeilingC, ThermalSensor.GpuCore => GpuCeilingC, _ => CpuCeilingC };
+    public double Ceiling(ThermalSensor s) => s switch { ThermalSensor.GpuVram => VramCeilingC, ThermalSensor.Drive => DriveCeilingC, ThermalSensor.Ram => RamCeilingC, ThermalSensor.GpuHotSpot => GpuHotSpotCeilingC, ThermalSensor.GpuCore => GpuCeilingC, _ => cpuTjMaxC is { } tj ? Math.Max(CpuCeilingC, tj + 5) : CpuCeilingC + 5 };
     /// <summary>The limit that may be held for a while, or null where only the ceiling counts (no limits given; the memory, which has none in the settings).</summary>
     public double? Limit(ThermalSensor s) => limits is null ? null : s switch
     {

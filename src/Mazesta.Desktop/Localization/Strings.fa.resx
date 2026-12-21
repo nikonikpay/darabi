@@ -1696,7 +1696,7 @@
   <data name="Web_Storage_CableFixed_Hint" xml:space="preserve"><value>خطاهای اتصال (کابل) تا امروز کنار گذاشته می‌شود و فقط خطای تازه دوباره هشدار می‌دهد. خطایی که ۱۴ روز تکرار نشود خودش هم از هشدار می‌افتد.</value></data>
   <data name="Web_Storage_IoFault" xml:space="preserve"><value>دیسک {0} در آزمون خطای خواندن/نوشتن داد ({1} بار تا حالا؛ آخرین بار {2}). اگر ۱۴ روز خطای تازه نیاید از هشدار می‌افتد.</value></data>
   <data name="Test_Thermal" xml:space="preserve"><value>توقف هنگام داغ ماندن قطعه هم</value></data>
-  <data name="Test_Thermal_Hint" xml:space="preserve"><value>هر جلسه خودش وقتی دمای یک قطعه به سقفش برسد متوقف می‌شود (۱۰۵ درجه؛ نقطهٔ داغ و VRAM ‏۱۱۰؛ دیسک و رم ۸۵). با روشن کردن این گزینه، وقتی قطعه‌ای {5} دقیقه در حد دمایی خودش یا بالاتر بماند هم جلسه متوقف می‌شود و می‌گوید کدام قطعه، چند درجه و در کدام آزمون. حدها (تنظیمات، Tray): پردازنده {0} درجه، کارت گرافیک {1}، نقطهٔ داغ {2}، VRAM ‏{3}، دیسک {4}.</value></data>
+  <data name="Test_Thermal_Hint" xml:space="preserve"><value>هر جلسه خودش وقتی دمای یک قطعه به سقفش برسد متوقف می‌شود (پردازنده ۱۰۵ درجه یا کمی بالاتر از حد خودش؛ هستهٔ گرافیک و VRAM ‏۱۱۰؛ نقطهٔ داغ ۱۱۵؛ دیسک و رم ۸۵). با روشن کردن این گزینه، وقتی قطعه‌ای {5} دقیقه در حد دمایی خودش یا بالاتر بماند هم جلسه متوقف می‌شود و می‌گوید کدام قطعه، چند درجه و در کدام آزمون. حدها (تنظیمات، Tray): پردازنده {0} درجه، کارت گرافیک {1}، نقطهٔ داغ {2}، VRAM ‏{3}، دیسک {4}.</value></data>
   <data name="Log_Thermal_Over" xml:space="preserve"><value>{0} به {1} درجه رسید، سقف مجاز آن ({2} درجه): جلسه متوقف می‌شود.</value></data>
   <data name="Log_Thermal_Held" xml:space="preserve"><value>{0} به مدت {3} دقیقه در {2} درجه یا بالاتر ماند (اکنون {1} درجه): جلسه متوقف می‌شود.</value></data>
   <data name="Thermal_CpuPackage" xml:space="preserve"><value>دمای پردازنده</value></data>
@@ -3458,13 +3458,13 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Web_Peers_ReferenceMedian" xml:space="preserve"><value>میانهٔ {0} نتیجهٔ مرجع که مازستا برای این مدل تأیید کرده است</value></data>
   <data name="Web_Runs_Note_Client" xml:space="preserve"><value>اجراهای ثبت‌شدهٔ این بنچمارک، تازه‌ترین اول.</value></data>
   <data name="Overlay_Low01" xml:space="preserve"><value>0.1% low</value></data>
-  <data name="Overlay_AppFps" xml:space="preserve"><value>فریم خام بازی (بدون جنریت‌شده)</value></data>
+  <data name="Overlay_AppFps" xml:space="preserve"><value>فریم واقعی بازی (بدون جنریت‌شده)</value></data>
   <data name="Overlay_FgTech" xml:space="preserve"><value>نوع فریم جنریشن</value></data>
   <data name="Overlay_Res" xml:space="preserve"><value>رزولوشن خروجی</value></data>
   <data name="Overlay_Upscaler" xml:space="preserve"><value>آپ‌اسکیلر (DLSS، FSR، XeSS)</value></data>
   <data name="Overlay_FgX" xml:space="preserve"><value>ضریب فریم جنریشن</value></data>
   <data name="Overlay_InputLag" xml:space="preserve"><value>تأخیر ورودی بازی (تا ارسال فریم)</value></data>
-  <data name="Overlay_AppFrameTime" xml:space="preserve"><value>زمان فریم خام (بدون جنریت‌شده)</value></data>
+  <data name="Overlay_AppFrameTime" xml:space="preserve"><value>زمان فریم واقعی (بدون جنریت‌شده)</value></data>
   <data name="Overlay_PClock" xml:space="preserve"><value>فرکانس P-Core</value></data>
   <data name="Overlay_EClock" xml:space="preserve"><value>فرکانس E-Core</value></data>
   <data name="Web_Overlay_Agg_Average" xml:space="preserve"><value>میانگین</value></data>
@@ -4241,7 +4241,7 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="HelpHow_Gaming_GameMode" xml:space="preserve"><value>صفحه‌ی بازی را باز کنید و ببینید Game Mode و HAGS روشن‌اند یا نه.|دکمه را بزنید تا همان تنظیم ویندوز باز شود.|آنجا تغییرش دهید؛ HAGS ری‌استارت لازم دارد.</value></data>
   <data name="HelpHow_GameBoost_Title" xml:space="preserve"><value>در کادر حالت بازی «جزئیات بیشتر» را باز کنید و سرویس‌هایی را که باید متوقف شوند تیک بزنید.|قبل از بازی کلید را روشن کنید.|بعد از بازی خاموشش کنید؛ همه‌ی سرویس‌ها مثل قبل برمی‌گردند.</value></data>
   <data name="HelpHow_Nav_Games" xml:space="preserve"><value>بازی‌ها را باز کنید.|بازی را جستجو کنید.|ببینید این سیستم حداقل، پیشنهادی و سطح بالای آن را دارد یا نه.</value></data>
-  <data name="HelpHow_Nav_Overlay" xml:space="preserve"><value>اورلی را باز و روشن کنید؛ تنظیمات این صفحه فقط وقتی روشن است دیده می‌شود.|ظاهر را انتخاب کنید (پیش‌فرض Orbit + و دومی Racing + است؛ Cards، Column و Heat table ظاهرهای طراحی‌شده‌اند) یا یک مجموعه، بعد مورد‌ها را روشن و خاموش کنید و نمودار هر کدام را برگزینید: خطی، میله‌ای یا حلقه (جایی که آن ظاهر می‌کشد). ظاهری که جاهای خودش را دارد (Cards، Column، Heat table، Bar، Performance، Device table، Thermals، Full sensors) فقط موردهایی را نشان می‌دهد که می‌تواند بکشد و نمودار را فقط جایی که دارد.|سرعت به‌روزرسانی سنسورها را به میلی‌ثانیه بنویسید (۵۰ تا ۱۰۰۰۰، پیش‌فرض ۴۰۰؛ با ۵۰ سنسورها پشت‌سرهم خوانده می‌شوند). همین کادر در منوی Alt+I هم هست.|بازی را شروع کنید و Alt+I را بزنید: منو روی بازی باز می‌شود، با ظاهر، موردها، اندازه، شفافیت، سرعت به‌روزرسانی و زبان (اورلی تا وقتی فارسی را انتخاب نکنید انگلیسی است).|در همان منو تنظیمات فعلی را با نام دلخواه ذخیره کنید، یا «جابه‌جایی و تغییر اندازه با ماوس» را بزنید (Alt+M هم همین است) و آن را بکشید؛ دکمهٔ «ثبت موقعیت» کنار اورلی این حالت را تمام می‌کند و دیگر Alt+M لازم نیست.|Alt+O نمایش و پنهان می‌کند. زمان فریم خود بازی، تأخیر ورودی و ضریب فریم جنریشن فقط وقتی دیده می‌شوند که خود بازی گزارششان کند (نشانگرهای تأخیر NVIDIA).</value></data>
+  <data name="HelpHow_Nav_Overlay" xml:space="preserve"><value>اورلی را باز و روشن کنید؛ تنظیمات این صفحه فقط وقتی روشن است دیده می‌شود.|ظاهر را انتخاب کنید (پیش‌فرض Orbit + و دومی Racing + است؛ Cards، Column و Heat table ظاهرهای طراحی‌شده‌اند) یا یک مجموعه، بعد مورد‌ها را روشن و خاموش کنید و نمودار هر کدام را برگزینید: خطی، میله‌ای یا حلقه (جایی که آن ظاهر می‌کشد). ظاهری که جاهای خودش را دارد (Cards، Column، Heat table، Bar، Performance، Device table، Thermals، Full sensors) فقط موردهایی را نشان می‌دهد که می‌تواند بکشد و نمودار را فقط جایی که دارد.|سرعت به‌روزرسانی سنسورها را به میلی‌ثانیه بنویسید (۵۰ تا ۱۰۰۰۰، پیش‌فرض ۴۰۰؛ با ۵۰ سنسورها پشت‌سرهم خوانده می‌شوند). همین کادر در منوی Alt+I هم هست.|بازی را شروع کنید و Alt+I را بزنید: منو روی بازی باز می‌شود، با ظاهر، موردها، اندازه، شفافیت، سرعت به‌روزرسانی و زبان (اورلی تا وقتی فارسی را انتخاب نکنید انگلیسی است).|در همان منو تنظیمات فعلی را با نام دلخواه ذخیره کنید، یا «جابه‌جایی و تغییر اندازه با ماوس» را بزنید (Alt+M هم همین است) و آن را بکشید؛ دکمهٔ «ثبت موقعیت» کنار اورلی این حالت را تمام می‌کند و دیگر Alt+M لازم نیست. فلش‌های کنار هر موردِ روشن، جای آن را داخل گروه خودش عوض می‌کنند (در ظاهرهایی که جای موردها ثابت است ترتیب تغییر نمی‌کند).|Alt+O نمایش و پنهان می‌کند. زمان فریم خود بازی، تأخیر ورودی و ضریب فریم جنریشن فقط وقتی دیده می‌شوند که خود بازی گزارششان کند (نشانگرهای تأخیر NVIDIA).</value></data>
   <data name="HelpHow_Nav_Tuning" xml:space="preserve"><value>تنظیم کارت را باز کنید و محدودیت‌های فعلی کارت را بخوانید.|یک اسلایدر را کمی جابه‌جا کنید (فرکانس، ولتاژ، توان یا فن) و اعمال کنید.|با تست صحنه یا یک بازی امتحان کنید؛ اگر کرش کرد یک قدم برگردید.|با ری‌استارت یا ریست به تنظیمات کارخانه برگردید.</value></data>
   <data name="HelpHow_Tuning_Curve_Title" xml:space="preserve"><value>تنظیم کارت را باز کنید و منحنی را پیدا کنید.|بعد از هر تغییر، منحنی کارخانه را با منحنی خودتان مقایسه کنید.|منحنی پایین‌تر در همان فرکانس یعنی آندرولت.</value></data>
   <data name="HelpHow_Tuning_Profiles" xml:space="preserve"><value>کارت را همان‌طور که می‌خواهید تنظیم کنید.|آن را با یک نام به‌صورت پروفایل ذخیره کنید.|بعداً با یک کلیک اعمالش کنید.</value></data>
@@ -4961,14 +4961,14 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Overlay_Word_FullSensors" xml:space="preserve"><value>همهٔ سنسورها</value></data>
   <data name="Overlay_Word_Installed" xml:space="preserve"><value>نصب‌شده</value></data>
   <data name="Overlay_Word_Used" xml:space="preserve"><value>مصرف</value></data>
-  <data name="Overlay_Word_RawFps" xml:space="preserve"><value>فریم خام</value></data>
-  <data name="Overlay_Word_RawTime" xml:space="preserve"><value>زمان خام</value></data>
+  <data name="Overlay_Word_RawFps" xml:space="preserve"><value>فریم واقعی</value></data>
+  <data name="Overlay_Word_RawTime" xml:space="preserve"><value>زمان واقعی</value></data>
   <data name="Overlay_Word_Fg" xml:space="preserve"><value>فریم‌ساز</value></data>
   <data name="Overlay_Word_Res" xml:space="preserve"><value>رزولوشن</value></data>
   <data name="Overlay_Word_Scaler" xml:space="preserve"><value>آپ‌اسکیلر</value></data>
   <data name="Overlay_Word_FgType" xml:space="preserve"><value>نوع فریم‌ساز</value></data>
   <data name="Overlay_Word_InputLag" xml:space="preserve"><value>تأخیر ورودی</value></data>
-  <data name="Overlay_Word_Raw" xml:space="preserve"><value>خام</value></data>
+  <data name="Overlay_Word_Raw" xml:space="preserve"><value>واقعی</value></data>
   <data name="Overlay_Word_Lag" xml:space="preserve"><value>تأخیر</value></data>
   <data name="Overlay_Word_Game" xml:space="preserve"><value>بازی</value></data>
   <data name="Settings_Theme" xml:space="preserve">

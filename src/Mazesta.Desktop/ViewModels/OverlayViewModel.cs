@@ -213,8 +213,8 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
         var game = Sections.FirstOrDefault(s => s.Part == OverlayPart.Gaming)?.Rows ?? [];
         HeroFps = game.FirstOrDefault(r => r.Id == "fps"); HeroLow = game.FirstOrDefault(r => r.Id == "low1"); HeroLow01 = game.FirstOrDefault(r => r.Id == "low01"); HeroFrameTime = game.FirstOrDefault(r => r.Id == "frametime");
         HeroAvg = game.FirstOrDefault(r => r.Id == "fps.avg"); HeroMin = game.FirstOrDefault(r => r.Id == "fps.min"); HeroMax = game.FirstOrDefault(r => r.Id == "fps.max");
-        HeroExtra = [.. from x in new[] { ("res", "RES"), ("upscaler", "SCALER"), ("appfps", "RAW FPS"), ("fgx", "FG"), ("fgtech", "FG TYPE"), ("appft", "RAW MS"), ("inputlag", "LAG MS") }
-                        let row = game.FirstOrDefault(r => r.Id == x.Item1) where row is not null select (row, x.Item2)];
+        var tags = new Dictionary<string, string> { ["res"] = "RES", ["upscaler"] = "SCALER", ["appfps"] = "REAL FPS", ["fgx"] = "FG", ["fgtech"] = "FG TYPE", ["appft"] = "REAL MS", ["inputlag"] = "LAG MS" };
+        HeroExtra = [.. game.Where(r => tags.ContainsKey(r.Id)).Select(r => (r, tags[r.Id]))];   // in the user's order
         engine.SnapshotPublished += OnSnapshot;
     }
 

@@ -38,9 +38,16 @@ internal static class GpuFault
         return kind;
     }
 
+    // Whatever the call that failed said, a card that is gone refuses the smallest buffer.
+    private static bool IsLost(ComputeSharp.GraphicsDevice? device)
+    {
+        if (device is null) return false;
+        try { using var probe = ComputeSharp.GraphicsDeviceExtensions.AllocateReadWriteBuffer<int>(device, 1); return false; } catch (Exception e) { return Of(e) is Kind.Lost; }
+    }
+
     /// <summary>How a compute test ends on an exception: a card that was lost is a failure of the card; what is the program's or the driver's refusal is not, unless wrong results were already seen.</summary>
-    public static TestRunResult Result(TestId id, DateTimeOffset started, DateTimeOffset now, long errors, Exception e, string during)
-        => Of(e) is Kind.Lost or Kind.Wrong || errors > 0 ? new(id, TestOutcome.Failed, started, now, errors + 1, $"GPU error during {during}: {e.GetType().Name}: {e.Message}") : TestRunResult.Error(id, started, now, e);
+    public static TestRunResult Result(TestId id, DateTimeOffset started, DateTimeOffset now, long errors, Exception e, string during, ComputeSharp.GraphicsDevice? device = null)
+        => IsLost(device) | Of(e) is Kind.Lost or Kind.Wrong || errors > 0 ? new(id, TestOutcome.Failed, started, now, errors + 1, $"GPU error during {during}: {e.GetType().Name}: {e.Message}") : TestRunResult.Error(id, started, now, e);
 }
 
 /// <summary>What the three GPU benchmarks share: picking the adapter, running on a worker thread, turning a lost device into

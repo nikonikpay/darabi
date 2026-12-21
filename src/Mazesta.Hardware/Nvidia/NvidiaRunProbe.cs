@@ -13,7 +13,7 @@ public sealed class NvidiaRunProbe : IDisposable
     private const ulong SwPowerCap = 0x4, HwSlowdown = 0x8, SwThermal = 0x20, HwThermal = 0x40, HwPowerBrake = 0x80;
     private readonly IntPtr _device; private readonly Timer _timer; private readonly object _lock = new();
     private readonly int? _slowdownC, _limitW;
-    private int _samples, _power, _swThermal, _hw, _hwThermal, _brake, _gen, _width; private bool _stopped;
+    private readonly List<(DateTimeOffset At, ulong Reasons)> _seen = []; private int _gen, _width; private bool _stopped;
 
     private NvidiaRunProbe(IntPtr device)
     {
@@ -52,15 +52,7 @@ public sealed class NvidiaRunProbe : IDisposable
             ulong reasons = 0;
             int result = Nvml.Call(() => Nvml.nvmlDeviceGetCurrentClocksEventReasons(_device, out reasons));
             if (result != Nvml.Success) result = Nvml.Call(() => Nvml.nvmlDeviceGetCurrentClocksThrottleReasons(_device, out reasons));
-            if (result == Nvml.Success)
-            {
-                _samples++;
-                if ((reasons & SwPowerCap) != 0) _power++;
-                if ((reasons & SwThermal) != 0) _swThermal++;
-                if ((reasons & HwSlowdown) != 0) _hw++;
-                if ((reasons & HwThermal) != 0) _hwThermal++;
-                if ((reasons & HwPowerBrake) != 0) _brake++;
-            }
+            if (result == Nvml.Success) _seen.Add((DateTimeOffset.UtcNow, reasons));
             uint gen = 0, width = 0;
             if (Nvml.Call(() => Nvml.nvmlDeviceGetCurrPcieLinkGeneration(_device, out gen)) == Nvml.Success) _gen = Math.Max(_gen, (int)gen);
             if (Nvml.Call(() => Nvml.nvmlDeviceGetCurrPcieLinkWidth(_device, out width)) == Nvml.Success) _width = Math.Max(_width, (int)width);
@@ -80,6 +72,15 @@ public sealed class NvidiaRunProbe : IDisposable
             Got(Nvml.Call(() => Nvml.nvmlDeviceGetMaxPcieLinkGeneration(_device, out maxGen)), maxGen), Got(Nvml.Call(() => Nvml.nvmlDeviceGetMaxPcieLinkWidth(_device, out maxWidth)), maxWidth));
     }
 
+    /// <summary>What was counted between two moments: a session's tests are judged one by one, or a card slowed by heat in one of them would be lost among the others' seconds.</summary>
+    public GpuThrottleCounts Counts(DateTimeOffset from, DateTimeOffset to) { lock (_lock) return Count(_seen.Where(s => s.At >= from && s.At <= to).Select(s => s.Reasons), _slowdownC, _limitW); }
+
+    internal static GpuThrottleCounts Count(IEnumerable<ulong> seen, int? slowdownC, int? limitW)
+    {
+        var all = seen.ToList(); int With(ulong bit) => all.Count(r => (r & bit) != 0);
+        return new(all.Count, With(SwPowerCap), With(SwThermal), With(HwSlowdown), With(HwThermal), With(HwPowerBrake), slowdownC, limitW);
+    }
+
     /// <summary>Stops sampling and gives what was counted; the link is the fastest and widest seen while busy (null when never busy).</summary>
     public (GpuThrottleCounts Counts, int? Gen, int? Width) Stop()
     {
@@ -87,7 +88,7 @@ public sealed class NvidiaRunProbe : IDisposable
         lock (_lock)
         {
             _stopped = true;
-            return (new GpuThrottleCounts(_samples, _power, _swThermal, _hw, _hwThermal, _brake, _slowdownC, _limitW), _gen > 0 ? _gen : null, _width > 0 ? _width : null);
+            return (Counts(DateTimeOffset.MinValue, DateTimeOffset.MaxValue), _gen > 0 ? _gen : null, _width > 0 ? _width : null);
         }
     }
 

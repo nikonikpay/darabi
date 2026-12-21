@@ -159,7 +159,11 @@ public sealed class OverlayMenu : Form
         {
             string count = $"{group.Count(g => chosen.Any(c => c.Id == g.Item.Id))} / {group.Count()}";
             if (!Section(group.Key.ToString(), T("Overlay_Part_" + group.Key), count)) continue;
-            foreach (var (item, label) in group)
+            // The chosen ones first, as the overlay draws them (a drive's own together); then the ones that are off.
+            var order = chosen.Select(c => c.Id).ToList();
+            var rows = group.OrderBy(g => order.IndexOf(g.Item.Id) is var at && at < 0 ? int.MaxValue : at).ToList();
+            var shown = rows.Where(g => order.Contains(g.Item.Id)).Select(g => g.Item).ToList();
+            foreach (var (item, label) in rows)
             {
                 var choice = chosen.FirstOrDefault(c => c.Id == item.Id);
                 var styles = new List<Choice> { new("", T("Overlay_Chart_None")), new("line", T("Overlay_Chart_Line")) };
@@ -168,7 +172,17 @@ public sealed class OverlayMenu : Form
                 // Offered where the look draws it; a ring already chosen stays named under another look.
                 if (item.FixedMax is not null && (OverlayViewModel.DrawsRing(_overlay.Layout) || style == "ring")) styles.Add(new("ring", T("Overlay_Chart_Ring")));
                 void Set(bool on, string s) => _overlay.SetItem(item.Id, on, s.Length > 0, s.Length > 0 ? s : null);
-                var tick = Put(new Tick(this) { Text = label, Checked = choice is not null }, "i:" + item.Id, 0, wide - Px(116), Px(30));
+                var tick = Put(new Tick(this) { Text = label, Checked = choice is not null }, "i:" + item.Id, 0, wide - Px(fixedSet ? 116 : 172), Px(30));
+                if (!fixedSet && choice is not null)
+                {
+                    var peers = shown.Where(p => p.Device == item.Device).ToList(); int at = peers.FindIndex(p => p.Id == item.Id);
+                    void Arrow(string mark, string key, int other, int start)
+                    {
+                        var arrow = Put(new Pill(this, Kind.Chip, mark) { AccessibleName = T(key) + ": " + label, Enabled = other >= 0 && other < peers.Count }, key + item.Id, start, Px(25), Px(28));
+                        arrow.Click += (_, _) => Apply(() => _overlay.Swap(item.Id, peers[other].Id));
+                    }
+                    Arrow("↑", "Web_Overlay_MoveUp", at - 1, wide - Px(164)); Arrow("↓", "Web_Overlay_MoveDown", at + 1, wide - Px(137));
+                }
                 tick.CheckedChanged += (_, _) => Apply(() => Set(tick.Checked, style));
                 var pick = Put(new Pill(this, Kind.Select, styles.First(s => s.Id == style).Name) { AccessibleName = label, Enabled = choice is not null && (!fixedSet || lookCharts.Contains(item.Id)) }, "c:" + item.Id, wide - Px(108), Px(108), Px(28));
                 pick.Click += (_, _) => Drop(pick, styles, style, s => Set(true, s));
@@ -260,7 +274,7 @@ public sealed class OverlayMenu : Form
             }
             switch (_kind)
             {
-                case Kind.Chip: _menu.Write(g, Text, _menu.Font, On ? OnYellow : Ink, r, true); break;
+                case Kind.Chip: _menu.Write(g, Text, _menu.Font, On ? OnYellow : Enabled ? Ink : Muted, r, true); break;
                 case Kind.Close: _menu.Write(g, Text, _menu._latin, lit ? Yellow : Muted, r, true); break;
                 case Kind.Select:
                     _menu.Write(g, Text, _menu.Font, Enabled ? Ink : Muted, new Rectangle(_menu.X(pad, Width - pad - arrow - pad, Width), 0, Width - pad - arrow - pad, Height));
