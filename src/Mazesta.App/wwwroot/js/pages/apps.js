@@ -64,8 +64,9 @@ export function mountList(el, games) {
     document.body.append(d); d.showModal();
   }
   function card(a) {
-    return h("button", { type: "button", class: `apps-card tile ${games ? "game" : ""} lv-${a.label === "Meets" ? "Recommended" : a.level || (a.label === "BelowRec" ? "Minimum" : "Below")}`, "data-app": a.id, style: { "--c": a.color }, onclick: () => details(a) },
-      appIcon(a, games ? 56 : 44),
+    const cover = games && /\.jpg$/.test(a.icon || "");
+    return h("button", { type: "button", class: `apps-card tile ${games ? "game" : ""} ${cover ? "cover" : ""} lv-${a.label === "Meets" ? "Recommended" : a.level || (a.label === "BelowRec" ? "Minimum" : "Below")}`, "data-app": a.id, style: { "--c": a.color, ...(cover ? { "--cover": `url("${new URL(`img/apps/${a.icon}`, document.baseURI).href}")` } : {}) }, onclick: () => details(a) },
+      cover ? null : appIcon(a, games ? 56 : 44),
       h("span", { class: "apps-name" }, h("b", {}, lat(a.name)), games ? h("small", {}, a.purpose) : h("small", {}, t("Apps_TierCount", fa(a.tiers.length)))),
       levelPill(a.label));
   }

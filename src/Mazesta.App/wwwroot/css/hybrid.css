@@ -592,3 +592,12 @@ button.tip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px
 .apps-card.tile.game .app-ico { grid-area: ico; position: static; inset: auto; }
 .apps-card.tile.game .apps-name { grid-area: name; align-self: start; }
 .apps-card.tile.game .pill { grid-area: pill; justify-self: start; }
+
+/* Games with a cover: the picture is the tile's background (a rectangle), the genre line and level sit on a dark scrim. */
+.apps-card.tile.game.cover { min-height: 150px; padding: 12px; align-content: end; grid-template-columns: minmax(0, 1fr); grid-template-areas: "name" "pill";
+  background: linear-gradient(to top, rgb(8 10 14 / .92) 0%, rgb(8 10 14 / .55) 48%, rgb(8 10 14 / .05) 100%), var(--cover) center / cover no-repeat, var(--surface-2, #1b1f27); border-color: transparent; color: #fff; }
+.apps-card.tile.game.cover .apps-name { align-self: end; }
+.apps-card.tile.game.cover .apps-name small { color: rgb(255 255 255 / .8); }
+.apps-card.tile.game.cover:hover { filter: brightness(1.08); }
+.apps-grid:has(.game.cover) { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+.app-ico[src$=".jpg"] { object-fit: cover; border-radius: 8px; }
