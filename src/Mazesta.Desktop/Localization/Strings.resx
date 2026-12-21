@@ -4955,6 +4955,9 @@ Cancel: stop.</value></data>
   <data name="Overlay_Word_RawFps" xml:space="preserve"><value>Raw FPS</value></data>
   <data name="Overlay_Word_RawTime" xml:space="preserve"><value>Raw time</value></data>
   <data name="Overlay_Word_Fg" xml:space="preserve"><value>FG</value></data>
+  <data name="Overlay_Word_Res" xml:space="preserve"><value>Resolution</value></data>
+  <data name="Overlay_Word_Scaler" xml:space="preserve"><value>Upscaler</value></data>
+  <data name="Overlay_Word_FgType" xml:space="preserve"><value>FG type</value></data>
   <data name="Overlay_Word_InputLag" xml:space="preserve"><value>Input lag</value></data>
   <data name="Overlay_Word_Raw" xml:space="preserve"><value>RAW</value></data>
   <data name="Overlay_Word_Lag" xml:space="preserve"><value>LAG</value></data>

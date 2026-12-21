@@ -70,6 +70,8 @@ public static partial class OverlayRenderer
             }
             var stats = vm.Sections.FirstOrDefault(s => s.Part == OverlayPart.Gaming)?.Rows.Where(r => r.Id is not ("fps" or "frametime")).ToList() ?? [];
             if (stats.Count == 0) return y;
+            // Words (the size, the upscaler, the frame-generation type) are too long for a cell: each gets a line of its own under the figures.
+            var words = stats.Where(r => r.Item.IsTextItem).ToList(); stats = [.. stats.Where(r => !r.Item.IsTextItem)];
             if (look == Look.Ledger) { Rule(x, y, x + w, y, c.Edge); y += 4; }
             int per = w > 350 ? 5 : 3; float cw = w / per;
             for (int i = 0; i < stats.Count; i++)
@@ -80,7 +82,15 @@ public static partial class OverlayRenderer
                 T(Cell(r.Id), 14.5f, c.Fg, cx + 6, cy + 27, num: true);
                 if (r.HasChart) Chart(new RectangleF(cx + cw - 44, cy + 18, 36, 16), r, c.Accent);
             }
-            return y + (stats.Count + per - 1) / per * 40 + 2;
+            y += (stats.Count + per - 1) / per * 40 + 2;
+            foreach (var r in words)
+            {
+                if (look == Look.Mosaic) Box(new RectangleF(x, y + 1, w - 5, 25), c.Tile, 5);
+                float vw = T(V(r.Id), 14, c.Fg, x + w - 11, y + 14, 1, num: true, max: w * 0.62f);
+                T(ShortLabel(r), 10.5f, c.Muted, x + 6, y + 14, max: w - vw - 28);
+                y += 27;
+            }
+            return y;
         }
 
         /// <summary>One reading on a line: the label, its chart if it has one, the value at the far end.</summary>

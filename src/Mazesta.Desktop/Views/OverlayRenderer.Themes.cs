@@ -56,7 +56,7 @@ public static partial class OverlayRenderer
         private string N(string id) => R(id)?.Number ?? OverlayViewModel.Missing;
         /// <summary>The frame rates of a list or strip are named by their label, so they go without the "FPS" after each.</summary>
         private string Cell(string id) => id is "fps" or "low1" or "low01" or "fps.avg" or "fps.min" or "fps.max" or "appfps" ? N(id) : V(id);
-        private string ShortLabel(OverlayRow r) => r.Id switch { "appfps" => Say("RawFps"), "fgx" => Say("Fg"), "appft" => Say("RawTime"), "inputlag" => Say("InputLag"), "fps.avg" => Say("Avg"), "fps.min" => Say("Min"), "fps.max" => Say("Max"), _ => r.Label };
+        private string ShortLabel(OverlayRow r) => r.Id switch { "appfps" => Say("RawFps"), "fgx" => Say("Fg"), "appft" => Say("RawTime"), "inputlag" => Say("InputLag"), "res" => Say("Res"), "upscaler" => Say("Scaler"), "fgtech" => Say("FgType"), "fps.avg" => Say("Avg"), "fps.min" => Say("Min"), "fps.max" => Say("Max"), _ => r.Label };
         private double[] Trend(string id) => vm.NoChart.Contains(id) ? [] : R(id)?.Trend ?? [];
         private double Share(string id) => R(id) is { } r && r.Number != OverlayViewModel.Missing ? r.Fraction : 0;
         private OverlaySection? Section(OverlayPart part) => vm.Sections.FirstOrDefault(s => s.Part == part);

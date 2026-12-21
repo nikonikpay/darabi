@@ -89,7 +89,8 @@ public static partial class OverlayRenderer
                 var rows = FrameRows(s).Where(r => !inRings.Contains(r.Id)).ToList(); if (rows.Count == 0) continue;
                 y += 9;
                 foreach (var r in rows.Where(Charted)) Reading(r, x + 8, w - 16, r.Id == "frametime" ? Say("FrameTime") : null);
-                Tiles([.. rows.Where(r => !Charted(r))], 5);
+                Tiles([.. rows.Where(r => !Charted(r) && !r.Item.IsTextItem)], 5);
+                foreach (var r in rows.Where(r => !Charted(r) && r.Item.IsTextItem)) Reading(r, x + 8, w - 16);   // words, not figures: they need the width of a line
                 Divider();
             }
 
