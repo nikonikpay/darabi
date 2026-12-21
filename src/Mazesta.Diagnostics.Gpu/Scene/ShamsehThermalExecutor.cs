@@ -95,7 +95,10 @@ public sealed class ShamsehThermalExecutor : ITestExecutor, ITestAvailability
         if (closed) return new(Definition.Id, TestOutcome.Cancelled, started, request.Clock.UtcNow, errors, SensorEvidence.Join("the test window was closed before the time was up", Describe()));
         if (reference is { } r && !SceneView.Same(scene.CheckFrame(CheckTime), r)) { errors++; if (firstError.Length == 0) firstError = "the final check frame differs from the first one"; }   // the end, when the card is hottest, is checked too
         request.Progress?.Invoke(new TestProgress(1, "Test_Status_Running"));
-        return new(Definition.Id, errors > 0 ? TestOutcome.Failed : TestOutcome.Passed, started, request.Clock.UtcNow, errors, Describe());
+        // A temperature test with no temperature read is not a pass, however well the card drew.
+        var end = request.Clock.UtcNow;
+        bool read = SensorEvidence.ReadFirstOf(request.Engine, HardwareKind.Gpu, started, end, GpuDevices.SensorNode(request.Engine, session.AdapterName), SensorRole.GpuCoreTemp, SensorRole.GpuHotSpotTemp) is not null;
+        return new(Definition.Id, errors > 0 ? TestOutcome.Failed : read ? TestOutcome.Passed : TestOutcome.Inconclusive, started, end, errors, SensorEvidence.Join(read ? null : "no temperature was read from the card", Describe()));
 
         string Describe()
         {

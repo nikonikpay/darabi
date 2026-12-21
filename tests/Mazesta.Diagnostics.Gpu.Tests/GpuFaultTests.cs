@@ -13,5 +13,16 @@ public class GpuFaultTests
         Assert.Equal(GpuFault.Kind.Internal, GpuFault.Of(new FileNotFoundException("shader")));
         Assert.Equal(GpuFault.Kind.Cancelled, GpuFault.Of(new OperationCanceledException()));
         Assert.Equal(GpuFault.Kind.Unsupported, GpuFault.Of(new GpuUnsupportedException("no DXR")));
+        Assert.Equal(GpuFault.Kind.Lost, GpuFault.Of(new System.ComponentModel.Win32Exception(unchecked((int)0x887A0006))));   // as the compute library throws a hung device
+        Assert.Equal(GpuFault.Kind.Lost, GpuFault.Of(new InvalidOperationException("The device \"X\" has been lost and can no longer be used.")));
+        Assert.Equal(GpuFault.Kind.Internal, GpuFault.Of(new System.ComponentModel.Win32Exception(unchecked((int)0x8007000E))));   // out of memory
+    }
+
+    [Fact] public void A_compute_test_blames_the_card_only_for_a_lost_device_or_after_wrong_results()
+    {
+        TestOutcome After(Exception e, long errors) => GpuFault.Result(new TestId("gpu.steady"), default, default, errors, e, "the run").Outcome;
+        Assert.Equal(TestOutcome.Failed, After(new System.ComponentModel.Win32Exception(unchecked((int)0x887A0005)), 0));
+        Assert.Equal(TestOutcome.Error, After(new System.ComponentModel.Win32Exception(unchecked((int)0x8007000E)), 0));
+        Assert.Equal(TestOutcome.Failed, After(new FileNotFoundException("shader"), 3));
     }
 }

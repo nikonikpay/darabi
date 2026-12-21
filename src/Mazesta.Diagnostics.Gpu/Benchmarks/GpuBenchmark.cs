@@ -28,12 +28,19 @@ internal static class GpuFault
             SharpGen.Runtime.SharpGenException s when LostCodes.Contains(s.HResult) => Kind.Lost,
             // DXGI_ERROR_UNSUPPORTED: the card or its driver lacks what the run asks for (seen on users' older cards in the AI benchmark) - not the program's fault
             SharpGen.Runtime.SharpGenException s when s.HResult == unchecked((int)0x887A0004) => Kind.Unsupported,
+            // ComputeSharp's own forms of the same: the code of a failed call, and its refusal to use a device it saw being lost.
+            System.ComponentModel.Win32Exception w when LostCodes.Contains(w.NativeErrorCode) => Kind.Lost,
+            InvalidOperationException i when i.Message.Contains("has been lost", StringComparison.Ordinal) => Kind.Lost,
             _ => Kind.Internal,
         };
         // A run that ended in a lost device - or in an error nobody can tell from one: the driver's own codes for it vary - leaves the card to be opened afresh for the next run.
         if (kind is Kind.Lost or Kind.Internal) GpuDevices.Invalidate();
         return kind;
     }
+
+    /// <summary>How a compute test ends on an exception: a card that was lost is a failure of the card; what is the program's or the driver's refusal is not, unless wrong results were already seen.</summary>
+    public static TestRunResult Result(TestId id, DateTimeOffset started, DateTimeOffset now, long errors, Exception e, string during)
+        => Of(e) is Kind.Lost or Kind.Wrong || errors > 0 ? new(id, TestOutcome.Failed, started, now, errors + 1, $"GPU error during {during}: {e.GetType().Name}: {e.Message}") : TestRunResult.Error(id, started, now, e);
 }
 
 /// <summary>What the three GPU benchmarks share: picking the adapter, running on a worker thread, turning a lost device into

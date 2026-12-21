@@ -110,9 +110,8 @@ public sealed class GpuStressExecutor(GpuStressProfile profile) : ITestExecutor,
         catch (OperationCanceledException) { return new(Definition.Id, TestOutcome.Cancelled, started, request.Clock.UtcNow, errors, Describe(device, dispatches, checkedResults, batches, apart, clock, request, started)); }
         catch (Exception ex)
         {
-            GpuDevices.Invalidate();   // the card is opened afresh for the next run
             // A device that is removed or reset mid-run (driver timeout, overheating, PSU) is exactly the failure this test exists to provoke.
-            return new(Definition.Id, TestOutcome.Failed, started, request.Clock.UtcNow, errors + 1, $"GPU error during the run: {ex.GetType().Name}: {ex.Message}");
+            return Benchmarks.GpuFault.Result(Definition.Id, started, request.Clock.UtcNow, errors, ex, "the run");
         }
         request.Progress?.Invoke(new TestProgress(1, "Test_Status_Running"));
         return new(Definition.Id, errors > 0 ? TestOutcome.Failed : TestOutcome.Passed, started, request.Clock.UtcNow, errors, Describe(device, dispatches, checkedResults, batches, apart, clock, request, started));

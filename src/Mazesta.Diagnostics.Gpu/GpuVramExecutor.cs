@@ -86,7 +86,7 @@ public sealed class GpuVramExecutor : ITestExecutor, ITestAvailability
             for (int b = 0; b < buffers.Count; b++) errors += Verify(device, buffers[b], counter, b, passes);
         }
         catch (OperationCanceledException) { return new(Definition.Id, TestOutcome.Cancelled, started, request.Clock.UtcNow, errors, Describe(device, buffers.Count, passes, bandwidth, request, started, refused)); }
-        catch (Exception ex) { return new(Definition.Id, TestOutcome.Failed, started, request.Clock.UtcNow, errors + 1, $"GPU error during the VRAM test: {ex.GetType().Name}: {ex.Message}"); }
+        catch (Exception ex) { return Benchmarks.GpuFault.Result(Definition.Id, started, request.Clock.UtcNow, errors, ex, "the VRAM test"); }
         // ComputeSharp 3.2 returns a descriptor twice after a refused allocation, so its pool throws on the last return - with the memory already freed; the finished run is not a crash.
         finally { foreach (var b in buffers) { try { b.Dispose(); } catch (InvalidOperationException) { } } }
         request.Progress?.Invoke(new TestProgress(1, "Test_Status_Running"));
