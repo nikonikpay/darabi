@@ -19,7 +19,7 @@ const CARDS = [
   ["Live_Load", ["Cpu", ["CpuTotalLoad"], true], ["Gpu", ["GpuLoad3D", "GpuLoadD3D3D", "GpuLoadCompute"], true], ["Memory", ["RamLoad"]]],
   ["Live_Rates", ["Storage", ["StorageReadRate"], true], ["Storage", ["StorageWriteRate"], true]],
 ];
-const SPARE = ["#7cc4ff", "#c4a3ff", "#ffb86b", "#f0e6cc"];   // a part's second line wears another colour
+const SPARE = ["#7cc4ff", "#c4a3ff", "#ff9ec4", "#f0e6cc", "#8fe3b0", "#ffd36b", "#ff8f7a"];   // a part's second line wears another colour
 const store = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
 const keep = (key, v) => { try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* not kept */ } };
 
@@ -36,7 +36,7 @@ function drawLines(canvas, lines, windowSec, na) {
   let lo = Math.min(...all), hi = Math.max(...all); if (hi - lo < 1e-6) { lo -= 1; hi += 1; }
   const pad = (hi - lo) * 0.12; lo -= pad; hi += pad;
   // The end of each line is tagged with its name and last value (as the design's chart); the margin on that side is as wide as the widest tag.
-  g.font = "600 11px Vazirmatn";
+  g.font = "700 11px Vazirmatn";
   const tags = live.map((l) => { const last = l.pts[l.pts.length - 1][1], text = `${l.label}  ${fmt(last, l.unit) ?? ""}`; return { l, last, text, tw: g.measureText(text).width + 16 }; });
   const L = 46, R = Math.min(w * 0.4, Math.max(...tags.map((x) => x.tw)) + 14), T = 10, B = 20, X = (s) => L + ((s - start) / windowSec) * (w - L - R), Y = (v) => T + (1 - (v - lo) / (hi - lo)) * (hgt - T - B);
   g.strokeStyle = css.getPropertyValue("--rule-2"); g.lineWidth = 1; g.setLineDash([1, 3]); g.fillStyle = css.getPropertyValue("--paper-3"); g.font = "500 11px Archivo"; g.textAlign = "right";
@@ -51,12 +51,14 @@ function drawLines(canvas, lines, windowSec, na) {
     g.stroke();
   }
   // Tags from the top down, pushed apart so two close lines do not hide each other.
-  tags.sort((a, b) => Y(b.last) - Y(a.last)); let floor = -Infinity;
+  tags.sort((a, b) => Y(a.last) - Y(b.last));
+  tags.forEach((x, i) => { x.cy = Math.max(Y(x.last), i ? tags[i - 1].cy + 19 : T + 9); });
+  for (let i = tags.length - 1; i >= 0; i--) tags[i].cy = Math.min(tags[i].cy, i < tags.length - 1 ? tags[i + 1].cy - 19 : hgt - B - 9);   // then back up from the floor so none leaves the chart
   for (const x of tags) {
-    const cy = Math.max(Y(x.last), floor + 19); floor = cy; x.cy = cy;
+    const cy = x.cy;
     g.fillStyle = x.l.color; g.beginPath(); g.arc(X(now), Y(x.last), 3.5, 0, Math.PI * 2); g.fill();
     g.beginPath(); g.roundRect(w - R + 6, cy - 9, R - 6, 18, 5); g.fill();
-    g.fillStyle = "#14161b"; g.font = "700 11px Vazirmatn"; g.textAlign = "center"; g.fillText(x.text, w - R + 6 + (R - 6) / 2, cy + 4);
+    g.fillStyle = "#14161b"; g.font = "700 11px Vazirmatn"; g.textAlign = "center"; g.direction = "ltr"; g.fillText(x.text, w - R + 6 + (R - 6) / 2, cy + 4);
   }
 }
 
