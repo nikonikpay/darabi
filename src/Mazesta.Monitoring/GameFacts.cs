@@ -32,7 +32,10 @@ public static class GameFacts
         static string? First(SortedSet<int> set, string[] names) => set.Count == 0 ? null : names[set.Contains(0) ? 0 : set.Contains(2) ? 2 : 1];
     }
 
-    private static readonly Dictionary<int, (DateTime At, string? Up, string? Fg)> Cache = [];
+    /// <summary>True for a module name that tells of an upscaler or frame generator: what the trace keeps of every image Windows loads.</summary>
+    public static bool Relevant(string name) => Technologies([name]) != (null, null);
+
+    private static readonly Dictionary<int, (DateTime At, string[] Names)> Cache = [];
     private static readonly HashSet<int> Reading = [];
     private static readonly object Gate = new();
 
@@ -49,17 +52,93 @@ public static class GameFacts
                 if (Cache.Count > 32) Cache.Clear();
                 _ = Task.Run(() => Look(pid));
             }
-            return known ? (c.Up, c.Fg) : (null, null);
+            return Technologies(known ? c.Names : []);
         }
     }
 
     private static void Look(int pid)
     {
-        (string?, string?) found = (null, null);
-        try { using var p = Process.GetProcessById(pid); found = Technologies(p.Modules.Cast<ProcessModule>().Select(m => m.ModuleName)); }
+        string[] found = [];
+        try { using var p = Process.GetProcessById(pid); found = [.. p.Modules.Cast<ProcessModule>().Select(m => m.ModuleName).Where(Relevant)]; }
         catch (Exception e) when (e is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException) { }
-        lock (Gate) { Cache[pid] = (DateTime.UtcNow, found.Item1, found.Item2); Reading.Remove(pid); }
+        if (found.Length == 0) found = ViaRestartManager(pid);
+        lock (Gate) { Cache[pid] = (DateTime.UtcNow, found); Reading.Remove(pid); }
     }
+
+    // A game guarded by an anti-cheat refuses its module list (empty, no error). Windows' Restart Manager still tells which process has a given
+    // file loaded, so the upscaler libraries are looked for beside the game and each is asked about: this finds what is loaded, not what is there.
+    private static readonly Dictionary<string, string[]> Candidates = [];
+
+    private static string[] ViaRestartManager(int pid)
+    {
+        string? dir = null;
+        IntPtr h = OpenProcess(0x1000, false, pid);   // PROCESS_QUERY_LIMITED_INFORMATION: allowed even for a guarded game
+        if (h == IntPtr.Zero) return [];
+        try { var sb = new System.Text.StringBuilder(1024); uint n = 1024; if (QueryFullProcessImageNameW(h, 0, sb, ref n)) dir = Path.GetDirectoryName(sb.ToString()); }
+        finally { CloseHandle(h); }
+        if (dir is null) return [];
+        string[]? files;
+        lock (Gate) Candidates.TryGetValue(dir, out files);
+        if (files is null)
+        {
+            // The game's own folder first, then up to three levels above it: an engine keeps its plugins beside the folder the exe is in
+            // (Root\Binaries\Win64\game.exe, Root\Engine\Plugins\...). Each level is searched for at most 10 s, once, in the background.
+            var list = new List<string>();
+            for (string? at = dir, level = null; at is not null && list.Count == 0 && (level is null || level.Length < 3); )
+            {
+                list.AddRange(Scan(at));
+                level = (level ?? "") + "x";
+                string? up = Path.GetDirectoryName(at);
+                at = up is not null && Path.GetPathRoot(up) != up ? up : null;   // never the whole drive
+            }
+            files = [.. list];
+            lock (Gate) Candidates[dir] = files;
+        }
+        return [.. files.Where(f => LoadedBy(f, pid)).Select(f => Path.GetFileName(f))];
+    }
+
+    private static List<string> Scan(string root)
+    {
+        var list = new List<string>(); var clock = Stopwatch.StartNew();
+        try
+        {
+            var options = new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, MaxRecursionDepth = 8 };
+            foreach (string f in Directory.EnumerateFiles(root, "*.dll", options)) { if (Relevant(Path.GetFileName(f))) list.Add(f); if (clock.Elapsed.TotalSeconds > 10) break; }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        return list;
+    }
+
+    private static bool LoadedBy(string file, int pid)
+    {
+        if (RmStartSession(out uint session, 0, new System.Text.StringBuilder(33)) != 0) return false;
+        try
+        {
+            if (RmRegisterResources(session, 1, [file], 0, IntPtr.Zero, 0, null) != 0) return false;
+            uint needed = 0, count = 0;
+            uint r = RmGetList(session, out needed, ref count, null, out _);
+            if (r != 234 || needed == 0) return false;   // 234: more data, the normal answer to a first call that asks only for the size
+            var infos = new RmProcessInfo[needed]; count = needed;
+            return RmGetList(session, out needed, ref count, infos, out _) == 0 && infos.Take((int)count).Any(i => i.ProcessId == pid);
+        }
+        finally { RmEndSession(session); }
+    }
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct RmProcessInfo
+    {
+        public uint ProcessId; public uint StartLow, StartHigh;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 256)] public string AppName;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 64)] public string ServiceName;
+        public int AppType; public uint AppStatus, TsSession; public int Restartable;
+    }
+    [DllImport("rstrtmgr.dll", CharSet = CharSet.Unicode)] private static extern uint RmStartSession(out uint session, int flags, System.Text.StringBuilder key);
+    [DllImport("rstrtmgr.dll", CharSet = CharSet.Unicode)] private static extern uint RmRegisterResources(uint session, uint files, string[] fileNames, uint apps, IntPtr applications, uint services, string[]? serviceNames);
+    [DllImport("rstrtmgr.dll")] private static extern uint RmGetList(uint session, out uint needed, ref uint count, [In, Out] RmProcessInfo[]? infos, out uint reasons);
+    [DllImport("rstrtmgr.dll")] private static extern uint RmEndSession(uint session);
+    [DllImport("kernel32.dll", SetLastError = true)] private static extern IntPtr OpenProcess(uint access, [MarshalAs(UnmanagedType.Bool)] bool inherit, int pid);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] [return: MarshalAs(UnmanagedType.Bool)] private static extern bool QueryFullProcessImageNameW(IntPtr process, int flags, System.Text.StringBuilder name, ref uint size);
+    [DllImport("kernel32.dll")] [return: MarshalAs(UnmanagedType.Bool)] private static extern bool CloseHandle(IntPtr handle);
 
     /// <summary>"1920×1080": the client area of the window in front, in physical pixels; null for a minimized or empty window.</summary>
     public static string? OutputResolution(IntPtr hwnd)
