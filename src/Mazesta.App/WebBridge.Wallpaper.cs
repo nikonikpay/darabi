@@ -64,8 +64,12 @@ public sealed partial class WebBridge
                 if (path.Length > 0) s.Enabled = true;
             });
         });
+        // The next file of the library, now. The wallpaper's process counts the changes, so it is only told.
+        Method("wallpaper.next", _ => { WallpaperControl.Next(); return State(null, false); });
+        // How the picture is shown is set for one screen when "monitor" names it (the per-screen mode), else for all.
         Method("wallpaper.set", p => Change(s =>
         {
+            string monitor = s.Mode == "each" ? Str(p, "monitor") : ""; var look = s.LookFor(monitor);
             foreach (var v in p.ValueKind == JsonValueKind.Object ? p.EnumerateObject() : default)
             {
                 bool on = v.Value.ValueKind == JsonValueKind.True; int n = v.Value.ValueKind == JsonValueKind.Number && v.Value.TryGetInt32(out int i) ? i : 0; string text = v.Value.ValueKind == JsonValueKind.String ? v.Value.GetString()! : "";
@@ -76,12 +80,17 @@ public sealed partial class WebBridge
                     case "pauseOnMaximized": s.PauseOnMaximized = on; break;
                     case "pauseOnBattery": s.PauseOnBattery = on; break;
                     case "mode": s.Mode = text; break;
-                    case "fit": s.Fit = text; break;
+                    case "fit": look = look with { Fit = text }; break;
+                    case "align": look = look with { Align = text }; break;
+                    case "brightness": look = look with { Brightness = n }; break;
                     case "volume": s.Volume = n; break;
-                    case "speedPercent": s.SpeedPercent = n; break;
+                    case "speedPercent": look = look with { SpeedPercent = n }; break;
+                    case "soundMonitor": s.SoundMonitor = text; break;
+                    case "shuffle": s.Shuffle = on; break;
                     case "rotateMinutes": s.RotateMinutes = n; break;
                 }
             }
+            if (look != s.LookFor(monitor)) s.SetLook(monitor, look);
             // Turning "each" on starts every screen with what all of them showed.
             if (s.Mode == "each") foreach (var m in Screen.AllScreens) s.PerMonitor.TryAdd(MonitorIds.Of(m.DeviceName), s.Source);
         }));

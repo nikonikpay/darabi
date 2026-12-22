@@ -62,6 +62,9 @@ public class AppGuideLexiconTests
     [Theory, InlineData("شبیه سازی انفجار", "bench.cpu.blast"), InlineData("بنچمارک انفجار کجاست", "bench.cpu.blast"), InlineData("شبیه سازی آب", "bench.cpu.water"), InlineData("water simulation", "bench.cpu.water")]
     public void Each_heavy_simulation_is_found_by_its_name(string text, string target) { var r = R(text); Assert.True(r.Place?.Target == target, $"{text}: {r.Intent} {r.Place?.Page}/{r.Place?.Target}"); }
 
+    [Theory, InlineData("روشنایی والپیپر رو کم کن"), InlineData("والپیپر تصادفی میخوام"), InlineData("shuffle wallpaper")]
+    public void The_live_wallpapers_options_are_found_by_name(string text) { var r = R(text); Assert.True(r.Place is { Page: "wallpaper", Target: "settings" }, $"{text}: {r.Intent} {r.Place?.Page}/{r.Place?.Target}"); }
+
     [Fact] public void A_drive_test_asked_for_by_name_runs_alone()
     {
         var r = R("تست نوشتن طولانی هارد رو انجام بده");

@@ -4776,9 +4776,9 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Wp_Screens_Sub" xml:space="preserve"><value>هر نمایشگر چه نشان می‌دهد</value></data>
   <data name="Wp_Library_Title" xml:space="preserve"><value>کتابخانه</value></data>
   <data name="Wp_Library_Sub" xml:space="preserve"><value>روی هر کدام بزنید تا روی دسکتاپ برود</value></data>
-  <data name="Wp_Library_Note" xml:space="preserve"><value>فایل‌ها از همان جای خودشان خوانده می‌شوند و کپی نمی‌شوند؛ «حذف» فقط از این فهرست برمی‌دارد. MP4 با H.264 روی همهٔ سیستم‌ها پخش می‌شود؛ قالب‌های دیگر به کدک ویندوز بستگی دارند.</value></data>
+  <data name="Wp_Library_Note" xml:space="preserve"><value>فایل‌ها از همان جای خودشان خوانده می‌شوند و کپی نمی‌شوند؛ «حذف» فقط از این فهرست برمی‌دارد. MP4 با H.264 روی همهٔ سیستم‌ها پخش می‌شود؛ قالب‌های دیگر به کدک ویندوز بستگی دارند. تا 4K را کارت گرافیک پخش می‌کند؛ بزرگ‌تر از آن پردازنده را درگیر می‌کند.</value></data>
   <data name="Wp_Settings_Title" xml:space="preserve"><value>تنظیمات</value></data>
-  <data name="Wp_Settings_Sub" xml:space="preserve"><value>جا دادن، صدا، سرعت و توقف</value></data>
+  <data name="Wp_Settings_Sub" xml:space="preserve"><value>اندازه، روشنایی، صدا، سرعت و توقف</value></data>
   <data name="Wp_Mode" xml:space="preserve"><value>چیدمان</value></data>
   <data name="Wp_Mode_Same" xml:space="preserve"><value>یکی روی همه</value></data>
   <data name="Wp_Mode_Each" xml:space="preserve"><value>هر نمایشگر جدا</value></data>
@@ -4790,6 +4790,20 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Wp_Fit_Center" xml:space="preserve"><value>وسط</value></data>
   <data name="Wp_Volume" xml:space="preserve"><value>صدا</value></data>
   <data name="Wp_Muted" xml:space="preserve"><value>بی‌صدا</value></data>
+  <data name="Wp_Next" xml:space="preserve"><value>بعدی</value></data>
+  <data name="Wp_Align" xml:space="preserve"><value>کدام سمت دیده شود</value></data>
+  <data name="Wp_Align_Top" xml:space="preserve"><value>بالا</value></data>
+  <data name="Wp_Align_Bottom" xml:space="preserve"><value>پایین</value></data>
+  <data name="Wp_Align_Left" xml:space="preserve"><value>چپ</value></data>
+  <data name="Wp_Align_Right" xml:space="preserve"><value>راست</value></data>
+  <data name="Wp_Brightness" xml:space="preserve"><value>روشنایی</value></data>
+  <data name="Wp_SoundFrom" xml:space="preserve"><value>صدا از</value></data>
+  <data name="Wp_Sound_Auto" xml:space="preserve"><value>خودکار</value></data>
+  <data name="Wp_Shuffle" xml:space="preserve"><value>ترتیب تصادفی</value></data>
+  <data name="Wp_Shuffle_Note" xml:space="preserve"><value>هر فایل یک بار می‌آید و بعد از همه دوباره شروع می‌شود.</value></data>
+  <data name="Wp_Look_Note" xml:space="preserve"><value>این چهار مورد برای نمایشگر {0} است؛ برای نمایشگر دیگر، بالا روی آن بزنید.</value></data>
+  <data name="Wp_All_Note" xml:space="preserve"><value>از اینجا به بعد برای همهٔ نمایشگرها:</value></data>
+  <data name="Wp_Err_Lost" xml:space="preserve"><value>پخش قطع شد؛ دوباره تلاش می‌شود</value></data>
   <data name="Wp_Speed" xml:space="preserve"><value>سرعت پخش</value></data>
   <data name="Wp_Rotate" xml:space="preserve"><value>عوض شدن خودکار</value></data>
   <data name="Wp_Rotate_Never" xml:space="preserve"><value>هرگز</value></data>
@@ -4828,7 +4842,7 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Help_Nav_Wallpaper" xml:space="preserve"><value>فیلم، GIF یا عکس خودتان را پشت آیکن‌های دسکتاپ می‌گذارد. با «افزودن» فایل را انتخاب کنید و روی آن بزنید. والپیپر برنامهٔ کوچک جدایی است که با بسته شدن مازستا ادامه می‌دهد و اگر روشن باشد با ویندوز هم شروع می‌شود؛ با کلید بالای صفحه خاموش می‌شود.</value></data>
   <data name="Help_Wp_Screens_Title" xml:space="preserve"><value>نمایشگرها همان‌طور که ویندوز چیده است. «یکی روی همه»، «هر نمایشگر جدا» (روی نمایشگر بزنید و از کتابخانه انتخاب کنید) یا «کشیده روی همه». کنار هر کدام نوشته شده در حال پخش است یا چرا متوقف.</value></data>
   <data name="Help_Wp_Library_Title" xml:space="preserve"><value>فیلم‌ها و عکس‌هایی که اضافه کرده‌اید. کلیک روی هر کدام آن را روی دسکتاپ می‌گذارد؛ ضربدر فقط از فهرست برمی‌دارد و فایل پاک نمی‌شود.</value></data>
-  <data name="Help_Wp_Settings_Title" xml:space="preserve"><value>طرز جا گرفتن تصویر، صدا (پیش‌فرض بی‌صدا؛ فقط یک نمایشگر صدا دارد)، سرعت، عوض شدن خودکار بین فایل‌های کتابخانه و زمان‌های توقف. توقف هنگام بازی، تست و بنچمارک خاموش‌شدنی نیست تا نتیجه‌ها خراب نشوند.</value></data>
+  <data name="Help_Wp_Settings_Title" xml:space="preserve"><value>طرز جا گرفتن تصویر، صدا (پیش‌فرض بی‌صدا؛ فقط یک نمایشگر صدا دارد)، سرعت، عوض شدن خودکار بین فایل‌های کتابخانه و زمان‌های توقف. توقف هنگام بازی، تست و بنچمارک خاموش‌شدنی نیست تا نتیجه‌ها خراب نشوند. در «هر نمایشگر جدا»، اندازه، سمت دیده‌شده، روشنایی و سرعت برای همان نمایشگری است که بالا رویش زده‌اید. صدا فقط از یک نمایشگر می‌آید و می‌توانید انتخابش کنید. روشنایی کمتر، آیکن‌ها را خواناتر می‌کند.</value></data>
   <data name="HelpHow_Nav_Wallpaper" xml:space="preserve"><value>«افزودن فیلم یا عکس» را بزنید.|روی فایل در کتابخانه بزنید.|برای خاموش کردن، کلید بالای صفحه را ببندید.</value></data>
   <data name="HelpHow_Wp_Screens_Title" xml:space="preserve"><value>چیدمان را انتخاب کنید.|در «هر نمایشگر جدا» روی نمایشگر بزنید.|فایلش را از کتابخانه بردارید.</value></data>
   <data name="HelpHow_Wp_Library_Title" xml:space="preserve"><value>با «افزودن» فایل بیاورید.|روی آن بزنید تا نمایش داده شود.|با ضربدر از فهرست بردارید.</value></data>

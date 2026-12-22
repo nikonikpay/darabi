@@ -357,8 +357,8 @@ export async function call(m, p, emit) {
           causes: ["GpuDriver", "Gpu", "Heat", "Psu"].map((id) => ({ id, title: strings[`Bsod_Cause_${id}`], check: strings[`Bsod_Cause_${id}_Check`] })), dump: null, uptimeMinutes: null }] };
     case "battery.read": return [demoBattery];
     case "usb.read": return [];
-    case "wallpaper.state": case "wallpaper.set": case "wallpaper.use": return { running: true, conflict: null, error: null, screens: [{ monitor: "1", source: "a.mp4", paused: null, error: null }],
-      settings: { enabled: true, mode: "same", source: "a.mp4", perMonitor: {}, fit: "fill", volume: 0, speedPercent: 100, pauseOnMaximized: true, pauseOnBattery: true, paused: false, rotateMinutes: 0 },
+    case "wallpaper.state": case "wallpaper.set": case "wallpaper.use": case "wallpaper.next": return { running: true, conflict: null, error: null, screens: [{ monitor: "1", source: "a.mp4", paused: null, error: null }],
+      settings: { enabled: true, mode: "same", source: "a.mp4", perMonitor: {}, fit: "fill", align: "center", brightness: 100, looks: {}, soundMonitor: "", shuffle: false, volume: 0, speedPercent: 100, pauseOnMaximized: true, pauseOnBattery: true, paused: false, rotateMinutes: 0 },
       monitors: [{ id: "1", x: 0, y: 0, width: 2560, height: 1440, primary: true }, { id: "2", x: 2560, y: 200, width: 1920, height: 1080, primary: false }], library: [{ path: "a.mp4", name: "a.mp4", kind: "video", exists: true, thumb: null }] };
     case "camera.read": return { real: 1, names: [], virt: [] };
     case "battery.test": return p.cmd === "stop" ? null : { state: "running", minutes: p.cmd === "start" ? 0 : 12.5, battery: demoBattery, drain: p.cmd === "start" ? null : { usedMwh: 3050, meanWatts: 14.6, fullChargeMinutes: 187 } };
