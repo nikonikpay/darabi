@@ -78,9 +78,9 @@ public sealed class StorageDailyExecutor : StorageExecutor
                     long t = Stopwatch.GetTimestamp(); int n = file.Read(into, slot * Sector); double ms = Took(t);
                     wakeMax = Math.Max(wakeMax, ms); wakes++; requests++;
                     if (n < Sector) { shortReads++; errors++; } else { long bad = CheckSlots(into, slot, version); wrong += bad; errors += bad; }
+                    rounds++;   // whole only here: one the time cut off is not a round
                 }
             }
-            rounds++;
             request.Note("Log_StorageDaily_Done", null, rounds, requests, latency.Percentile(0.99), stalls, errors);
         }
         ct.ThrowIfCancellationRequested();

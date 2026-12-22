@@ -5133,7 +5133,7 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Detail_Sto_Bad" xml:space="preserve"><value>سکتورهای خراب: {0}{1}</value></data>
   <data name="Detail_Sto_Slow" xml:space="preserve"><value>خواندن‌های کندتر از {1} ms: {0} (کندترین {2} ms)</value></data>
   <data name="Detail_Sto_ScanBadStop" xml:space="preserve"><value>پس از {0} سکتور خراب متوقف شد</value></data>
-  <data name="Detail_Sto_ScanTime" xml:space="preserve"><value>پیش از رسیدن به انتهای درایو، زمان تمام شد</value></data>
+  <data name="Detail_Sto_ScanTime" xml:space="preserve"><value>پیش از رسیدن به انتهای درایو متوقف شد</value></data>
   <data name="Detail_Sto_ScanSkipped" xml:space="preserve"><value>{0} آزمایش نشد:</value></data>
   <data name="Detail_Sto_SustainedFell" xml:space="preserve"><value>نوشتن پیوستهٔ {0} MiB: در آغاز {1} MB/s، پس از {2} GiB (پر شدن حافظهٔ میانی نوشتن) {3} MB/s، کندترین بخش {4} MB/s، در کل {5} MB/s</value></data>
   <data name="Detail_Sto_SustainedKept" xml:space="preserve"><value>نوشتن پیوستهٔ {0} MiB: در آغاز {1} MB/s و بدون افت ماندگار، کندترین بخش {2} MB/s، در کل {3} MB/s</value></data>

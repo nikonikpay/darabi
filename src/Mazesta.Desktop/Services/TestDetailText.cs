@@ -231,7 +231,7 @@ public static partial class TestDetailText
         R(@"(\d+) bad sector\(s\)(?: at (.+))?", "Detail_Sto_Bad", m => [G(m, 1), G(m, 2).Length > 0 ? " (" + G(m, 2) + ")" : ""]),
         R(@"(\d+) read\(s\) over (\d+) ms \(slowest (\d+) ms\)", "Detail_Sto_Slow"),
         R(@"stopped after (\d+) bad sectors", "Detail_Sto_ScanBadStop"),
-        R(@"stopped at the time limit before the end of the drive", "Detail_Sto_ScanTime"),
+        R(@"stopped before the end of the drive", "Detail_Sto_ScanTime"),
         R(@"(\S+) not tested: (.+)", "Detail_Sto_ScanSkipped", m => [G(m, 1)], tail: 2),
         R(@"sustained sequential write of (\d+) MiB in 256 MiB slices, unbuffered write-through: first (\d+) MB/s, fell after ([\d.]+) GiB \(write cache\) to (\d+) MB/s, slowest slice (\d+) MB/s, overall (\d+) MB/s", "Detail_Sto_SustainedFell"),
         R(@"sustained sequential write of (\d+) MiB in 256 MiB slices, unbuffered write-through: first (\d+) MB/s, no lasting drop \(the cache, if any, is larger than this write\), slowest slice (\d+) MB/s, overall (\d+) MB/s", "Detail_Sto_SustainedKept"),

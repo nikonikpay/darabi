@@ -88,7 +88,7 @@ public class StorageTests : IDisposable
     {
         var def = StorageSurfaceExecutor.Spec; string system = Path.GetPathRoot(Environment.SystemDirectory)!; using var cts = new CancellationTokenSource(3000);
         var result = await new StorageSurfaceExecutor().RunAsync(new(5, new FakeClock(T0), null, null, new TestOptions(def, new Dictionary<string, string> { [StorageExecutor.DriveOption] = system })), cts.Token);
-        Assert.Equal(0, result.ErrorCount); Assert.Equal(TestOutcome.Cancelled, result.Outcome);   // cancelled after 3 s: never a pass
+        Assert.Equal(0, result.ErrorCount); Assert.Equal(TestOutcome.Cancelled, result.Outcome); Assert.Contains("0 bad sector(s); stopped before the end", result.Detail);   // cancelled after 3 s: never a pass, and what was read is still said
     }
 
     [Fact] public void Latency_percentiles_cover_every_request_and_never_understate()

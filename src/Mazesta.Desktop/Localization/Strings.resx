@@ -5133,7 +5133,7 @@ Cancel: stop.</value></data>
   <data name="Detail_Sto_Bad" xml:space="preserve"><value>Bad sectors: {0}{1}</value></data>
   <data name="Detail_Sto_Slow" xml:space="preserve"><value>Reads slower than {1} ms: {0} (slowest {2} ms)</value></data>
   <data name="Detail_Sto_ScanBadStop" xml:space="preserve"><value>Stopped after {0} bad sectors</value></data>
-  <data name="Detail_Sto_ScanTime" xml:space="preserve"><value>The time ran out before the end of the drive</value></data>
+  <data name="Detail_Sto_ScanTime" xml:space="preserve"><value>Stopped before the end of the drive</value></data>
   <data name="Detail_Sto_ScanSkipped" xml:space="preserve"><value>{0} was not tested:</value></data>
   <data name="Detail_Sto_SustainedFell" xml:space="preserve"><value>{0} MiB written without a pause: {1} MB/s at first, {3} MB/s after {2} GiB (the write cache was full), slowest part {4} MB/s, overall {5} MB/s</value></data>
   <data name="Detail_Sto_SustainedKept" xml:space="preserve"><value>{0} MiB written without a pause: {1} MB/s at first with no lasting drop, slowest part {2} MB/s, overall {3} MB/s</value></data>

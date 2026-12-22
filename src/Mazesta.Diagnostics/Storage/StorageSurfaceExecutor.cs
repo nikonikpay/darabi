@@ -32,8 +32,8 @@ public sealed class StorageSurfaceExecutor : ITestExecutor
                 {
                     var r = Scan(targets[i], share, p => request.Progress?.Invoke(new TestProgress((at + p) / targets.Length, "Test_Status_Running")), request, ct);
                     errors += r.BadSectors; complete &= r.Complete; tested++; details.Add(targets.Length > 1 ? $"{targets[i]} {r.Detail}" : r.Detail);
+                    if (!r.Complete && ct.IsCancellationRequested) break;
                 }
-                catch (OperationCanceledException) { return new TestRunResult(Definition.Id, TestOutcome.Cancelled, started, request.Clock.UtcNow, errors, string.Join("; ", details)); }
                 catch (StorageUnavailableException ex)
                 {
                     if (targets.Length == 1) return TestRunResult.Unsupported(Definition.Id, started, ex.Message);
@@ -42,7 +42,7 @@ public sealed class StorageSurfaceExecutor : ITestExecutor
             }
             var detail = string.Join("; ", details);
             if (tested == 0) return TestRunResult.Unsupported(Definition.Id, started, detail);
-            // Bad sectors fail it. Without any, only a whole drive read is a pass: a scan the time ran out on is reported as stopped (Cancelled), never as a pass for what was not read.
+            // Bad sectors fail it. Without any, only a whole drive read is a pass: a scan stopped before the end is reported as stopped (Cancelled), never as a pass for what was not read.
             var outcome = errors > 0 ? TestOutcome.Failed : complete ? TestOutcome.Passed : TestOutcome.Cancelled;
             return new TestRunResult(Definition.Id, outcome, started, request.Clock.UtcNow, errors, detail);
         }, CancellationToken.None);
@@ -62,7 +62,7 @@ public sealed class StorageSurfaceExecutor : ITestExecutor
         var clock = Stopwatch.StartNew(); long offset = 0, bad = 0, slow = 0; double slowest = 0; bool stoppedEarly = false; var spots = new List<long>();
         while (offset < length && !stoppedEarly)   // the whole drive, however long: the time set is not a limit here, only Cancel ends it early
         {
-            ct.ThrowIfCancellationRequested();
+            if (ct.IsCancellationRequested) break;   // what was found so far is the result: on a big disk stopping it is the usual end
             int want = (int)Math.Min(StorageFile.Block, length - offset); want -= want % StorageFile.Sector;
             if (want <= 0) break;
             long t0 = Stopwatch.GetTimestamp();
@@ -83,7 +83,7 @@ public sealed class StorageSurfaceExecutor : ITestExecutor
         string detail = $"read {offset / 1073741824.0:F1} of {length / 1073741824.0:F1} GiB ({100.0 * offset / length:F1} %) straight from the device, {rate:F0} MB/s; {bad} bad sector(s)"
             + (spots.Count > 0 ? $" at {string.Join(", ", spots.Take(ListedBad).Select(w => $"{w / 1048576.0:F0} MiB"))}{(spots.Count > ListedBad ? ", ..." : "")}" : "")
             + (slow > 0 ? $"; {slow} read(s) over {SlowMs} ms (slowest {slowest:F0} ms)" : "")
-            + (stoppedEarly ? $"; stopped after {StopAfterBad} bad sectors" : !complete ? "; stopped at the time limit before the end of the drive" : "");
+            + (stoppedEarly ? $"; stopped after {StopAfterBad} bad sectors" : !complete ? "; stopped before the end of the drive" : "");
         return new(bad, complete, detail);
     }
 
@@ -93,7 +93,7 @@ public sealed class StorageSurfaceExecutor : ITestExecutor
         long bad = 0;
         for (int at = 0; at < length; at += StorageFile.Sector)
         {
-            ct.ThrowIfCancellationRequested();
+            if (ct.IsCancellationRequested) break;
             try { RandomAccess.Read(handle, buffer.Span[..StorageFile.Sector], blockOffset + at); }
             catch (IOException) { bad++; if (spots.Count < 64) spots.Add(blockOffset + at); }
         }
