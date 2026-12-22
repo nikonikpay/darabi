@@ -66,7 +66,8 @@ internal sealed class QuickForm : Form
         chips.Controls.Add(new Panel { Width = U(14), Height = 1, Margin = Padding.Empty });
         var k = SearchForm.Kinds;
         Group<HashSet<string>?>(chips, [(TrayText.SearchAnyKind, null), (TrayText.SearchDocs, k[0]), (TrayText.SearchImages, k[1]), (TrayText.SearchVideo, k[2]), (TrayText.SearchAudio, k[3]), (TrayText.SearchArchives, k[4]), (TrayText.SearchPrograms, k[5]), (TrayText.SearchCode, k[6])], v => _exts = v);
-        _filters = new Panel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Visible = false }; _filters.Controls.Add(chips); _filters.Controls.Add(where); where.TabIndex = 0; chips.TabIndex = 1;
+        _filters = new Panel { Dock = DockStyle.Top, Visible = false }; chips.Layout += (_, _) => _filters.Height = chips.Bottom; chips.LocationChanged += (_, _) => _filters.Height = chips.Bottom;   // an auto-sized panel does not count the chips that wrapped to a second line
+        _filters.Controls.Add(chips); _filters.Controls.Add(where); where.TabIndex = 0; chips.TabIndex = 1;
 
         _list = new Rows { Dock = DockStyle.Fill, View = View.Details, HeaderStyle = ColumnHeaderStyle.None, VirtualMode = true, OwnerDraw = true, MultiSelect = false, FullRowSelect = true, HideSelection = false, BorderStyle = BorderStyle.None, BackColor = Theme.Ink, ForeColor = Theme.Paper, TabStop = false, AccessibleName = TrayText.Quick,
             SmallImageList = new ImageList { ImageSize = new Size(1, U(32)) } };   // the picture only sets the rows' height
@@ -117,7 +118,7 @@ internal sealed class QuickForm : Form
         {
             var s = Screen.FromPoint(Cursor.Position).WorkingArea; var size = new Size(Math.Min(s.Width - U(40), Math.Max(Width, U(960))), Math.Min(s.Height - U(40), Math.Max(Height, U(600))));
             Bounds = new Rectangle(s.X + (s.Width - size.Width) / 2, s.Y + (s.Height - size.Height) / 3, size.Width, size.Height);
-            _filters.Visible = false; ClearFilters();
+            _filters.Visible = false; _filter.ForeColor = Theme.Paper3; ClearFilters();
         }
         Show(); SearchForm.Front(this); _box.Focus(); _box.SelectAll(); Find();
         _apps.Refresh(); Task.Run(() => { _drives.Refresh(); _changed(); });
