@@ -219,7 +219,7 @@ internal sealed partial class Replica
             shape = r => { var c = (JsonObject)r.Doc.DeepClone(); if (b) c["builds"] = builds.GetValueOrDefault(Id(r)); if (j) c["jobs"] = jobs.GetValueOrDefault(Id(r)); return c; };
         }
         var page = Page(sorted, q, shape);
-        if (what == "ships") page["vendors"] = new JsonArray(Load("vendors").Values.OrderBy(r => Str(r.Doc, "name"), Names)
+        if (what == "ships") page["vendors"] = new JsonArray(Load("vendors").Values.OrderBy(r => Str(r.Doc, "kind"), StringComparer.Ordinal).ThenBy(r => Str(r.Doc, "name"), Names)
             .Select(r => (JsonNode)new JsonObject { ["id"] = Id(r), ["name"] = Str(r.Doc, "name"), ["kind"] = Str(r.Doc, "kind") }).ToArray());
         if (what == "shortages") foreach (var (k, v) in extras("shortages")!) page[k] = v?.DeepClone();
         return page;
