@@ -6,11 +6,11 @@ namespace Mazesta.Tray.Colors;
 /// button, two lighter and two darker shades, and the last colours picked (kept in a text file beside the tray's log). A swatch click shows that
 /// colour; "pick again" goes back to the screen. Esc or a click elsewhere hides it.
 /// </summary>
-internal sealed class ColorForm : Form
+internal sealed class ColorForm : Popup
 {
     private const int Keep = 20;
-    private static readonly Color Back = Theme.Ink2, Line = Theme.Ink4, Text1 = Theme.Paper, Dim = Theme.Paper2;
-    private readonly string _file; private readonly Panel _swatch = new() { Dock = DockStyle.Left, Width = 120 };
+    private static readonly Color Line = Theme.Rule, Text1 = Theme.Paper, Dim = Theme.Paper2;
+    private readonly string _file; private readonly Theme.RoundPanel _swatch = new() { Dock = DockStyle.Left, Width = 120, Edge = Theme.Rule };
     private readonly TableLayoutPanel _codes = new() { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 3, Padding = new Padding(12, 0, 0, 0) };
     private readonly FlowLayoutPanel _shades = new() { Dock = DockStyle.Top, Height = 40, Padding = new Padding(0, 8, 0, 0), WrapContents = false };
     private readonly FlowLayoutPanel _recent = new() { Dock = DockStyle.Fill, Padding = new Padding(0, 4, 0, 0) };
@@ -19,21 +19,19 @@ internal sealed class ColorForm : Form
     public ColorForm(string file, Action again)
     {
         _file = file; _history = Read(file);
-        Text = TrayText.Color; FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual; KeyPreview = true;
-        AutoScaleMode = AutoScaleMode.Dpi; Font = Theme.Reg(10f); BackColor = Back; ForeColor = Text1; Padding = new Padding(14, 10, 14, 12);
-        var head = new Panel { Dock = DockStyle.Top, Height = 34 };
-        head.Controls.Add(new Label { Text = TrayText.Color, Dock = DockStyle.Fill, Font = Theme.Semi(11f), RightToLeft = TrayText.Dir, TextAlign = ContentAlignment.MiddleLeft });   // "left" is the reading start in a right-to-left label
-        head.Controls.Add(Button(TrayText.ColorAgain, again, TrayText.Rtl ? DockStyle.Left : DockStyle.Right));
+        Text = TrayText.Color; Sizable = false; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual; KeyPreview = true;
+        var pick = Theme.Button(TrayText.ColorAgain, true, "\uEF3C"); pick.Click += (_, _) => again(); var bar = Foot(); bar.Controls.Add(pick);
         var body = new Panel { Dock = DockStyle.Top, Height = 120 };
         body.Controls.Add(_codes); body.Controls.Add(_swatch);
         _codes.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100)); _codes.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         for (int i = 0; i < 3; i++) _codes.RowStyles.Add(new RowStyle(SizeType.Percent, 33.3f));
-        var recentTitle = new Label { Text = TrayText.ColorRecent, Dock = DockStyle.Top, Height = 26, ForeColor = Dim, RightToLeft = TrayText.Dir, TextAlign = ContentAlignment.BottomLeft };
-        Controls.Add(_recent); Controls.Add(recentTitle); Controls.Add(_shades); Controls.Add(body); Controls.Add(head);
+        var recentTitle = new Label { Text = TrayText.ColorRecent, Dock = DockStyle.Top, Height = 26, ForeColor = Dim, RightToLeft = TrayText.Dir, TextAlign = ContentAlignment.BottomLeft, Font = Theme.Reg(9f) };
+        var inside = new Panel { Dock = DockStyle.Fill, Padding = new Padding(14, 12, 14, 6) };
+        inside.Controls.Add(_recent); inside.Controls.Add(recentTitle); inside.Controls.Add(_shades); inside.Controls.Add(body);
+        Controls.Add(inside); Controls.Add(new HairLine(DockStyle.Bottom)); Controls.Add(bar); Controls.Add(new HairLine(DockStyle.Top)); Controls.Add(Theme.Banner("\uEF3C", TrayText.Color));
         // the picker's closing hands the front back to the window it took it from, a moment after this one is shown: that is not a click elsewhere
         Deactivate += (_, _) => { if (Environment.TickCount64 - _shown > 700) Hide(); };
-        _settle.Tick += (_, _) => { _settle.Stop(); if (Visible && !ContainsFocus) Front(); };
-        HandleCreated += (_, _) => { int dark = 1, round = 2; DwmSetWindowAttribute(Handle, 20, ref dark, 4); DwmSetWindowAttribute(Handle, 33 /* corner preference: round */, ref round, 4); };
+        _settle.Tick += (_, _) => { _settle.Stop(); if (Visible && !ContainsFocus) Front(this); };
     }
 
     /// <summary>A new pick: kept first in the history, shown near the mouse, in front.</summary>
@@ -43,14 +41,14 @@ internal sealed class ColorForm : Form
         _history = [c, .. _history.Where(x => x.ToArgb() != c.ToArgb()).Take(Keep - 1)];
         try { Directory.CreateDirectory(Path.GetDirectoryName(_file)!); File.WriteAllLines(_file, _history.Select(x => ColorText.Hex(x.R, x.G, x.B))); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         ShowColor(c);
-        var area = Screen.FromPoint(Cursor.Position).WorkingArea; var size = new Size(LogicalToDeviceUnits(440), LogicalToDeviceUnits(300));
+        var area = Screen.FromPoint(Cursor.Position).WorkingArea; var size = new Size(U(460), U(400));
         Bounds = new Rectangle(Math.Clamp(Cursor.Position.X - size.Width / 2, area.X, area.Right - size.Width), Math.Clamp(Cursor.Position.Y + 24, area.Y, area.Bottom - size.Height), size.Width, size.Height);
-        _shown = Environment.TickCount64; base.Show(); Front(); _settle.Start();
+        _shown = Environment.TickCount64; base.Show(); Front(this); _settle.Start();
     }
 
     private void ShowColor(Color c)
     {
-        _swatch.BackColor = c;
+        _swatch.Fill = c; _swatch.Invalidate();
         SuspendLayout();
         foreach (Control x in _codes.Controls.Cast<Control>().Concat(_shades.Controls.Cast<Control>()).Concat(_recent.Controls.Cast<Control>()).ToList()) x.Dispose();
         string[] codes = [ColorText.Hex(c.R, c.G, c.B), ColorText.Rgb(c.R, c.G, c.B), ColorText.Hsl(c.R, c.G, c.B)];
@@ -58,7 +56,7 @@ internal sealed class ColorForm : Form
         {
             string code = codes[i];
             _codes.Controls.Add(new Label { Text = code, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Consolas", 11f) }, 0, i);
-            Button copy = null!; copy = Button(TrayText.ColorCopy, () => { try { Clipboard.SetText(code); copy.Text = TrayText.ColorCopied; } catch (ExternalException) { } }, DockStyle.None);
+            var copy = Theme.Button(TrayText.ColorCopy); copy.Click += (_, _) => { try { Clipboard.SetText(code); copy.Text = TrayText.ColorCopied; } catch (ExternalException) { } };
             _codes.Controls.Add(copy, 1, i);
         }
         // two lighter and two darker, mixed with white and black, the colour itself in the middle
@@ -75,18 +73,21 @@ internal sealed class ColorForm : Form
 
     private Control Swatch(Color c, int width, bool current)
     {
-        var b = new Button { BackColor = c, Width = LogicalToDeviceUnits(width), Height = LogicalToDeviceUnits(26), FlatStyle = FlatStyle.Flat, Margin = new Padding(0, 0, 6, 6), Cursor = Cursors.Hand };
-        b.FlatAppearance.BorderColor = current ? Text1 : Line; b.FlatAppearance.BorderSize = current ? 2 : 1;
+        var b = new Patch(c, current) { Width = U(width), Height = U(26), Margin = new Padding(0, 0, 6, 6), Cursor = Cursors.Hand, AccessibleName = ColorText.Hex(c.R, c.G, c.B) };
         _tip.SetToolTip(b, ColorText.Hex(c.R, c.G, c.B));
         b.Click += (_, _) => { string hex = ColorText.Hex(c.R, c.G, c.B); try { Clipboard.SetText(hex); } catch (ExternalException) { } ShowColor(c); };
         return b;
     }
 
-    private static Button Button(string text, Action click, DockStyle dock)
+    private sealed class Patch : Button
     {
-        var b = new Button { Text = text, Dock = dock, AutoSize = true, FlatStyle = FlatStyle.Flat, BackColor = Line, ForeColor = Text1, Margin = new Padding(4), Cursor = Cursors.Hand };
-        b.FlatAppearance.BorderSize = 0; b.Click += (_, _) => click();
-        return b;
+        private readonly Color _color; private readonly bool _current;
+        public Patch(Color c, bool current) { _color = c; _current = current; SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer, true); }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics; g.Clear(Parent?.BackColor ?? Theme.Ink); g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias; using var path = Theme.RoundRect(new Rectangle(1, 1, Width - 3, Height - 3), 6);
+            using (var b = new SolidBrush(_color)) g.FillPath(b, path); bool on = _current || Focused && ShowFocusCues; using var pen = new Pen(on ? Text1 : Line, on ? 2 : 1); g.DrawPath(pen, path);
+        }
     }
 
     private static List<Color> Read(string file)
@@ -99,18 +100,4 @@ internal sealed class ColorForm : Form
 
     protected override bool ProcessCmdKey(ref Message msg, Keys keys) { if (keys == Keys.Escape) { Hide(); return true; } return base.ProcessCmdKey(ref msg, keys); }
 
-    // shown by a shortcut pressed in another program: Windows lets a background window come forward only when it joins that program's input for a moment
-    private void Front()
-    {
-        uint front = GetWindowThreadProcessId(GetForegroundWindow(), out _), me = GetCurrentThreadId();
-        bool joined = front != 0 && front != me && AttachThreadInput(me, front, true);
-        try { SetForegroundWindow(Handle); Activate(); } finally { if (joined) AttachThreadInput(me, front, false); }
-    }
-
-    [DllImport("dwmapi.dll")] private static extern int DwmSetWindowAttribute(nint window, int attribute, ref int value, int size);
-    [DllImport("user32.dll")] private static extern nint GetForegroundWindow();
-    [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(nint window, out uint process);
-    [DllImport("user32.dll")] private static extern bool AttachThreadInput(uint attach, uint to, bool on);
-    [DllImport("user32.dll")] private static extern bool SetForegroundWindow(nint window);
-    [DllImport("kernel32.dll")] private static extern uint GetCurrentThreadId();
 }

@@ -6,30 +6,30 @@ namespace Mazesta.Tray.Shell;
 /// new file is written beside each picture (<see cref="ImageResizer"/>, shared with the app); the originals are never touched. Each picture's
 /// result is listed as it is done.
 /// </summary>
-internal sealed class ResizeForm : Form
+internal sealed class ResizeForm : Popup
 {
     private readonly List<string> _paths; private readonly ComboBox _size, _quality; private readonly TextBox _custom; private readonly ListView _list; private readonly Label _status; private readonly Button _run;
 
     public ResizeForm(List<string> paths)
     {
         _paths = paths;
-        Theme.Window(this); Text = TrayText.ResizeTitle; StartPosition = FormStartPosition.CenterScreen; MinimumSize = new Size(760, 480); Size = new Size(940, 580);
-        var opts = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 66, Padding = new Padding(12, 10, 12, 0), RightToLeft = TrayText.Dir, BackColor = Theme.Ink2 };
+        Text = TrayText.ResizeTitle; StartPosition = FormStartPosition.CenterScreen; MinimumSize = new Size(760, 480); Size = new Size(940, 580);
+        var opts = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 66, Padding = new Padding(12, 12, 12, 0), RightToLeft = TrayText.Dir };
         _size = new ComboBox { Width = 150, Margin = new Padding(4, 4, 12, 0) }; Theme.Combo(_size);
         foreach (int n in new[] { 800, 1280, 1920, 2560 }) _size.Items.Add($"{n} px"); _size.Items.Add(TrayText.ResizeCustom); _size.SelectedIndex = 1;
-        _custom = new TextBox { Width = 90, Visible = false, PlaceholderText = "1600", Margin = new Padding(4, 6, 12, 0) }; Theme.Field(_custom);
-        _size.SelectedIndexChanged += (_, _) => _custom.Visible = _size.SelectedIndex == _size.Items.Count - 1;
+        _custom = new TextBox { PlaceholderText = "1600", AccessibleName = TrayText.ResizeSize }; var custom = Theme.Boxed(_custom, 90, 32); custom.Visible = false; custom.Margin = new Padding(0, 4, 12, 0);
+        _size.SelectedIndexChanged += (_, _) => custom.Visible = _size.SelectedIndex == _size.Items.Count - 1;
         _quality = new ComboBox { Width = 170, Margin = new Padding(4, 4, 12, 0) }; Theme.Combo(_quality); _quality.Items.AddRange(TrayText.ResizeQualities); _quality.SelectedIndex = 1;
         _run = Theme.Button(TrayText.ResizeRun, true, ""); _run.Click += (_, _) => Run();
-        opts.Controls.AddRange([Label(TrayText.ResizeSize), _size, _custom, Label(TrayText.ResizeQuality), _quality, _run]);
+        opts.Controls.AddRange([Label(TrayText.ResizeSize), _size, custom, Label(TrayText.ResizeQuality), _quality, _run]);
         _list = new ListView { Dock = DockStyle.Fill, View = View.Details, HideSelection = false };
-        _list.Columns.Add(TrayText.ResizeFile, 300); _list.Columns.Add(TrayText.ResizeResult, 560); Theme.List(_list); Theme.DarkScroll(_list);
-        _status = new Label { Dock = DockStyle.Bottom, Height = 36, Padding = new Padding(14, 0, 14, 0), Font = Theme.Semi(10.5f), RightToLeft = TrayText.Dir, TextAlign = ContentAlignment.MiddleLeft, BackColor = Theme.Ink2, ForeColor = Theme.Paper2, Text = TrayText.Many(paths.Count) };
-        foreach (var p in paths) _list.Items.Add(new ListViewItem([Path.GetFileName(p), ""]) { ForeColor = Theme.Paper });
-        Controls.Add(_list); Controls.Add(opts); Controls.Add(Theme.Banner(Theme.Picture, Theme.Ram, TrayText.ResizeTitle, TrayText.ResizeSub)); Controls.Add(_status);
+        _list.Columns.Add(TrayText.ResizeFile, 300); _list.Columns.Add(TrayText.ResizeResult, 560); Theme.Cards(_list); Theme.DarkScroll(_list);
+        _status = new Label { Dock = DockStyle.Bottom, Height = 36, Padding = new Padding(14, 0, 14, 0), RightToLeft = TrayText.Dir, TextAlign = ContentAlignment.MiddleLeft, ForeColor = Theme.Paper2, Text = TrayText.Many(paths.Count) };
+        foreach (var p in paths) _list.Items.Add(new ListViewItem([Path.GetFileName(p), ""]) { ImageIndex = Theme.FileIcon(_list, p) });
+        Controls.Add(_list); Controls.Add(opts); Controls.Add(new HairLine(DockStyle.Top)); Controls.Add(Theme.Banner(Theme.Picture, TrayText.ResizeTitle, TrayText.ResizeSub)); Controls.Add(new HairLine(DockStyle.Bottom)); Controls.Add(_status);
     }
 
-    private static Label Label(string text) => new() { Text = text, AutoSize = true, ForeColor = Theme.Paper2, Margin = new Padding(0, 8, 6, 0), RightToLeft = TrayText.Dir };
+    private static Label Label(string text) => new() { Text = text, AutoSize = true, ForeColor = Theme.Paper2, Margin = new Padding(0, 11, 6, 0), RightToLeft = TrayText.Dir };
 
     private async void Run()
     {

@@ -5,31 +5,31 @@ namespace Mazesta.Tray.Shell;
 /// "Convert these", in a window of its own (Explorer's right-click entry, the search's, the tray menu and the app's box): pictures, PDF pages and Photoshop
 /// files to JPG, PNG or PDF. Each file's result is listed as it is done (<see cref="PictureConverter"/>); the originals are never touched.
 /// </summary>
-internal sealed class ConvertForm : Form
+internal sealed class ConvertForm : Popup
 {
     private readonly List<string> _paths = []; private readonly ComboBox _to; private readonly ListView _list; private readonly Label _status; private readonly Button _run, _add; private CancellationTokenSource? _stop;
 
-    public static void Open(IEnumerable<string> paths) { var f = new ConvertForm(paths); f.FormClosed += (_, _) => f.Dispose(); f.Show(); FileSearch.SearchForm.Front(f); }
+    public static void Open(IEnumerable<string> paths) { var f = new ConvertForm(paths); f.FormClosed += (_, _) => f.Dispose(); f.Show(); Front(f); }
 
     private ConvertForm(IEnumerable<string> paths)
     {
-        Theme.Window(this); Text = TrayText.ConvertTitle; StartPosition = FormStartPosition.CenterScreen; MinimumSize = new Size(760, 480); Size = new Size(940, 580);
-        var opts = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 66, Padding = new Padding(12, 10, 12, 0), RightToLeft = TrayText.Dir, BackColor = Theme.Ink2 };
+        Text = TrayText.ConvertTitle; StartPosition = FormStartPosition.CenterScreen; MinimumSize = new Size(760, 480); Size = new Size(940, 580);
+        var opts = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 66, Padding = new Padding(12, 12, 12, 0), RightToLeft = TrayText.Dir };
         _to = new ComboBox { Width = 130, Margin = new Padding(4, 4, 12, 0), AccessibleName = TrayText.ConvertTo }; Theme.Combo(_to); _to.Items.AddRange(["JPG", "PNG", "PDF"]); _to.SelectedIndex = 0;
         _run = Theme.Button(TrayText.ConvertRun, true, "\uE8AB"); _run.Click += (_, _) => { if (_stop is null) Run(); else { _stop.Cancel(); _run.Enabled = false; } };
         _add = Theme.Button(TrayText.ConvertAdd, false, "\uE710"); _add.Click += (_, _) => Pick();
-        opts.Controls.AddRange([new Label { Text = TrayText.ConvertTo, AutoSize = true, ForeColor = Theme.Paper2, Margin = new Padding(0, 8, 6, 0), RightToLeft = TrayText.Dir }, _to, _run, _add]);
+        opts.Controls.AddRange([new Label { Text = TrayText.ConvertTo, AutoSize = true, ForeColor = Theme.Paper2, Margin = new Padding(0, 11, 6, 0), RightToLeft = TrayText.Dir }, _to, _run, _add]);
         _list = new ListView { Dock = DockStyle.Fill, View = View.Details, HideSelection = false, AccessibleName = TrayText.ConvertTitle };
-        _list.Columns.Add(TrayText.ConvertFile, 300); _list.Columns.Add(TrayText.ResizeResult, 560); Theme.List(_list); Theme.DarkScroll(_list);
-        _status = new Label { Dock = DockStyle.Bottom, Height = 36, Padding = new Padding(14, 0, 14, 0), Font = Theme.Semi(10.5f), RightToLeft = TrayText.Dir, TextAlign = ContentAlignment.MiddleLeft, BackColor = Theme.Ink2, ForeColor = Theme.Paper2 };
-        Controls.Add(_list); Controls.Add(opts); Controls.Add(Theme.Banner(Theme.Picture, Theme.Ram, TrayText.ConvertTitle, TrayText.ConvertSub)); Controls.Add(_status);
+        _list.Columns.Add(TrayText.ConvertFile, 300); _list.Columns.Add(TrayText.ResizeResult, 560); Theme.Cards(_list); Theme.DarkScroll(_list);
+        _status = new Label { Dock = DockStyle.Bottom, Height = 36, Padding = new Padding(14, 0, 14, 0), RightToLeft = TrayText.Dir, TextAlign = ContentAlignment.MiddleLeft, ForeColor = Theme.Paper2 };
+        Controls.Add(_list); Controls.Add(opts); Controls.Add(new HairLine(DockStyle.Top)); Controls.Add(Theme.Banner(Theme.Picture, TrayText.ConvertTitle, TrayText.ConvertSub)); Controls.Add(new HairLine(DockStyle.Bottom)); Controls.Add(_status);
         FormClosing += (_, _) => _stop?.Cancel(); Add(paths);
         if (_paths.Count > 0 && _paths.All(p => ConvertFiles.Already(p, ".jpg"))) _to.SelectedIndex = 1;   // JPG to JPG is nothing to do
     }
 
     private void Add(IEnumerable<string> paths)
     {
-        foreach (var p in paths.Where(ConvertFiles.Takes).Except(_paths, StringComparer.OrdinalIgnoreCase).ToList()) { _paths.Add(p); _list.Items.Add(new ListViewItem([Path.GetFileName(p), ""]) { ForeColor = Theme.Paper }); }
+        foreach (var p in paths.Where(ConvertFiles.Takes).Except(_paths, StringComparer.OrdinalIgnoreCase).ToList()) { _paths.Add(p); _list.Items.Add(new ListViewItem([Path.GetFileName(p), ""]) { ImageIndex = Theme.FileIcon(_list, p) }); }
         _run.Enabled = _paths.Count > 0; _status.ForeColor = Theme.Paper2; _status.Text = _paths.Count == 0 ? TrayText.ConvertNone : TrayText.Many(_paths.Count);
     }
 

@@ -6,26 +6,25 @@ namespace Mazesta.Tray.Volume;
 /// mute button for every program with sound on it (Windows' own sounds last). Opened from the tray menu or the app; it hides when another
 /// window is clicked or Esc is pressed. While open it reads Windows' list once a second (a program that starts playing appears); closed, nothing runs.
 /// </summary>
-internal sealed class VolumeForm : Form
+internal sealed class VolumeForm : Popup
 {
-    private static readonly Color Back = Theme.Ink2, Line = Theme.Ink4, Text1 = Theme.Paper, Dim = Theme.Paper2;
+    private static readonly Color Text1 = Theme.Paper, Dim = Theme.Paper2;
     private readonly ComboBox _device; private readonly FlowLayoutPanel _rows; private readonly System.Windows.Forms.Timer _poll = new() { Interval = 1000 };
     private readonly Dictionary<string, Row> _byKey = []; private IReadOnlyList<AudioDevice> _devices = []; private string? _deviceId;
     private Row? _master;
 
     public VolumeForm()
     {
-        Text = TrayText.Mixer; FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual; KeyPreview = true;
-        AutoScaleMode = AutoScaleMode.Dpi; Font = Theme.Reg(9.5f); BackColor = Back; ForeColor = Text1; Padding = new Padding(12, 10, 12, 10);
-        var title = new Label { Text = TrayText.Mixer, Dock = DockStyle.Top, Height = 26, Font = Theme.Semi(11f), RightToLeft = TrayText.Dir, TextAlign = ContentAlignment.MiddleLeft };
-        _device = new ComboBox { Dock = DockStyle.Top, DropDownStyle = ComboBoxStyle.DropDownList, FlatStyle = FlatStyle.Flat, BackColor = Line, ForeColor = Text1 };
-        _rows = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true, Padding = new Padding(0, 6, 0, 0) };
-        Controls.Add(_rows); Controls.Add(_device); Controls.Add(title);
+        Text = TrayText.Mixer; Sizable = false; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual; KeyPreview = true;
+        _device = new ComboBox { Dock = DockStyle.Top, RightToLeft = TrayText.Dir, AccessibleName = TrayText.MixerDevice }; Theme.Combo(_device);
+        _rows = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true }; Theme.DarkScroll(_rows);
+        var top = new Panel { Dock = DockStyle.Top, Height = 52, Padding = new Padding(10, 10, 10, 0) }; top.Controls.Add(_device);
+        var inside = new Panel { Dock = DockStyle.Fill, Padding = new Padding(10, 0, 4, 6) }; inside.Controls.Add(_rows);
+        Controls.Add(inside); Controls.Add(top); Controls.Add(new HairLine(DockStyle.Top)); Controls.Add(Theme.Banner(Theme.Volume, TrayText.Mixer));
         _device.SelectedIndexChanged += (_, _) => { if (_device.SelectedIndex >= 0 && _device.SelectedIndex < _devices.Count && _devices[_device.SelectedIndex].Id != _deviceId) { _deviceId = _devices[_device.SelectedIndex].Id; Rebuild(); } };
         _poll.Tick += (_, _) => Poll();
         Deactivate += (_, _) => { if (!_device.DroppedDown) Hide(); };
         VisibleChanged += (_, _) => _poll.Enabled = Visible;
-        HandleCreated += (_, _) => { int dark = 1, round = 2; DwmSetWindowAttribute(Handle, 20, ref dark, 4); DwmSetWindowAttribute(Handle, 33 /* corner preference: round */, ref round, 4); };
     }
 
     /// <summary>Shown above the tray, at the corner of the screen the mouse is on, with the default device's programs.</summary>
@@ -33,9 +32,9 @@ internal sealed class VolumeForm : Form
     {
         _deviceId = null; Rebuild();
         var area = Screen.FromPoint(Cursor.Position).WorkingArea; int w = LogicalToDeviceUnits(380);
-        int h = Math.Min(area.Height * 7 / 10, LogicalToDeviceUnits(110) + _rows.Controls.Count * LogicalToDeviceUnits(58));
+        int h = Math.Min(area.Height * 7 / 10, LogicalToDeviceUnits(124) + _rows.Controls.Count * LogicalToDeviceUnits(58));
         Bounds = new Rectangle(area.Right - w - LogicalToDeviceUnits(12), area.Bottom - h - LogicalToDeviceUnits(12), w, h);
-        Show(); Front();
+        Show(); Front(this);
     }
 
     private void Rebuild()
@@ -91,21 +90,13 @@ internal sealed class VolumeForm : Form
     protected override void OnFormClosing(FormClosingEventArgs e) { if (e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; Hide(); } base.OnFormClosing(e); }
     protected override void Dispose(bool disposing) { if (disposing) _poll.Dispose(); base.Dispose(disposing); }
 
-    // opened from the tray menu or the app's signal, while another program is in front: joining its input for a moment brings this one forward
-    private void Front()
-    {
-        uint front = GetWindowThreadProcessId(GetForegroundWindow(), out _), me = GetCurrentThreadId();
-        bool joined = front != 0 && front != me && AttachThreadInput(me, front, true);
-        try { SetForegroundWindow(Handle); Activate(); } finally { if (joined) AttachThreadInput(me, front, false); }
-    }
-
     /// <summary>One program (or the device): its icon and name, then the slider, the percentage and the mute button.</summary>
     private sealed class Row : Panel
     {
         private readonly Label _name, _value; private readonly Slider _slider; private readonly Button _mute; private bool _muted;
         public Row(string name, Image icon, bool device, Action<float> set, Action<bool> mute)
         {
-            Height = 54; Margin = new Padding(0, 0, 0, 4); BackColor = device ? Line : Back;
+            Height = 54; Margin = new Padding(0, 0, 0, 4); BackColor = Theme.Ink;
             var pic = new PictureBox { Image = icon, SizeMode = PictureBoxSizeMode.Zoom, Bounds = new Rectangle(6, 6, 20, 20) };
             _name = new Label { Text = name, AutoEllipsis = true, Bounds = new Rectangle(32, 6, 250, 20), Font = Theme.Reg(9.5f, device ? FontStyle.Bold : FontStyle.Regular) };
             _value = new Label { Bounds = new Rectangle(0, 30, 44, 20), TextAlign = ContentAlignment.MiddleRight, ForeColor = Dim };
@@ -137,7 +128,7 @@ internal sealed class VolumeForm : Form
     /// <summary>A flat slider in the app's yellow: drag or click, the wheel or the arrows move it by 2, Page Up/Down by 10.</summary>
     private sealed class Slider : Control
     {
-        private static readonly Color Fill = Color.FromArgb(253, 212, 0), Track = Color.FromArgb(70, 70, 78);
+        private static readonly Color Fill = Theme.Yellow, Track = Theme.Rule;
         private float _value; private bool _dim;
         public bool Dragging { get; private set; }
         public event Action<float>? Changed;
@@ -173,10 +164,4 @@ internal sealed class VolumeForm : Form
         }
     }
 
-    [DllImport("dwmapi.dll")] private static extern int DwmSetWindowAttribute(nint window, int attribute, ref int value, int size);
-    [DllImport("user32.dll")] private static extern nint GetForegroundWindow();
-    [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(nint window, out uint process);
-    [DllImport("user32.dll")] private static extern bool AttachThreadInput(uint attach, uint to, bool on);
-    [DllImport("user32.dll")] private static extern bool SetForegroundWindow(nint window);
-    [DllImport("kernel32.dll")] private static extern uint GetCurrentThreadId();
 }

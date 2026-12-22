@@ -9,46 +9,34 @@ namespace Mazesta.Tray;
 /// a current one. Every length is in 96-DPI pixels scaled by <see cref="S"/>: the fonts are in points and grow with the screen's scaling, so a
 /// fixed pixel layout would overlap them on a 4K screen at 150–200 %.
 /// </summary>
-internal sealed class SummaryForm : Form
+internal sealed class SummaryForm : Popup
 {
-    private static readonly Color Ink = Color.FromArgb(0x0C, 0x0C, 0x0C), Ink2 = Color.FromArgb(0x17, 0x17, 0x15), Paper = Color.FromArgb(0xF3, 0xF1, 0xEA),
-        Paper2 = Color.FromArgb(0xC9, 0xC6, 0xBB), Paper3 = Color.FromArgb(0x8F, 0x8C, 0x82), Rule = Color.FromArgb(0x2C, 0x2B, 0x28), Yellow = Color.FromArgb(0xFD, 0xD4, 0x00),
-        Fail = Color.FromArgb(0xEE, 0x4B, 0x3D), Pass = Color.FromArgb(0x2E, 0xC0, 0x8E), Cpu = Color.FromArgb(0x5B, 0xA8, 0xFF), Gpu = Color.FromArgb(0xB3, 0x8B, 0xFF),
-        Storage = Color.FromArgb(0xFF, 0x9A, 0x4D);
+    private static readonly Color Paper = Theme.Paper, Paper2 = Theme.CapText, Paper3 = Theme.Paper2, Rule = Theme.Line, Yellow = Theme.Yellow, Fail = Theme.Fail, Pass = Theme.Pass, Cpu = Theme.Cpu, Gpu = Theme.Gpu, Storage = Theme.Storage;
     private readonly TrayContext _tray; private readonly Canvas _canvas; private readonly Button _check, _open;
-    private readonly Font _body = Theme.Reg(10f), _small = Theme.Reg(8.75f), _bold = Theme.Semi(10.5f), _title = Theme.Semi(13f),
+    private readonly Font _body = Theme.Reg(10f), _small = Theme.Reg(8.75f), _bold = Theme.Semi(10.5f),
         _big = Theme.Semi(26f);
 
     public SummaryForm(TrayContext tray)
     {
         _tray = tray;
-        Text = TrayText.SummaryTitle; RightToLeft = TrayText.Dir; RightToLeftLayout = TrayText.Rtl; BackColor = Ink; ForeColor = Paper;
-        FormBorderStyle = FormBorderStyle.FixedSingle; MaximizeBox = false; ShowInTaskbar = true; StartPosition = FormStartPosition.Manual;
-        Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); AutoScaleMode = AutoScaleMode.None; ClientSize = new Size(S(500), S(640));
+        Text = TrayText.SummaryTitle; Sizable = false; MaximizeBox = false; ShowInTaskbar = true; StartPosition = FormStartPosition.Manual;
+        AutoScaleMode = AutoScaleMode.None; ClientSize = new Size(S(500), S(660));
         var area = Screen.PrimaryScreen?.WorkingArea ?? new Rectangle(0, 0, 1280, 720);
         Location = new Point(area.Right - Width - S(16), area.Bottom - Height - S(16));   // next to the tray, like Windows' own flyouts
         _canvas = new Canvas { Dock = DockStyle.Fill }; _canvas.Paint += (_, e) => Draw(e.Graphics);
-        _check = MakeButton(TrayText.CheckNow, false); _check.Click += async (_, _) => await _tray.CheckAllAsync();
-        _open = MakeButton(TrayText.OpenApp, true); _open.Click += (_, _) => _tray.OpenApp();
-        var bar = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = S(60), Padding = new Padding(S(14), S(12), S(14), S(12)), BackColor = Ink2, FlowDirection = FlowDirection.LeftToRight };
+        _check = Theme.Button(TrayText.CheckNow); _check.Click += async (_, _) => await _tray.CheckAllAsync();
+        _open = Theme.Button(TrayText.OpenApp, true); _open.Click += (_, _) => _tray.OpenApp();
+        var bar = Foot();
         bar.Controls.AddRange([_open, _check]);
-        Controls.Add(_canvas); Controls.Add(bar);
+        Controls.Add(_canvas); Controls.Add(new HairLine(DockStyle.Bottom)); Controls.Add(bar); Controls.Add(new HairLine(DockStyle.Top)); Controls.Add(Theme.Banner("\uE9D9", TrayText.SummaryTitle));
         _tray.Changed += OnChanged;
         FormClosed += (_, _) => _tray.Changed -= OnChanged;
-        HandleCreated += (_, _) => { int on = 1; _ = DwmSetWindowAttribute(Handle, 20, ref on, sizeof(int)); };   // dark title bar
+
         OnChanged();
     }
 
     /// <summary>A length in 96-DPI pixels, at this screen's scaling.</summary>
     private int S(int px) => (int)Math.Round(px * DeviceDpi / 96.0);
-
-    private Button MakeButton(string text, bool primary)
-    {
-        var b = new Button { Text = text, AutoSize = true, MinimumSize = new Size(0, S(36)), FlatStyle = FlatStyle.Flat, Font = _bold, Cursor = Cursors.Hand, Margin = new Padding(0, 0, S(10), 0),
-            Padding = new Padding(S(10), 0, S(10), 0), BackColor = primary ? Yellow : Ink2, ForeColor = primary ? Ink : Paper };
-        b.FlatAppearance.BorderColor = primary ? Yellow : Paper3; b.FlatAppearance.MouseOverBackColor = primary ? Paper : Rule;
-        return b;
-    }
 
     private void OnChanged()
     {
@@ -68,8 +56,7 @@ internal sealed class SummaryForm : Form
         var temps = checks.LastOrDefault(c => c.Kind == "temps" && c.Error is null);
         var health = checks.LastOrDefault(c => c.Kind == "health" && c.Error is null);
 
-        int titleH = Line(g, _title), smallH = Line(g, _small), bodyH = Line(g, _body);
-        Write(g, TrayText.SummaryTitle, _title, Paper, new Rectangle(pad, y, w - 2 * pad, titleH)); y += titleH;
+        int smallH = Line(g, _small), bodyH = Line(g, _body);
         var last = checks.LastOrDefault();
         Write(g, _tray.IsChecking ? TrayText.Checking : TrayText.Status(last?.Time, null), _small, Paper3, new Rectangle(pad, y, w - 2 * pad, smallH)); y += smallH + S(12);
 
@@ -124,8 +111,7 @@ internal sealed class SummaryForm : Form
     private void Tile(Graphics g, Rectangle r, Color hue, string label, double? value, DateTimeOffset? time, double? hotSpot)
     {
         var flipped = M(r);
-        using (var back = new SolidBrush(Ink2)) g.FillRectangle(back, flipped);
-        using (var top = new SolidBrush(hue)) g.FillRectangle(top, flipped.X, r.Y, r.Width, S(3));
+        using (var path = Theme.RoundRect(flipped, S(10))) using (var back = new SolidBrush(Theme.Ink3)) g.FillPath(back, path);
         int bodyH = Line(g, _body), bigH = Line(g, _big), smallH = Line(g, _small), inner = r.Width - S(24), y = r.Y + S(10);
         Write(g, label, _body, hue, new Rectangle(r.X + S(12), y, inner, bodyH)); y += bodyH;
         if (value is { } v) Write(g, TrayText.Num(v, "0") + " °C", _big, Paper, new Rectangle(r.X + S(12), y, inner, bigH), latin: true);
@@ -138,11 +124,11 @@ internal sealed class SummaryForm : Form
     private void Heading(Graphics g, string text, Color hue, DateTimeOffset? time, ref int y, int w, int pad)
     {
         int h = Line(g, _bold);
-        using (var mark = new SolidBrush(hue)) g.FillRectangle(mark, M(new Rectangle(w - pad - S(4), y + h / 4, S(4), h / 2)));
-        Write(g, text, _bold, Paper, new Rectangle(pad, y, w - 2 * pad - S(12), h));
+        using (var mark = new SolidBrush(hue)) g.FillEllipse(mark, M(new Rectangle(w - pad - S(7), y + (h - S(7)) / 2, S(7), S(7))));
+        Write(g, text, _bold, Paper, new Rectangle(pad, y, w - 2 * pad - S(14), h));
         if (time is { } t) Write(g, TrayText.Time(t), _small, Paper3, new Rectangle(pad, y, S(60), h), latin: true, alignFar: true);
         y += h + S(2);
-        using var rule = new Pen(Color.FromArgb(0x55, Paper)); g.DrawLine(rule, pad, y, w - pad, y);
+        using var rule = new Pen(Rule); g.DrawLine(rule, pad, y, w - pad, y);
         y += S(8);
     }
 
@@ -160,14 +146,12 @@ internal sealed class SummaryForm : Form
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing) { _body.Dispose(); _small.Dispose(); _bold.Dispose(); _title.Dispose(); _big.Dispose(); }
+        if (disposing) { _body.Dispose(); _small.Dispose(); _bold.Dispose(); _big.Dispose(); }
         base.Dispose(disposing);
     }
 
     private sealed class Canvas : Control
     {
-        public Canvas() { SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true); BackColor = Ink; }
+        public Canvas() { SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true); BackColor = Theme.Ink; }
     }
-
-    [DllImport("dwmapi.dll")] private static extern int DwmSetWindowAttribute(nint hwnd, int attribute, ref int value, int size);
 }

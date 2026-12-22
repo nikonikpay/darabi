@@ -25,8 +25,7 @@ internal static class TrayText
     /// <summary>What every control's RightToLeft is set to; WinForms mirrors docking, alignment and the title bar from it (with RightToLeftLayout on a form).</summary>
     public static RightToLeft Dir => Fa ? RightToLeft.Yes : RightToLeft.No;
     public static bool Rtl => Fa;
-    /// <summary>Message boxes read from the right only in Persian.</summary>
-    public static MessageBoxOptions MsgOpts => Fa ? MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign : 0;
+
     public static string Comma => Fa ? "، " : ", ";
     public static string KindService => T("سرویس", "Service");
     public static string KindConsole => T("کنسول", "Console");
@@ -105,6 +104,7 @@ internal static class TrayText
     public static string LockWorking => T("در حال بررسی…", "Checking…");
     public static string LockAgain => T("بررسی دوباره", "Check again");
     public static string LockCloseOne => T("بستن برنامه‌ی انتخاب‌شده", "Close the selected program");
+    public static string LockClose => T("بستن برنامه", "Close the program");
     public static string LockCloseAll => T("بستن همه", "Close all");
     public static string LockName => T("برنامه", "Program");
     public static string LockKind => T("نوع", "Type");
@@ -132,6 +132,9 @@ internal static class TrayText
     public static string RenameStatus => T("وضعیت", "Status");
     public static string RenameApply => T("تغییر نام", "Rename");
     public static string RenameUndo => T("برگرداندن آخرین تغییر", "Undo the last rename");
+    public static string WindowMin => T("کوچک کردن", "Minimise");
+    public static string WindowMax => T("بزرگ کردن", "Maximise");
+    public static string WindowRestore => T("اندازه‌ی قبلی", "Restore");
     public static string RenameClose => T("بستن", "Close");
     public static string RenameSecText => T("جایگزینی متن", "Replace text");
     public static string RenameFind => T("این متن", "Find");

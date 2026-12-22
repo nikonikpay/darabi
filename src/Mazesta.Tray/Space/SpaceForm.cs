@@ -7,12 +7,12 @@ namespace Mazesta.Tray.Space;
 /// whole drive; typing finds files and folders by name, biggest first. Folders and files carry Windows' own icons. Double-click or Enter opens a
 /// folder in the tree or shows a file in Explorer (as the user, not elevated). Closing the window drops the tree, so its memory is returned.
 /// </summary>
-internal sealed class SpaceForm : Form
+internal sealed class SpaceForm : Popup
 {
     private const int MaxHits = 5000;
-    private static readonly Color Text1 = Theme.Paper, Dim = Theme.Paper2, Folder = Theme.Yellow;
+    private static readonly Color Text1 = Theme.Paper, Dim = Theme.Paper2;
     private int _sortCol = -1; private bool _sortUp;   // -1: the order the tree gives (biggest first)
-    private readonly ComboBox _drive; private readonly TextBox _find; private readonly Button _treeMode, _filesMode; private readonly ListView _list; private readonly Label _status;
+    private readonly ComboBox _drive; private readonly TextBox _find; private readonly CheckBox _treeMode, _filesMode; private readonly ListView _list; private readonly Label _status;
     private readonly ImageList _icons = new() { ColorDepth = ColorDepth.Depth32Bit }; private readonly Dictionary<string, int> _iconOf = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<string> _roots = []; private readonly System.Windows.Forms.Timer _typing = new() { Interval = 200 };
     private readonly List<int> _rows = [], _depth = []; private readonly HashSet<int> _open = []; private List<int> _hits = []; private readonly Dictionary<int, ListViewItem> _cache = [];
@@ -20,18 +20,18 @@ internal sealed class SpaceForm : Form
 
     public SpaceForm()
     {
-        Theme.Window(this); Text = TrayText.Space; ShowInTaskbar = true; StartPosition = FormStartPosition.Manual; KeyPreview = true; MinimumSize = new Size(900, 520);
-        var bar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(10, 8, 10, 6), RightToLeft = TrayText.Dir, WrapContents = true, BackColor = Theme.Ink2 };
-        _drive = new ComboBox { Width = 400, Margin = new Padding(4, 5, 4, 4), RightToLeft = RightToLeft.No }; Theme.Combo(_drive);
-        _find = new TextBox { Width = 300, PlaceholderText = TrayText.SpaceFind, Margin = new Padding(4, 7, 4, 4), RightToLeft = RightToLeft.No }; Theme.Field(_find);
-        _treeMode = Toggle(TrayText.SpaceTree, () => Mode(false)); _filesMode = Toggle(TrayText.SpaceBiggest, () => Mode(true));
-        bar.Controls.AddRange([_drive, Toggle(TrayText.SpaceAgain, Scan), _treeMode, _filesMode, _find]);
+        Text = TrayText.Space; ShowInTaskbar = true; StartPosition = FormStartPosition.Manual; KeyPreview = true; MinimumSize = new Size(900, 520);
+        var bar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(10, 8, 10, 6), RightToLeft = TrayText.Dir, WrapContents = true };
+        _drive = new ComboBox { Width = 400, Margin = new Padding(4, 5, 4, 4), RightToLeft = TrayText.Dir }; Theme.Combo(_drive);
+        _find = new TextBox { PlaceholderText = TrayText.SpaceFind + (TrayText.Fa ? "\u200F" : ""), AccessibleName = TrayText.SpaceFind, RightToLeft = RightToLeft.No }; var find = Theme.Boxed(_find, 300, 32); find.Margin = new Padding(4, 5, 4, 4);
+        _treeMode = Look(TrayText.SpaceTree, false); _filesMode = Look(TrayText.SpaceBiggest, true); var again = Theme.Button(TrayText.SpaceAgain); again.Click += (_, _) => Scan();
+        bar.Controls.AddRange([_drive, again, _treeMode, _filesMode, find]);
         _list = new ListView { Dock = DockStyle.Fill, View = View.Details, VirtualMode = true, HideSelection = false, MultiSelect = false, SmallImageList = _icons };
         _list.Columns.Add(TrayText.SearchName, 420); _list.Columns.Add(TrayText.SearchSize, 100, HorizontalAlignment.Right); _list.Columns.Add(TrayText.SpaceShare, 80, HorizontalAlignment.Right);
         _list.Columns.Add(TrayText.SpaceFiles, 90, HorizontalAlignment.Right); _list.Columns.Add(TrayText.SearchFolder, 420);
         Theme.List(_list, () => _sortCol < 0 ? null : (_sortCol, _sortUp), Resort); Theme.DarkScroll(_list);
-        _status = new Label { Dock = DockStyle.Bottom, Height = 32, ForeColor = Dim, BackColor = Theme.Ink2, TextAlign = ContentAlignment.MiddleRight, RightToLeft = TrayText.Dir, Padding = new Padding(12, 0, 12, 0) };
-        Controls.Add(_list); Controls.Add(_status); Controls.Add(bar); Controls.Add(Theme.Banner(Theme.Drive, Theme.Storage, TrayText.Space, TrayText.SpaceSub));
+        _status = new Label { Dock = DockStyle.Bottom, Height = 32, ForeColor = Dim, TextAlign = ContentAlignment.MiddleRight, RightToLeft = TrayText.Dir, Padding = new Padding(12, 0, 12, 0) };
+        Controls.Add(_list); Controls.Add(new HairLine(DockStyle.Bottom)); Controls.Add(_status); Controls.Add(bar); Controls.Add(new HairLine(DockStyle.Top)); Controls.Add(Theme.Banner(Theme.Drive, TrayText.Space, TrayText.SpaceSub));
         var menu = new ContextMenuStrip { RightToLeft = TrayText.Dir, ShowImageMargin = false };
         menu.Items.Add(TrayText.SearchOpenFolder, null, (_, _) => Reveal()); menu.Items.Add(TrayText.SearchCopyPath, null, (_, _) => CopyPath());
         _list.ContextMenuStrip = menu;
@@ -41,14 +41,13 @@ internal sealed class SpaceForm : Form
         _find.TextChanged += (_, _) => { _typing.Stop(); _typing.Start(); };
         _typing.Tick += (_, _) => { _typing.Stop(); Find(); };
         _drive.SelectionChangeCommitted += (_, _) => Pick();
-        _icons.ImageSize = new Size(LogicalToDeviceUnits(16), LogicalToDeviceUnits(16));
         Drives(); Modes();
     }
 
-    private Button Toggle(string text, Action click)
+    private CheckBox Look(string text, bool biggest)
     {
-        var b = Theme.Button(text); b.Click += (_, _) => click();
-        return b;
+        var c = Theme.Chip(text); c.Margin = new Padding(4, 5, 0, 4); c.Click += (_, _) => Mode(biggest);
+        return c;
     }
 
     /// <summary>Opened from the tray menu or the app: in the middle of the screen the mouse is on, the system drive read at once.</summary>
@@ -60,7 +59,7 @@ internal sealed class SpaceForm : Form
             var size = new Size(Math.Max(MinimumSize.Width, screen.Width * 70 / 100), Math.Max(MinimumSize.Height, screen.Height * 75 / 100));
             Bounds = new Rectangle(screen.X + (screen.Width - size.Width) / 2, screen.Y + (screen.Height - size.Height) / 2, size.Width, size.Height);
         }
-        Show(); if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal; FileSearch.SearchForm.Front(this);
+        Show(); if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal; Front(this);
         if (_tree is null && _scan is null) Scan();
     }
 
@@ -72,7 +71,7 @@ internal sealed class SpaceForm : Form
             try
             {
                 if (d.DriveType != DriveType.Fixed || !d.IsReady) continue;
-                _drive.Items.Add($"{d.Name}  {d.VolumeLabel}  —  {TrayText.SpaceFree(Bytes(d.AvailableFreeSpace), Bytes(d.TotalSize))}"); _roots.Add(d.Name);
+                _drive.Items.Add($"\u200E{d.Name}  {d.VolumeLabel}\u200E  {(TrayText.Fa ? "\u200F" : "")}—{(TrayText.Fa ? "\u200F" : "")}  {TrayText.SpaceFree(Bytes(d.AvailableFreeSpace), Bytes(d.TotalSize))}"); _roots.Add(d.Name);
             }
             catch (IOException) { }
         }
@@ -125,11 +124,7 @@ internal sealed class SpaceForm : Form
     private void Mode(bool biggest) { _biggest = biggest; Modes(); if (_find.TextLength > 0) _find.Clear(); else Find(); }
 
     // the chosen view is yellow, the other plain
-    private void Modes()
-    {
-        _treeMode.BackColor = _biggest ? Theme.Ink4 : Theme.Yellow; _treeMode.ForeColor = _biggest ? Theme.Paper : Theme.OnYellow;
-        _filesMode.BackColor = _biggest ? Theme.Yellow : Theme.Ink4; _filesMode.ForeColor = _biggest ? Theme.OnYellow : Theme.Paper;
-    }
+    private void Modes() { _treeMode.Checked = !_biggest; _filesMode.Checked = _biggest; }
 
     // A click on a column's header orders the rows by it: the tree within each folder, or the flat list as a whole; a second click turns it over.
     private void Resort(int col)
@@ -224,7 +219,7 @@ internal sealed class SpaceForm : Form
         string share = e == t.RootEntry || whole <= 0 ? "" : (100.0 * t.Size(e) / whole).ToString("0.0", CultureInfo.InvariantCulture) + " %";
         string files = dir ? t.Files(e).ToString("N0", CultureInfo.InvariantCulture) : "";
         string folder = _flat ? t.PathOf(t.Parent(e)) : "";
-        var item = new ListViewItem([name, size, share, files, folder]) { ImageIndex = IconOf(t, e), IndentCount = _flat ? 0 : _depth[row], ForeColor = dir ? Folder : Text1 };
+        var item = new ListViewItem([name, size, share, files, folder]) { ImageIndex = IconOf(t, e), IndentCount = _flat ? 0 : _depth[row], ForeColor = Text1 };
         if (_cache.Count > 2000) _cache.Clear();
         _cache[row] = item; return item;
     }
@@ -238,7 +233,7 @@ internal sealed class SpaceForm : Form
         var info = new ShFileInfo(); i = -1;
         if (SHGetFileInfo(dir ? "folder" : "file" + (key[0] == '.' ? key : ""), dir ? 0x10u : 0x80u, ref info, (uint)Marshal.SizeOf<ShFileInfo>(), 0x100 | 0x1 | 0x10 /* ICON | SMALLICON | USEFILEATTRIBUTES */) != 0 && info.Icon != 0)
         {
-            using (var icon = Icon.FromHandle(info.Icon)) _icons.Images.Add(icon);
+            using (var icon = Icon.FromHandle(info.Icon)) Theme.AddIcon(_icons, key, icon.ToBitmap());
             DestroyIcon(info.Icon); i = _icons.Images.Count - 1;
         }
         _iconOf[key] = i; return i;

@@ -24,7 +24,7 @@ internal static class Program
         // Same appconfig.json the Desktop app writes; read-only (see TrayIntervals), so a corrupt or missing file just means the defaults.
         var paths = AppPaths.Detect(); TrayText.Watch(paths.ConfigFile);
         var intervals = TrayIntervals.Read(paths.ConfigFile);
-        ApplicationConfiguration.Initialize();
+        ApplicationConfiguration.Initialize(); ToolStripManager.Renderer = new MenuLook();
         // a late callback into a window that has just closed must not show the system's error box in a tray program: it goes to a log
         Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
         Application.ThreadException += (_, e) => { try { File.AppendAllText(Path.Combine(paths.DataRoot, "logs", "tray-errors.log"), $"{DateTime.Now:s} {e.Exception}\r\n\r\n"); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { } };

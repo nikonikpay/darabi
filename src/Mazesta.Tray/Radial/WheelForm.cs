@@ -34,7 +34,7 @@ internal sealed class WheelForm : Form
         Bounds = spot; Draw(); Show(); Bounds = spot; Draw();   // shown on another monitor Windows may have resized it for that one's scale
         // beside an edge the wheel cannot be around the pointer, so the pointer goes to its middle: every option stays the same move away
         var middle = new Point(spot.X + side / 2, spot.Y + side / 2); if (middle != at) Cursor.Position = middle;
-        _last = Cursor.Position; FileSearch.SearchForm.Front(this); TopMost = true; _held.Restart(); _look.Start();
+        _last = Cursor.Position; Popup.Front(this); TopMost = true; _held.Restart(); _look.Start();
     }
 
     /// <summary>The temperatures read after the menu opened.</summary>

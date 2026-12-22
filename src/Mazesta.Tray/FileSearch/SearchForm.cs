@@ -7,7 +7,7 @@ namespace Mazesta.Tray.FileSearch;
 /// Enter opens the file, Ctrl+Enter its folder with it selected, Ctrl+C copies its path. Files are opened through Explorer, so they run as
 /// the user, not with the tray's administrator rights. Only the rows on screen read a size and a date from the disk.
 /// </summary>
-internal sealed class SearchForm : Form
+internal sealed class SearchForm : Popup
 {
     private const int Max = 500;
     private static readonly Color Text1 = Theme.Paper, Dim = Theme.Paper2;
@@ -44,21 +44,19 @@ internal sealed class SearchForm : Form
     public SearchForm(DriveSet drives, string shortcut)
     {
         _drives = drives; _shortcut = shortcut;
-        Theme.Window(this); Text = TrayText.SearchTitle; ShowInTaskbar = true; StartPosition = FormStartPosition.Manual; KeyPreview = true; MinimumSize = new Size(700, 420);
+        Text = TrayText.SearchTitle; ShowInTaskbar = true; StartPosition = FormStartPosition.Manual; KeyPreview = true; MinimumSize = new Size(700, 420);
         _box = new TextBox { Dock = DockStyle.Fill, Font = Theme.Reg(15f), PlaceholderText = TrayText.SearchHint, BorderStyle = BorderStyle.None, BackColor = Theme.Ink3, ForeColor = Theme.Paper };
-        _icons.ImageSize = new Size(LogicalToDeviceUnits(16), LogicalToDeviceUnits(16));
         _list = new ListView { Dock = DockStyle.Fill, View = View.Details, VirtualMode = true, HideSelection = false, MultiSelect = false, SmallImageList = _icons };
         Theme.List(_list, () => _sortCol < 0 ? null : (_sortCol, _sortUp), SortBy, flex: 1); Theme.DarkScroll(_list);
         _list.Columns.Add(TrayText.SearchName, 300); _list.Columns.Add(TrayText.SearchFolder, 460); _list.Columns.Add(TrayText.SearchSize, 100, HorizontalAlignment.Right); _list.Columns.Add(TrayText.SearchDate, 165);
-        _status = new Label { Dock = DockStyle.Bottom, Height = 32, ForeColor = Dim, BackColor = Theme.Ink2, TextAlign = ContentAlignment.MiddleRight, RightToLeft = TrayText.Dir, Padding = new Padding(12, 0, 12, 0), AutoEllipsis = true };
+        _status = new Label { Dock = DockStyle.Bottom, Height = 32, ForeColor = Dim, TextAlign = ContentAlignment.MiddleRight, RightToLeft = TrayText.Dir, Padding = new Padding(12, 0, 12, 0), AutoEllipsis = true };
         var boxPad = new Panel { Dock = DockStyle.Top, Height = 62, Padding = new Padding(12, 10, 12, 6), BackColor = Theme.Ink };
-        var field = new Theme.RoundPanel { Dock = DockStyle.Fill, Padding = TrayText.Rtl ? new Padding(14, 9, 0, 0) : new Padding(0, 9, 14, 0), Radius = 12 }; field.Active = () => _box.Focused; _box.GotFocus += (_, _) => field.Invalidate(); _box.LostFocus += (_, _) => field.Invalidate();
+        var field = new Theme.RoundPanel { Dock = DockStyle.Fill, Padding = TrayText.Rtl ? new Padding(14, 9, 4, 4) : new Padding(4, 9, 14, 4), Radius = 12 }; field.Active = () => _box.Focused; _box.GotFocus += (_, _) => field.Invalidate(); _box.LostFocus += (_, _) => field.Invalidate();
         var lens = new Label { Dock = TrayText.Rtl ? DockStyle.Right : DockStyle.Left, Width = 44, Text = Theme.Search, Font = new Font("Segoe MDL2 Assets", 13f), ForeColor = Theme.Paper3, BackColor = Theme.Ink3, TextAlign = ContentAlignment.MiddleCenter };
         field.Controls.Add(_box); field.Controls.Add(lens); boxPad.Controls.Add(field);
-        // the list sits in a frame with round corners (the frame clips it to them)
-        var frame = new Theme.RoundPanel { Dock = DockStyle.Fill, Padding = new Padding(2), Fill = Theme.Well, Radius = 12 }; frame.Controls.Add(_list);
+        var frame = new Panel { Dock = DockStyle.Fill }; frame.Controls.Add(_list);
         // takes the list's place when the chosen folder cannot be searched, so that never reads as "nothing found"
-        _notice = new Label { Dock = DockStyle.Fill, Visible = false, ForeColor = Theme.Warn, BackColor = Theme.Well, Font = Theme.Semi(11f), TextAlign = ContentAlignment.MiddleCenter, RightToLeft = TrayText.Dir, Padding = new Padding(24) }; frame.Controls.Add(_notice);
+        _notice = new Label { Dock = DockStyle.Fill, Visible = false, ForeColor = Theme.Warn, BackColor = Theme.Ink, Font = Theme.Semi(11f), TextAlign = ContentAlignment.MiddleCenter, RightToLeft = TrayText.Dir, Padding = new Padding(24) }; frame.Controls.Add(_notice);
         // the place searched: the whole system in one click, a drive from the list, an address typed or pasted, or a folder picked
         var where = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, ColumnCount = 5, RowCount = 1, Padding = new Padding(12, 0, 12, 2), RightToLeft = TrayText.Dir, BackColor = Theme.Ink };
         foreach (var style in new[] { SizeType.AutoSize, SizeType.AutoSize, SizeType.AutoSize, SizeType.Percent, SizeType.AutoSize }) where.ColumnStyles.Add(new ColumnStyle(style, 100));
@@ -72,13 +70,12 @@ internal sealed class SearchForm : Form
         var pick = Theme.Button(TrayText.SearchPick, false, ""); pick.Margin = new Padding(0, 1, 0, 1); pick.Click += (_, _) => PickFolder();
         where.Controls.Add(new Label { Text = TrayText.SearchWhere, AutoSize = true, ForeColor = Dim, Anchor = AnchorStyles.Left | AnchorStyles.Right, TextAlign = ContentAlignment.MiddleLeft, Margin = new Padding(0, 0, 6, 0) }, 0, 0);
         where.Controls.Add(_whole, 1, 0); where.Controls.Add(_drive, 2, 0); where.Controls.Add(pathBox, 3, 0); where.Controls.Add(pick, 4, 0);
-        frame.SizeChanged += (_, _) => { if (frame.Width < 4 || frame.Height < 4) return; using var rr = Theme.RoundRect(new Rectangle(0, 0, frame.Width, frame.Height), 12); frame.Region?.Dispose(); frame.Region = new Region(rr); };
         var listHost = new Panel { Dock = DockStyle.Fill, Padding = new Padding(12, 2, 12, 8), BackColor = Theme.Ink }; listHost.Controls.Add(frame);
         var chips = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Padding = new Padding(12, 0, 12, 4), RightToLeft = TrayText.Dir, BackColor = Theme.Ink };
         Group<bool?>(chips, [(TrayText.SearchAll, null, ""), (TrayText.SearchFiles, false, ""), (TrayText.SearchFolders, true, "\uF12B")], v => _dirs = v);
         chips.Controls.Add(new Panel { Width = 16, Height = 1, Margin = Padding.Empty });   // a gap between the two groups of chips
         Group<HashSet<string>?>(chips, [(TrayText.SearchAnyKind, null, ""), (TrayText.SearchDocs, Kinds[0], ""), (TrayText.SearchImages, Kinds[1], ""), (TrayText.SearchVideo, Kinds[2], ""), (TrayText.SearchAudio, Kinds[3], ""), (TrayText.SearchArchives, Kinds[4], ""), (TrayText.SearchPrograms, Kinds[5], ""), (TrayText.SearchCode, Kinds[6], "")], v => _exts = v);
-        Controls.Add(listHost); Controls.Add(_status); Controls.Add(chips); Controls.Add(where); Controls.Add(boxPad); Controls.Add(Theme.Banner(Theme.Search, Theme.Gpu, TrayText.SearchTitle, TrayText.SearchSub));
+        Controls.Add(listHost); Controls.Add(new HairLine(DockStyle.Bottom)); Controls.Add(_status); Controls.Add(chips); Controls.Add(where); Controls.Add(boxPad); Controls.Add(new HairLine(DockStyle.Top)); Controls.Add(Theme.Banner(Theme.Search, TrayText.SearchTitle, TrayText.SearchSub));
         boxPad.TabIndex = 0; where.TabIndex = 1; chips.TabIndex = 2; listHost.TabIndex = 3;   // Tab goes down the window
         var menu = new ContextMenuStrip { RightToLeft = TrayText.Dir, ShowImageMargin = false };
         menu.Items.Add(TrayText.SearchOpen, null, (_, _) => Open(false)); menu.Items.Add(TrayText.SearchOpenFolder, null, (_, _) => Open(true)); menu.Items.Add(TrayText.SearchCopyPath, null, (_, _) => CopyPath());
@@ -209,7 +206,7 @@ internal sealed class SearchForm : Form
             else { var f = new FileInfo(path); if (f.Exists) { size = Bytes(f.Length); date = f.LastWriteTime.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture); } }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException) { }
-        var item = new ListViewItem([name, folder, size, date]) { Tag = path, ForeColor = x.IsDir(e) ? Theme.Yellow : Text1, ImageIndex = IconOf(path, name, x.IsDir(e)) };
+        var item = new ListViewItem([name, folder, size, date]) { Tag = path, ForeColor = Text1, ImageIndex = IconOf(path, name, x.IsDir(e)) };
         if (_rows.Count > 2000) _rows.Clear();
         _rows[i] = item; return item;
     }
@@ -222,7 +219,7 @@ internal sealed class SearchForm : Form
         bool own = ext is ".exe" or ".lnk" or ".ico" or ".scr";
         string key = dir ? @"\dir" : own ? path : ext.Length is > 1 and < 16 ? ext : @"\file";
         if (_iconOf.TryGetValue(key, out int i)) return i;
-        i = -1; if (ShellIcon(path, ext, dir, own) is { } icon) { using (icon) _icons.Images.Add(icon); i = _icons.Images.Count - 1; }
+        i = -1; if (ShellIcon(path, ext, dir, own) is { } icon) { Theme.AddIcon(_icons, key, icon); i = _icons.Images.Count - 1; }
         if (_iconOf.Count > 3000) { _iconOf.Clear(); _icons.Images.Clear(); _rows.Clear(); return -1; }   // many programs: start over rather than grow
         _iconOf[key] = i; return i;
     }
@@ -261,7 +258,7 @@ internal sealed class SearchForm : Form
             case Keys.Enter when _box.Focused || _list.Focused: Open(false); return true;   // on a button, a chip or the drive list Enter is theirs
             case Keys.Control | Keys.Enter: Open(true); return true;
             case Keys.Down or Keys.Up or Keys.PageDown or Keys.PageUp when _box.Focused && _hits.Count > 0:
-                int at = _list.SelectedIndices.Count > 0 ? _list.SelectedIndices[0] : 0, page = Math.Max(1, _list.ClientSize.Height / Math.Max(1, _list.Font.Height + 6));
+                int at = _list.SelectedIndices.Count > 0 ? _list.SelectedIndices[0] : 0, page = Math.Max(1, _list.ClientSize.Height / Math.Max(1, _list.SmallImageList!.ImageSize.Height));
                 at = Math.Clamp(at + keys switch { Keys.Down => 1, Keys.Up => -1, Keys.PageDown => page, _ => -page }, 0, _hits.Count - 1);
                 _list.SelectedIndices.Clear(); _list.SelectedIndices.Add(at); _list.EnsureVisible(at); return true;
             case Keys.Control | Keys.C when _list.Focused || (_box.Focused && _box.SelectionLength == 0): CopyPath(); return true;
@@ -278,16 +275,6 @@ internal sealed class SearchForm : Form
 
     protected override void OnFormClosing(FormClosingEventArgs e) { if (e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; Hide(); } base.OnFormClosing(e); }
 
-    // The shortcut was pressed in another program: Windows lets a background window come forward only when it joins that program's input for a moment.
-    internal static void Front(Form f)
-    {
-        uint front = GetWindowThreadProcessId(GetForegroundWindow(), out _), me = GetCurrentThreadId();
-        bool joined = front != 0 && front != me && AttachThreadInput(me, front, true);
-        try { SetForegroundWindow(f.Handle); f.Activate(); } finally { if (joined) AttachThreadInput(me, front, false); }
-        // raised too: behind a full-screen window the foreground call can give this one the keyboard and leave it unseen
-        f.TopMost = true; f.TopMost = false;
-    }
-
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     private struct ShFileInfo
     {
@@ -298,9 +285,4 @@ internal sealed class SearchForm : Form
 
     [DllImport("shell32.dll", CharSet = CharSet.Unicode)] private static extern nint SHGetFileInfo(string path, uint attributes, ref ShFileInfo info, uint size, uint flags);
     [DllImport("user32.dll")] private static extern bool DestroyIcon(nint icon);
-    [DllImport("user32.dll")] private static extern nint GetForegroundWindow();
-    [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(nint window, out uint process);
-    [DllImport("user32.dll")] private static extern bool AttachThreadInput(uint attach, uint to, bool on);
-    [DllImport("user32.dll")] private static extern bool SetForegroundWindow(nint window);
-    [DllImport("kernel32.dll")] private static extern uint GetCurrentThreadId();
 }

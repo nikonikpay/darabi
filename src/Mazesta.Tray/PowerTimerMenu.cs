@@ -45,17 +45,25 @@ internal sealed class PowerTimerMenu : IDisposable
 
     private void Ask(PowerAction action)
     {
-        using var form = new Form { Text = TrayText.PowerAfter(action), RightToLeft = TrayText.Dir, RightToLeftLayout = TrayText.Rtl, FormBorderStyle = FormBorderStyle.FixedDialog, StartPosition = FormStartPosition.CenterScreen,
-            MinimizeBox = false, MaximizeBox = false, ClientSize = new Size(380, 150), TopMost = true };
-        var label = new Label { Text = TrayText.PowerCustomHelp, Left = 14, Top = 14, Width = 352, Height = 44 };
-        var box = new TextBox { Left = 14, Top = 62, Width = 352, TextAlign = HorizontalAlignment.Left, RightToLeft = RightToLeft.No, Text = "60" };
-        var ok = new Button { Text = TrayText.PowerSet, DialogResult = DialogResult.OK, Left = 14, Top = 104, Width = 110 };
-        var cancel = new Button { Text = TrayText.PowerNo, DialogResult = DialogResult.Cancel, Left = 132, Top = 104, Width = 110 };
-        form.Controls.AddRange([label, box, ok, cancel]); form.AcceptButton = ok; form.CancelButton = cancel;
-        while (form.ShowDialog() == DialogResult.OK)
+        using var form = new WaitForm(TrayText.PowerAfter(action));
+        if (form.ShowDialog() == DialogResult.OK && form.Wait is { } wait) Set(action, wait);
+    }
+
+    /// <summary>Asks for a time in the technician's own words; one that cannot be read is said so under the box, which stays open.</summary>
+    private sealed class WaitForm : Popup
+    {
+        public TimeSpan? Wait { get; private set; }
+        public WaitForm(string title)
         {
-            if (PowerSchedule.ParseWait(box.Text) is { } wait) { Set(action, wait); return; }
-            MessageBox.Show(TrayText.PowerBadWait, TrayText.Title, MessageBoxButtons.OK, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button1, TrayText.MsgOpts);
+            Text = title; Sizable = false; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.CenterScreen; ClientSize = new Size(U(420), U(252));
+            var help = new Label { Text = TrayText.PowerCustomHelp, Dock = DockStyle.Top, Height = 48, ForeColor = Theme.Paper2, RightToLeft = TrayText.Dir };
+            var box = new TextBox { Text = "60", RightToLeft = RightToLeft.No, AccessibleName = TrayText.PowerCustomHelp }; var field = Theme.Boxed(box, 380); field.Dock = DockStyle.Top;
+            var wrong = new Label { Dock = DockStyle.Fill, ForeColor = Theme.Fail, Font = Theme.Reg(9f), RightToLeft = TrayText.Dir, Padding = new Padding(0, 4, 0, 0) }; box.TextChanged += (_, _) => wrong.Text = "";
+            var ok = Theme.Button(TrayText.PowerSet, true); var no = Theme.Button(TrayText.PowerNo); no.DialogResult = DialogResult.Cancel; AcceptButton = ok; CancelButton = no;
+            ok.Click += (_, _) => { Wait = PowerSchedule.ParseWait(box.Text); if (Wait is null) { wrong.Text = TrayText.PowerBadWait; box.Focus(); box.SelectAll(); } else DialogResult = DialogResult.OK; };
+            var bar = Foot(); bar.Controls.AddRange([ok, no]); var inside = new Panel { Dock = DockStyle.Fill, Padding = new Padding(16, 12, 16, 0) }; inside.Controls.Add(wrong); inside.Controls.Add(field); inside.Controls.Add(help);
+            Controls.Add(inside); Controls.Add(new HairLine(DockStyle.Bottom)); Controls.Add(bar); Controls.Add(new HairLine(DockStyle.Top)); Controls.Add(Theme.Banner("\uE7E8", title));
+            Shown += (_, _) => { Front(this); box.Focus(); box.SelectAll(); };
         }
     }
 

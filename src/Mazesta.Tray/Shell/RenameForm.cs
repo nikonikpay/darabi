@@ -7,7 +7,7 @@ namespace Mazesta.Tray.Shell;
 /// digits and letters, the file's date, the extension, and the order. The plan is made by <see cref="RenamePlan"/> and shown before anything is
 /// touched; the batch runs only when no name clashes, and the last one can be put back (<see cref="BatchRename"/>).
 /// </summary>
-internal sealed class RenameForm : Form
+internal sealed class RenameForm : Popup
 {
     private static readonly Color Text1 = Theme.Paper, Dim = Theme.Paper2, Bad = Theme.Fail, Good = Theme.Pass;
     private const int ShowMax = 1000;
@@ -22,7 +22,7 @@ internal sealed class RenameForm : Form
     public RenameForm(List<string> paths, string undoLog)
     {
         _paths = paths; _log = undoLog;
-        Theme.Window(this); Text = TrayText.RenameTitle; StartPosition = FormStartPosition.CenterScreen; MinimumSize = new Size(960, 600); Size = new Size(1240, 760);
+        Text = TrayText.RenameTitle; StartPosition = FormStartPosition.CenterScreen; MinimumSize = new Size(960, 600); Size = new Size(1240, 760);
 
         Section("", TrayText.RenameSecText, TrayText.RenameHelpText);
         _find = Txt(TrayText.RenameFind, ""); _replace = Txt(TrayText.RenameReplace, "");
@@ -45,16 +45,12 @@ internal sealed class RenameForm : Form
         _list.Columns.Add(TrayText.RenameOld, 260); _list.Columns.Add(TrayText.RenameNew, 260); _list.Columns.Add(TrayText.RenameStatus, 90);
         _status = new Label { Dock = DockStyle.Top, Height = 28, Padding = new Padding(8, 0, 8, 0), RightToLeft = TrayText.Dir, TextAlign = ContentAlignment.MiddleLeft };
         _result = new Label { Dock = DockStyle.Top, Height = 28, Padding = new Padding(8, 0, 8, 0), RightToLeft = TrayText.Dir, TextAlign = ContentAlignment.MiddleLeft };
-        var bar = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 54, Padding = new Padding(10, 8, 10, 6), RightToLeft = TrayText.Dir, BackColor = Theme.Ink2 };
+        var bar = Foot();
         _apply = Btn(TrayText.RenameApply, "", Apply, true); _undo = Btn(TrayText.RenameUndo, "", Undo, false); _undo.Visible = false;
         bar.Controls.AddRange([_apply, _undo, Btn(TrayText.RenameClose, "", Close, false)]);
-        // the list in a round card of its own, like PowerRename's
-        var frame = new Theme.RoundPanel { Dock = DockStyle.Fill, Padding = new Padding(2), Fill = Theme.Well, Radius = 12 };
-        frame.SizeChanged += (_, _) => { if (frame.Width < 8 || frame.Height < 8) return; using var p = Theme.RoundRect(new Rectangle(0, 0, frame.Width, frame.Height), 12); frame.Region = new Region(p); };
-        frame.Controls.Add(_list);
         var left = new Panel { Dock = DockStyle.Fill, Padding = TrayText.Rtl ? new Padding(12, 6, 4, 8) : new Padding(4, 6, 12, 8) };
-        left.Controls.Add(frame); left.Controls.Add(_result); left.Controls.Add(_status);
-        Controls.Add(left); Controls.Add(_opts); Controls.Add(Theme.Banner(Theme.Edit, Theme.Cpu, TrayText.RenameTitle, TrayText.RenameSub)); Controls.Add(bar);
+        left.Controls.Add(_list); left.Controls.Add(_result); left.Controls.Add(_status);
+        Controls.Add(left); Controls.Add(_opts); Controls.Add(new HairLine(DockStyle.Top)); Controls.Add(Theme.Banner(Theme.Edit, TrayText.RenameTitle, TrayText.RenameSub)); Controls.Add(new HairLine(DockStyle.Bottom)); Controls.Add(bar);
         Shown += (_, _) => { Activate(); _ready = true; Sync(); Preview(); RefreshUndo(); };
     }
 
@@ -62,7 +58,7 @@ internal sealed class RenameForm : Form
     // a hairline between groups, then the group's caption: icon at the right, the title reading from the right, and a "?" that explains the group
     private void Section(string glyph, string title, string help)
     {
-        if (_opts.Controls.Count > 0) _opts.Controls.Add(new Panel { Width = 370, Height = 1, BackColor = Theme.Rule, Margin = new Padding(0, 16, 0, 0) });
+        if (_opts.Controls.Count > 0) _opts.Controls.Add(new Panel { Width = 370, Height = 1, BackColor = Theme.Line, Margin = new Padding(0, 16, 0, 0) });
         _opts.Controls.Add(Theme.Caption(glyph, title, strong: true, help: help));
     }
     private TextBox Txt(string? label, string glyph)
