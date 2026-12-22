@@ -39,7 +39,7 @@ internal sealed class Program : ApplicationContext
     private ServiceProvider? _services;
     private AppPaths? _paths; private AppConfig? _config; private JsonStore<AppConfig>? _store; private bool _configCorrupt; private ILogger? _log;
     private MainWindow? _main; private OverlayService? _overlay; private UiDispatcher? _ui; private FanController? _fans; private GpuFanController? _gpuFan;
-    private readonly System.Windows.Forms.Timer _idle = new() { Interval = 15_000 }; private readonly long _started = Environment.TickCount64; private int _asked; private bool _again;
+    private readonly System.Windows.Forms.Timer _idle = new() { Interval = 15_000 }; private readonly long _started = Environment.TickCount64; private readonly Mazesta.Core.Health.SecondRead _asked = new(); private bool _again;
     /// <summary>The tray starts the app with no window, to have the sensors ready and to hold a fan profile (see <see cref="FanController"/>); it ends when the tray does.</summary>
     internal const string BackgroundArgument = "--background", InstallDriverArgument = "--install-driver";
 
@@ -215,11 +215,15 @@ internal sealed class Program : ApplicationContext
         // The tray reads the temperatures from here while the app runs, instead of opening the hardware a second time (see HealthShare).
         var shared = DateTimeOffset.MinValue;
         _sample = new EventWaitHandle(false, EventResetMode.AutoReset, OverlaySignals.Sample);
-        _sampleWait = ThreadPool.RegisterWaitForSingleObject(_sample, (_, _) => _ui.BeginInvoke(() => { Interlocked.Exchange(ref _asked, 2); engine.RearmStorageNodes(); if (_main is null) engine.Resume(); }), null, Timeout.Infinite, false);
+        _sampleWait = ThreadPool.RegisterWaitForSingleObject(_sample, (_, _) => _ui.BeginInvoke(() => { _asked.Ask(); engine.RearmStorageNodes(); if (_main is null) engine.Resume(); }), null, Timeout.Infinite, false);
         engine.SnapshotPublished += s =>
         {
-            // The tray asked: the second read is handed over (load and clocks are differences between two reads, and the first may span minutes of rest).
-            if (Volatile.Read(ref _asked) > 0) { if (Interlocked.Decrement(ref _asked) > 0) return; _ui.BeginInvoke(Settle); }
+            if (_asked.Waiting)
+            {
+                var cpus = engine.Hardware.Where(n => n.Kind == Mazesta.Core.Hardware.HardwareKind.Cpu).Select(n => n.Id).ToHashSet();
+                if (!_asked.Take(s.Readings.Where(r => cpus.Contains(r.Id.Hardware)).Select(r => r.Timestamp).DefaultIfEmpty(s.Timestamp).Max())) return;
+                _ui.BeginInvoke(Settle);
+            }
             else if (s.Timestamp - shared < TimeSpan.FromSeconds(5)) return;
             shared = s.Timestamp;
             try { HealthShare.Publish(Mazesta.Core.Health.HealthSampler.From(engine.Hardware, s.Readings)); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } };
@@ -303,7 +307,7 @@ internal sealed class Program : ApplicationContext
         if (Needed() && TrayRunning()) { engine.Resume(); return; }
         if (Environment.TickCount64 - _started < 60_000 && TrayRunning()) return;
         if (!CanRest() || engine.State == EngineState.Failed) { _log?.LogInformation("Nothing needs the app without its window; ending"); ExitThread(); return; }
-        if (engine.State != EngineState.Running || Volatile.Read(ref _asked) > 0) return;
+        if (engine.State != EngineState.Running || _asked.Waiting) return;
         engine.Pause(); GC.Collect(2, GCCollectionMode.Aggressive, blocking: true, compacting: true);
         SetProcessWorkingSetSize(System.Diagnostics.Process.GetCurrentProcess().Handle, -1, -1);   // what a resting copy does not touch is Windows' to use
     }

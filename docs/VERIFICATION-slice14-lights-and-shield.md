@@ -69,3 +69,14 @@ Seen and not explained: starts of the program that stopped right after it opened
 Not run: the customer's PC and its parts; any real crash of the program.
 
 Second commit: nothing is sent to a freshly started program until its log says the search is done. Re-run on this PC with that build: two forced crashes during "Corsair DRAM" were healed in 15 s (message shown); "search again" with no crash found all 4 devices in 13 s and cleared the switched-off search.
+
+## 2026-12-22: one resting copy for the tray, the window and the overlay; fan writes
+
+Run on this PC (3950X, ASUS Prime B550M-A with NCT6798D, RTX 3090), published app:
+- Overlay from the tray with the window closed: 0.15 s the first time, 0.03 s after (1.8 s before, 3 to 24 s in earlier logs). Window: 0.1 s (over 4 s of sensor loading before).
+- At rest: app 98 MB private and about 0.4 % of one core; tray 178 MB private, 96 MB of it the file search's index, close to no CPU. After the window closes a fresh copy starts in 4 s and loads the sensors once.
+- `--selftest=fans`: all 7 outputs took 100 % and read it back; the CPU fan went from 581 to 1497 rpm; all were given back.
+- Found by the run: the first reading after a rest gave the load as 12 % under full load (the average of the rest); now the one after the processor's second read is handed over (`SecondRead`).
+
+Not verified: fan control on Z790, X870, X670, Z890 and B760 boards. Known limits of the driver there: on Gigabyte boards with two ITE chips the board's own fan controller is only switched off for the second chip's
+outputs; on some MSI boards with an NCT6687D the system fans cannot be driven. "Find it" on the fans page logs the chip, the duty written, the duty read back and the speed (`Data\logs\mazesta-web-*.log`).

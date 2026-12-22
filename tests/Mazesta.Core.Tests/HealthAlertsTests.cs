@@ -37,6 +37,12 @@ public class HealthAlertsTests
         var a = new Announced(); Assert.False(a.News("d", [])); Assert.True(a.News("d", ["wear"])); Assert.False(a.News("d", ["wear"]));
         Assert.True(a.News("d", ["wear", "cable"])); Assert.True(a.News("other", ["wear"])); a.News("d", []); Assert.True(a.News("d", ["wear"]));
     }
+    [Fact] public void The_reading_after_a_rest_is_the_one_that_read_the_processor_again()
+    {
+        var a = new SecondRead(); Assert.False(a.Take(T0)); a.Ask();
+        Assert.False(a.Take(T0)); Assert.False(a.Take(T0)); Assert.True(a.Waiting);   // a second poll right behind the first: the processor was not read again
+        Assert.True(a.Take(T0 + Min)); Assert.False(a.Waiting); Assert.False(a.Take(T0 + 2 * Min));
+    }
     [Fact] public void The_graphics_card_must_be_loaded_too() { var h = Rules(1); h.Evaluate(new(null, 99, null, null, 99, 20), T0); Assert.Empty(h.Evaluate(new(null, 99, null, null, 99, 20), T0 + 5 * Min)); }
     [Fact] public void Throttle_is_low_clock_at_full_load()
     {
