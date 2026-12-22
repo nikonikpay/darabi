@@ -18,6 +18,7 @@ internal sealed class WallpaperHost : ApplicationContext
     private readonly RegisteredWaitHandle _reloadWait, _nextWait, _stopWait;
     private WallpaperSettings _settings = new(); private DesktopLayer? _layer;
     private List<string?> _reasons = [];
+    private int _yielding; private bool _closed; private readonly Dictionary<string, (string Source, double At)> _left = [];   // closed for a game or a test, and where each video was
     private bool _locked, _displayOff; private string? _conflict, _reported; private readonly int _seed = Environment.TickCount; private int _step, _ticks; private long _rotated = Environment.TickCount64;
 
     public static void Run()
@@ -89,18 +90,20 @@ internal sealed class WallpaperHost : ApplicationContext
         if (!_settings.SameChoice(before)) (_step, _rotated) = (0, Environment.TickCount64);
         if (before.RotateMinutes != _settings.RotateMinutes) _rotated = Environment.TickCount64;
         _conflict = Rival();
+        if (_closed) { Report(); return; }   // opened by Watch when the game is over
         if (_conflict is not null) { Clear(); _layer = null; }
         else if (_layer is not { Alive: true } || _screens.Any(s => !Native.IsWindow(s.Handle))) { Clear(); _layer = DesktopLayer.Find(); }
         if (_layer is not null)
         {
             var plan = WallpaperPlan.For(_settings, Monitors(), _step, _seed, File.Exists);
             var old = _screens.ToList(); _screens.Clear();
-            var machine = Machine(); var windows = Windows();
+            var windows = Windows(); var machine = Machine(windows);
             foreach (var place in plan)
             {
                 if (old.Find(s => s.Place.Id == place.Id && s.Place.Bounds == place.Bounds && s.Place.Source == place.Source && s.Error is null) is { } same) { same.Update(place); _screens.Add(same); old.Remove(same); continue; }
-                _screens.Add(new ScreenWindow(_layer, place, Reason(place, machine, windows) is not null));
+                _screens.Add(new ScreenWindow(_layer, place, Reason(place, machine, windows) is not null, _left.TryGetValue(place.Id, out var left) && left.Source == place.Source ? left.At : 0));
             }
+            _left.Clear();
             foreach (var s in old) if (s.Ready && s.Error is null && _screens.Exists(n => n.Place.Id == s.Place.Id && n.Place.Bounds == s.Place.Bounds && n is { Ready: false, Error: null })) _leaving.Add(s); else s.Dispose();
             foreach (var s in _screens) { s.Changed -= OnChanged; s.Changed += OnChanged; }
             foreach (var s in _leaving.ToList()) if (!_screens.Exists(n => n.Place.Id == s.Place.Id && n is { Ready: false, Error: null })) { _leaving.Remove(s); s.Dispose(); }
@@ -130,6 +133,20 @@ internal sealed class WallpaperHost : ApplicationContext
     private void Watch()
     {
         if (_ended) return;
+        var windows = Windows(); var machine = Machine(windows);
+        // Three looks in a row: what fills the screen for a moment (a screenshot tool) only pauses it.
+        _yielding = machine.Yield ? _yielding + 1 : 0;
+        if (_closed)
+        {
+            if (machine.Yield) { Report(); return; }
+            _closed = false; Sync(); return;
+        }
+        if (_yielding >= 3)
+        {
+            _left.Clear(); foreach (var s in _screens) if (s.At > 0) _left[s.Place.Id] = (s.Place.Source, s.At);
+            Clear(); _closed = true; Report();
+            GC.Collect(); return;   // a picture's pixels, tens of megabytes, would wait for a collection that an idle process never makes
+        }
         // Every few seconds: another wallpaper program started or gone, Explorer replaced or moved the desktop under the windows, or a file can be tried again
         // (a drive that came later than the logon; a graphics driver replaced while a video played).
         if (++_ticks % 5 == 0)
@@ -137,7 +154,6 @@ internal sealed class WallpaperHost : ApplicationContext
             if (Rival() != _conflict || (_conflict is null && (_layer is not { Alive: true } || _screens.Any(s => !Native.IsWindow(s.Handle) || (s.Error == "missing" && File.Exists(s.Place.Source)) || (s.Error == "lost" && _ticks % 60 == 0))))) { Sync(); return; }
             foreach (var s in _screens) s.Settle();
         }
-        var machine = Machine(); var windows = Windows();
         _reasons = [.. _screens.Select(s => Reason(s.Place, machine, windows))];
         for (int i = 0; i < _screens.Count; i++) _screens[i].SetPaused(_reasons[i] is not null);
         foreach (var s in _leaving) s.SetPaused(true);
@@ -146,8 +162,8 @@ internal sealed class WallpaperHost : ApplicationContext
         Report();
     }
 
-    private WallpaperPause.Machine Machine() => new(_locked, _displayOff, SystemInformation.TerminalServerSession, SystemInformation.PowerStatus.PowerLineStatus == PowerLineStatus.Offline,
-        Native.IsSet(WallpaperSignals.Busy) || Native.IsSet(Mazesta.Core.Tray.OverlaySignals.BenchmarkBusy));
+    private WallpaperPause.Machine Machine(List<WallpaperPause.Window> windows) => new(_locked, _displayOff, SystemInformation.TerminalServerSession, SystemInformation.PowerStatus.PowerLineStatus == PowerLineStatus.Offline,
+        Native.IsSet(WallpaperSignals.Busy) || Native.IsSet(Mazesta.Core.Tray.OverlaySignals.BenchmarkBusy), Screen.AllScreens.Any(s => WallpaperPause.FullScreen(BoxOf(s.Bounds), windows)));
 
     private string? Reason(WallpaperPlace place, WallpaperPause.Machine machine, List<WallpaperPause.Window> windows)
     {
@@ -160,7 +176,9 @@ internal sealed class WallpaperHost : ApplicationContext
 
     private void Report()
     {
-        var state = new WallpaperState(Environment.ProcessId, _conflict, [.. _screens.Select((s, i) => new WallpaperScreenState(s.Place.Id, s.Place.Source, i < _reasons.Count ? _reasons[i] : null, s.Error))]);
+        var state = new WallpaperState(Environment.ProcessId, _conflict, _closed
+            ? [.. WallpaperPlan.For(_settings, Monitors(), _step, _seed, File.Exists).Select(p => new WallpaperScreenState(p.Id, p.Source, Reason(p, Machine(Windows()), Windows()), null))]
+            : [.. _screens.Select((s, i) => new WallpaperScreenState(s.Place.Id, s.Place.Source, i < _reasons.Count ? _reasons[i] : null, s.Error))]);
         string text = System.Text.Json.JsonSerializer.Serialize(state);
         if (text == _reported) return;   // written only when something changed
         try { WallpaperStore.Save(_paths, state); _reported = text; }

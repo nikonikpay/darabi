@@ -98,4 +98,13 @@ public class WallpaperRulesTests
         WallpaperSettings a = new() { Source = "a.mp4" }, look = new() { Source = "a.mp4", Brightness = 40 }, again = new() { Source = "a.mp4", Picks = 1 };
         Assert.True(look.SameChoice(a)); Assert.False(again.SameChoice(a));
     }
+    [Fact] public void A_game_on_one_screen_stops_and_closes_the_wallpaper_on_all_of_them()
+    {
+        WallpaperPause.Window game = new(new(0, 0, 1920, 1080), false), work = new(new(0, 0, 1920, 1080), true);
+        Assert.True(WallpaperPause.FullScreen(Screen, [game])); Assert.False(WallpaperPause.FullScreen(Screen, [work]));
+        var other = new Box(1920, 0, 3840, 1080);
+        Assert.Equal("fullscreen", WallpaperPause.Reason(new(), new(false, false, false, false, false, true), other, other, [game]));
+        Assert.True(new WallpaperPause.Machine(false, false, false, false, false, true).Yield); Assert.True(new WallpaperPause.Machine(false, false, false, false, true).Yield);
+        Assert.False(new WallpaperPause.Machine(true, true, true, true, false).Yield);
+    }
 }

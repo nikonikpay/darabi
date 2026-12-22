@@ -4812,7 +4812,7 @@ Cancel: stop.</value></data>
   <data name="Wp_PauseMax_Note" xml:space="preserve"><value>While a window takes the whole screen, that screen's wallpaper stands still.</value></data>
   <data name="Wp_PauseBattery" xml:space="preserve"><value>Pause on battery</value></data>
   <data name="Wp_PauseBattery_Note" xml:space="preserve"><value>For a laptop with the charger out.</value></data>
-  <data name="Wp_Always_Note" xml:space="preserve"><value>It always pauses for a full-screen game or film, a locked or switched-off screen, remote desktop, and while a test, benchmark, GPU tuning or AI model of this app runs.</value></data>
+  <data name="Wp_Always_Note" xml:space="preserve"><value>It always stops for a full-screen game or film (on every screen) and while a test, benchmark, GPU tuning or AI model of this app runs: the files are closed, the memory and graphics card are free, and it goes on by itself afterwards. It also pauses for a locked or switched-off screen and remote desktop.</value></data>
   <data name="Wp_Screen" xml:space="preserve"><value>Screen {0}</value></data>
   <data name="Wp_Primary" xml:space="preserve"><value>Primary</value></data>
   <data name="Wp_Each_Note" xml:space="preserve"><value>The library chooses for screen {0}; click another screen in the picture above to choose for it.</value></data>

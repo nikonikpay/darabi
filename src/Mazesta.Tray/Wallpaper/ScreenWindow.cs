@@ -16,24 +16,26 @@ internal sealed class ScreenWindow : IDisposable
     private WallpaperPlace _place;
     private IMFMediaEngine? _engine; private IMFMediaEngineEx? _engineEx;
     private Image? _image; private System.Windows.Forms.Timer? _gif; private (int Frame, int Milliseconds)[] _frames = []; private int _at;
-    private bool _paused, _disposed;
+    private bool _paused, _disposed; private readonly double _start;
 
     public WallpaperPlace Place => _place;
     /// <summary>"missing", "unsupported", or "lost": it played and then stopped (a graphics driver replaced under it), worth another try.</summary>
     public string? Error { get; private set; }
     public bool Ready { get; private set; }
     public nint Handle => _frame.Handle;
+    /// <summary>Where the video is, in seconds; it goes on from there after it was closed for a game.</summary>
+    public double At => _engine is not null && Ready && Error is null ? _engine.CurrentTime : 0;
     /// <summary>The first picture is up, or it failed after all (both said by Media Foundation later).</summary>
     public event Action<ScreenWindow>? Changed;
 
-    public ScreenWindow(DesktopLayer layer, WallpaperPlace place, bool paused)
+    public ScreenWindow(DesktopLayer layer, WallpaperPlace place, bool paused, double at)
     {
-        _layer = layer; _place = place; _paused = paused; _ = _post.Handle;   // a window of this thread, to post to
-        var at = Origin();
+        _layer = layer; _place = place; _paused = paused; _start = at; _ = _post.Handle;   // a window of this thread, to post to
+        var corner = Origin();
         _frame.CreateHandle(new CreateParams
         {
             Parent = layer.Parent, Style = Native.WS_CHILD | Native.WS_CLIPCHILDREN, ExStyle = Native.WS_EX_LAYERED | Native.WS_EX_NOACTIVATE,
-            X = at.X, Y = at.Y, Width = place.Bounds.Width, Height = place.Bounds.Height,
+            X = corner.X, Y = corner.Y, Width = place.Bounds.Width, Height = place.Bounds.Height,
         });
         Native.SetLayeredWindowAttributes(_frame.Handle, 0, 255, 2);
         var size = new Size(place.Bounds.Width, place.Bounds.Height);
@@ -110,7 +112,7 @@ internal sealed class ScreenWindow : IDisposable
         if (_disposed) return;
         if (e == MediaEngineEvent.Error) Post(() => Fail(Ready ? "lost" : "unsupported"));
         // no codec for its picture (HEVC without the Store's extension): the sound alone would play, with no error said
-        else if (e == MediaEngineEvent.LoadedMetadata) Post(() => { if (_engine?.HasVideo() == true) Arrange(); else { _engine?.Pause(); Fail("unsupported"); } });
+        else if (e == MediaEngineEvent.LoadedMetadata) Post(() => { if (_engine?.HasVideo() == true) { if (_start > 0) _engine.CurrentTime = _start; Arrange(); } else { _engine?.Pause(); Fail("unsupported"); } });
         else if (e is MediaEngineEvent.FormatChange or MediaEngineEvent.Playing) Post(Arrange);
         else if (e == MediaEngineEvent.FirstFrameReady) Post(() => { Show(); if (_paused) _engine?.Pause(); Sound(); });
     }

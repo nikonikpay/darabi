@@ -31,27 +31,29 @@ public static class WallpaperLayout
 /// <summary>Why a screen's wallpaper stands still. Nothing moves while nobody can see it or while the machine's time is wanted elsewhere.</summary>
 public static class WallpaperPause
 {
-    public sealed record Machine(bool Locked, bool DisplayOff, bool Remote, bool OnBattery, bool Busy);
+    /// <summary>"FullScreen": a game or film fills one of the screens. It stops the wallpaper on all of them: a game on one screen wants the whole machine.</summary>
+    public sealed record Machine(bool Locked, bool DisplayOff, bool Remote, bool OnBattery, bool Busy, bool FullScreen = false)
+    {
+        /// <summary>Standing still is not enough: the files are closed too, so their memory and the video decoder are free.</summary>
+        public bool Yield => Busy || FullScreen;
+    }
     /// <summary><see cref="Maximized"/>: maximised and still with its title bar. Without a taskbar on the screen such a window reaches past every edge of it, just as a full-screen one does.</summary>
     public sealed record Window(Box Bounds, bool Maximized);
 
+    public static bool FullScreen(Box monitor, IEnumerable<Window> windows) => windows.Any(w => !w.Maximized && w.Bounds.Contains(monitor));
+
     /// <summary>The reason, or null to play. A full-screen window (a game, a video) always stops it; one over the whole working area by the setting:
     /// going by the area, not by "maximised", also takes in the programs that fill the screen with a frame of their own.</summary>
-    public static string? Reason(WallpaperSettings settings, Machine machine, Box monitor, Box working, IEnumerable<Window> windows)
+    public static string? Reason(WallpaperSettings settings, Machine machine, Box monitor, Box working, IReadOnlyCollection<Window> windows)
     {
         if (settings.Paused) return "manual";
         if (machine.Locked) return "locked";
         if (machine.DisplayOff) return "display";
         if (machine.Remote) return "remote";
         if (machine.Busy) return "busy";
+        if (machine.FullScreen || FullScreen(monitor, windows)) return "fullscreen";
         if (machine.OnBattery && settings.PauseOnBattery) return "battery";
-        string? why = null;
-        foreach (var w in windows)
-        {
-            if (!w.Maximized && w.Bounds.Contains(monitor)) return "fullscreen";
-            if (settings.PauseOnMaximized && w.Bounds.Contains(working)) why = "covered";
-        }
-        return why;
+        return settings.PauseOnMaximized && windows.Any(w => w.Bounds.Contains(working)) ? "covered" : null;
     }
 }
 

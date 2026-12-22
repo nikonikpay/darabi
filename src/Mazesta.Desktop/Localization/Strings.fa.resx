@@ -4812,7 +4812,7 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Wp_PauseMax_Note" xml:space="preserve"><value>وقتی پنجره‌ای کل نمایشگر را گرفته، والپیپر آن نمایشگر می‌ایستد.</value></data>
   <data name="Wp_PauseBattery" xml:space="preserve"><value>توقف روی باتری</value></data>
   <data name="Wp_PauseBattery_Note" xml:space="preserve"><value>برای لپ‌تاپ وقتی شارژر وصل نیست.</value></data>
-  <data name="Wp_Always_Note" xml:space="preserve"><value>همیشه متوقف می‌شود: بازی و فیلم تمام‌صفحه، قفل یا خاموش بودن صفحه، ریموت دسکتاپ، و هنگام تست، بنچمارک، تنظیم کارت گرافیک یا کار مدل هوش مصنوعی در همین برنامه.</value></data>
+  <data name="Wp_Always_Note" xml:space="preserve"><value>هنگام بازی یا فیلم تمام‌صفحه (روی همهٔ نمایشگرها) و هنگام تست، بنچمارک، تنظیم کارت گرافیک یا کار مدل هوش مصنوعی در همین برنامه کاملاً متوقف می‌شود: فایل‌ها بسته و حافظه و کارت گرافیک آزاد می‌شوند و بعد خودش ادامه می‌دهد. با قفل یا خاموش بودن صفحه و ریموت دسکتاپ هم مکث می‌کند.</value></data>
   <data name="Wp_Screen" xml:space="preserve"><value>نمایشگر {0}</value></data>
   <data name="Wp_Primary" xml:space="preserve"><value>اصلی</value></data>
   <data name="Wp_Each_Note" xml:space="preserve"><value>کتابخانه برای نمایشگر {0} انتخاب می‌کند؛ برای نمایشگر دیگر روی آن در تصویر بالا بزنید.</value></data>
