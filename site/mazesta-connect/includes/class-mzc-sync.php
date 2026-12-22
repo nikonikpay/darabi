@@ -54,10 +54,10 @@ final class MZC_Db extends wpdb
 final class MZC_Sync
 {
     const PAGE = 150;          // changed records per answer
-    const FIRST = 400;         // records per answer of a first copy: starting WordPress costs more than the records, so fewer, larger answers
+    const FIRST = 1200;         // records per answer of a first copy: starting WordPress costs more than the records, so fewer, larger answers
     const SETTLE = 15;         // seconds: a change younger than this is sent again next time, so one committed late under a smaller number is not skipped
     const KEEP_DAYS = 90;      // older changes are dropped; a program further behind than that takes the whole copy again
-    const SHAPE = 2;           // raise when what a synced record holds changes (a new field): every program takes its copy again after the plugin is updated
+    const SHAPE = 3;           // raise when what a synced record holds changes (a new field): every program takes its copy again after the plugin is updated
 
     /** table => the (kind, column) pairs a row of it changes */
     private static $map = array(
@@ -191,16 +191,31 @@ final class MZC_Sync
         return array_map(function ($x) { return self::SHAPE . ':' . $x; }, $v);
     }
 
+    /** Rows read ahead for the records of one answer: kind => id => row. A first copy asked the database once per record (8000 customers = 8000 questions). */
+    private static $ahead = array('customers' => array(), 'products' => array());
+
+    private static function read_ahead($kind, $ids)
+    {
+        $db = MZC_Crm_Db::db(); self::$ahead = array('customers' => array(), 'products' => array()); $ids = implode(',', array_map('intval', $ids)); if ($ids === '') { return; }
+        if ($kind === 'products') { foreach (MZC_Stock::products_by($ids) as $p) { self::$ahead['products'][(int) $p['id']] = $p; } return; }
+        if ($kind !== 'customers' && !in_array($kind, array('builds', 'jobs', 'payments'), true)) { return; }
+        $c = MZC_Crm_Db::t('customers');
+        $in = $kind === 'customers' ? $ids : 'SELECT customer_id FROM `' . MZC_Crm_Db::t(self::$kinds[$kind]) . "` WHERE id IN ($ids)";
+        foreach ($db->get_results("SELECT * FROM `$c` WHERE id IN ($in)", ARRAY_A) ?: array() as $x) { self::$ahead['customers'][(int) $x['id']] = $x; }
+    }
+
+    private static function customer($id) { return isset(self::$ahead['customers'][(int) $id]) ? self::$ahead['customers'][(int) $id] : MZC_Crm::customer($id); }
+
     /** One record as this person's copy keeps it (what the record's own route answers, with the names the lists show), or null when it is gone or not theirs. */
     private static function record($kind, $id, $a)
     {
-        $with = function ($o, $cid) { if ($cid && ($c = MZC_Crm::customer($cid))) { $o['customer_name'] = $c['name']; $o['customer_mobile'] = (string) $c['mobile']; } return $o; };
+        $with = function ($o, $cid) { if ($cid && ($c = self::customer($cid))) { $o['customer_name'] = $c['name']; $o['customer_mobile'] = (string) $c['mobile']; } return $o; };
         $db = MZC_Crm_Db::db();
         switch ($kind) {
-            case 'customers': $c = MZC_Crm::customer($id); return $c ? MZC_Api::customer_out($c) : null;
+            case 'customers': $c = self::customer($id); return $c ? MZC_Api::customer_out($c) : null;
             case 'vendors': $v = $db->get_row($db->prepare('SELECT * FROM `' . MZC_Crm_Db::t('vendors') . '` WHERE id = %d', $id), ARRAY_A);
-                return $v ? array('id' => (int) $v['id'], 'name' => $v['name'], 'kind' => $v['kind'], 'kindText' => isset(MZC_Ships::$kinds[$v['kind']]) ? MZC_Ships::$kinds[$v['kind']] : '', 'phone' => (string) $v['phone'], 'notes' => (string) $v['notes']) : null;
-            case 'products': $p = MZC_Stock::product($id); return $p ? MZC_Api::product_out($p, $a) : null;
+                return $v ? array('id' => (int) $v['id'], 'customer_id' => (int) $v['customer_id'], 'name' => $v['name'], 'kind' => $v['kind'], 'kindText' => isset(MZC_Ships::$kinds[$v['kind']]) ? MZC_Ships::$kinds[$v['kind']] : '', 'phone' => (string) $v['phone'], 'notes' => (string) $v['notes']) : null;
+            case 'products': $p = isset(self::$ahead['products'][(int) $id]) ? self::$ahead['products'][(int) $id] : MZC_Stock::product($id); return $p ? MZC_Api::product_out($p, $a) : null;
             case 'builds': $b = MZC_Crm::build($id); return $b ? $with(MZC_Api::build_out($b, true, $a), $b['customer_id']) : null;
             case 'jobs': $j = MZC_Crm::job($id); if (!$j) { return null; } $money = MZC_Api::money_seen($a); $o = MZC_Api::job_out($j, true, $money, MZC_Api::cost_seen($a)); if ($money) { $o['total'] = (int) $j['total']; } return $with($o, $j['customer_id']);
             case 'purchases': $u = MZC_Stock::purchase($id); if (!$u) { return null; } $u['line_count'] = count($u['items']); return MZC_Api::purchase_out($u, $a, true);
@@ -256,13 +271,14 @@ final class MZC_Sync
                 $k = $s['p'][0]; if (!isset(self::$kinds[$k])) { array_shift($s['p']); $s['a'] = 0; continue; }
                 $room = min(100, self::FIRST - $n);
                 $ids = $db->get_col($db->prepare('SELECT id FROM `' . MZC_Crm_Db::t(self::$kinds[$k]) . '` WHERE id > %d ORDER BY id LIMIT %d', (int) $s['a'], $room));
+                self::read_ahead($k, $ids);
                 foreach ($ids as $id) { if ($r = self::record($k, (int) $id, $a)) { $up[$k][] = $r; } $s['a'] = (int) $id; $n++; }
                 if (count($ids) < $room) { array_shift($s['p']); $s['a'] = 0; }
             }
             $more = (bool) $s['p'] || $head > (int) $s['s'];
         } else {
             $rows = $db->get_results($db->prepare("SELECT kind, rid, MAX(seq) AS n FROM `$ch` WHERE seq > %d GROUP BY kind, rid ORDER BY n LIMIT %d", (int) $s['s'], self::PAGE), ARRAY_A) ?: array();
-            $last = (int) $s['s'];
+            $last = (int) $s['s']; self::read_ahead('', array());
             foreach ($rows as $x) {
                 $k = $x['kind']; $last = (int) $x['n'];
                 if (!isset($want[$k])) { continue; }

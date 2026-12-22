@@ -342,6 +342,7 @@ final class MZC_Rev
 
     public static function rest_restore($req)
     {
+        $a = MZC_Staff::auth($req); if ($a instanceof WP_REST_Response) { return $a; }   // before anything is looked up: a stranger is not told which versions exist
         $p = MZC_Api::body($req); $db = MZC_Crm_Db::db();
         $e = $db ? (string) $db->get_var($db->prepare('SELECT entity FROM `' . self::t('revisions') . '` WHERE id = %d', isset($p['rev']) ? (int) $p['rev'] : 0)) : '';
         if (!isset(self::$kinds[$e])) { return MZC_Api::fail('این نسخه پیدا نشد.', 404); }
@@ -357,6 +358,7 @@ final class MZC_Rev
     /** ?rev=: the fields in which that version differs from the record now (to choose from). */
     public static function rest_compare($req)
     {
+        $a = MZC_Staff::auth($req); if ($a instanceof WP_REST_Response) { return $a; }
         $rev = (int) $req->get_param('rev'); $e = self::rev_entity($rev); if (!isset(self::$kinds[$e])) { return MZC_Api::fail('این نسخه پیدا نشد.', 404); }
         $a = self::allowed($req, $e, 1); if ($a instanceof WP_REST_Response) { return $a; }
         $c = self::compare($rev); if (!$c) { return MZC_Api::fail('این نسخه یا پرونده پیدا نشد.', 404); }
@@ -367,6 +369,7 @@ final class MZC_Rev
     /** {rev, fields: [keys]}: the chosen fields of that version become the record's. */
     public static function rest_pick($req)
     {
+        $a = MZC_Staff::auth($req); if ($a instanceof WP_REST_Response) { return $a; }
         $p = MZC_Api::body($req); $rev = isset($p['rev']) ? (int) $p['rev'] : 0; $e = self::rev_entity($rev);
         if (!isset(self::$kinds[$e])) { return MZC_Api::fail('این نسخه پیدا نشد.', 404); }
         $a = self::allowed($req, $e, 2); if ($a instanceof WP_REST_Response) { return $a; }

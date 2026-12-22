@@ -43,6 +43,12 @@ final class MZC_Stock
         return $db->get_row($db->prepare('SELECT p.*, ' . self::stock_sql() . ' AS stock, ' . self::cost_sql() . ' FROM `' . self::t('products') . '` p WHERE p.id = %d', (int) $id), ARRAY_A);
     }
 
+    /** The products of a comma-separated list of whole numbers, each as product() gives it. */
+    public static function products_by($ids)
+    {
+        return MZC_Crm_Db::db()->get_results('SELECT p.*, ' . self::stock_sql() . ' AS stock, ' . self::cost_sql() . ' FROM `' . self::t('products') . "` p WHERE p.id IN ($ids)", ARRAY_A) ?: array();
+    }
+
     /** A page of products (name, brand, part number), with the stock of each; $instock keeps only those with at least one. */
     public static function products($q, $page, $per = 30, $cat = '', $instock = false)
     {
