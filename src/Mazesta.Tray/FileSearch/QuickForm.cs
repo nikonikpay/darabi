@@ -108,8 +108,9 @@ internal sealed class QuickForm : Form
         _list.MouseDoubleClick += (_, e) => { int i = Under(e); if (e.Button == MouseButtons.Left && i == _sel && Selected is FileRow) Open(false); };
         var menu = new ContextMenuStrip { RightToLeft = TrayText.Dir, ShowImageMargin = false };
         menu.Items.Add(TrayText.SearchOpen, null, (_, _) => Open(false)); var folder = menu.Items.Add(TrayText.SearchOpenFolder, null, (_, _) => Open(true)); var copy = menu.Items.Add(TrayText.SearchCopyPath, null, (_, _) => CopyPath());
+        var convert = menu.Items.Add(TrayText.ConvertMenu, null, (_, _) => { if (Selected is FileRow r) { Hide(); Shell.ConvertForm.Open([r.Path]); } });
         var forget = menu.Items.Add(TrayText.QuickForget, null, (_, _) => { if (KeyOf(Selected) is { } k) { _uses.Forget(k); _keep(); _used.RemoveAll(u => u.Path.Equals(k, StringComparison.OrdinalIgnoreCase)); Find(); } });
-        menu.Opening += (_, e) => { folder.Visible = copy.Visible = Selected is FileRow; forget.Visible = KeyOf(Selected) is { } k && _uses.Score(k, DateTime.UtcNow) > 0; e.Cancel = Selected is null; }; _list.ContextMenuStrip = menu;
+        menu.Opening += (_, e) => { folder.Visible = copy.Visible = Selected is FileRow; convert.Visible = Selected is FileRow f && Mazesta.Core.Pictures.ConvertFiles.Takes(f.Path); forget.Visible = KeyOf(Selected) is { } k && _uses.Score(k, DateTime.UtcNow) > 0; e.Cancel = Selected is null; }; _list.ContextMenuStrip = menu;
         _notice = new Label { Dock = DockStyle.Fill, Visible = false, ForeColor = Text2, Font = Theme.Reg(10.5f), TextAlign = ContentAlignment.MiddleCenter, RightToLeft = TrayText.Dir, Padding = new Padding(U(24)) };
 
         _foot = new Canvas { Dock = DockStyle.Bottom, Height = U(38), AccessibleName = TrayText.QuickFilters }; _foot.Paint += (_, e) => DrawFoot(e.Graphics);

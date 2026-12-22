@@ -26,6 +26,7 @@ internal sealed class TrayContext : ApplicationContext
     private readonly Shell.ShellInbox _shell; private readonly Colors.ColorHost _colors; private readonly ToolStripMenuItem _color;
     private readonly Radial.WheelHost _wheel; private readonly ToolStripMenuItem _wheelItem; private (DateTimeOffset Time, HealthSample Sample)? _wheelRead; private bool _wheelAsking;
     private Space.SpaceForm? _space; private readonly EventWaitHandle _spaceSignal = new(false, EventResetMode.AutoReset, FileSearchSignals.Space); private readonly RegisteredWaitHandle _spaceWait;
+    private readonly EventWaitHandle _convertSignal = new(false, EventResetMode.AutoReset, FileSearchSignals.Convert); private readonly RegisteredWaitHandle _convertWait;
     private Volume.VolumeForm? _mixer; private readonly EventWaitHandle _mixerSignal = new(false, EventResetMode.AutoReset, FileSearchSignals.Mixer); private readonly RegisteredWaitHandle _mixerWait; private readonly Control _ui = new();
     private LibreHardwareMonitorProvider? _sensors; private readonly object _sensorLock = new(); private readonly string _configFile, _cableFile, _exitFile;
     private readonly ToolStripMenuItem _cableFixed;
@@ -62,17 +63,18 @@ internal sealed class TrayContext : ApplicationContext
         _spaceWait = ThreadPool.RegisterWaitForSingleObject(_spaceSignal, (_, _) => { try { _ui.BeginInvoke(ShowSpace); } catch (InvalidOperationException) { } }, null, Timeout.Infinite, false);
         // Explorer's right-click entries for the file tools: a selection gathered here, then the app wakes (or starts) and opens that box with it
         _shell = new Shell.ShellInbox(Path.Combine(paths.DataRoot, "tray", ShellFiles.FileName), () => { if (EventWaitHandle.TryOpenExisting(ShellFiles.Event, out var e)) using (e) e.Set(); else StartApp(""); },
-            (tool, files) => { Form f = tool == ShellFiles.Lock ? new Shell.LockForm(files) : tool == ShellFiles.Resize ? new Shell.ResizeForm(files) : new Shell.RenameForm(files, Path.Combine(paths.DataRoot, "rename", "last.json")); f.FormClosed += (_, _) => f.Dispose(); f.Show(); });
+            (tool, files) => { if (tool == ShellFiles.Convert) { Shell.ConvertForm.Open(files); return; } Form f = tool == ShellFiles.Lock ? new Shell.LockForm(files) : tool == ShellFiles.Resize ? new Shell.ResizeForm(files) : new Shell.RenameForm(files, Path.Combine(paths.DataRoot, "rename", "last.json")); f.FormClosed += (_, _) => f.Dispose(); f.Show(); });
         _colors = new Colors.ColorHost(Path.Combine(Path.GetDirectoryName(logFile) ?? "", "colors.txt"));
         _color = new ToolStripMenuItem(TrayText.Color, null, (_, _) => _colors.Pick());
         _mixerWait = ThreadPool.RegisterWaitForSingleObject(_mixerSignal, (_, _) => { try { _ui.BeginInvoke(ShowMixer); } catch (InvalidOperationException) { } }, null, Timeout.Infinite, false);
+        _convertWait = ThreadPool.RegisterWaitForSingleObject(_convertSignal, (_, _) => { try { _ui.BeginInvoke(() => Shell.ConvertForm.Open([])); } catch (InvalidOperationException) { } }, null, Timeout.Infinite, false);
         _wheel = new Radial.WheelHost(paths.ConfigFile, () =>
         [
             new("\uE721", TrayText.WheelSearch, () => { if (_files?.On == true) _files.OpenQuick(); else Notify(TrayText.SearchIsOff); }), new("\uE9D2", TrayText.WheelOverlay, ToggleOverlay), new("\uE767", TrayText.WheelMixer, ShowMixer), new("\uEF3C", TrayText.WheelColor, () => _colors.Pick()),
             new("\uEDA2", TrayText.WheelSpace, ShowSpace), new("\uE7E8", TrayText.WheelPower, Menu: _power.Alone), new("\uE9CA", TrayText.WheelFans, Menu: _fans.Alone), new("\uE7F4", TrayText.WheelGpu, Menu: _gpu.Alone),
         ], WheelTemps, FreshTemps);
         _wheelItem = new ToolStripMenuItem(TrayText.Wheel, null, (_, _) => _wheel.Open(0));
-        menu.Items.AddRange([open, new ToolStripMenuItem(TrayText.Summary, null, (_, _) => ShowSummary()), _checkNow, _cableFixed, _quick, _search, new ToolStripMenuItem(TrayText.Space, null, (_, _) => ShowSpace()), new ToolStripMenuItem(TrayText.Mixer, null, (_, _) => ShowMixer()), _color, _wheelItem, new ToolStripSeparator(), _overlay, _gpu.Menu, _fans.Menu, _rgb.Menu, _power.Menu, ProtectionMenu(), new ToolStripSeparator(),
+        menu.Items.AddRange([open, new ToolStripMenuItem(TrayText.Summary, null, (_, _) => ShowSummary()), _checkNow, _cableFixed, _quick, _search, new ToolStripMenuItem(TrayText.Space, null, (_, _) => ShowSpace()), new ToolStripMenuItem(TrayText.Mixer, null, (_, _) => ShowMixer()), new ToolStripMenuItem(TrayText.ConvertTitle, null, (_, _) => Shell.ConvertForm.Open([])), _color, _wheelItem, new ToolStripSeparator(), _overlay, _gpu.Menu, _fans.Menu, _rgb.Menu, _power.Menu, ProtectionMenu(), new ToolStripSeparator(),
             _status, new ToolStripSeparator(), new ToolStripMenuItem(TrayText.Exit, null, (_, _) => ExitThread())]);
         menu.Opening += (_, e) => { if (TrayText.Fa != _fa) { e.Cancel = true; Restart = true; _ui.BeginInvoke(ExitThread); return; } _overlay.Checked = OverlayShown(); _search.Visible = _quick.Visible = _files?.On == true; _quick.Text = TrayText.QuickMenu(_files?.QuickShortcut); _search.Text = TrayText.SearchMenu(_files?.Shortcut); _color.Text = TrayText.ColorMenu(_colors.Shortcut); _wheelItem.Text = TrayText.WheelMenu(_wheel.Shortcut); };
         _icon = new NotifyIcon { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath) ?? SystemIcons.Shield, Text = TrayText.Title, ContextMenuStrip = menu, Visible = true };
@@ -94,6 +96,7 @@ internal sealed class TrayContext : ApplicationContext
         [
             (Tool(TrayText.OpenApp, "برنامه تست بنچمارک open app test benchmark", "\uE80F"), OpenApp), (Tool(TrayText.Summary, "دما سلامت temperature health status", "\uE9D9"), ShowSummary), (Tool(TrayText.CheckNow, "دما سلامت check temperature", "\uE73E"), () => _checkNow.PerformClick()),
             (Tool(TrayText.Search, "فایل پوشه file folder search", "\uE721"), () => _files?.Open()), (Tool(TrayText.Space, "حجم درایو پر شده فضای خالی disk space full size", "\uEDA2"), ShowSpace), (Tool(TrayText.Mixer, "ولوم میکسر volume mixer mute", "\uE767"), ShowMixer),
+            (Tool(TrayText.ConvertTitle, "تغییر فرمت پی دی اف فتوشاپ جی پی جی convert image pdf psd jpg png webp heic format", "\uE8AB"), () => Shell.ConvertForm.Open([])),
             (Tool(TrayText.Color, "کالر پیکر color picker hex", "\uEF3C"), () => _colors.Pick()), (Tool(TrayText.Overlay, "اورلی فریم overlay fps", "\uE9D2"), ToggleOverlay),
         ]);
         _files.SettingsRead += _wheel.Apply;
@@ -417,7 +420,7 @@ internal sealed class TrayContext : ApplicationContext
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing) { _power.Dispose(); _keys?.Dispose(); _files?.Dispose(); _mixerWait.Unregister(null); _mixerSignal.Dispose(); _mixer?.Dispose(); _spaceWait.Unregister(null); _spaceSignal.Dispose(); _space?.Dispose(); _shell.Dispose(); _wheel.Dispose(); _colors.Dispose(); _ui.Dispose(); _auto.Dispose(); _rgb.Dispose(); _temps.Dispose(); _health.Dispose(); _ram.Dispose(); _gpuAtStart.Dispose(); _summary?.Dispose(); lock (_sensorLock) CloseSensors(); _icon.Visible = false; _icon.Dispose(); }
+        if (disposing) { _power.Dispose(); _keys?.Dispose(); _files?.Dispose(); _mixerWait.Unregister(null); _mixerSignal.Dispose(); _mixer?.Dispose(); _spaceWait.Unregister(null); _spaceSignal.Dispose(); _space?.Dispose(); _shell.Dispose(); _wheel.Dispose(); _convertWait.Unregister(null); _convertSignal.Dispose(); _colors.Dispose(); _ui.Dispose(); _auto.Dispose(); _rgb.Dispose(); _temps.Dispose(); _health.Dispose(); _ram.Dispose(); _gpuAtStart.Dispose(); _summary?.Dispose(); lock (_sensorLock) CloseSensors(); _icon.Visible = false; _icon.Dispose(); }
         base.Dispose(disposing);
     }
 }

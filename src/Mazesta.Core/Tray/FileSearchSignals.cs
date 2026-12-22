@@ -19,6 +19,8 @@ public static class FileSearchSignals
     /// <summary>Opens the tray's round menu at the pointer.</summary>
     public const string Wheel = @"Local\Mazesta.Wheel.Show";
     public const string DefaultWheelKey = "Ctrl+Alt+W";
+    /// <summary>Opens the tray's converter (pictures, PDF, Photoshop files) with nothing chosen yet.</summary>
+    public const string Convert = @"Local\Mazesta.Convert.Show";
     /// <summary>Opens the tray's disk-space window.</summary>
     public const string Space = @"Local\Mazesta.Space.Show";
 }

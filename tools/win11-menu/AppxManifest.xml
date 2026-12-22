@@ -29,6 +29,7 @@
           <desktop5:Verb Id="MazestaLocks" Clsid="7b1e4c52-3a1d-4f0e-9a51-6d2c0f5a1a01" />
           <desktop5:Verb Id="MazestaResize" Clsid="7b1e4c52-3a1d-4f0e-9a51-6d2c0f5a1a02" />
           <desktop5:Verb Id="MazestaRename" Clsid="7b1e4c52-3a1d-4f0e-9a51-6d2c0f5a1a03" />
+          <desktop5:Verb Id="MazestaConvert" Clsid="7b1e4c52-3a1d-4f0e-9a51-6d2c0f5a1a04" />
         </desktop5:ItemType>
       </desktop4:FileExplorerContextMenus>
     </desktop4:Extension>
@@ -38,6 +39,7 @@
           <com:Class Id="7b1e4c52-3a1d-4f0e-9a51-6d2c0f5a1a01" Path="ShellMenu\MazestaShell.dll" ThreadingModel="STA" />
           <com:Class Id="7b1e4c52-3a1d-4f0e-9a51-6d2c0f5a1a02" Path="ShellMenu\MazestaShell.dll" ThreadingModel="STA" />
           <com:Class Id="7b1e4c52-3a1d-4f0e-9a51-6d2c0f5a1a03" Path="ShellMenu\MazestaShell.dll" ThreadingModel="STA" />
+          <com:Class Id="7b1e4c52-3a1d-4f0e-9a51-6d2c0f5a1a04" Path="ShellMenu\MazestaShell.dll" ThreadingModel="STA" />
         </com:SurrogateServer>
       </com:ComServer>
     </com:Extension>

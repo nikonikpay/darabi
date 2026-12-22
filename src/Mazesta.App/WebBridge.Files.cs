@@ -111,6 +111,8 @@ public sealed partial class WebBridge
         Method("quick.open", _ => new { on = _config.FileSearch, open = _config.FileSearch && SignalTray(Mazesta.Core.Tray.FileSearchSignals.Quick) });
         // each program's volume: the panel lives in the tray (it works with the app closed too)
         Method("mixer.open", _ => new { open = SignalTray(Mazesta.Core.Tray.FileSearchSignals.Mixer) });
+        // pictures, PDF and Photoshop files to JPG, PNG or PDF: the tray's converter window, which picks its own files
+        Method("convert.open", _ => new { open = SignalTray(Mazesta.Core.Tray.FileSearchSignals.Convert) });
         // the tray's round menu, at the pointer
         Method("wheel.open", _ => new { open = SignalTray(Mazesta.Core.Tray.FileSearchSignals.Wheel) });
         Method("search.state", _ => new { on = _config.FileSearch, key = Mazesta.Core.Tray.Hotkey.Normalize(_config.FileSearchKey) ?? Mazesta.Core.Tray.FileSearchSignals.DefaultKey,

@@ -62,6 +62,30 @@ internal static class TrayText
     public static string SpaceSub => T("پوشه‌ها و فایل‌های بزرگ هر درایو، از بزرگ به کوچک", "The biggest folders and files of each drive, largest first");
     public static string LockSub => T("برنامه‌هایی که این فایل را در دست دارند و راه بستن آن‌ها", "The programs that hold this file, and a way to close them");
     public static string RenameSub => T("پیش‌نمایش نام‌های تازه؛ تا چیزی تکراری یا نامعتبر نباشد تغییری داده نمی‌شود", "A preview of the new names; nothing is renamed while a name is duplicated or invalid");
+    public static string ConvertTitle => T("تبدیل عکس، PDF و PSD", "Convert pictures, PDF and PSD");
+    public static string ConvertSub => T("به JPG، PNG یا PDF: فایل تازه کنار فایل اصلی ساخته می‌شود و اصل دست نمی‌خورد", "To JPG, PNG or PDF: the new file is made beside the original, which is left alone");
+    public static string ConvertMenu => T("تبدیل به JPG، PNG یا PDF…", "Convert to JPG, PNG or PDF…");
+    public static string ConvertTo => T("تبدیل به", "Convert to");
+    public static string ConvertRun => T("تبدیل کن", "Convert");
+    public static string ConvertStop => T("توقف", "Stop");
+    public static string ConvertAdd => T("افزودن فایل…", "Add files…");
+    public static string ConvertFile => T("فایل", "File");
+    public static string ConvertKinds => T("عکس، PDF و PSD", "Pictures, PDF and PSD");
+    public static string ConvertNone => T("هنوز فایلی انتخاب نشده است.", "No file chosen yet.");
+    public static string ConvertPages(int n) => T($"{n} صفحه", $"{n} pages");
+    public static string ConvertProgress(int i, int n, int page, int pages) => T($"فایل {i} از {n}", $"File {i} of {n}") + (pages > 1 ? T($"، صفحهٔ {page} از {pages}…", $", page {page} of {pages}…") : "…");
+    public static string ConvertDone(int ok, int n) => T($"{ok} فایل از {n} تبدیل شد.", $"{ok} of {n} files converted.");
+    public static string ConvertError(string code) => code switch
+    {
+        "same" => T("همین حالا هم در همین قالب است.", "It already is in this format."),
+        "format" => T("این قالب روی این ویندوز خوانده نمی‌شود (کدک آن نصب نیست یا فایل خراب است).", "This Windows cannot read this format (its codec is not installed, or the file is damaged)."),
+        "password" => T("این PDF رمز دارد و باز نشد.", "This PDF needs a password."),
+        "merged" => T("تصویر نهایی در این PSD ذخیره نشده است؛ در فتوشاپ با گزینهٔ Maximize Compatibility ذخیره‌اش کنید.", "This PSD holds no finished picture; save it in Photoshop with Maximize Compatibility on."),
+        "mode" => T("این حالت رنگ فتوشاپ (مثلاً Lab) پشتیبانی نمی‌شود.", "This Photoshop colour mode (Lab, for example) is not supported."),
+        "size" => T("این تصویر برای تبدیل خیلی بزرگ است.", "This picture is too large to convert."),
+        "stopped" => T("متوقف شد و چیزی ساخته نشد.", "Stopped; nothing was made."),
+        _ => code,
+    };
     public static string ResizeTitle => T("کوچک کردن عکس‌ها", "Shrink pictures");
     public static string ResizeSub => T("برای پیام‌رسان یا ایمیل: یک نسخهٔ کوچک‌تر کنار هر عکس ساخته می‌شود و اصل دست نمی‌خورد", "For chat or email: a smaller copy is made beside each picture and the original is left alone");
     public static string ResizeSize => T("بلندترین ضلع", "Longest side");

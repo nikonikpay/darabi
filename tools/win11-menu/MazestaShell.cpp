@@ -1,6 +1,6 @@
 // Windows 11's top-level right-click entries for the file tools (what holds it open, make pictures smaller, rename these).
 // A tiny native IExplorerCommand server, loaded by Explorer through the sparse package (see build.ps1). It holds no logic: the titles and the tray program's
-// path come from %LOCALAPPDATA%\Mazesta\shell\menu.txt (written by the app, UTF-8, lines "lock=...", "resize=...", "rename=...", "tray=C:\...\MazestaTray.exe"),
+// path come from %LOCALAPPDATA%\Mazesta\shell\menu.txt (written by the app, UTF-8, lines "lock=...", "resize=...", "rename=...", "convert=...", "tray=C:\...\MazestaTray.exe"),
 // and Invoke starts the same command the classic menu does: MazestaTray.exe --shell <tool> "<path>" once per selected file.
 #include <windows.h>
 #include <shobjidl_core.h>
@@ -15,6 +15,7 @@
 static const GUID kLock = { 0x7b1e4c52, 0x3a1d, 0x4f0e, { 0x9a, 0x51, 0x6d, 0x2c, 0x0f, 0x5a, 0x1a, 0x01 } };
 static const GUID kResize = { 0x7b1e4c52, 0x3a1d, 0x4f0e, { 0x9a, 0x51, 0x6d, 0x2c, 0x0f, 0x5a, 0x1a, 0x02 } };
 static const GUID kRename = { 0x7b1e4c52, 0x3a1d, 0x4f0e, { 0x9a, 0x51, 0x6d, 0x2c, 0x0f, 0x5a, 0x1a, 0x03 } };
+static const GUID kConvert = { 0x7b1e4c52, 0x3a1d, 0x4f0e, { 0x9a, 0x51, 0x6d, 0x2c, 0x0f, 0x5a, 0x1a, 0x04 } };
 static LONG g_refs = 0;
 
 static std::wstring Setting(const wchar_t* name) {
@@ -46,6 +47,13 @@ static bool IsImage(const std::wstring& path) {
     const wchar_t* ext = PathFindExtensionW(path.c_str());
     for (const wchar_t* e : { L".jpg", L".jpeg", L".png", L".bmp", L".gif", L".tif", L".tiff", L".webp", L".heic" }) if (_wcsicmp(ext, e) == 0) return true;
     return false;
+}
+
+// the same list as ConvertFiles.Extensions
+static bool Converts(const std::wstring& path) {
+    const wchar_t* ext = PathFindExtensionW(path.c_str());
+    for (const wchar_t* e : { L".heif", L".avif", L".pdf", L".psd", L".psb" }) if (_wcsicmp(ext, e) == 0) return true;
+    return IsImage(path);
 }
 
 static std::vector<std::wstring> Paths(IShellItemArray* items) {
@@ -81,12 +89,13 @@ public:
         *state = ECS_ENABLED;
         if (_tool == L"lock") { DWORD n = 0; if (!items || FAILED(items->GetCount(&n)) || n != 1) *state = ECS_HIDDEN; }   // it checks one file, not a selection
         if (_tool == L"resize") { bool any = false; for (auto& p : Paths(items)) if (IsImage(p)) any = true; if (!any) *state = ECS_HIDDEN; }
+        if (_tool == L"convert") { bool any = false; for (auto& p : Paths(items)) if (Converts(p)) any = true; if (!any) *state = ECS_HIDDEN; }
         return S_OK;
     }
     STDMETHODIMP Invoke(IShellItemArray* items, IBindCtx*) override {
         std::wstring tray = Setting(L"tray"); if (tray.empty()) return E_FAIL;
         for (auto& p : Paths(items)) {
-            if (_tool == L"resize" && !IsImage(p)) continue;
+            if (_tool == L"resize" && !IsImage(p) || _tool == L"convert" && !Converts(p)) continue;
             std::wstring cmd = L"\"" + tray + L"\" --shell " + _tool + L" \"" + p + L"\"";
             STARTUPINFOW si{}; si.cb = sizeof si; PROCESS_INFORMATION pi{};
             if (CreateProcessW(nullptr, cmd.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi)) { CloseHandle(pi.hThread); CloseHandle(pi.hProcess); }
@@ -119,6 +128,7 @@ STDAPI DllGetClassObject(REFCLSID clsid, REFIID id, void** o) {
     if (clsid == kLock) f = new Factory(L"lock", L"What is holding this open?");
     else if (clsid == kResize) f = new Factory(L"resize", L"Make pictures smaller");
     else if (clsid == kRename) f = new Factory(L"rename", L"Rename together");
+    else if (clsid == kConvert) f = new Factory(L"convert", L"Convert to JPG, PNG or PDF");
     if (!f) { *o = nullptr; return CLASS_E_CLASSNOTAVAILABLE; }
     HRESULT hr = f->QueryInterface(id, o); f->Release(); return hr;
 }

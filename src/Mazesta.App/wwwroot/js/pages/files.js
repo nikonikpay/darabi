@@ -182,6 +182,17 @@ export function wheelBox(i) {
     body: [h("div", { class: "btn-row", style: { marginTop: 0 } }, open), msg, h("p", { class: "note" }, t("Files_Wheel_How"))] });
 }
 
+// Pictures, PDF and Photoshop files to JPG, PNG or PDF: the converter is a window of the tray's, the same one Explorer's right-click entry opens.
+export function convertBox(i) {
+  const msg = h("p", { class: "msg", "aria-live": "polite" });
+  const open = h("button", { class: "btn primary", onclick: async () => {
+    const r = await call("convert.open");
+    msg.className = r.open ? "msg" : "msg fail"; msg.textContent = r.open ? "" : t("Files_Search_NoTray");
+  } }, icon("image"), t("Files_Convert_Open"));
+  return box({ ico: "image", cls: "p-tool", title: t("Files_Convert_Title"), sub: t("Files_Convert_Sub"), i, a: "convert",
+    body: [h("div", { class: "btn-row", style: { marginTop: 0 } }, open), msg, h("p", { class: "note" }, t("Files_Convert_How"))] });
+}
+
 // Bytes as people read them (1 KB = 1024 bytes, as Explorer shows), Latin digits in a .lat run.
 export function bytes(n) {
   const u = ["B", "KB", "MB", "GB", "TB"]; let i = 0, v = n;

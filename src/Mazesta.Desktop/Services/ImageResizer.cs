@@ -44,7 +44,7 @@ public static class ImageResizer
     }
 
     // EXIF 0x0112: how the camera was held; the pixels are turned so that every viewer shows the picture upright without the tag.
-    private static void Turn(Image img)
+    public static void Turn(Image img)
     {
         if (!img.PropertyIdList.Contains(0x0112)) return;
         var turn = img.GetPropertyItem(0x0112)?.Value is { Length: > 0 } v ? v[0] switch

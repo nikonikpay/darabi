@@ -156,6 +156,7 @@ public sealed unsafe class LampArrayKeyboard : IDisposable
 internal static unsafe class WinRt
 {
     public static readonly Guid IidLampArrayStatics = new("7bb8c98d-5fc1-452d-bb1f-4ad410d398ff"), IidDeviceInformationStatics = new("c17f100e-3a46-4a78-8013-769dc9b97390"), IidAsyncInfo = new("00000036-0000-0000-c000-000000000046");
+    [DllImport("combase.dll")] private static extern int RoActivateInstance(nint classId, out nint instance);
     [DllImport("combase.dll")] private static extern int RoGetActivationFactory(nint classId, in Guid iid, out nint factory);
     [DllImport("combase.dll", CharSet = CharSet.Unicode)] private static extern int WindowsCreateString(string s, int length, out nint hstring);
     [DllImport("combase.dll")] private static extern int WindowsDeleteString(nint hstring);
@@ -174,8 +175,18 @@ internal static unsafe class WinRt
         try { Check(RoGetActivationFactory(name, in iid, out var f)); return f; } finally { Delete(name); }
     }
 
-    /// <summary>Waits (polling, at most <paramref name="ms"/>) for an IAsyncOperation and returns its result (an interface pointer the caller releases).</summary>
-    public static nint Await(nint op, int ms)
+    /// <summary>A new object of a class that needs nothing to be made, as the interface asked for.</summary>
+    public static nint Activate(string className, Guid iid)
+    {
+        nint name = Create(className), o = 0;
+        try { Check(RoActivateInstance(name, out o)); nint asked; Check(((delegate* unmanaged[Stdcall]<nint, Guid*, nint*, int>)At(o, 0))(o, &iid, &asked)); return asked; } finally { Release(o); Delete(name); }
+    }
+
+    /// <summary>Waits for an IAsyncOperation (<see cref="Wait"/>) and returns its result (an interface pointer the caller releases).</summary>
+    public static nint Await(nint op, int ms) { Wait(op, ms); nint result; Check(((delegate* unmanaged[Stdcall]<nint, nint*, int>)At(op, 8))(op, &result)); return result; }   // GetResults
+
+    /// <summary>Waits (polling, at most <paramref name="ms"/>) until an asynchronous call is done; one that failed throws, with its own error as the HResult.</summary>
+    public static void Wait(nint op, int ms)
     {
         nint info; var iid = IidAsyncInfo; Check(((delegate* unmanaged[Stdcall]<nint, Guid*, nint*, int>)At(op, 0))(op, &iid, &info));
         try
@@ -185,12 +196,11 @@ internal static unsafe class WinRt
             {
                 int status; Check(((delegate* unmanaged[Stdcall]<nint, int*, int>)At(info, 7))(info, &status));   // 0 started, 1 completed, 2 cancelled, 3 failed
                 if (status == 1) break;
-                if (status != 0) throw new InvalidOperationException("A WinRT call ended with status " + status);
+                if (status != 0) { int error = 0; ((delegate* unmanaged[Stdcall]<nint, int*, int>)At(info, 8))(info, &error); throw new InvalidOperationException($"A WinRT call ended with status {status} (0x{error:X8})") { HResult = error }; }
                 if (clock.ElapsedMilliseconds > ms) { ((delegate* unmanaged[Stdcall]<nint, int>)At(info, 9))(info); throw new TimeoutException(); }
                 Thread.Sleep(5);
             }
         }
         finally { Release(info); }
-        nint result; Check(((delegate* unmanaged[Stdcall]<nint, nint*, int>)At(op, 8))(op, &result)); return result;   // GetResults
     }
 }
