@@ -41,7 +41,7 @@ public class MemorySequenceTests
     [Fact] public async Task A_short_run_of_a_preset_passes_with_its_rounds_in_the_account()
     {
         var options = new TestOptions(MemorySequenceExecutor.Definition, new Dictionary<string, string> { [MemorySequenceExecutor.PresetOption] = "quick", [MemoryPatternExecutor.SizeOption] = "64" });
-        var result = await new MemorySequenceExecutor(new FixedProbe(64L << 30, 60L << 30)).RunAsync(new(2, new FakeClock(T0), null, null, options), CancellationToken.None);
+        var result = await new MemorySequenceExecutor(new FixedProbe(64L << 30, 60L << 30)).RunAsync(new(8, new FakeClock(T0), null, null, options), CancellationToken.None);
         Assert.Equal(TestOutcome.Passed, result.Outcome); Assert.Equal(0, result.ErrorCount); Assert.Contains("preset 'quick'", result.Detail); Assert.Contains("tested=64 MiB", result.Detail);
     }
 

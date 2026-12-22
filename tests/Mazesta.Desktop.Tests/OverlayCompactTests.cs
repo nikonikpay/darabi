@@ -1,6 +1,7 @@
 using Mazesta.Core.Hardware; using Mazesta.Core.Overlay; using Mazesta.Desktop.ViewModels; using Mazesta.Desktop.Views; using Mazesta.Monitoring; using Mazesta.Monitoring.Tests.Fakes; using Xunit;
 namespace Mazesta.Desktop.Tests;
 
+[Collection("overlay drawing")]   // the shared fonts belong to one drawing thread, as in the app
 public class OverlayCompactTests
 {
     private sealed class Frames(FrameRateReading reading) : IFrameRateSource { public bool Start() => true; public void Stop() { } public FrameRateReading? Read() => reading; public string? Problem => null; }

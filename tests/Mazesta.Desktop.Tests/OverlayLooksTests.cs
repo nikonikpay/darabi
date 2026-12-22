@@ -2,6 +2,7 @@ using Mazesta.Core.Hardware; using Mazesta.Core.Overlay; using Mazesta.Desktop.V
 namespace Mazesta.Desktop.Tests;
 
 /// <summary>Every look, in both languages, with the longest frame texts a game can give (two upscalers and two frame-generators loaded): each draws without failing and keeps to a sane size.</summary>
+[Collection("overlay drawing")]   // the shared fonts belong to one drawing thread, as in the app
 public class OverlayLooksTests
 {
     private sealed class Frames(FrameRateReading reading) : IFrameRateSource { public bool Start() => true; public void Stop() { } public FrameRateReading? Read() => reading; public string? Problem => null; }

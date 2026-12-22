@@ -3,6 +3,7 @@ using Mazesta.Desktop.ViewModels; using Mazesta.Desktop.Views;
 namespace Mazesta.Desktop.Tests;
 
 /// <summary>The one native window left (the web page draws everything else): its picture is drawn without a window or a screen.</summary>
+[Collection("overlay drawing")]   // the shared fonts belong to one drawing thread, as in the app
 public class ViewLoadTests
 {
     /// <summary>The overlay drawn with live-looking values in each layout; with MAZESTA_RENDER_DIR set, saved there as pictures for a look by eye.</summary>
