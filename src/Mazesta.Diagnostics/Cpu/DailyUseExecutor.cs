@@ -1,4 +1,4 @@
-using System.Diagnostics; using System.Text.Json;
+using System.Diagnostics; using Mazesta.Core.Testing; using System.Text.Json;
 namespace Mazesta.Diagnostics.Cpu;
 
 /// <summary>
@@ -93,7 +93,9 @@ public sealed class DailyUseExecutor : ITestExecutor
             }
             catch (OperationCanceledException) { return Result(TestOutcome.Cancelled); }
             request.Progress?.Invoke(new TestProgress(1, "Test_Status_Running"));
-            return Result(_errors.Sum() > 0 ? TestOutcome.Failed : TestOutcome.Passed);
+            // A phase without one checked piece of work, or a core no burst reached, was not tested: never a full pass.
+            var shortOf = (_work.Any(n => n == 0) || _burstsOnCore.Any(n => n == 0) ? ShortReason.Time : 0) | (_unpinned.Count > 0 ? ShortReason.Coverage : 0);
+            return _errors.Sum() > 0 ? Result(TestOutcome.Failed) : shortOf == ShortReason.None ? Result(TestOutcome.Passed) : Result(TestOutcome.Inconclusive) with { Short = shortOf };
         }
 
         private bool TimeUp => _total.Elapsed >= _duration || ct.IsCancellationRequested;
@@ -124,6 +126,7 @@ public sealed class DailyUseExecutor : ITestExecutor
         private void Bursts(TimeSpan until)
         {
             var seed = CpuIntegerExecutor.Seed(); var a = new ulong[CpuIntegerExecutor.Elements];
+            int pause = (int)Math.Clamp((until - _total.Elapsed).TotalMilliseconds / Math.Max(1, cores.Count), 11, 2001);   // shorter in a short phase, so the bursts still reach every core
             try
             {
                 while (_total.Elapsed < until && !ct.IsCancellationRequested)
@@ -138,7 +141,7 @@ public sealed class DailyUseExecutor : ITestExecutor
                         _work[(int)Phase.Bursts] += blocks;
                         if (cores.Count > 0) { _burstsOnCore[c]++; _errorsOnCore[c] += wrong; }
                         Wrong(Phase.Bursts, wrong, cores.Count > 0 ? $"core {cores[c].Index}" : "unpinned");
-                        if (!Rest(_rng.Next(10, 2001), until)) break;
+                        if (!Rest(_rng.Next(10, pause), until)) break;
                     }
             }
             finally { if (cores.Count > 0) CpuTopology.Pin(cores[0].Group, cores.Aggregate(0UL, (m, x) => x.Group == cores[0].Group ? m | x.Mask : m)); }   // back to every processor of the group
@@ -147,7 +150,8 @@ public sealed class DailyUseExecutor : ITestExecutor
         private void Idle(TimeSpan until)
         {
             var seed = CpuIntegerExecutor.Seed(); var a = new ulong[CpuIntegerExecutor.Elements];
-            while (Rest(_rng.Next(5_000, 15_001), until))
+            int most = (int)Math.Max(1, (until - _total.Elapsed).TotalMilliseconds / 2);   // a short phase is still woken once
+            while (Rest(Math.Min(_rng.Next(5_000, 15_001), most), until))
             {
                 _wakes++; _work[(int)Phase.Idle]++;
                 Wrong(Phase.Idle, IntegerBlock(a, seed), "a block computed on waking from idle");
@@ -219,7 +223,7 @@ public sealed class DailyUseExecutor : ITestExecutor
                 + (_unpinned.Count > 0 ? $"; Windows would not pin bursts to core(s) {string.Join(", ", _unpinned.Order())}" : "")
                 + (_errorsOnCore.Any(e => e > 0) ? $"; wrong results on core(s) {string.Join(", ", _errorsOnCore.Select((e, i) => (e, i)).Where(x => x.e > 0).Select(x => $"{cores[x.i].Index} ×{x.e}"))}" : "")
                 + (_firstError.Length > 0 ? $"; {_firstError}" : "");
-            return new(Definition.Id, outcome, started, request.Clock.UtcNow, _errors.Sum(), detail);
+            return new(Definition.Id, outcome, started, request.Clock.UtcNow, _errors.Sum(), detail) { Checks = _work.Sum() };
         }
     }
 

@@ -16,6 +16,12 @@ public class DailyUseTests
         var r = await new DailyUseExecutor([]).RunAsync(new(12, new FakeClock(T0), p => { if (p.Stage is { } s) lock (stages) stages.Add(s); }, null, options), CancellationToken.None);
         Assert.Equal(TestOutcome.Passed, r.Outcome); Assert.Equal(0, r.ErrorCount);
         foreach (var p in Enum.GetValues<DailyUseExecutor.Phase>()) Assert.Contains($"Test_Daily_Phase_{p}", stages);
-        Assert.Contains("1 whole cycle(s)", r.Detail);
+        Assert.Contains("1 whole cycle(s)", r.Detail); Assert.DoesNotContain(" 0 unit(s)", r.Detail); Assert.DoesNotContain("; 0 wake(s)", r.Detail);
+    }
+
+    [Fact] public async Task A_run_too_short_for_every_phase_is_not_a_full_pass()
+    {
+        var r = await new DailyUseExecutor([]).RunAsync(new(1, new FakeClock(T0), null, null, TestOptions.None(DailyUseExecutor.Definition)), CancellationToken.None);
+        Assert.Equal((TestOutcome.Inconclusive, Mazesta.Core.Testing.ShortReason.Time, 0L), (r.Outcome, r.Short, r.ErrorCount)); Assert.True(r.Checks > 0);
     }
 }

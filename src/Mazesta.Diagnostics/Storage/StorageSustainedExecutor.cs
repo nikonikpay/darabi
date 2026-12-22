@@ -1,4 +1,4 @@
-using System.Diagnostics; using Mazesta.Diagnostics.Memory;
+using System.Diagnostics; using Mazesta.Core.Testing; using Mazesta.Diagnostics.Memory;
 namespace Mazesta.Diagnostics.Storage;
 
 /// <summary>
@@ -14,7 +14,7 @@ public sealed class StorageSustainedExecutor : StorageExecutor
     public override TestDefinition Definition => Spec;
     private const int SliceBlocks = 256;   // 256 MiB
 
-    private protected override string Exercise(StorageFile file, TestExecutionRequest request, CancellationToken ct, ref long errors)
+    private protected override string Exercise(StorageFile file, TestExecutionRequest request, CancellationToken ct, ref long errors, ref long checks, ref ShortReason shortOf)
     {
         using var buffer = new NativeBlock(StorageFile.Block);
         var clock = Stopwatch.StartNew(); var slices = new List<double>(); long written = 0;
@@ -37,6 +37,7 @@ public sealed class StorageSustainedExecutor : StorageExecutor
             if (n < StorageFile.Block) { shortReads++; errors++; }
             else { long bad = MemoryPatterns.CountMismatches(buffer.Span, MemoryPatterns.RandomPass, (int)index); wrong += bad; errors += bad; }
         }
+        checks += written / StorageFile.Block; if (written < file.Length) shortOf |= ShortReason.Time;
         var a = Analyse(slices);
         request.Note("Log_StorageSustained_Done", "MB/s per 256 MiB slice; the cache ends where the speed stays under 60 % of the first slices'", a.First, a.CacheEndGiB?.ToString("F1") ?? "-", a.After, a.Slowest);
         return $"sustained sequential write of {written >> 20} MiB in 256 MiB slices, unbuffered write-through: first {a.First:F0} MB/s"

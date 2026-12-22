@@ -1,4 +1,4 @@
-using System.Diagnostics; using Mazesta.Diagnostics.Memory;
+using System.Diagnostics; using Mazesta.Core.Testing; using Mazesta.Diagnostics.Memory;
 namespace Mazesta.Diagnostics.Storage;
 
 /// <summary>
@@ -45,7 +45,7 @@ public abstract class StorageExecutor : ITestExecutor
         if (StorageFile.CheckSizeMb(fileMb) is { } invalid) return Task.FromResult(TestRunResult.Unsupported(Definition.Id, started, invalid));
         return Task.Run(() =>
         {
-            long errors = 0; var details = new List<string>(); string[] targets; int tested = 0;
+            long errors = 0, checks = 0; var shortOf = ShortReason.None; var details = new List<string>(); string[] targets; int tested = 0;
             try { targets = [.. StorageFile.Targets(options.Get(DriveOption))]; }
             catch (StorageUnavailableException ex) { return TestRunResult.Unsupported(Definition.Id, started, ex.Message); }
             bool many = targets.Length > 1;
@@ -59,7 +59,7 @@ public abstract class StorageExecutor : ITestExecutor
                 {
                     using var file = StorageFile.Create(targets[i], StorageFile.LengthOf(fileMb));
                     step.Note("Log_Storage_File", "CreateNew, FILE_FLAG_NO_BUFFERING | FILE_FLAG_WRITE_THROUGH | DELETE_ON_CLOSE", targets[i], file.Length >> 20);
-                    detail = Exercise(file, step, ct, ref errors); tested++;
+                    detail = Exercise(file, step, ct, ref errors, ref checks, ref shortOf); tested++;
                 }
                 catch (OperationCanceledException) { return new TestRunResult(Definition.Id, TestOutcome.Cancelled, started, request.Clock.UtcNow, errors, string.Join("; ", details)); }
                 catch (StorageUnavailableException ex)
@@ -84,12 +84,13 @@ public abstract class StorageExecutor : ITestExecutor
             }
             var joined = string.Join("; ", details);
             return tested == 0 && errors == 0 ? TestRunResult.Unsupported(Definition.Id, started, joined)
-                : new TestRunResult(Definition.Id, errors > 0 ? TestOutcome.Failed : TestOutcome.Passed, started, request.Clock.UtcNow, errors, joined);
+                : new TestRunResult(Definition.Id, errors > 0 ? TestOutcome.Failed : shortOf != ShortReason.None ? TestOutcome.Inconclusive : TestOutcome.Passed, started, request.Clock.UtcNow, errors, joined) { Checks = checks, Short = errors > 0 ? ShortReason.None : shortOf };
         }, CancellationToken.None);
     }
 
-    /// <summary>Runs the measurement for the request's duration; returns the human-readable evidence and adds mismatches to <paramref name="errors"/>.</summary>
-    private protected abstract string Exercise(StorageFile file, TestExecutionRequest request, CancellationToken ct, ref long errors);
+    /// <summary>Runs the measurement for the request's duration; returns the human-readable evidence and adds mismatches to <paramref name="errors"/>.
+    /// A drive the time ran out on before everything was done says so in <paramref name="shortOf"/>: the run is then not a full pass.</summary>
+    private protected abstract string Exercise(StorageFile file, TestExecutionRequest request, CancellationToken ct, ref long errors, ref long checks, ref ShortReason shortOf);
 
     protected static void Report(TestExecutionRequest request, Stopwatch clock) =>
         request.Progress?.Invoke(new TestProgress(Math.Clamp(clock.Elapsed.TotalSeconds / request.DurationSeconds, 0, 1), "Test_Status_Running"));
@@ -101,7 +102,7 @@ public sealed class StorageSequentialExecutor : StorageExecutor
     public static readonly TestDefinition Spec = new(new TestId("storage.sequential"), "Test_Storage_Sequential", 30, CommonOptions("1024"));
     public override TestDefinition Definition => Spec;
 
-    private protected override string Exercise(StorageFile file, TestExecutionRequest request, CancellationToken ct, ref long errors)
+    private protected override string Exercise(StorageFile file, TestExecutionRequest request, CancellationToken ct, ref long errors, ref long checks, ref ShortReason shortOf)
     {
         using var buffer = new NativeBlock(StorageFile.Block);
         var clock = Stopwatch.StartNew(); double writeSeconds = 0, readSeconds = 0; long bytes = 0, shortReads = 0, wrongBytes = 0; int passes = 0;
@@ -141,7 +142,7 @@ public sealed class StorageRandom4kExecutor : StorageExecutor
     public static readonly TestDefinition Spec = new(new TestId("storage.random4k"), "Test_Storage_Random4k", 30, CommonOptions("256"));
     public override TestDefinition Definition => Spec;
 
-    private protected override string Exercise(StorageFile file, TestExecutionRequest request, CancellationToken ct, ref long errors)
+    private protected override string Exercise(StorageFile file, TestExecutionRequest request, CancellationToken ct, ref long errors, ref long checks, ref ShortReason shortOf)
     {
         using var buffer = new NativeBlock(StorageFile.Block);
         // Materialise the whole file first: blocks that were never written are not tested and read back as zero without touching the media.

@@ -27,8 +27,9 @@ public class StorageTests : IDisposable
     }
     [Fact] public async Task Everyday_use_checks_its_mixed_requests_and_leaves_nothing_behind()
     {
-        var result = await new StorageDailyExecutor().RunAsync(Request(StorageDailyExecutor.Spec, _dir, 16, seconds: 2), CancellationToken.None);
-        Assert.Equal(TestOutcome.Passed, result.Outcome); Assert.Equal(0, result.ErrorCount); Assert.Contains("everyday drive use", result.Detail);
+        var result = await new StorageDailyExecutor().RunAsync(Request(StorageDailyExecutor.Spec, _dir, 16, seconds: 10), CancellationToken.None);
+        Assert.True(result.Outcome == TestOutcome.Passed, result.Detail); Assert.Equal(0, result.ErrorCount); Assert.Contains("everyday drive use", result.Detail);
+        Assert.DoesNotContain("; 0 MiB copied", result.Detail); Assert.DoesNotContain("; 0 small files", result.Detail); Assert.Contains("slowest wake from idle", result.Detail);
         Assert.Empty(Directory.GetFileSystemEntries(_dir));
     }
     [Fact] public async Task Sustained_write_reads_every_byte_back()
@@ -36,6 +37,11 @@ public class StorageTests : IDisposable
         var result = await new StorageSustainedExecutor().RunAsync(Request(StorageSustainedExecutor.Spec, _dir, 512, seconds: 30), CancellationToken.None);
         Assert.Equal(TestOutcome.Passed, result.Outcome); Assert.Contains("sustained sequential write of 512 MiB", result.Detail);
         Assert.Empty(Directory.GetFileSystemEntries(_dir));
+    }
+    [Fact] public async Task A_sustained_write_the_time_ran_out_on_is_not_a_full_pass()
+    {
+        var result = await new StorageSustainedExecutor().RunAsync(Request(StorageSustainedExecutor.Spec, _dir, 8192, seconds: 1), CancellationToken.None);
+        Assert.Equal((TestOutcome.Inconclusive, Mazesta.Core.Testing.ShortReason.Time, 0L), (result.Outcome, result.Short, result.ErrorCount)); Assert.True(result.Checks > 0);
     }
     [Fact] public void Sustained_write_finds_where_the_cache_ran_out()
     {

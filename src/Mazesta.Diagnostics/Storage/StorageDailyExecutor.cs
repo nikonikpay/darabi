@@ -1,4 +1,4 @@
-using System.Diagnostics; using Mazesta.Diagnostics.Memory;
+using System.Diagnostics; using Mazesta.Core.Testing; using Mazesta.Diagnostics.Memory;
 namespace Mazesta.Diagnostics.Storage;
 
 /// <summary>
@@ -22,14 +22,15 @@ public sealed class StorageDailyExecutor : StorageExecutor
     private const int CopyMb = 128, SmallFiles = 200, Sector = StorageFile.Sector;
     private const double StallMs = 1000;
 
-    private protected override string Exercise(StorageFile file, TestExecutionRequest request, CancellationToken ct, ref long errors)
+    private protected override string Exercise(StorageFile file, TestExecutionRequest request, CancellationToken ct, ref long errors, ref long checks, ref ShortReason shortOf)
     {
         using var buffer = new NativeBlock(StorageFile.Block);
-        var clock = Stopwatch.StartNew(); var rng = new Random(Environment.TickCount);
+        var rng = new Random(Environment.TickCount);
         long slots = file.Length / Sector; var version = new int[slots];
         // Every 4 KiB of the file written first: a place never written reads as zero without touching the media.
-        for (long offset = 0; offset < file.Length; offset += StorageFile.Block) { ct.ThrowIfCancellationRequested(); FillSlots(buffer.Span, offset / Sector, version); file.Write(buffer.Span, offset); Report(request, clock); }
-        var latency = new LatencyHistogram(); long requests = 0, wrong = 0, shortReads = 0, stalls = 0, copied = 0, smallFiles = 0; int rounds = 0; double wakeMax = 0;
+        for (long offset = 0; offset < file.Length; offset += StorageFile.Block) { ct.ThrowIfCancellationRequested(); FillSlots(buffer.Span, offset / Sector, version); file.Write(buffer.Span, offset); }
+        var clock = Stopwatch.StartNew(); double mixedMs = Math.Min(30, request.DurationSeconds * 0.4) * 1000;   // from here: on a slow drive the filling alone used up a short run, and nothing was checked. A short run shortens the phases, so each still runs
+        var latency = new LatencyHistogram(); long requests = 0, wrong = 0, shortReads = 0, stalls = 0, copied = 0, smallFiles = 0; int rounds = 0, wakes = 0; double wakeMax = 0;
         bool More() => clock.Elapsed.TotalSeconds < request.DurationSeconds && !ct.IsCancellationRequested;
         double Took(long since) { double ms = Stopwatch.GetElapsedTime(since).TotalMilliseconds; latency.Add(ms); if (ms > StallMs) stalls++; return ms; }
         void Pause(int ms) { ct.WaitHandle.WaitOne(TimeSpan.FromMilliseconds(Math.Min(ms, Math.Max(0, (request.DurationSeconds - clock.Elapsed.TotalSeconds) * 1000)))); ct.ThrowIfCancellationRequested(); }
@@ -38,7 +39,7 @@ public sealed class StorageDailyExecutor : StorageExecutor
         {
             request.Note("Log_StorageDaily_Round", null, rounds + 1, "@Test_StorageDaily_Mixed");
             // ——— mixed requests in bursts, with pauses that let the drive go to sleep ———
-            for (var phase = Stopwatch.StartNew(); phase.Elapsed.TotalSeconds < 30 && More();)
+            for (var phase = Stopwatch.StartNew(); phase.Elapsed.TotalMilliseconds < mixedMs && More();)
             {
                 int burst = rng.Next(5, 201);
                 for (int r = 0; r < burst && More(); r++)
@@ -60,7 +61,7 @@ public sealed class StorageDailyExecutor : StorageExecutor
                     requests++;
                 }
                 Report(request, clock);
-                Pause(rng.Next(20, 3001));
+                Pause((int)Math.Min(rng.Next(20, 3001), Math.Max(0, mixedMs - phase.Elapsed.TotalMilliseconds)));
             }
             // ——— a copy through the file system, read back from the drive ———
             if (More()) { request.Note("Log_StorageDaily_Round", null, rounds + 1, "@Test_StorageDaily_Copy"); long bad = Copy(file.Folder, buffer, rounds, ct); wrong += bad; errors += bad; copied += CopyMb; Report(request, clock); }
@@ -70,12 +71,12 @@ public sealed class StorageDailyExecutor : StorageExecutor
             if (More())
             {
                 request.Note("Log_StorageDaily_Round", null, rounds + 1, "@Test_StorageDaily_Idle");
-                Pause(rng.Next(10_000, 60_001));
+                Pause((int)Math.Min(rng.Next(10_000, 60_001), Math.Max(0, (request.DurationSeconds - clock.Elapsed.TotalSeconds) * 1000 - 500)));   // half a second kept for the read that wakes it
                 if (More())
                 {
                     long slot = rng.NextInt64(slots); var into = buffer.Span[..Sector];
                     long t = Stopwatch.GetTimestamp(); int n = file.Read(into, slot * Sector); double ms = Took(t);
-                    wakeMax = Math.Max(wakeMax, ms); requests++;
+                    wakeMax = Math.Max(wakeMax, ms); wakes++; requests++;
                     if (n < Sector) { shortReads++; errors++; } else { long bad = CheckSlots(into, slot, version); wrong += bad; errors += bad; }
                 }
             }
@@ -83,9 +84,10 @@ public sealed class StorageDailyExecutor : StorageExecutor
             request.Note("Log_StorageDaily_Done", null, rounds, requests, latency.Percentile(0.99), stalls, errors);
         }
         ct.ThrowIfCancellationRequested();
+        checks += requests; if (copied == 0 || smallFiles == 0 || wakes == 0) shortOf |= ShortReason.Time;
         return $"everyday drive use; {rounds} round(s); {requests} verified mixed request(s) 4 KiB-1 MiB, 70/30 read/write, latency {latency.Describe()}; "
              + $"{copied} MiB copied through the file system and read back uncached; {smallFiles} small files written, read and deleted; "
-             + $"slowest wake from idle {wakeMax:F1} ms; {stalls} request(s) over {StallMs:0} ms"
+             + (wakes > 0 ? $"slowest wake from idle {wakeMax:F1} ms; " : "") + $"{stalls} request(s) over {StallMs:0} ms"
              + (shortReads > 0 ? $"; {shortReads} short read(s)" : "") + (wrong > 0 ? $"; {wrong} byte(s) read back wrong" : "");
     }
 
