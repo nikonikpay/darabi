@@ -56,7 +56,7 @@ final class MZC_Log
         if (strpos($route, '/' . Mazesta_Connect::NS . '/') !== 0 || !($res instanceof WP_HTTP_Response)) { return $res; }
         $st = (int) $res->get_status(); $ms = (int) round((microtime(true) - self::$t0) * 1000);
         if ($st < 400 && $ms < self::SLOW_MS) { return $res; }
-        $data = $res->get_data(); $err = is_array($data) ? (isset($data['error']) ? $data['error'] : (isset($data['message']) ? $data['message'] : '')) : '';
+        $data = $res->get_data(); $err = is_array($data) ? (isset($data['error']) ? $data['error'] : (isset($data['message']) ? $data['message'] : '')) : ''; if (is_array($err)) { $err = isset($err['message']) ? $err['message'] : 'error'; }   // JSON-RPC (the MCP route)
         $ctx = array('status' => $st, 'ms' => $ms, 'method' => $req->get_method(), 'ip' => self::ip());
         if (get_current_user_id()) { $ctx['user'] = get_current_user_id(); }
         // 401/403/404 are mostly people and apps asking without a key; kept, but as warnings

@@ -28,15 +28,15 @@ final class MZC_Api
      */
     public static function once($res, $req, $route, $handler)
     {
-        $kinds = array('customers' => 'customers', 'products' => 'stock', 'builds' => 'builds', 'jobs' => 'jobs', 'ships' => 'ships', 'shortages' => '');
+        $kinds = array('customers' => 'customers', 'products' => 'stock', 'builds' => 'builds', 'jobs' => 'jobs', 'ships' => 'ships', 'shortages' => '', 'purchases' => 'stock', 'cheques' => 'accounting');
         $pre = '/' . Mazesta_Connect::NS . '/staff/'; $k = strncmp($route, $pre, strlen($pre)) === 0 ? substr($route, strlen($pre)) : '';
         if ($res !== null || !isset($kinds[$k]) || $req->get_method() !== 'POST' || self::n(self::body($req), 'id') || ($key = MZC_Acc_Api::op_key($req)) === '') { return $res; }
         // the right is checked first: a repeated id must not show a record to someone who may not make it
         $a = $kinds[$k] === '' ? MZC_Staff::auth($req) : MZC_Staff::auth($req, $kinds[$k], 1);
         if ($a instanceof WP_REST_Response) { return $a; }
-        $find = function ($id) use ($k) { switch ($k) { case 'customers': return MZC_Crm::customer($id); case 'products': return MZC_Stock::product($id); case 'builds': return MZC_Crm::build($id); case 'jobs': return MZC_Crm::job($id); case 'ships': return MZC_Ships::ship($id); default: return MZC_Desk_Api::shortage($id); } };
+        $find = function ($id) use ($k) { switch ($k) { case 'customers': return MZC_Crm::customer($id); case 'products': return MZC_Stock::product($id); case 'builds': return MZC_Crm::build($id); case 'jobs': return MZC_Crm::job($id); case 'ships': return MZC_Ships::ship($id); case 'purchases': return MZC_Stock::purchase($id); case 'cheques': return MZC_Acc::cheque($id); default: return MZC_Desk_Api::shortage($id); } };
         $out = function ($r) use ($k, $a) {
-            switch ($k) { case 'customers': return self::customer_out($r); case 'products': return self::product_out($r, $a); case 'builds': return self::build_out($r, true, $a); case 'jobs': return self::job_out($r, true, self::money_seen($a), self::cost_seen($a)); case 'ships': return MZC_Desk_Api::ship_out($r); default: return MZC_Desk_Api::short_out($r); }
+            switch ($k) { case 'customers': return self::customer_out($r); case 'products': return self::product_out($r, $a); case 'builds': return self::build_out($r, true, $a); case 'jobs': return self::job_out($r, true, self::money_seen($a), self::cost_seen($a)); case 'ships': return MZC_Desk_Api::ship_out($r); case 'purchases': return self::purchase_out($r, $a, true); case 'cheques': return MZC_Acc_Api::cheque_out($r); default: return MZC_Desk_Api::short_out($r); }
         };
         return MZC_Acc_Api::op_run($key, $find, $out, function () use ($handler, $req) { return call_user_func($handler['callback'], $req); });
     }
