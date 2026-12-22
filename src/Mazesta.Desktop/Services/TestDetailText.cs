@@ -235,6 +235,7 @@ public static partial class TestDetailText
         R(@"(\S+) not tested: (.+)", "Detail_Sto_ScanSkipped", m => [G(m, 1)], tail: 2),
         R(@"sustained sequential write of (\d+) MiB in 256 MiB slices, unbuffered write-through: first (\d+) MB/s, fell after ([\d.]+) GiB \(write cache\) to (\d+) MB/s, slowest slice (\d+) MB/s, overall (\d+) MB/s", "Detail_Sto_SustainedFell"),
         R(@"sustained sequential write of (\d+) MiB in 256 MiB slices, unbuffered write-through: first (\d+) MB/s, no lasting drop \(the cache, if any, is larger than this write\), slowest slice (\d+) MB/s, overall (\d+) MB/s", "Detail_Sto_SustainedKept"),
+        R(@"sustained sequential write of (\d+) MiB in 256 MiB slices, unbuffered write-through: too short for the speed of one slice, overall (\d+) MB/s", "Detail_Sto_SustainedShort"),
         R(@"read back (\d+) MB/s, every byte checked", "Detail_Sto_ReadBack"),
         // ——— network ———
         R(@"ICMP to (\S+)", "Detail_Net_Icmp"),

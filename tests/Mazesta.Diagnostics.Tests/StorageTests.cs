@@ -38,6 +38,11 @@ public class StorageTests : IDisposable
         Assert.Equal(TestOutcome.Passed, result.Outcome); Assert.Contains("sustained sequential write of 512 MiB", result.Detail);
         Assert.Empty(Directory.GetFileSystemEntries(_dir));
     }
+    [Fact] public async Task A_sustained_write_under_one_slice_claims_no_speed_for_it()
+    {
+        var result = await new StorageSustainedExecutor().RunAsync(Request(StorageSustainedExecutor.Spec, _dir, 64, seconds: 30), CancellationToken.None);
+        Assert.Contains("too short for the speed of one slice, overall", result.Detail); Assert.DoesNotContain("first 0 MB/s", result.Detail);
+    }
     [Fact] public async Task A_sustained_write_the_time_ran_out_on_is_not_a_full_pass()
     {
         var result = await new StorageSustainedExecutor().RunAsync(Request(StorageSustainedExecutor.Spec, _dir, 8192, seconds: 1), CancellationToken.None);

@@ -40,9 +40,11 @@ public sealed class StorageSustainedExecutor : StorageExecutor
         checks += written / StorageFile.Block; if (written < file.Length) shortOf |= ShortReason.Time;
         var a = Analyse(slices);
         request.Note("Log_StorageSustained_Done", "MB/s per 256 MiB slice; the cache ends where the speed stays under 60 % of the first slices'", a.First, a.CacheEndGiB?.ToString("F1") ?? "-", a.After, a.Slowest);
-        return $"sustained sequential write of {written >> 20} MiB in 256 MiB slices, unbuffered write-through: first {a.First:F0} MB/s"
+        return $"sustained sequential write of {written >> 20} MiB in 256 MiB slices, unbuffered write-through: "
+             + (slices.Count == 0 ? "too short for the speed of one slice" : $"first {a.First:F0} MB/s"
              + (a.CacheEndGiB is { } at ? $", fell after {at:F1} GiB (write cache) to {a.After:F0} MB/s" : ", no lasting drop (the cache, if any, is larger than this write)")
-             + $", slowest slice {a.Slowest:F0} MB/s, overall {written / Math.Max(0.001, writeSeconds) / 1e6:F0} MB/s; read back {written / Math.Max(0.001, read.Elapsed.TotalSeconds) / 1e6:F0} MB/s, every byte checked"
+             + $", slowest slice {a.Slowest:F0} MB/s")
+             + $", overall {written / Math.Max(0.001, writeSeconds) / 1e6:F0} MB/s; read back {written / Math.Max(0.001, read.Elapsed.TotalSeconds) / 1e6:F0} MB/s, every byte checked"
              + (shortReads > 0 ? $"; {shortReads} short read(s)" : "") + (wrong > 0 ? $"; {wrong} byte(s) read back wrong" : "");
     }
 

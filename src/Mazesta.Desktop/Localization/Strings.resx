@@ -5153,4 +5153,5 @@ Cancel: stop.</value></data>
   <data name="Detail_Sto_ScanDrive" xml:space="preserve"><value>The drive</value></data>
   <data name="Detail_C_Repeats" xml:space="preserve"><value>Repeats compared: {0}</value></data>
   <data name="Detail_C_Errors" xml:space="preserve"><value>Errors: {0}</value></data>
+  <data name="Detail_Sto_SustainedShort" xml:space="preserve"><value>{0} MiB written without a pause, overall {1} MB/s; too little to tell the speed at the start and where it falls</value></data>
 </root>

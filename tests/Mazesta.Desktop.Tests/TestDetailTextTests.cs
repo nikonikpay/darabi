@@ -87,6 +87,7 @@ public class TestDetailTextTests
     [InlineData("read 10.0 of 931.5 GiB (1.1 %) straight from the device, 180 MB/s; 2 bad sector(s) at 100 MiB, 120 MiB; 4 read(s) over 500 ms (slowest 900 ms); stopped before the end of the drive; stopped after 100 bad sectors")]
     [InlineData("sustained sequential write of 8192 MiB in 256 MiB slices, unbuffered write-through: first 3000 MB/s, fell after 5.5 GiB (write cache) to 900 MB/s, slowest slice 700 MB/s, overall 1500 MB/s; read back 3200 MB/s, every byte checked")]
     [InlineData("sustained sequential write of 8192 MiB in 256 MiB slices, unbuffered write-through: first 3000 MB/s, no lasting drop (the cache, if any, is larger than this write), slowest slice 700 MB/s, overall 1500 MB/s; read back 3200 MB/s, every byte checked")]
+    [InlineData("sustained sequential write of 227 MiB in 256 MiB slices, unbuffered write-through: too short for the speed of one slice, overall 77 MB/s")]
     public void No_line_of_a_test_is_left_in_the_executor_s_English(string detail)
     {
         var lines = TestDetailText.Lines(detail);

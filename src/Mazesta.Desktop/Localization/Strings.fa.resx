@@ -5153,4 +5153,5 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Detail_Sto_ScanDrive" xml:space="preserve"><value>درایو</value></data>
   <data name="Detail_C_Repeats" xml:space="preserve"><value>تکرارهای مقایسه‌شده: {0}</value></data>
   <data name="Detail_C_Errors" xml:space="preserve"><value>خطاها: {0}</value></data>
+  <data name="Detail_Sto_SustainedShort" xml:space="preserve"><value>نوشتن پیوستهٔ {0} MiB، در کل {1} MB/s؛ برای دیدن سرعت آغاز و محل افت آن کافی نبود</value></data>
 </root>
