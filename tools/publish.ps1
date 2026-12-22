@@ -105,7 +105,8 @@ if ($Only -ne "Mazesta") {
     $zip = Join-Path ([IO.Path]::GetTempPath()) "mazesta-setup-payload.7z"
     if (Test-Path $zip) { Remove-Item $zip -Force }
     Push-Location $client
-    try { & $sevenZip a -t7z -mx=9 -m0=lzma2 -md=64m -ms=on "-xr!Data" $zip * | Out-Null; if ($LASTEXITCODE -ne 0) { throw "7za failed ($LASTEXITCODE)." } } finally { Pop-Location }
+    # The app and the tray carry the same .NET files some 150 MB apart: the dictionary must reach that far to store them once (64m did not: +51 MB). Unpacking takes as much memory.
+    try { & $sevenZip a -t7z -mx=9 -m0=lzma2 -md=192m -mfb=273 -ms=on "-xr!Data" $zip * | Out-Null; if ($LASTEXITCODE -ne 0) { throw "7za failed ($LASTEXITCODE)." } } finally { Pop-Location }
     # Microsoft's WebView2 bootstrapper rides inside the installer for PCs without the runtime. It changes with Microsoft's releases, so it is checked by its
     # Authenticode signature (Microsoft's), not a pinned hash; the cache outside the repository is fetched again when that check fails.
     $webview = [IO.Path]::GetFullPath("../Mazesta-Redist/WebView2/MicrosoftEdgeWebview2Setup.exe", $repo)
