@@ -146,17 +146,18 @@ export function colorBox(i) {
 export function searchBox(i) {
   const msg = h("p", { class: "msg", "aria-live": "polite" }), how = h("p", { class: "note" }, t("Files_Search_How"));
   const label = h("span", {}, t("Files_Search_Open"));
-  const open = h("button", { class: "btn primary", onclick: async () => {
-    const r = await call("search.open");
+  const quickLabel = h("span", {}, t("Files_Search_Quick", "Ctrl+Space"));
+  const button = (method, cls, text) => h("button", { class: cls, onclick: async () => {
+    const r = await call(method);
     msg.className = r.open ? "msg" : "msg fail";
     msg.textContent = r.open ? "" : t(r.on ? "Files_Search_NoTray" : "Files_Search_Off");
-  } }, icon("search"), label);
+  } }, icon("search"), text);
   call("search.state").then((s) => {
-    label.textContent = t("Files_Search_Open_Key", s.key);
+    label.textContent = t("Files_Search_Open_Key", s.key); quickLabel.textContent = t("Files_Search_Quick", s.quick);
     if (!s.on) { msg.className = "msg fail"; msg.textContent = t("Files_Search_Off"); } else if (!s.tray) { msg.className = "msg fail"; msg.textContent = t("Files_Search_NoTray"); }
   });
   return box({ ico: "search", cls: "p-tool", title: t("Files_Search_Title"), sub: t("Files_Search_Sub"), i, a: "search",
-    body: [h("div", { class: "btn-row", style: { marginTop: 0 } }, open), msg, how] });
+    body: [h("div", { class: "btn-row", style: { marginTop: 0 } }, button("quick.open", "btn primary", quickLabel), button("search.open", "btn", label)), msg, how] });
 }
 
 // ——— Each program's volume: a panel of the tray, opened from here or from the tray icon's menu ———

@@ -21,7 +21,7 @@ internal sealed class TrayContext : ApplicationContext
     private readonly Announced _drivesAnnounced = new(); private readonly SystemErrorWatch _errors = new(new StorageEventSource(), new Mazesta.Diagnostics.Whea.WheaErrorSource()); private DateTimeOffset _errorsRead; private string? _link; private DateTimeOffset _screenWarned;
     private readonly ToolStripMenuItem _status = new() { Enabled = false }, _checkNow, _overlay;
     private readonly GpuProfilesMenu _gpu; private readonly GpuAutoSwitch _auto; private OverlayKeys? _keys; private readonly PowerTimerMenu _power; private readonly System.Windows.Forms.Timer _gpuAtStart = new() { Interval = 15_000 }; private readonly RgbMenu _rgb; private readonly FanMenu _fans;
-    private SummaryForm? _summary; private bool _checking; private FileSearch.FileSearchHost? _files; private readonly ToolStripMenuItem _search;
+    private SummaryForm? _summary; private bool _checking; private FileSearch.FileSearchHost? _files; private readonly ToolStripMenuItem _search, _quick;
     // each program's volume: the panel is made on first use; the app opens it through a named event Windows waits on (nothing polls)
     private readonly Shell.ShellInbox _shell; private readonly Colors.ColorHost _colors; private readonly ToolStripMenuItem _color;
     private Space.SpaceForm? _space; private readonly EventWaitHandle _spaceSignal = new(false, EventResetMode.AutoReset, FileSearchSignals.Space); private readonly RegisteredWaitHandle _spaceWait;
@@ -56,6 +56,7 @@ internal sealed class TrayContext : ApplicationContext
         _fans = new FanMenu(paths, StartApp, (text, kind) => _icon!.ShowBalloonTip(kind == ToolTipIcon.Info ? 5000 : 15000, TrayText.Title, text, kind));
         _cableFixed = new ToolStripMenuItem(TrayText.CableReplaced, null, async (_, _) => { var all = CableFile.Read(_cableFile); foreach (var k in all.Keys.ToList()) all[k] = CableLedger.Replaced(all[k]); CableFile.Write(_cableFile, all); await CheckHealthAsync(); }) { Visible = false };
         _search = new ToolStripMenuItem(TrayText.Search, null, (_, _) => _files?.Open());
+        _quick = new ToolStripMenuItem(TrayText.Quick, null, (_, _) => _files?.OpenQuick());
         _ui.CreateControl();
         _spaceWait = ThreadPool.RegisterWaitForSingleObject(_spaceSignal, (_, _) => { try { _ui.BeginInvoke(ShowSpace); } catch (InvalidOperationException) { } }, null, Timeout.Infinite, false);
         // Explorer's right-click entries for the file tools: a selection gathered here, then the app wakes (or starts) and opens that box with it
@@ -64,9 +65,9 @@ internal sealed class TrayContext : ApplicationContext
         _colors = new Colors.ColorHost(Path.Combine(Path.GetDirectoryName(logFile) ?? "", "colors.txt"));
         _color = new ToolStripMenuItem(TrayText.Color, null, (_, _) => _colors.Pick());
         _mixerWait = ThreadPool.RegisterWaitForSingleObject(_mixerSignal, (_, _) => { try { _ui.BeginInvoke(ShowMixer); } catch (InvalidOperationException) { } }, null, Timeout.Infinite, false);
-        menu.Items.AddRange([open, new ToolStripMenuItem(TrayText.Summary, null, (_, _) => ShowSummary()), _checkNow, _cableFixed, _search, new ToolStripMenuItem(TrayText.Space, null, (_, _) => ShowSpace()), new ToolStripMenuItem(TrayText.Mixer, null, (_, _) => ShowMixer()), _color, new ToolStripSeparator(), _overlay, _gpu.Menu, _fans.Menu, _rgb.Menu, _power.Menu, ProtectionMenu(), new ToolStripSeparator(),
+        menu.Items.AddRange([open, new ToolStripMenuItem(TrayText.Summary, null, (_, _) => ShowSummary()), _checkNow, _cableFixed, _quick, _search, new ToolStripMenuItem(TrayText.Space, null, (_, _) => ShowSpace()), new ToolStripMenuItem(TrayText.Mixer, null, (_, _) => ShowMixer()), _color, new ToolStripSeparator(), _overlay, _gpu.Menu, _fans.Menu, _rgb.Menu, _power.Menu, ProtectionMenu(), new ToolStripSeparator(),
             _status, new ToolStripSeparator(), new ToolStripMenuItem(TrayText.Exit, null, (_, _) => ExitThread())]);
-        menu.Opening += (_, e) => { if (TrayText.Fa != _fa) { e.Cancel = true; Restart = true; _ui.BeginInvoke(ExitThread); return; } _overlay.Checked = OverlayShown(); _search.Visible = _files?.On == true; _search.Text = TrayText.SearchMenu(_files?.Shortcut); _color.Text = TrayText.ColorMenu(_colors.Shortcut); };
+        menu.Opening += (_, e) => { if (TrayText.Fa != _fa) { e.Cancel = true; Restart = true; _ui.BeginInvoke(ExitThread); return; } _overlay.Checked = OverlayShown(); _search.Visible = _quick.Visible = _files?.On == true; _quick.Text = TrayText.QuickMenu(_files?.QuickShortcut); _search.Text = TrayText.SearchMenu(_files?.Shortcut); _color.Text = TrayText.ColorMenu(_colors.Shortcut); };
         _icon = new NotifyIcon { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath) ?? SystemIcons.Shield, Text = TrayText.Title, ContextMenuStrip = menu, Visible = true };
         _icon.DoubleClick += (_, _) => ShowSummary();
         _icon.BalloonTipClicked += (_, _) => { if (_link is { } l) OpenLink(l); else ShowSummary(); };
@@ -82,7 +83,13 @@ internal sealed class TrayContext : ApplicationContext
         _gpuAtStart.Tick += async (_, _) => { _gpuAtStart.Stop(); StartResident(); _gpu.ApplyAtStart(); _fans.ApplyAtStart(); await _rgb.ApplyAtStartAsync(); Memory.Release(); };
         _gpuAtStart.Start();
         // the quick file search: its index read a minute after the first checks, unless the shortcut asks for it sooner
-        _files = new FileSearch.FileSearchHost(paths.ConfigFile, TimeSpan.FromSeconds(intervals.FirstCheckSeconds + 60), Path.Combine(Path.GetDirectoryName(logFile) ?? "", "file-search.txt"));
+        _files = new FileSearch.FileSearchHost(paths.ConfigFile, TimeSpan.FromSeconds(intervals.FirstCheckSeconds + 60), Path.Combine(Path.GetDirectoryName(logFile) ?? "", "file-search.txt"),
+        [
+            (Tool(TrayText.OpenApp, "برنامه تست بنچمارک open app test benchmark", "\uE80F"), OpenApp), (Tool(TrayText.Summary, "دما سلامت temperature health status", "\uE9D9"), ShowSummary), (Tool(TrayText.CheckNow, "دما سلامت check temperature", "\uE73E"), () => _checkNow.PerformClick()),
+            (Tool(TrayText.Search, "فایل پوشه file folder search", "\uE721"), () => _files?.Open()), (Tool(TrayText.Space, "حجم درایو پر شده فضای خالی disk space full size", "\uEDA2"), ShowSpace), (Tool(TrayText.Mixer, "ولوم میکسر volume mixer mute", "\uE767"), ShowMixer),
+            (Tool(TrayText.Color, "کالر پیکر color picker hex", "\uEF3C"), () => _colors.Pick()), (Tool(TrayText.Overlay, "اورلی فریم overlay fps", "\uE9D2"), ToggleOverlay),
+        ]);
+        static Mazesta.Core.Search.QuickItem Tool(string title, string words, string glyph) => new(Mazesta.Core.Search.QuickKind.Tool, title, words + " مازستا mazesta", title, Glyph: glyph);
         _keys = new OverlayKeys(OverlayKeysFile.Read(paths.ConfigFile), ToggleOverlay, MoveOverlay, () => SignalApp(OverlaySignals.Layout), () => SignalApp(OverlaySignals.Preset), () => SignalApp(OverlaySignals.Menu));
     }
 

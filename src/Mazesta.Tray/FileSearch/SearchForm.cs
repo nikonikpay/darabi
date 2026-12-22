@@ -23,7 +23,7 @@ internal sealed class SearchForm : Form
     private readonly CheckBox _whole; private readonly ComboBox _drive; private readonly TextBox _path; private readonly Label _notice; private readonly string[] _roots;
 
     private static HashSet<string> Ext(string list) => new(list.Split(' '), StringComparer.OrdinalIgnoreCase);
-    private static readonly HashSet<string>[] Kinds =
+    internal static readonly HashSet<string>[] Kinds =
     [
         Ext("pdf doc docx xls xlsx ppt pptx txt rtf odt ods csv md epub"), Ext("jpg jpeg png gif bmp webp tif tiff svg psd ico heic raw cr2 nef arw exr hdr tga ai"),
         Ext("mp4 mkv avi mov wmv webm flv m4v ts mpg mpeg"), Ext("mp3 wav flac aac ogg m4a wma opus"), Ext("zip rar 7z tar gz bz2 xz iso cab"),
@@ -96,12 +96,12 @@ internal sealed class SearchForm : Form
         var screen = Screen.FromPoint(Cursor.Position).WorkingArea;
         bool opening = !Visible;
         if (opening) { var size = new Size(Math.Max(MinimumSize.Width, Math.Min(screen.Width * 55 / 100, LogicalToDeviceUnits(1100))), Math.Max(MinimumSize.Height, screen.Height * 60 / 100)); Bounds = new Rectangle(screen.X + (screen.Width - size.Width) / 2, screen.Y + (screen.Height - size.Height) / 3, size.Width, size.Height); }
-        Show(); Front(); _box.Focus(); _box.SelectAll();
+        Show(); Front(this); _box.Focus(); _box.SelectAll();
         if (opening) SetScope(null);
         Task.Run(() => { _drives.Refresh(); try { BeginInvoke(Find); } catch (InvalidOperationException) { } });
     }
 
-    private static string Label(string root) { try { return new DriveInfo(root).VolumeLabel; } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return ""; } }
+    internal static string Label(string root) { try { return new DriveInfo(root).VolumeLabel; } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return ""; } }
 
     // the one place the searched place changes: the controls show it, and the search runs again within it
     private void SetScope(string? text)
@@ -150,9 +150,11 @@ internal sealed class SearchForm : Form
         _hits = Sorted(_hits); _rows.Clear(); _list.Invalidate(); _list.Columns[0].Width = _list.Columns[0].Width;
     }
 
-    private List<(FileIndex Index, int Entry)> Sorted(List<(FileIndex Index, int Entry)> hits)
+    private List<(FileIndex Index, int Entry)> Sorted(List<(FileIndex Index, int Entry)> hits) => Sorted(hits, _sortCol, _sortUp);
+
+    /// <summary>By name (0), folder (1), size (2) or date (3); -1 leaves the best match first.</summary>
+    internal static List<(FileIndex Index, int Entry)> Sorted(List<(FileIndex Index, int Entry)> hits, int col, bool up)
     {
-        int col = _sortCol; bool up = _sortUp;
         if (col < 0 || hits.Count < 2) return hits;
         IEnumerable<(FileIndex Index, int Entry)> sorted;
         if (col <= 1) sorted = hits.OrderBy(h => col == 0 ? h.Index.Name(h.Entry) : h.Index.PathOf(h.Entry), StringComparer.CurrentCultureIgnoreCase);
@@ -165,7 +167,7 @@ internal sealed class SearchForm : Form
     }
 
     // size (-1 for a folder or an unreadable one) and last write time of one match
-    private static (long Size, long Ticks) Stat(FileIndex x, int e)
+    internal static (long Size, long Ticks) Stat(FileIndex x, int e)
     {
         try
         {
@@ -220,18 +222,20 @@ internal sealed class SearchForm : Form
         bool own = ext is ".exe" or ".lnk" or ".ico" or ".scr";
         string key = dir ? @"\dir" : own ? path : ext.Length is > 1 and < 16 ? ext : @"\file";
         if (_iconOf.TryGetValue(key, out int i)) return i;
-        var info = new ShFileInfo(); i = -1;
-        uint flags = 0x100 | 0x1 | (own ? 0u : 0x10u) /* ICON | SMALLICON | USEFILEATTRIBUTES (the kind, not the file) */;
-        if (SHGetFileInfo(own ? path : dir ? "folder" : "file" + ext, dir ? 0x10u : 0x80u, ref info, (uint)Marshal.SizeOf<ShFileInfo>(), flags) != 0 && info.Icon != 0)
-        {
-            using (var icon = Icon.FromHandle(info.Icon)) _icons.Images.Add(icon);
-            DestroyIcon(info.Icon); i = _icons.Images.Count - 1;
-        }
+        i = -1; if (ShellIcon(path, ext, dir, own) is { } icon) { using (icon) _icons.Images.Add(icon); i = _icons.Images.Count - 1; }
         if (_iconOf.Count > 3000) { _iconOf.Clear(); _icons.Images.Clear(); _rows.Clear(); return -1; }   // many programs: start over rather than grow
         _iconOf[key] = i; return i;
     }
 
-    private static string Bytes(long b) => b < 1024 ? FormattableString.Invariant($"{b} B") : b < 1 << 20 ? FormattableString.Invariant($"{b / 1024.0:0.#} KB") : b < 1L << 30 ? FormattableString.Invariant($"{b / 1048576.0:0.#} MB") : FormattableString.Invariant($"{b / 1073741824.0:0.##} GB");
+    /// <summary>Windows' small picture of a folder, of a kind of file (by its extension), or (<paramref name="own"/>) of the file itself.</summary>
+    internal static Bitmap? ShellIcon(string path, string ext, bool dir, bool own)
+    {
+        var info = new ShFileInfo(); uint flags = 0x100 | 0x1 | (own ? 0u : 0x10u) /* ICON | SMALLICON | USEFILEATTRIBUTES (the kind, not the file) */;
+        if (SHGetFileInfo(own ? path : dir ? "folder" : "file" + ext, dir ? 0x10u : 0x80u, ref info, (uint)Marshal.SizeOf<ShFileInfo>(), flags) == 0 || info.Icon == 0) return null;
+        try { using var icon = Icon.FromHandle(info.Icon); return icon.ToBitmap(); } finally { DestroyIcon(info.Icon); }
+    }
+
+    internal static string Bytes(long b) => b < 1024 ? FormattableString.Invariant($"{b} B") : b < 1 << 20 ? FormattableString.Invariant($"{b / 1024.0:0.#} KB") : b < 1L << 30 ? FormattableString.Invariant($"{b / 1048576.0:0.#} MB") : FormattableString.Invariant($"{b / 1073741824.0:0.##} GB");
 
     private string? Selected => _list.SelectedIndices.Count > 0 && _list.SelectedIndices[0] < _hits.Count ? Row(_list.SelectedIndices[0]).Tag as string : null;
 
@@ -239,10 +243,11 @@ internal sealed class SearchForm : Form
     private void Open(bool folder)
     {
         if (Selected is not { } path) return;
-        string arg = folder ? $"/select,\"{path}\"" : $"\"{path}\"";
-        try { Process.Start(new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), arg) { UseShellExecute = false })?.Dispose(); }
+        try { Explore(folder ? $"/select,\"{path}\"" : $"\"{path}\""); }
         catch (System.ComponentModel.Win32Exception) { }
     }
+
+    internal static void Explore(string arg) => Process.Start(new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), arg) { UseShellExecute = false })?.Dispose();
 
     private void CopyPath() { if (Selected is { } p) try { Clipboard.SetText(p); } catch (ExternalException) { } }
 
@@ -274,13 +279,13 @@ internal sealed class SearchForm : Form
     protected override void OnFormClosing(FormClosingEventArgs e) { if (e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; Hide(); } base.OnFormClosing(e); }
 
     // The shortcut was pressed in another program: Windows lets a background window come forward only when it joins that program's input for a moment.
-    private void Front()
+    internal static void Front(Form f)
     {
         uint front = GetWindowThreadProcessId(GetForegroundWindow(), out _), me = GetCurrentThreadId();
         bool joined = front != 0 && front != me && AttachThreadInput(me, front, true);
-        try { SetForegroundWindow(Handle); Activate(); } finally { if (joined) AttachThreadInput(me, front, false); }
+        try { SetForegroundWindow(f.Handle); f.Activate(); } finally { if (joined) AttachThreadInput(me, front, false); }
         // raised too: behind a full-screen window the foreground call can give this one the keyboard and leave it unseen
-        TopMost = true; TopMost = false;
+        f.TopMost = true; f.TopMost = false;
     }
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]

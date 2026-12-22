@@ -203,6 +203,19 @@ internal static class TrayText
         : F(Fa, $"{total:N0} مورد", $"{total:N0} items");
     public static string SpaceFailed(string why) => T($"خوانده نشد: {why}", $"Could not read: {why}");
 
+    // the search for everything (FileSearch/QuickForm)
+    public static string Quick => T("جستجوی برنامه و فایل", "Search programs and files");
+    public static string QuickMenu(string? key) => key is null ? Quick : $"{Quick}  ({key})";
+    public static string QuickHint => T("نام برنامه، تنظیمات، فایل یا پوشه…", "A program, setting, file or folder…");
+    public static string QuickBest => T("بهترین نتیجه", "Best match");
+    public static string QuickApps => T("برنامه‌ها", "Programs");
+    public static string QuickSettings => T("تنظیمات ویندوز", "Windows settings");
+    public static string QuickTools => T("ابزارهای مازستا", "Mazesta tools");
+    public static string QuickFiles => T("فایل‌ها و پوشه‌ها", "Files and folders");
+    public static string QuickNone => T("چیزی پیدا نشد", "Nothing found");
+    public static string QuickFilters => T("فیلترها (Tab)", "Filters (Tab)");
+    public static string QuickKeys => T("Enter باز کردن · Ctrl+Enter پوشه · Tab فیلترها · Esc بستن", "Enter opens · Ctrl+Enter folder · Tab filters · Esc closes");
+
     // the quick file search (FileSearch/SearchForm)
     public static string Search => T("جستجوی فایل‌ها", "File search");
     public static string SearchTitle => T("مازستا — جستجوی فایل", "Mazesta — File search");

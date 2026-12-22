@@ -7,7 +7,7 @@ namespace Mazesta.Core.Tray;
 public sealed record Hotkey(int Modifiers, int VirtualKey)
 {
     public const int Alt = 0x1, Ctrl = 0x2, Shift = 0x4, Win = 0x8;
-    private static readonly (string Name, int Vk)[] Named = [("Insert", 0x2D), ("Delete", 0x2E), ("Home", 0x24), ("End", 0x23), ("PageUp", 0x21), ("PageDown", 0x22)];
+    private static readonly (string Name, int Vk)[] Named = [("Insert", 0x2D), ("Delete", 0x2E), ("Home", 0x24), ("End", 0x23), ("PageUp", 0x21), ("PageDown", 0x22), ("Space", 0x20)];
 
     public static Hotkey? TryParse(string? text)
     {

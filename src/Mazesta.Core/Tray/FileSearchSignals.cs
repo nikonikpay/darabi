@@ -9,6 +9,9 @@ public static class FileSearchSignals
     public const string Show = @"Local\Mazesta.FileSearch.Show";
     public const string Settings = @"Local\Mazesta.FileSearch.Settings";
     public const string DefaultKey = "Ctrl+Alt+F";
+    /// <summary>Opens the search for everything (programs, Windows' pages, tools and files), beside the file search's own window.</summary>
+    public const string Quick = @"Local\Mazesta.Quick.Show";
+    public const string DefaultQuickKey = "Ctrl+Space";
     /// <summary>Opens the tray's per-program volume panel.</summary>
     public const string Mixer = @"Local\Mazesta.Mixer.Show";
     /// <summary>Starts the tray's screen colour picker.</summary>

@@ -12,7 +12,7 @@ internal static class Theme
     // The app's own typeface (Vazirmatn, which the page loads as a web font): the setup installs it for Windows, and when it is not installed the copy
     // beside the exe is loaded for this process alone, so GDI and GDI+ both find it. Without either, Segoe UI.
     // GDI+ finds a family by name only among the installed fonts, so a font loaded for this process alone is held in a collection and fonts are made from its
-    // families (the semi-bold is the variable font's own "SemiBold" instance). The same file is also added to GDI (FR_PRIVATE), because the controls draw their
+    // families. The same file is also added to GDI (FR_PRIVATE), because the controls draw their
     // text with GDI (TextRenderer, the list views) and look the face up by name there.
     private static readonly System.Drawing.Text.PrivateFontCollection? Own = LoadOwn();
     public static readonly string Face = Own is null ? "Segoe UI" : "Vazirmatn";
@@ -30,8 +30,7 @@ internal static class Theme
     private static Font Make(float size, bool semi, GraphicsUnit unit)
     {
         if (Own is null) return new Font(Face, size, semi ? FontStyle.Bold : FontStyle.Regular, unit);
-        var family = Own.Families.FirstOrDefault(f => f.Name == (semi ? "Vazirmatn SemiBold" : "Vazirmatn")) ?? Own.Families[0];
-        return new Font(family, size, FontStyle.Regular, unit);
+        return new Font(Own.Families.First(f => f.Name == "Vazirmatn"), size, semi ? FontStyle.Bold : FontStyle.Regular, unit);   // the "SemiBold" instance would do in GDI+, but GDI draws nothing with it
     }
     public static Font Reg(float size, FontStyle style = FontStyle.Regular) => Make(size, (style & FontStyle.Bold) != 0, GraphicsUnit.Point);
     public static Font Reg(float size, GraphicsUnit unit) => Make(size, false, unit);

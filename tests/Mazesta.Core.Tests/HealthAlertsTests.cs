@@ -89,7 +89,7 @@ public class OverlayNamesTests
 public class HotkeyTests
 {
     [Theory]
-    [InlineData("Alt+U", "Alt+U")] [InlineData("ctrl+shift+f9", "Ctrl+Shift+F9")] [InlineData("Win+Alt+PageUp", "Alt+Win+PageUp")] [InlineData(" Alt + 7 ", "Alt+7")]
+    [InlineData("Alt+U", "Alt+U")] [InlineData("ctrl+shift+f9", "Ctrl+Shift+F9")] [InlineData("Win+Alt+PageUp", "Alt+Win+PageUp")] [InlineData(" Alt + 7 ", "Alt+7")] [InlineData("ctrl+space", "Ctrl+Space")]
     public void A_usable_shortcut_is_normalised(string text, string expected) => Assert.Equal(expected, Hotkey.Normalize(text));
     [Theory]
     [InlineData("")] [InlineData("U")] [InlineData("Shift+U")] [InlineData("Alt")] [InlineData("Alt+U+P")] [InlineData("Alt+Enter")] [InlineData("Alt+F25")]

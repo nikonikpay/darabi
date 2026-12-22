@@ -108,10 +108,11 @@ public sealed partial class WebBridge
         // ——— The quick file search lives in the tray (its index and window): the app only asks the tray to show it ———
         Method("search.open", _ => new { on = _config.FileSearch, key = Mazesta.Core.Tray.Hotkey.Normalize(_config.FileSearchKey) ?? Mazesta.Core.Tray.FileSearchSignals.DefaultKey,
             open = _config.FileSearch && SignalTray(Mazesta.Core.Tray.FileSearchSignals.Show) });
+        Method("quick.open", _ => new { on = _config.FileSearch, open = _config.FileSearch && SignalTray(Mazesta.Core.Tray.FileSearchSignals.Quick) });
         // each program's volume: the panel lives in the tray (it works with the app closed too)
         Method("mixer.open", _ => new { open = SignalTray(Mazesta.Core.Tray.FileSearchSignals.Mixer) });
         Method("search.state", _ => new { on = _config.FileSearch, key = Mazesta.Core.Tray.Hotkey.Normalize(_config.FileSearchKey) ?? Mazesta.Core.Tray.FileSearchSignals.DefaultKey,
-            tray = Mazesta.Core.Tray.OverlaySignals.TrayIsRunning() });
+            quick = Mazesta.Core.Tray.Hotkey.Normalize(_config.QuickSearchKey) ?? Mazesta.Core.Tray.FileSearchSignals.DefaultQuickKey, tray = Mazesta.Core.Tray.OverlaySignals.TrayIsRunning() });
 
         // ——— Where the disk space went: a window of the tray's (an NTFS drive read from its file table in seconds), so it works with the app closed too ———
         Method("space.open", _ => new { open = SignalTray(Mazesta.Core.Tray.FileSearchSignals.Space) });

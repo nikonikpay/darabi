@@ -1,31 +1,35 @@
-using System.Runtime.InteropServices; using Mazesta.Core.Tray; using Mazesta.Persistence;
+using System.Runtime.InteropServices; using Mazesta.Core.Search; using Mazesta.Core.Tray; using Mazesta.Persistence;
 namespace Mazesta.Tray.FileSearch;
 
 /// <summary>
-/// The quick file search in the tray: its shortcut (Ctrl+Alt+F by default), the app's two signals (<see cref="FileSearchSignals"/>) and,
-/// while it is on, the drives' index and the window. Turned off in the settings, the index is dropped and its memory returned; turned on,
+/// The quick searches in the tray, the file search (Ctrl+Alt+F) and the search for everything (Ctrl+Space): their shortcuts, the app's signals (<see cref="FileSearchSignals"/>) and,
+/// while they are on, the drives' index both read and the two windows. Turned off in the settings, the index is dropped and its memory returned; turned on,
 /// the drives are read again. Waiting for the signals costs nothing: Windows calls back when one is set.
 /// </summary>
 internal sealed class FileSearchHost : IDisposable
 {
-    private const int WmHotkey = 0x0312, ModNoRepeat = 0x4000, Id = 0x4D70;
+    private const int WmHotkey = 0x0312, ModNoRepeat = 0x4000, Id = 0x4D70, QuickId = 0x4D71;
     private readonly string _configFile; private readonly Control _ui = new(); private readonly KeyWindow _keys;
-    private readonly EventWaitHandle _show = new(false, EventResetMode.AutoReset, FileSearchSignals.Show), _settings = new(false, EventResetMode.AutoReset, FileSearchSignals.Settings);
-    private readonly RegisteredWaitHandle _onShow, _onSettings; private readonly System.Windows.Forms.Timer _retry = new() { Interval = 10_000 }, _later = new();
-    private DriveSet? _drives; private SearchForm? _form; private Hotkey? _key; private bool _held; private readonly string? _log;
+    private readonly EventWaitHandle _show = new(false, EventResetMode.AutoReset, FileSearchSignals.Show), _settings = new(false, EventResetMode.AutoReset, FileSearchSignals.Settings), _quickShow = new(false, EventResetMode.AutoReset, FileSearchSignals.Quick);
+    private readonly RegisteredWaitHandle _onShow, _onSettings, _onQuick; private readonly System.Windows.Forms.Timer _retry = new() { Interval = 10_000 }, _later = new();
+    private DriveSet? _drives; private SearchForm? _form; private Hotkey? _key, _quickKey; private bool _held, _quickHeld, _told;
+    private ShellApps? _apps; private QuickForm? _quick; private readonly IReadOnlyList<(QuickItem Item, Action Run)> _tools; private readonly string? _log;
 
     public bool On => _drives is not null;
     /// <summary>The shortcut's text for the menu ("Ctrl+Alt+F"), or null while the search is off.</summary>
     public string? Shortcut => On ? _key?.ToString() : null;
+    public string? QuickShortcut => On ? _quickKey?.ToString() : null;
 
     /// <param name="startAfter">The drives are read this long after the tray starts (not during sign-in), or at once when the window is asked for.</param>
-    public FileSearchHost(string configFile, TimeSpan startAfter, string? log)
+    /// <param name="tools">The tray's own tools, which the search for everything opens too.</param>
+    public FileSearchHost(string configFile, TimeSpan startAfter, string? log, IReadOnlyList<(QuickItem Item, Action Run)> tools)
     {
-        _configFile = configFile; _log = log; _ui.CreateControl(); _keys = new KeyWindow(() => Open());
+        _configFile = configFile; _log = log; _tools = tools; _ui.CreateControl(); _keys = new KeyWindow(id => { if (id == QuickId) OpenQuick(); else Open(); });
         _retry.Tick += (_, _) => Register();
         _later.Interval = (int)Math.Max(1000, startAfter.TotalMilliseconds); _later.Tick += (_, _) => { _later.Stop(); _drives?.Start(); };
         _onShow = ThreadPool.RegisterWaitForSingleObject(_show, (_, _) => Ui(() => Open()), null, Timeout.Infinite, false);
         _onSettings = ThreadPool.RegisterWaitForSingleObject(_settings, (_, _) => Ui(Apply), null, Timeout.Infinite, false);
+        _onQuick = ThreadPool.RegisterWaitForSingleObject(_quickShow, (_, _) => Ui(OpenQuick), null, Timeout.Infinite, false);
         Apply();
     }
 
@@ -38,45 +42,59 @@ internal sealed class FileSearchHost : IDisposable
         _form.Summon();
     }
 
+    /// <summary>The search for everything, or hidden again when it is in front.</summary>
+    public void OpenQuick()
+    {
+        if (_drives is null) return;
+        _later.Stop(); _drives.Start();
+        _quick ??= new QuickForm(_drives, _apps ??= new ShellApps(Log), _tools);
+        _quick.Toggle();
+    }
+
+    private void Log(string text) { if (_log is not null) try { File.AppendAllText(_log, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}  {text}{Environment.NewLine}"); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } }
+    private void CloseForms() { _form?.Dispose(); _form = null; _quick?.Dispose(); _quick = null; }
+
     /// <summary>The switch and the shortcut read again from the settings file.</summary>
     private void Apply()
     {
-        var (on, key) = FileSearchFile.Read(_configFile);
+        var (on, key, quick) = FileSearchFile.Read(_configFile);
         if (on && _drives is null) { _drives = new DriveSet(_log); _later.Start(); }
         else if (!on && _drives is not null)
         {
-            _form?.Dispose(); _form = null; _drives.Dispose(); _drives = null;
+            CloseForms(); _apps?.Dispose(); _apps = null; _drives.Dispose(); _drives = null;
             GC.Collect(2, GCCollectionMode.Aggressive, blocking: true, compacting: true); Memory.Release();   // the names' memory returned at once
             var info = GC.GetGCMemoryInfo(); using var me = System.Diagnostics.Process.GetCurrentProcess();
-            if (_log is not null) try { File.AppendAllText(_log, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}  turned off: managed heap {info.HeapSizeBytes >> 20} MB, committed {info.TotalCommittedBytes >> 20} MB, process private {me.PrivateMemorySize64 >> 20} MB{Environment.NewLine}"); } catch (IOException) { }
+            Log($"turned off: managed heap {info.HeapSizeBytes >> 20} MB, committed {info.TotalCommittedBytes >> 20} MB, process private {me.PrivateMemorySize64 >> 20} MB");
         }
-        if (!on) { Unregister(); _key = null; return; }
-        if (_key != key) { Unregister(); _key = key; if (_form is not null) { _form.Dispose(); _form = null; } }   // the window shows the shortcut
+        if (!on) { Unregister(); _key = _quickKey = null; return; }
+        if (_key != key || _quickKey != quick) { Unregister(); _key = key; _quickKey = quick; CloseForms(); }   // the window shows the shortcut
         Register();
     }
 
     private void Register()
     {
-        if (_key is not { } k || _held) { _retry.Enabled = false; return; }
-        _held = RegisterHotKey(_keys.Handle, Id, k.Modifiers | ModNoRepeat, k.VirtualKey);
-        _retry.Enabled = !_held;   // another program holds it: asked again every 10 s, as the overlay's keys are
+        if (_key is not { } k || _quickKey is not { } q) { _retry.Enabled = false; return; }
+        _held = _held || RegisterHotKey(_keys.Handle, Id, k.Modifiers | ModNoRepeat, k.VirtualKey);
+        _quickHeld = _quickHeld || RegisterHotKey(_keys.Handle, QuickId, q.Modifiers | ModNoRepeat, q.VirtualKey);
+        if ((!_held || !_quickHeld) && !_told) { _told = true; Log($"another program holds {(_held ? q : k)}"); }
+        _retry.Enabled = !_held || !_quickHeld;   // another program holds it: asked again every 10 s, as the overlay's keys are
     }
 
-    private void Unregister() { if (_held) UnregisterHotKey(_keys.Handle, Id); _held = false; _retry.Enabled = false; }
+    private void Unregister() { if (_held) UnregisterHotKey(_keys.Handle, Id); if (_quickHeld) UnregisterHotKey(_keys.Handle, QuickId); _held = _quickHeld = _told = false; _retry.Enabled = false; }
 
     private void Ui(Action a) { try { _ui.BeginInvoke(a); } catch (InvalidOperationException) { } }
 
     private sealed class KeyWindow : NativeWindow
     {
-        private readonly Action _pressed;
-        public KeyWindow(Action pressed) { _pressed = pressed; CreateHandle(new CreateParams { Caption = "Mazesta file search hotkey", Parent = -3 /* HWND_MESSAGE */ }); }
-        protected override void WndProc(ref Message m) { if (m.Msg == WmHotkey) { _pressed(); return; } base.WndProc(ref m); }
+        private readonly Action<int> _pressed;
+        public KeyWindow(Action<int> pressed) { _pressed = pressed; CreateHandle(new CreateParams { Caption = "Mazesta file search hotkey", Parent = -3 /* HWND_MESSAGE */ }); }
+        protected override void WndProc(ref Message m) { if (m.Msg == WmHotkey) { _pressed((int)m.WParam); return; } base.WndProc(ref m); }
     }
 
     public void Dispose()
     {
-        _onShow.Unregister(null); _onSettings.Unregister(null); _show.Dispose(); _settings.Dispose();
-        Unregister(); _retry.Dispose(); _later.Dispose(); _keys.DestroyHandle(); _form?.Dispose(); _drives?.Dispose(); _ui.Dispose();
+        _onShow.Unregister(null); _onSettings.Unregister(null); _onQuick.Unregister(null); _quickShow.Dispose(); _show.Dispose(); _settings.Dispose();
+        Unregister(); _retry.Dispose(); _later.Dispose(); _keys.DestroyHandle(); CloseForms(); _apps?.Dispose(); _drives?.Dispose(); _ui.Dispose();
     }
 
     [DllImport("user32.dll", SetLastError = true)] private static extern bool RegisterHotKey(nint hWnd, int id, int modifiers, int vk);

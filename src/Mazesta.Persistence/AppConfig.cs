@@ -44,6 +44,8 @@ public sealed class AppConfig : IVersionedDocument
     public bool FileSearch { get; set; } = true;
     /// <summary>The quick file search's global shortcut (see Hotkey); a setting that is not usable falls back to the default.</summary>
     public string FileSearchKey { get; set; } = Mazesta.Core.Tray.FileSearchSignals.DefaultKey;
+    /// <summary>The shortcut of the search for everything (programs, Windows' pages, tools and files).</summary>
+    public string QuickSearchKey { get; set; } = Mazesta.Core.Tray.FileSearchSignals.DefaultQuickKey;
     /// <summary>How often the tray checks while a health rule is building towards an alert (HealthAlerts.IsWatching).</summary>
     public int TrayWatchIntervalSeconds { get; set; } = 60;
     /// <summary>How often the tray reads the drives' health (SMART / Windows' verdict, wear, uncorrected errors). Absent in older files, so 30.</summary>
