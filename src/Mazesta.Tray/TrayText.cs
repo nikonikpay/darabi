@@ -213,8 +213,8 @@ internal static class TrayText
     public static string QuickTools => T("ابزارهای مازستا", "Mazesta tools");
     public static string QuickFiles => T("فایل‌ها و پوشه‌ها", "Files and folders");
     public static string QuickNone => T("چیزی پیدا نشد", "Nothing found");
-    public static string QuickFilters => T("فیلترها (Tab)", "Filters (Tab)");
-    public static string QuickKeys => T("Enter باز کردن · Ctrl+Enter پوشه · Tab فیلترها · Esc بستن", "Enter opens · Ctrl+Enter folder · Tab filters · Esc closes");
+    public static string QuickFilters => T("فیلتر نوع و محل", "Filter by kind and place");
+    public static string QuickFolder => T("باز کردن پوشه", "Open folder");
 
     // the quick file search (FileSearch/SearchForm)
     public static string Search => T("جستجوی فایل‌ها", "File search");

@@ -1,38 +1,66 @@
-using System.Diagnostics; using System.Drawing.Drawing2D; using System.Globalization; using System.Runtime.InteropServices; using Mazesta.Core.Search;
+using System.Diagnostics; using System.Drawing.Drawing2D; using System.Globalization; using System.Runtime.InteropServices; using System.Windows.Forms.Automation; using Mazesta.Core.Search;
 namespace Mazesta.Tray.FileSearch;
 
 /// <summary>
 /// The search for everything (Ctrl+Space): one box in the middle of the screen; the best match, programs, pages of Windows and Mazesta's own tools first, then
-/// every matching file with its folder, size and date, as <see cref="SearchForm"/> lists them (both read the same index). It hides when another
+/// every matching file with its folder, size and date (the index is <see cref="SearchForm"/>'s). It hides when another
 /// window is clicked. The keyboard stays in the box; the list is only moved and drawn, its headings are rows no key or click can choose. Tab opens the filters:
-/// with one set, only files are listed, also with nothing typed.
+/// with one set, only files are listed, also with nothing typed. It has a look of its own, drawn here: two lines a row, small headings, key caps, no buttons or columns.
 /// </summary>
 internal sealed class QuickForm : Form
 {
     private const int Max = 5000;
-    private static readonly Font Glyphs = new("Segoe MDL2 Assets", 12f), Head = Theme.Semi(9f), Row1 = Theme.Reg(10.5f), Row2 = Theme.Reg(9.5f);
+    private static readonly Color Back = Color.FromArgb(0x22, 0x23, 0x27), Line = Color.FromArgb(0x39, 0x3A, 0x40), Text1 = Color.FromArgb(0xF3, 0xF1, 0xEA), Text2 = Color.FromArgb(0xA9, 0xA7, 0x9F), Chosen = Color.FromArgb(0x3A, 0x34, 0x17),
+        Cap = Color.FromArgb(0x30, 0x31, 0x38), CapEdge = Color.FromArgb(0x45, 0x46, 0x4D), CapText = Color.FromArgb(0xD8, 0xD6, 0xCE);
+    private static readonly Font Glyphs = new("Segoe MDL2 Assets", 14f), Name1 = Theme.Reg(10.5f), Small = Theme.Reg(9f), Caps = new("Consolas", 8.25f);
+    private static readonly string[] KindGlyphs = ["\uE8A5", "\uEB9F", "\uE714", "\uE8D6", "\uF012", "\uECAA", "\uE943"];   // as SearchForm.Kinds
+    private const TextFormatFlags OneLine = TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis;
+    // asked each time: the language can change while the tray runs
+    private static TextFormatFlags Lead => OneLine | (TrayText.Rtl ? TextFormatFlags.Right : TextFormatFlags.Left);
+    private static TextFormatFlags Trail => OneLine | (TrayText.Rtl ? TextFormatFlags.Left : TextFormatFlags.Right);
+    private static TextFormatFlags Read => TrayText.Rtl ? TextFormatFlags.RightToLeft : 0;
     private readonly DriveSet _drives; private readonly ShellApps _apps; private readonly IReadOnlyList<(QuickItem Item, Action Run)> _tools; private readonly IReadOnlyList<QuickItem> _pages = QuickPages.Items(TrayText.Fa);
-    private readonly TextBox _box; private readonly Rows _list; private readonly Label _status, _notice, _filter; private readonly Panel _filters; private readonly Action _changed;
+    private readonly TextBox _box; private readonly Rows _list; private readonly Label _notice; private readonly Canvas _foot; private readonly Panel _filters; private readonly Control[] _rules; private string _status = ""; private Rectangle _tabHint; private readonly Action _changed;
     // the rows: headings (text) and items first, then the files' heading and the files
-    private List<object> _top = []; private List<(FileIndex Index, int Entry)> _hits = []; private int _sel = -1, _total; private long _ms; private string _shown = "";
+    private List<object> _top = []; private List<(FileIndex Index, int Entry)> _hits = []; private int _sel = -1, _total; private string _shown = ""; private int[] _tops = [0];   // where each of the first rows starts; the last one is where the files' heading does
     private readonly Dictionary<int, FileRow> _rows = []; private readonly Dictionary<string, Bitmap?> _icons = new(StringComparer.OrdinalIgnoreCase);
     private CancellationTokenSource? _cts; private bool _pending, _dialog; private bool? _go;   // _go: Enter was pressed before the matches of the last letter came (true: the folder)
     private int _sortCol = -1; private bool _sortUp;
     private bool? _dirs; private HashSet<string>? _exts; private string? _scope; private (ScopeState State, string Path)? _problem; private readonly List<List<CheckBox>> _groups = [];
-    private readonly CheckBox _whole; private readonly ComboBox _drive; private readonly TextBox _path; private readonly string[] _roots;
+    private readonly CheckBox _whole, _pick; private readonly CheckBox[] _drive; private readonly string[] _roots;
 
-    private sealed record FileRow(string Path, string Name, string Folder, string Size, string Date, bool Dir, Bitmap? Icon);
-    private sealed class Rows : ListView
+    private sealed record FileRow(string Path, string Name, string Folder, string Size, string Date, string Glyph, Bitmap? Icon);
+    private class Canvas : Control { public Canvas() { DoubleBuffered = true; ResizeRedraw = true; SetStyle(ControlStyles.Selectable, false); TabStop = false; } public override Rectangle DisplayRectangle => Rectangle.FromLTRB(Padding.Left, Padding.Top, Width - Padding.Right, Height - Padding.Bottom); }
+
+    /// <summary>The list: only its place, its thin scroll bar and the mouse on that; the form draws the rows, which are not all of one height.</summary>
+    private sealed class Rows : Canvas
     {
-        public Rows() { DoubleBuffered = true; }
-        // one column as wide as the list: never a bar to scroll sideways, which came for a moment with the vertical one
-        protected override void WndProc(ref Message m)
+        private int _extent, _at, _grab = -1;
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)] public int Extent { get => _extent; set { _extent = value; At = _at; Invalidate(); } }
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)] public int At { get => _at; set { int v = Math.Clamp(value, 0, Math.Max(0, _extent - Height)); if (v != _at) { _at = v; Invalidate(); } } }
+        private Rectangle Thumb
         {
-            if (m.Msg == 0x83 /* WM_NCCALCSIZE */ && GetWindowLong(Handle, -16) is var style && (style & 0x100000 /* WS_HSCROLL */) != 0) _ = SetWindowLong(Handle, -16, style & ~0x100000);
-            base.WndProc(ref m);
+            get
+            {
+                if (_extent <= Height || Height == 0) return Rectangle.Empty;
+                int w = LogicalToDeviceUnits(5), h = Math.Max(LogicalToDeviceUnits(32), (int)((long)Height * Height / _extent));
+                return new(TrayText.Rtl ? 1 : Width - w - 1, (int)((long)(Height - h) * _at / (_extent - Height)), w, h);
+            }
         }
-        [DllImport("user32.dll")] private static extern int GetWindowLong(nint window, int index);
-        [DllImport("user32.dll")] private static extern int SetWindowLong(nint window, int index, int value);
+        public bool OnBar(int x) => !Thumb.IsEmpty && (TrayText.Rtl ? x < LogicalToDeviceUnits(8) : x >= Width - LogicalToDeviceUnits(8));
+        protected override void OnResize(EventArgs e) { base.OnResize(e); At = _at; }
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            if (!OnBar(e.X)) { base.OnMouseDown(e); return; }
+            var t = Thumb; _grab = e.Y >= t.Y && e.Y < t.Bottom ? e.Y - t.Y : t.Height / 2; OnMouseMove(e);
+        }
+        protected override void OnMouseMove(MouseEventArgs e) { base.OnMouseMove(e); if (_grab >= 0 && Thumb is { IsEmpty: false } t && Height > t.Height) At = (int)((long)(e.Y - _grab) * (_extent - Height) / (Height - t.Height)); }
+        protected override void OnMouseUp(MouseEventArgs e) { if (_grab >= 0) _grab = -1; else base.OnMouseUp(e); }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            base.OnPaint(e); if (Thumb is not { IsEmpty: false } t) return;
+            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias; using var path = Theme.RoundRect(t, t.Width / 2); using var fill = new SolidBrush(CapEdge); e.Graphics.FillPath(fill, path);
+        }
     }
     private int U(int px) => LogicalToDeviceUnits(px);
     private int Files => _hits.Count > 0 ? _top.Count : -1;   // the files' heading
@@ -42,54 +70,48 @@ internal sealed class QuickForm : Form
     public QuickForm(DriveSet drives, ShellApps apps, IReadOnlyList<(QuickItem Item, Action Run)> tools)
     {
         _drives = drives; _apps = apps; _tools = tools;
-        Theme.Window(this); Text = TrayText.Quick; FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; KeyPreview = true; Padding = new Padding(U(6)); MinimumSize = new Size(U(640), U(360));
-        _box = new TextBox { Dock = DockStyle.Fill, Font = Theme.Reg(16f), AccessibleName = TrayText.Quick, BorderStyle = BorderStyle.None, BackColor = Theme.Ink, ForeColor = Theme.Paper, RightToLeft = TrayText.Dir };
-        var top = new Panel { Dock = DockStyle.Top, Height = U(58) }; top.Padding = new Padding(U(4), (top.Height - _box.PreferredHeight) / 2, U(4), (top.Height - _box.PreferredHeight) / 2);
+        Theme.Window(this); Text = TrayText.Quick; BackColor = Back; FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; KeyPreview = true; Padding = new Padding(U(4)); MinimumSize = new Size(U(520), U(320));
+        _box = new TextBox { Dock = DockStyle.Fill, Font = Theme.Reg(13.5f), AccessibleName = TrayText.Quick, BorderStyle = BorderStyle.None, BackColor = Back, ForeColor = Text1, RightToLeft = TrayText.Dir };
+        var top = new Canvas { Dock = DockStyle.Top, Height = U(52) }; int space = (top.Height - _box.PreferredHeight) / 2, lead = U(50), trail = U(64); top.Padding = new Padding(TrayText.Rtl ? trail : lead, space, TrayText.Rtl ? lead : trail, space);
         _box.HandleCreated += (_, _) => SendMessage(_box.Handle, 0x1501 /* EM_SETCUEBANNER */, 1, TrayText.QuickHint);   // WinForms' own placeholder goes away with the focus, which this box always has
-        var lens = Side(Theme.Search, true); _filter = Side("\uE71C", false); _filter.Cursor = Cursors.Hand; _filter.AccessibleName = TrayText.QuickFilters; _filter.Click += (_, _) => ToggleFilters();
-        top.Controls.Add(_box); top.Controls.Add(lens); top.Controls.Add(_filter);
+        top.Controls.Add(_box); var esc = Rectangle.Empty;
+        top.Paint += (_, e) =>
+        {
+            var r = top.ClientRectangle; TextRenderer.DrawText(e.Graphics, Theme.Search, Glyphs, Mirror(r, U(14), U(24)), Theme.Yellow, OneLine | TextFormatFlags.HorizontalCenter | TextFormatFlags.NoPadding);
+            int w = CapWidth("Esc"); esc = Mirror(r, r.Width - U(14) - w, w); DrawCap(e.Graphics, "Esc", esc);
+        };
+        top.MouseDown += (_, e) => { if (e.Button != MouseButtons.Left) return; if (esc.Contains(e.Location)) Hide(); else Drag(); };   // no title bar: the margins move the window
 
-        // the filters: the place searched, files or folders, and the kind of file
-        var where = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, ColumnCount = 4, RowCount = 1, Padding = new Padding(U(8), 0, U(8), 0), RightToLeft = TrayText.Dir };
-        foreach (var style in new[] { SizeType.AutoSize, SizeType.AutoSize, SizeType.Percent, SizeType.AutoSize }) where.ColumnStyles.Add(new ColumnStyle(style, 100));
-        _whole = Theme.Chip(TrayText.SearchWhole); _whole.Checked = true; _whole.Click += (_, _) => { SetScope(null); _box.Focus(); };
-        _drive = new ComboBox { Width = U(170), Margin = new Padding(4, 4, 4, 0), RightToLeft = RightToLeft.No, AccessibleName = TrayText.SearchDrive }; Theme.Combo(_drive);
-        _roots = _drives.Roots; _drive.Items.Add(TrayText.SearchDrive); foreach (var r in _roots) _drive.Items.Add($"{r}  {SearchForm.Label(r)}"); _drive.SelectedIndex = 0;
-        _drive.SelectionChangeCommitted += (_, _) => SetScope(_drive.SelectedIndex > 0 ? _roots[_drive.SelectedIndex - 1] : _scope);
-        _path = new TextBox { PlaceholderText = TrayText.SearchPathHint, RightToLeft = RightToLeft.No, AccessibleName = TrayText.SearchWhere };
-        var pathBox = Theme.Boxed(_path, 200, 32); pathBox.Anchor = AnchorStyles.Left | AnchorStyles.Right; pathBox.Margin = new Padding(4, 3, 4, 3);
-        _path.Leave += (_, _) => { if (_path.Text.Trim() != (_scope ?? "")) SetScope(_path.Text); };
-        var pick = Theme.Button(TrayText.SearchPick, false, "\uF12B"); pick.Margin = new Padding(0, 1, 0, 1); pick.Click += (_, _) => PickFolder();
-        where.Controls.Add(_whole, 0, 0); where.Controls.Add(_drive, 1, 0); where.Controls.Add(pathBox, 2, 0); where.Controls.Add(pick, 3, 0);
-        var chips = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Padding = new Padding(U(8), 0, U(8), U(6)), RightToLeft = TrayText.Dir };
+        // the filters: the place searched, then files or folders and the kind of file
+        FlowLayoutPanel Line1(int above, int below) => new() { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Padding = new Padding(U(10), U(above), U(10), U(below)), RightToLeft = TrayText.Dir };
+        var where = Line1(6, 0); var chips = Line1(0, 6); _roots = _drives.Roots;
+        CheckBox Place(string text, string glyph, Action click) { var c = Theme.Chip(text, glyph, true); c.Click += (_, _) => click(); where.Controls.Add(c); return c; }
+        _whole = Place(TrayText.SearchWhole, "", () => { SetScope(null); _box.Focus(); }); _whole.Checked = true;
+        _drive = [.. _roots.Select(r => { var c = Place(r.TrimEnd('\\') + "\u200E", Theme.Drive, () => { SetScope(r); _box.Focus(); }); c.AccessibleName = $"{r} {SearchForm.Label(r)}"; return c; })];
+        _pick = Place(TrayText.SearchPick, "\uF12B", PickFolder);
         Group<bool?>(chips, [(TrayText.SearchAll, null), (TrayText.SearchFiles, false), (TrayText.SearchFolders, true)], v => _dirs = v);
-        chips.Controls.Add(new Panel { Width = U(14), Height = 1, Margin = Padding.Empty });
+        chips.Controls.Add(new Panel { Width = U(1), Height = U(18), Margin = new Padding(U(6), U(8), U(10), 0), BackColor = Line });
         var k = SearchForm.Kinds;
         Group<HashSet<string>?>(chips, [(TrayText.SearchAnyKind, null), (TrayText.SearchDocs, k[0]), (TrayText.SearchImages, k[1]), (TrayText.SearchVideo, k[2]), (TrayText.SearchAudio, k[3]), (TrayText.SearchArchives, k[4]), (TrayText.SearchPrograms, k[5]), (TrayText.SearchCode, k[6])], v => _exts = v);
         _filters = new Panel { Dock = DockStyle.Top, Visible = false }; chips.Layout += (_, _) => _filters.Height = chips.Bottom; chips.LocationChanged += (_, _) => _filters.Height = chips.Bottom;   // an auto-sized panel does not count the chips that wrapped to a second line
         _filters.Controls.Add(chips); _filters.Controls.Add(where); where.TabIndex = 0; chips.TabIndex = 1;
 
-        _list = new Rows { Dock = DockStyle.Fill, View = View.Details, HeaderStyle = ColumnHeaderStyle.None, VirtualMode = true, OwnerDraw = true, MultiSelect = false, FullRowSelect = true, HideSelection = false, BorderStyle = BorderStyle.None, BackColor = Theme.Ink, ForeColor = Theme.Paper, TabStop = false, AccessibleName = TrayText.Quick,
-            SmallImageList = new ImageList { ImageSize = new Size(1, U(32)) } };   // the picture only sets the rows' height
-        _list.Columns.Add(""); _list.ClientSizeChanged += (_, _) => _list.Columns[0].Width = _list.ClientSize.Width + 2;   // Windows draws a line at the column's end, kept out of sight
-        Theme.DarkScroll(_list);
-        _list.RetrieveVirtualItem += (_, e) => e.Item = new ListViewItem(NameOf(e.ItemIndex));
-        _list.DrawItem += (_, _) => { }; _list.DrawSubItem += (_, e) => Draw(e.Graphics, e.ItemIndex, e.Bounds);
-        _list.MouseDown += (_, e) => { if (_list.HitTest(e.Location).Item is { } at) Select(at.Index); };
-        _list.MouseUp += (_, e) => { _box.Focus(); if (e.Button == MouseButtons.Left && _list.HitTest(e.Location).Item is { } at) { if (at.Index == Files) SortAt(e.X); else if (at.Index == _sel && _sel < _top.Count) Open(false); } };
-        _list.MouseDoubleClick += (_, e) => { if (e.Button == MouseButtons.Left && _list.HitTest(e.Location).Item is { } at && at.Index == _sel && _sel > Files) Open(false); };
+        _list = new Rows { Dock = DockStyle.Fill, BackColor = Back, AccessibleName = TrayText.Quick };
+        _list.Paint += (_, e) => { for (int i = IndexAt(_list.At); i >= 0 && i < Count && TopOf(i) - _list.At < _list.Height; i++) Draw(e.Graphics, i, RowAt(i)); };
+        _list.MouseDown += (_, e) => Select(Under(e));
+        _list.MouseUp += (_, e) => { _box.Focus(); int i = Under(e); if (e.Button != MouseButtons.Left || i < 0) return; if (i == Files) SortAt(e.Location); else if (i == _sel && _sel < _top.Count) Open(false); };
+        _list.MouseDoubleClick += (_, e) => { int i = Under(e); if (e.Button == MouseButtons.Left && i == _sel && Files >= 0 && i > Files) Open(false); };
         var menu = new ContextMenuStrip { RightToLeft = TrayText.Dir, ShowImageMargin = false };
         menu.Items.Add(TrayText.SearchOpen, null, (_, _) => Open(false)); var folder = menu.Items.Add(TrayText.SearchOpenFolder, null, (_, _) => Open(true)); var copy = menu.Items.Add(TrayText.SearchCopyPath, null, (_, _) => CopyPath());
         menu.Opening += (_, e) => { folder.Visible = copy.Visible = Selected is FileRow; e.Cancel = Selected is null; }; _list.ContextMenuStrip = menu;
-        _notice = new Label { Dock = DockStyle.Fill, Visible = false, ForeColor = Theme.Paper2, Font = Theme.Reg(11f), TextAlign = ContentAlignment.MiddleCenter, RightToLeft = TrayText.Dir, Padding = new Padding(U(24)) };
+        _notice = new Label { Dock = DockStyle.Fill, Visible = false, ForeColor = Text2, Font = Theme.Reg(10.5f), TextAlign = ContentAlignment.MiddleCenter, RightToLeft = TrayText.Dir, Padding = new Padding(U(24)) };
 
-        var foot = new Panel { Dock = DockStyle.Bottom, Height = U(30) };
-        Label Foot(DockStyle side, string text) => new() { Dock = side, Text = text, AutoEllipsis = true, ForeColor = Theme.Paper3, Font = Row2, RightToLeft = TrayText.Dir, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(U(10), 0, U(10), 0) };
-        _status = Foot(DockStyle.Fill, ""); var keys = Foot(TrayText.Rtl ? DockStyle.Left : DockStyle.Right, TrayText.QuickKeys); keys.Width = TextRenderer.MeasureText(keys.Text, Row2).Width + U(30);
-        foot.Controls.Add(_status); foot.Controls.Add(keys);
-        foreach (var c in new[] { _status, keys, lens }) c.MouseDown += (_, e) => { if (e.Button == MouseButtons.Left) { ReleaseCapture(); SendMessage(Handle, 0xA1 /* WM_NCLBUTTONDOWN */, 2 /* HTCAPTION */, 0); } };   // no title bar: these move the window
-        Panel Rule(DockStyle side) => new() { Dock = side, Height = 1, BackColor = Theme.Rule };
-        Controls.Add(_list); Controls.Add(_notice); Controls.Add(Rule(DockStyle.Bottom)); Controls.Add(foot); Controls.Add(Rule(DockStyle.Top)); Controls.Add(_filters); Controls.Add(top);
+        _foot = new Canvas { Dock = DockStyle.Bottom, Height = U(38), AccessibleName = TrayText.QuickFilters }; _foot.Paint += (_, e) => DrawFoot(e.Graphics);
+        _foot.MouseDown += (_, e) => { if (e.Button != MouseButtons.Left) return; if (_tabHint.Contains(e.Location)) ToggleFilters(); else Drag(); };
+        _foot.MouseMove += (_, e) => _foot.Cursor = _tabHint.Contains(e.Location) ? Cursors.Hand : Cursors.Default;
+        Panel Rule(DockStyle side) => new() { Dock = side, Height = 1, BackColor = Line };
+        _rules = [Rule(DockStyle.Bottom), Rule(DockStyle.Top)];
+        Controls.Add(_list); Controls.Add(_notice); Controls.Add(_rules[0]); Controls.Add(_foot); Controls.Add(_rules[1]); Controls.Add(_filters); Controls.Add(top);
         top.TabIndex = 0; _filters.TabIndex = 1;
 
         _box.TextChanged += (_, _) => Find();
@@ -97,7 +119,7 @@ internal sealed class QuickForm : Form
         _drives.Changed += _changed; _apps.Changed += _changed;
     }
 
-    private Label Side(string glyph, bool start) => new() { Dock = start == TrayText.Rtl ? DockStyle.Right : DockStyle.Left, Width = U(46), Text = glyph, Font = new Font(Glyphs.FontFamily, 14f), ForeColor = Theme.Paper3, TextAlign = ContentAlignment.MiddleCenter };
+    private void Drag() { ReleaseCapture(); SendMessage(Handle, 0xA1 /* WM_NCLBUTTONDOWN */, 2 /* HTCAPTION */, 0); }
 
     // chips that act as one choice, the first one being "all"
     private void Group<T>(FlowLayoutPanel host, (string Text, T Value)[] options, Action<T> set)
@@ -105,7 +127,7 @@ internal sealed class QuickForm : Form
         var chips = new List<CheckBox>(); _groups.Add(chips);
         foreach (var (text, value) in options)
         {
-            var c = Theme.Chip(text); c.Checked = chips.Count == 0; chips.Add(c); host.Controls.Add(c);
+            var c = Theme.Chip(text, "", true); c.Checked = chips.Count == 0; chips.Add(c); host.Controls.Add(c);
             c.Click += (_, _) => { foreach (var o in chips) o.Checked = o == c; set(value); Find(); };
         }
     }
@@ -116,9 +138,9 @@ internal sealed class QuickForm : Form
         if (Visible && ActiveForm == this) { Hide(); return; }
         if (!Visible)
         {
-            var s = Screen.FromPoint(Cursor.Position).WorkingArea; var size = new Size(Math.Min(s.Width - U(40), Math.Max(Width, U(960))), Math.Min(s.Height - U(40), Math.Max(Height, U(600))));
+            var s = Screen.FromPoint(Cursor.Position).WorkingArea; var size = new Size(Math.Min(s.Width - U(40), Math.Max(Width, U(720))), Math.Min(s.Height - U(40), Math.Max(Height, U(640))));
             Bounds = new Rectangle(s.X + (s.Width - size.Width) / 2, s.Y + (s.Height - size.Height) / 3, size.Width, size.Height);
-            _filters.Visible = false; _filter.ForeColor = Theme.Paper3; ClearFilters();
+            _filters.Visible = false; ClearFilters();
         }
         Show(); SearchForm.Front(this); _box.Focus(); _box.SelectAll(); Find();
         _apps.Refresh(); Task.Run(() => { _drives.Refresh(); _changed(); });
@@ -130,14 +152,15 @@ internal sealed class QuickForm : Form
     {
         if (_filters.Visible) { _filters.Visible = false; if (Filtered) ClearFilters(); _box.Focus(); }
         else { _filters.Visible = true; _whole.Focus(); }
-        _filter.ForeColor = _filters.Visible ? Theme.Yellow : Theme.Paper3;
+        _foot.Invalidate();
     }
 
     private void SetScope(string? text)
     {
         _scope = string.IsNullOrWhiteSpace(text) ? null : SearchScope.Normalize(text) ?? text.Trim();
-        _whole.Checked = _scope is null; _path.Text = _scope ?? ""; _path.Select(_path.TextLength, 0);
-        _drive.SelectedIndex = Array.FindIndex(_roots, r => r.Equals(_scope, StringComparison.OrdinalIgnoreCase)) + 1;
+        int root = Array.FindIndex(_roots, r => r.Equals(_scope, StringComparison.OrdinalIgnoreCase)); bool folder = _scope is not null && root < 0;
+        _whole.Checked = _scope is null; for (int i = 0; i < _drive.Length; i++) _drive[i].Checked = i == root;
+        _pick.Checked = folder; _pick.Text = folder && Path.GetFileName(_scope) is { Length: > 0 } name ? name : TrayText.SearchPick;
         Find();
     }
 
@@ -145,7 +168,7 @@ internal sealed class QuickForm : Form
     {
         using var d = new FolderBrowserDialog { Description = TrayText.SearchPick, UseDescriptionForTitle = true, ShowNewFolderButton = false };
         if (_scope is { } s && Directory.Exists(s)) d.InitialDirectory = s;
-        _dialog = true; try { if (d.ShowDialog(this) == DialogResult.OK) SetScope(d.SelectedPath); } finally { _dialog = false; }
+        _dialog = true; try { SetScope(d.ShowDialog(this) == DialogResult.OK ? d.SelectedPath : _scope); } finally { _dialog = false; }
         _box.Focus();
     }
 
@@ -187,16 +210,17 @@ internal sealed class QuickForm : Form
     private void Fill(List<object> top, List<(FileIndex Index, int Entry)> hits, int total, long ms)
     {
         string asked = $"{_box.Text}|{_scope}|{_dirs}|{_groups[1].FindIndex(c => c.Checked)}|{_sortCol}{_sortUp}"; bool same = asked == _shown; object? was = same ? Selected : null; _shown = asked;
-        _top = top; _hits = hits; _total = total; _ms = ms; _rows.Clear(); _pending = false;
-        _list.VirtualListSize = Count; _sel = -1;
+        _top = top; _hits = hits; _total = total; _rows.Clear(); _pending = false; _sel = -1;
+        _tops = new int[top.Count + 1]; for (int i = 0; i < top.Count; i++) _tops[i + 1] = _tops[i] + (top[i] is string ? HeadHeight : RowHeight);
+        if (!same) _list.At = 0;
+        _list.Extent = _tops[^1] + (hits.Count > 0 ? HeadHeight + hits.Count * RowHeight : 0) + U(6);
         // the same question answered again (a drive or the programs were read): the row chosen stays chosen
         int keep = was is QuickItem q ? _top.IndexOf(q) : was is FileRow f && _hits.FindIndex(h => h.Index.PathOf(h.Entry) == f.Path) is >= 0 and var at ? Files + 1 + at : -1;
         if (keep >= 0) Select(keep); else if (Count > 1) Select(1);
-        _list.Invalidate();
         var (ready, all, names) = _drives.State; string index = ready < all ? TrayText.SearchReading(ready, all) : TrayText.SearchIndexed(names, all);
         string? problem = _problem is { } p ? TrayText.SearchScopeProblem(p.State, p.Path) : null;
-        _notice.Text = problem ?? (ready < all ? index : TrayText.QuickNone); _notice.ForeColor = problem is null ? Theme.Paper2 : Theme.Warn; _notice.Visible = Count == 0; _list.Visible = Count > 0;
-        _status.Text = _box.Text.Trim().Length == 0 && !Filtered ? index : ready < all ? $"{TrayText.SearchFound(total, hits.Count, ms)} · {index}" : TrayText.SearchFound(total, hits.Count, ms);
+        _notice.Text = problem ?? (ready < all ? index : TrayText.QuickNone); _notice.ForeColor = problem is null ? Text2 : Theme.Warn; _notice.Visible = Count == 0; _list.Visible = Count > 0;
+        _status = _box.Text.Trim().Length == 0 && !Filtered ? index : ready < all ? $"{TrayText.SearchFound(total, hits.Count, ms)} · {index}" : TrayText.SearchFound(total, hits.Count, ms); _foot.Invalidate();
         if (_go is { } folder) { _go = null; Open(folder); }
     }
 
@@ -208,9 +232,22 @@ internal sealed class QuickForm : Form
     private void Select(int i)
     {
         if (i < 0 || i >= Count || IsHead(i)) return;
-        _sel = i; _list.SelectedIndices.Clear(); _list.SelectedIndices.Add(i);   // told to Windows too, for a screen reader
-        _list.EnsureVisible(i == 1 ? 0 : i); _list.Invalidate();
+        _sel = i; int y = i == 1 ? 0 : TopOf(i), end = TopOf(i) + RowHeight + U(6);
+        if (y < _list.At) _list.At = y; else if (end > _list.At + _list.Height) _list.At = end - _list.Height;
+        _list.Invalidate(); if (Visible) _list.AccessibilityObject.RaiseAutomationNotification(AutomationNotificationKind.ActionCompleted, AutomationNotificationProcessing.MostRecent, NameOf(i));   // a screen reader says the row
     }
+
+    private int RowHeight => U(54);
+    private int HeadHeight => U(32);
+    private int TopOf(int i) => i < _tops.Length ? _tops[i] : _tops[^1] + HeadHeight + (i - Files - 1) * RowHeight;
+    private Rectangle RowAt(int i) => new(0, TopOf(i) - _list.At, _list.Width, IsHead(i) ? HeadHeight : RowHeight);
+    private int IndexAt(int y)
+    {
+        if (y < _tops[^1]) return Array.FindLastIndex(_tops, t => t <= y);
+        if (Files < 0) return -1;
+        y -= _tops[^1] + HeadHeight; int i = y < 0 ? Files : Files + 1 + y / RowHeight; return i < Count ? i : -1;
+    }
+    private int Under(MouseEventArgs e) => _list.OnBar(e.X) ? -1 : IndexAt(e.Y + _list.At);
 
     private void Step(int by)
     {
@@ -224,61 +261,77 @@ internal sealed class QuickForm : Form
     {
         if (_rows.TryGetValue(i, out var row)) return row;
         var (x, e) = _hits[i - Files - 1]; string path = x.PathOf(e), name = x.Name(e); bool dir = x.IsDir(e); var (size, ticks) = SearchForm.Stat(x, e);
-        string ext = dir ? "" : Path.GetExtension(name).ToLowerInvariant(); bool own = ext is ".exe" or ".lnk" or ".ico" or ".scr"; string key = dir ? @"\dir" : own ? path : ext.Length is > 1 and < 16 ? ext : @"\file";
+        string ext = dir ? "" : Path.GetExtension(name).ToLowerInvariant(); Bitmap? icon = null;
         if (_icons.Count > 3000) _icons.Clear();
-        if (!_icons.TryGetValue(key, out var icon)) _icons[key] = icon = SearchForm.ShellIcon(path, ext, dir, own);
+        if (ext is ".exe" or ".lnk" or ".ico" or ".scr" && !_icons.TryGetValue(path, out icon)) _icons[path] = icon = SearchForm.ShellIcon(path, ext, false, true);   // a program's own picture; the rest get a sign of their kind
+        int kind = Array.FindIndex(SearchForm.Kinds, k => k.Contains(ext)); string glyph = dir ? "\uF12B" : kind >= 0 ? KindGlyphs[kind] : "\uE7C3";
         if (_rows.Count > 2000) _rows.Clear();
-        return _rows[i] = new(path, name, Path.GetDirectoryName(path) ?? x.Root, size < 0 ? "" : SearchForm.Bytes(size), ticks == 0 ? "" : new DateTime(ticks, DateTimeKind.Utc).ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture), dir, icon);
+        return _rows[i] = new(path, name, Path.GetDirectoryName(path) ?? x.Root, size < 0 ? "" : SearchForm.Bytes(size), ticks == 0 ? "" : new DateTime(ticks, DateTimeKind.Utc).ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture), glyph, icon);
     }
 
-    // name, folder, size and date across a row, from the side the language starts at
-    private Rectangle[] Cells(Rectangle row)
-    {
-        int lead = U(46), date = U(124), size = U(84), rest = row.Width - lead - U(12) - date - size, name = rest * 45 / 100; int x = lead; var cells = new Rectangle[4];
-        foreach (var (i, w) in new[] { (0, name), (1, rest - name), (2, size), (3, date) }) { cells[i] = Mirror(row, x, w - U(10)); x += w; }
-        return cells;
-    }
+    // x is counted from the side the language starts at
     private static Rectangle Mirror(Rectangle row, int x, int width) => new(TrayText.Rtl ? row.Right - x - width : row.X + x, row.Y, width, row.Height);
 
-    private void SortAt(int x)
+    // the files' heading: its name, and at the far end what they can be sorted by
+    private (string Text, Rectangle At)[] Sorts(Rectangle head)
     {
-        int col = Array.FindIndex(Cells(new Rectangle(0, 0, _list.ClientSize.Width, 1)), c => x >= c.X - U(5) && x < c.Right + U(5)); if (col < 0) return;
+        string[] names = [TrayText.SearchName, TrayText.SearchFolder, TrayText.SearchSize, TrayText.SearchDate]; var cells = new (string, Rectangle)[4]; int x = head.Width - U(18);
+        for (int c = 3; c >= 0; c--) { string t = names[c] + (_sortCol != c ? "" : _sortUp ? " ▲" : " ▼"); int w = TextRenderer.MeasureText(t, Small).Width + U(6); x -= w; cells[c] = (t, Mirror(head, x, w)); }
+        return cells;
+    }
+
+    private void SortAt(Point at)
+    {
+        int col = Array.FindIndex(Sorts(RowAt(Files)), c => c.At.Contains(at)); if (col < 0) return;
         bool first = col < 2;   // names from A, but the largest and the newest first; the third click brings the best matches back
         if (_sortCol != col) { _sortCol = col; _sortUp = first; } else if (_sortUp == first) _sortUp = !first; else _sortCol = -1;
         Find();
     }
 
+    private int CapWidth(string text) => TextRenderer.MeasureText(text, Caps, Size.Empty, TextFormatFlags.NoPadding).Width + U(14);
+    private void DrawCap(Graphics g, string text, Rectangle r)
+    {
+        r = new Rectangle(r.X, r.Y + (r.Height - U(20)) / 2, r.Width - 1, U(20)); g.SmoothingMode = SmoothingMode.AntiAlias;
+        using (var path = Theme.RoundRect(r, U(5))) { using var fill = new SolidBrush(Cap); g.FillPath(fill, path); using var edge = new Pen(CapEdge); g.DrawPath(edge, path); }
+        g.SmoothingMode = SmoothingMode.Default; TextRenderer.DrawText(g, text, Caps, r, CapText, OneLine | TextFormatFlags.HorizontalCenter | TextFormatFlags.NoPadding);
+    }
+
+    private void DrawFoot(Graphics g)
+    {
+        var r = _foot.ClientRectangle; int x = U(14);
+        int Hint(string key, string text, Color color)
+        {
+            int from = x, w = CapWidth(key); DrawCap(g, key, Mirror(r, x, w)); x += w + U(4);
+            w = TextRenderer.MeasureText(text, Small).Width + U(4); TextRenderer.DrawText(g, text, Small, Mirror(r, x, w), color, Lead | Read); x += w + U(10); return from;
+        }
+        int start = Hint("Tab", TrayText.QuickFilters, _filters.Visible ? Theme.Yellow : Text2); _tabHint = Mirror(r, start, x - start);
+        Hint("Ctrl+Enter", TrayText.QuickFolder, Text2);
+        TextRenderer.DrawText(g, _status, Small, Mirror(r, x, r.Width - x - U(14)), Text2, Trail | Read);
+    }
+
     private void Draw(Graphics g, int i, Rectangle r)
     {
-        using (var back = new SolidBrush(Theme.Ink)) g.FillRectangle(back, r);
-        if (i >= Count) return;
-        var side = TrayText.Rtl ? TextFormatFlags.Right : TextFormatFlags.Left; const TextFormatFlags Line = TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine;
-        var fa = side | Line | TextFormatFlags.EndEllipsis | (TrayText.Rtl ? TextFormatFlags.RightToLeft : 0);
         if (IsHead(i))
         {
-            var cells = Cells(r);
-            if (i != Files) { TextRenderer.DrawText(g, NameOf(i), Head, Mirror(r, U(12), r.Width - U(24)), Theme.Paper3, fa); return; }
-            string[] names = [TrayText.QuickFiles, TrayText.SearchFolder, TrayText.SearchSize, TrayText.SearchDate]; cells[0] = Rectangle.Union(cells[0], Mirror(r, U(12), U(34)));
-            for (int c = 0; c < 4; c++) TextRenderer.DrawText(g, names[c] + (_sortCol != c ? "" : _sortUp ? "  ▲" : "  ▼"), Head, cells[c], _sortCol == c ? Theme.Yellow : Theme.Paper3, fa);
-            using var rule = new Pen(Theme.Rule); g.DrawLine(rule, r.X + U(12), r.Bottom - 1, r.Right - U(12), r.Bottom - 1); return;
+            var line = new Rectangle(r.X, r.Y + U(6), r.Width, r.Height - U(6)); TextRenderer.DrawText(g, NameOf(i), Small, Mirror(line, U(14), r.Width / 3), Text2, Lead | Read);
+            if (i == Files) foreach (var (c, (text, at)) in Sorts(line).Index()) TextRenderer.DrawText(g, text, Small, at, _sortCol == c ? Theme.Yellow : Text2, OneLine | TextFormatFlags.HorizontalCenter | Read);
+            return;
         }
         if (i == _sel)
         {
-            g.SmoothingMode = SmoothingMode.AntiAlias; using var path = Theme.RoundRect(new Rectangle(r.X + U(4), r.Y + 1, r.Width - U(8) - 1, r.Height - 3), U(6)); using var fill = new SolidBrush(Theme.Select); g.FillPath(fill, path); g.SmoothingMode = SmoothingMode.Default;
+            g.SmoothingMode = SmoothingMode.AntiAlias; using var path = Theme.RoundRect(new Rectangle(r.X + U(6), r.Y, r.Width - U(12) - 1, r.Height - 1), U(8)); using var fill = new SolidBrush(Chosen); g.FillPath(fill, path); g.SmoothingMode = SmoothingMode.Default;
         }
-        void Picture(Bitmap? b, int px) { if (b is null) return; var at = Mirror(r, U(12) + (U(24) - px) / 2, px); g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.DrawImage(b, at.X, r.Y + (r.Height - px) / 2, px, px); }
-        if (i < _top.Count)
-        {
-            var it = (QuickItem)_top[i]; string kind = it.Kind switch { QuickKind.App => TrayText.SearchPrograms, QuickKind.Setting => TrayText.QuickSettings, _ => TrayText.QuickTools };
-            if (it.Kind == QuickKind.App) Picture(_apps.Icon(it.Target), U(24)); else TextRenderer.DrawText(g, it.Glyph, Glyphs, Mirror(r, U(12), U(24)), it.Kind == QuickKind.Tool ? Theme.Yellow : Theme.Cpu, Line | TextFormatFlags.HorizontalCenter | TextFormatFlags.NoPadding);
-            int end = U(150); TextRenderer.DrawText(g, it.Title, Row1, Mirror(r, U(46), r.Width - U(58) - end), Theme.Paper, fa);
-            TextRenderer.DrawText(g, kind, Row2, Mirror(r, r.Width - end - U(12), end), Theme.Paper3, Line | TextFormatFlags.EndEllipsis | (TrayText.Rtl ? TextFormatFlags.Left | TextFormatFlags.RightToLeft : TextFormatFlags.Right));
-            return;
-        }
-        // names and paths keep their own left-to-right order at either side
-        var f = File(i); var cell = Cells(r); Picture(f.Icon, U(16));
-        TextRenderer.DrawText(g, f.Name, Row1, cell[0], f.Dir ? Theme.Yellow : Theme.Paper, side | Line | TextFormatFlags.EndEllipsis); TextRenderer.DrawText(g, f.Folder, Row2, cell[1], Theme.Paper3, side | Line | TextFormatFlags.PathEllipsis | TextFormatFlags.EndEllipsis);
-        TextRenderer.DrawText(g, f.Size, Row2, cell[2], Theme.Paper2, side | Line); TextRenderer.DrawText(g, f.Date, Row2, cell[3], Theme.Paper2, side | Line);
+        var item = i < _top.Count ? (QuickItem)_top[i] : null; var file = item is null ? File(i) : null;
+        var icon = item is null ? file!.Icon : item.Kind == QuickKind.App ? _apps.Icon(item.Target) : null; var side = Mirror(r, U(18), U(24));
+        if (icon is not null) { g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.DrawImage(icon, side.X, r.Y + (r.Height - U(24)) / 2, U(24), U(24)); }
+        else TextRenderer.DrawText(g, item is null ? file!.Glyph : item.Kind == QuickKind.App ? KindGlyphs[5] : item.Glyph, Glyphs, side, Theme.Yellow, OneLine | TextFormatFlags.HorizontalCenter | TextFormatFlags.NoPadding);
+        Rectangle first = new(r.X, r.Y + U(6), r.Width, U(23)), second = new(r.X, r.Y + U(28), r.Width, U(19)); int end = r.Width - U(18);
+        if (file is not null) { int w = U(126); end -= w; TextRenderer.DrawText(g, file.Size, Small, Mirror(first, end, w), Text2, Trail); TextRenderer.DrawText(g, file.Date, Small, Mirror(second, end, w), Text2, Trail); end -= U(8); }
+        if (i == _sel) { int w = CapWidth("Enter"); end -= w; DrawCap(g, "Enter", Mirror(r, end, w)); end -= U(8); }
+        // file names and paths keep their own left-to-right order at either side
+        int x = U(52); string kind = item?.Kind switch { QuickKind.App => TrayText.SearchPrograms, QuickKind.Setting => TrayText.QuickSettings, _ => TrayText.QuickTools };
+        TextRenderer.DrawText(g, item?.Title ?? file!.Name, Name1, Mirror(first, x, end - x), Text1, item is null ? Lead : Lead | Read);
+        TextRenderer.DrawText(g, item is null ? file!.Folder : kind, Small, Mirror(second, x, end - x), Text2, item is null ? Lead | TextFormatFlags.PathEllipsis : Lead | Read);
     }
 
     // programs and files through Explorer, so they run as the signed-in user and not with the tray's administrator rights
@@ -307,24 +360,26 @@ internal sealed class QuickForm : Form
         bool page = keys is Keys.PageDown or Keys.PageUp;
         switch (keys)
         {
-            case Keys.Escape when !_drive.DroppedDown: if (_filters.ContainsFocus) _box.Focus(); else Hide(); return true;
+            case Keys.Escape: if (_filters.ContainsFocus) _box.Focus(); else Hide(); return true;
             case Keys.Tab when _box.Focused && !_filters.Visible: ToggleFilters(); return true;
-            case Keys.Control | Keys.L: if (!_filters.Visible) ToggleFilters(); _path.Focus(); _path.SelectAll(); return true;
-            case Keys.Enter when _path.Focused: SetScope(_path.Text); _box.Focus(); return true;
-            case Keys.Enter when _box.Focused: Open(false); return true;   // on a button, a chip or the drive list Enter is theirs
+            case Keys.Control | Keys.L: if (!_filters.Visible) ToggleFilters(); PickFolder(); return true;
+            case Keys.Enter when _box.Focused: Open(false); return true;   // on a chip Enter is its own
             case Keys.Control | Keys.Enter: Open(true); return true;
             case Keys.Down or Keys.Up or Keys.PageDown or Keys.PageUp when _box.Focused && Count > 0:
-                Step((keys is Keys.Down or Keys.PageDown ? 1 : -1) * (page ? Math.Max(1, _list.ClientSize.Height / U(32) - 1) : 1)); return true;
+                Step((keys is Keys.Down or Keys.PageDown ? 1 : -1) * (page ? Math.Max(1, _list.Height / RowHeight - 1) : 1)); return true;
             case Keys.Control | Keys.C when _box.Focused && _box.SelectionLength == 0: CopyPath(); return true;
         }
         return base.ProcessCmdKey(ref msg, keys);
     }
 
+    // the wheel over the box or the list: what a child leaves comes here
+    protected override void OnMouseWheel(MouseEventArgs e) { base.OnMouseWheel(e); _list.At -= e.Delta * Math.Max(1, SystemInformation.MouseWheelScrollLines) * U(36) / 120; }
     protected override void OnDeactivate(EventArgs e) { base.OnDeactivate(e); if (!_dialog) Hide(); }
     protected override void OnFormClosing(FormClosingEventArgs e) { if (e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; Hide(); } base.OnFormClosing(e); }
     protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); int round = 2; _ = DwmSetWindowAttribute(Handle, 33 /* DWMWA_WINDOW_CORNER_PREFERENCE */, ref round, 4); }   // Windows 11; square on 10
     protected override CreateParams CreateParams { get { var p = base.CreateParams; p.ClassStyle |= 0x20000 /* CS_DROPSHADOW */; return p; } }
-    protected override void OnPaint(PaintEventArgs e) { base.OnPaint(e); using var edge = new Pen(Theme.Rule); e.Graphics.DrawRectangle(edge, 0, 0, Width - 1, Height - 1); }
+    protected override void OnPaint(PaintEventArgs e) { base.OnPaint(e); using var edge = new Pen(Line); e.Graphics.DrawRectangle(edge, 0, 0, Width - 1, Height - 1); foreach (var r in _rules) e.Graphics.DrawLine(edge, 0, r.Top, Width, r.Top); }
+    protected override void OnLayout(LayoutEventArgs e) { base.OnLayout(e); Invalidate(); }   // the lines reach the window's edge across the sizing margin
 
     // no frame of Windows' own: the margin round the content sizes the window
     protected override void WndProc(ref Message m)
