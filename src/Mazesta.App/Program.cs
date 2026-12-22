@@ -39,7 +39,7 @@ internal sealed class Program : ApplicationContext
     private ServiceProvider? _services;
     private AppPaths? _paths; private AppConfig? _config; private JsonStore<AppConfig>? _store; private bool _configCorrupt; private ILogger? _log;
     private MainWindow? _main; private OverlayService? _overlay; private UiDispatcher? _ui; private FanController? _fans; private GpuFanController? _gpuFan;
-    private readonly System.Windows.Forms.Timer _idle = new() { Interval = 15_000 }; private readonly long _started = Environment.TickCount64; private readonly Mazesta.Core.Health.SecondRead _asked = new(); private bool _again;
+    private readonly System.Windows.Forms.Timer _idle = new() { Interval = 15_000 }; private readonly long _started = Environment.TickCount64; private readonly Mazesta.Core.Health.RestedRead _asked = new(); private bool _again;
     /// <summary>The tray starts the app with no window, to have the sensors ready and to hold a fan profile (see <see cref="FanController"/>); it ends when the tray does.</summary>
     internal const string BackgroundArgument = "--background", InstallDriverArgument = "--install-driver";
 
