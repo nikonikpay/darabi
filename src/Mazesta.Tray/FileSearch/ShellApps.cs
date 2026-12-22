@@ -24,7 +24,7 @@ internal sealed class ShellApps(Action<string>? log) : IDisposable
             {
                 Items = Read(); _read = DateTime.UtcNow; long names = clock.ElapsedMilliseconds; Changed?.Invoke();
                 int size = 32 * Math.Max(96, GetDpiForSystem()) / 96;
-                foreach (var a in Items) { if (_closed) return; if (!_icons.ContainsKey(a.Target) && Picture(a.Target, size) is { } b) _icons[a.Target] = b; }
+                foreach (var a in Items) { if (_closed) return; if (!_icons.ContainsKey(a.Target) && Picture(@"shell:AppsFolder\" + a.Target, size, size, 0x4 /* SIIGBF_ICONONLY */) is { } b) _icons[a.Target] = b; }
                 log?.Invoke($"{Items.Count} programs in {names} ms, {_icons.Count} icons in {clock.ElapsedMilliseconds} ms"); Changed?.Invoke();
             }
             catch (Exception e) when (e is InvalidCastException or ExternalException) { log?.Invoke($"the programs were not read: {e.Message}"); }   // the files and the settings are still found
@@ -53,17 +53,26 @@ internal sealed class ShellApps(Action<string>? log) : IDisposable
         try { return Marshal.PtrToStringUni(p); } finally { Marshal.FreeCoTaskMem(p); }
     }
 
-    private static Bitmap? Picture(string id, int size)
+    /// <summary>Windows' picture of an item of the shell (a program's id in the Apps folder, or a file), at most this large and in its own shape; null when it has none.</summary>
+    internal static Bitmap? Picture(string item, int width, int height, int flags)
     {
         Guid g = typeof(IShellItemImageFactory).GUID;
-        if (SHCreateItemFromParsingName(@"shell:AppsFolder\" + id, 0, ref g, out var o) != 0) return null;
+        if (SHCreateItemFromParsingName(item, 0, ref g, out var o) != 0) return null;
         try
         {
-            if (((IShellItemImageFactory)o).GetImage(new Size(size, size), 0x4 /* SIIGBF_ICONONLY */, out nint h) != 0) return null;
+            if (((IShellItemImageFactory)o).GetImage(new Size(width, height), flags, out nint h) != 0) return null;
             // read top row first, with its transparency (Image.FromHbitmap drops it)
-            var info = new BitmapHeader { Size = 40, Width = size, Height = -size, Planes = 1, Bits = 32 }; var px = new byte[size * size * 4]; nint dc = GetDC(0);
-            try { if (GetDIBits(dc, h, 0, (uint)size, px, ref info, 0) == 0) return null; } finally { _ = ReleaseDC(0, dc); DeleteObject(h); }
-            var bmp = new Bitmap(size, size, PixelFormat.Format32bppPArgb); var d = bmp.LockBits(new(0, 0, size, size), ImageLockMode.WriteOnly, bmp.PixelFormat);
+            var info = new BitmapHeader { Size = 40 }; byte[] px; int w, hh; nint dc = GetDC(0);
+            try
+            {
+                if (GetDIBits(dc, h, 0, 0, null, ref info, 0) == 0) return null;   // its real size: a thumbnail keeps the shape of the picture
+                w = info.Width; hh = Math.Abs(info.Height); if (w is < 1 or > 4096 || hh is < 1 or > 4096) return null;
+                info = new BitmapHeader { Size = 40, Width = w, Height = -hh, Planes = 1, Bits = 32 }; px = new byte[w * hh * 4];
+                if (GetDIBits(dc, h, 0, (uint)hh, px, ref info, 0) == 0) return null;
+            }
+            finally { _ = ReleaseDC(0, dc); DeleteObject(h); }
+            bool clear = true; for (int i = 3; i < px.Length && clear; i += 4) clear = px[i] == 0; if (clear) for (int i = 3; i < px.Length; i += 4) px[i] = 255;   // a picture with no transparency at all may come with that byte unset
+            var bmp = new Bitmap(w, hh, PixelFormat.Format32bppPArgb); var d = bmp.LockBits(new(0, 0, w, hh), ImageLockMode.WriteOnly, bmp.PixelFormat);
             Marshal.Copy(px, 0, d.Scan0, px.Length); bmp.UnlockBits(d); return bmp;
         }
         finally { Marshal.FinalReleaseComObject(o); }
@@ -90,5 +99,5 @@ internal sealed class ShellApps(Action<string>? log) : IDisposable
     [DllImport("user32.dll")] private static extern nint GetDC(nint w);
     [DllImport("user32.dll")] private static extern int ReleaseDC(nint w, nint dc);
     [DllImport("gdi32.dll")] private static extern bool DeleteObject(nint o);
-    [DllImport("gdi32.dll")] private static extern int GetDIBits(nint dc, nint bitmap, uint start, uint lines, byte[] bits, ref BitmapHeader info, uint usage);
+    [DllImport("gdi32.dll")] private static extern int GetDIBits(nint dc, nint bitmap, uint start, uint lines, byte[]? bits, ref BitmapHeader info, uint usage);
 }

@@ -17,4 +17,22 @@ public class QuickItemsTests
     [Theory]
     [InlineData("visual studio code", 0)] [InlineData("visu", 1)] [InlineData("code vis", 2)] [InlineData("ide", 3)] [InlineData("udio", 4)] [InlineData("ud", -1)] [InlineData("visual photoshop", -1)] [InlineData("  ", -1)]
     public void A_match_is_ranked_by_how_close_the_title_is(string text, int rank) => Assert.Equal(rank, QuickMatch.Rank(new(QuickKind.App, "Visual Studio Code", "ide editor", "x"), text));
+
+    [Fact] public void What_is_used_more_comes_first_but_never_before_the_title_itself()
+    {
+        QuickItem App(string t) => new(QuickKind.App, t, "", t); QuickItem[] items = [App("Paint"), App("Paint Shop"), App("Painter X"), App("My Spaint")];
+        var now = new DateTime(2026, 12, 23); var uses = new QuickUses(); for (int i = 0; i < 3; i++) uses.Add(QuickUses.KeyOf(items[2]), now); for (int i = 0; i < 9; i++) uses.Add(QuickUses.KeyOf(items[3]), now);
+        string[] Found(string text) => [.. QuickMatch.Find(items, text, i => uses.Score(QuickUses.KeyOf(i), now)).Select(x => x.Item.Title)];
+        Assert.Equal(["Painter X", "Paint", "Paint Shop", "My Spaint"], Found("pain")); Assert.Equal(["Paint", "Painter X", "Paint Shop", "My Spaint"], Found("paint"));
+    }
+
+    [Fact] public void Uses_fade_are_kept_and_survive_a_damaged_file()
+    {
+        var now = new DateTime(2026, 12, 23); var uses = new QuickUses { Preview = true }; string old = @"D:\old.txt", late = @"D:\new.txt";
+        uses.Add(old, now.AddDays(-90)); uses.Add(old, now.AddDays(-90)); uses.Add(late, now);
+        Assert.Equal([late, old], uses.Ranked(now)); Assert.Equal(0.25, uses.Score(old, now), 3); Assert.True(QuickUses.IsFile(old)); Assert.False(QuickUses.IsFile("App:x"));
+        var read = QuickUses.Parse(uses.ToJson()); Assert.True(read.Preview); Assert.Equal([late, old], read.Ranked(now));
+        read.Forget(late); Assert.Equal([old], read.Ranked(now)); Assert.Empty(QuickUses.Parse("{broken").Ranked(now)); Assert.Empty(QuickUses.Parse(null).Ranked(now));
+        for (int i = 0; i < QuickUses.Most + 20; i++) read.Add($"App:{i}", now); Assert.Equal(QuickUses.Most, read.Ranked(now).Count()); Assert.DoesNotContain(old, read.Ranked(now));
+    }
 }

@@ -32,9 +32,11 @@ public static class QuickMatch
         return rank;
     }
 
-    /// <summary>The matches, best first (then the shorter title).</summary>
-    public static List<(int Rank, QuickItem Item)> Find(IEnumerable<QuickItem> items, string text) =>
-        [.. items.Select(i => (Rank: Rank(i, text), Item: i)).Where(x => x.Rank >= 0).OrderBy(x => x.Rank).ThenBy(x => x.Item.Title.Length)];
+    /// <summary>The matches, best first: the title itself, then those whose title fits, the most used of them first (<paramref name="used"/>), then the closer and the shorter title.</summary>
+    public static List<(int Rank, QuickItem Item)> Find(IEnumerable<QuickItem> items, string text, Func<QuickItem, double>? used = null) => Order(items.Select(i => (Rank(i, text), i)).Where(x => x.Item1 >= 0), used);
+
+    public static List<(int Rank, QuickItem Item)> Order(IEnumerable<(int Rank, QuickItem Item)> found, Func<QuickItem, double>? used = null) =>
+        [.. found.OrderBy(x => x.Rank == 0 ? 0 : x.Rank <= 2 ? 1 : 2).ThenByDescending(x => used?.Invoke(x.Item) ?? 0).ThenBy(x => x.Rank).ThenBy(x => x.Item.Title.Length)];
 }
 
 /// <summary>The pages of Windows the quick search opens: Windows' own settings addresses, and its older tools with the names <see cref="WindowsActions"/> already knows.</summary>

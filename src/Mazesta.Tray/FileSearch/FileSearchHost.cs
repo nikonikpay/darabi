@@ -13,7 +13,7 @@ internal sealed class FileSearchHost : IDisposable
     private readonly EventWaitHandle _show = new(false, EventResetMode.AutoReset, FileSearchSignals.Show), _settings = new(false, EventResetMode.AutoReset, FileSearchSignals.Settings), _quickShow = new(false, EventResetMode.AutoReset, FileSearchSignals.Quick);
     private readonly RegisteredWaitHandle _onShow, _onSettings, _onQuick; private readonly System.Windows.Forms.Timer _retry = new() { Interval = 10_000 }, _later = new();
     private DriveSet? _drives; private SearchForm? _form; private Hotkey? _key, _quickKey; private bool _held, _quickHeld, _told;
-    private ShellApps? _apps; private QuickForm? _quick; private readonly IReadOnlyList<(QuickItem Item, Action Run)> _tools; private readonly string? _log;
+    private ShellApps? _apps; private QuickForm? _quick; private QuickUses? _uses; private readonly IReadOnlyList<(QuickItem Item, Action Run)> _tools; private readonly string? _log;
 
     public bool On => _drives is not null;
     /// <summary>The shortcut's text for the menu ("Ctrl+Alt+F"), or null while the search is off.</summary>
@@ -47,9 +47,14 @@ internal sealed class FileSearchHost : IDisposable
     {
         if (_drives is null) return;
         _later.Stop(); _drives.Start();
-        _quick ??= new QuickForm(_drives, _apps ??= new ShellApps(Log), _tools);
+        _quick ??= new QuickForm(_drives, _apps ??= new ShellApps(Log), _tools, _uses ??= ReadUses(), KeepUses);
         _quick.Toggle();
     }
+
+    // what was opened before, in a small file beside the log; it only orders the results, so one that cannot be read or written changes nothing else
+    private string? UsesFile => Path.GetDirectoryName(_log) is { } d ? Path.Combine(d, "quick-uses.json") : null;
+    private QuickUses ReadUses() { try { return QuickUses.Parse(File.Exists(UsesFile) ? File.ReadAllText(UsesFile) : null); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return QuickUses.Parse(null); } }
+    private void KeepUses() { if (UsesFile is { } f && _uses is { } u) try { File.WriteAllText(f, u.ToJson()); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } }
 
     private void Log(string text) { if (_log is not null) try { File.AppendAllText(_log, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}  {text}{Environment.NewLine}"); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } }
     private void CloseForms() { _form?.Dispose(); _form = null; _quick?.Dispose(); _quick = null; }
