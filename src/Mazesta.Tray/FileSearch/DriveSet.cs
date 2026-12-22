@@ -130,7 +130,7 @@ internal sealed class DriveSet : IDisposable
     private void Compact()
     {
         System.Runtime.GCSettings.LargeObjectHeapCompactionMode = System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce;
-        GC.Collect(2, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+        GC.Collect(2, GCCollectionMode.Aggressive, blocking: true, compacting: true); Memory.Release();
         var info = GC.GetGCMemoryInfo(); using var me = System.Diagnostics.Process.GetCurrentProcess();
         Log($"all read: {State.Names} names; index {_drives.ToArray().Sum(d => d.Index?.Bytes ?? 0) >> 20} MB, managed heap {info.HeapSizeBytes >> 20} MB, committed {info.TotalCommittedBytes >> 20} MB, process private {me.PrivateMemorySize64 >> 20} MB");
     }

@@ -41,6 +41,7 @@ internal static class TrayText
     public static string CheckNow => T("بررسی همین حالا", "Check now");
     public static string Checking => T("در حال بررسی…", "Checking…");
     public static string Exit => T("خروج", "Exit");
+    public static string DrivesNotRead => T("ویندوز فهرست درایوها را نداد؛ سلامت آن‌ها این بار بررسی نشد.", "Windows returned no drives; their health was not checked this time.");
     public static string NoApp => T("برنامه‌ی مازستا کنار پایشگر پیدا نشد.", "The Mazesta app was not found next to the monitor.");
     public static string SummaryTitle => T("مازستا — خلاصه‌ی وضعیت سیستم", "Mazesta — System status summary");
     public static string Cpu => T("دمای پردازنده", "Processor temperature");
@@ -252,6 +253,7 @@ internal static class TrayText
         HealthAlertKind.CpuOverheat => T($"دمای پردازنده زیر بار کامل به {Num(a.Value, "0.#")}°C رسیده و مدتی همان‌جا مانده است. تهویه و خنک‌کننده را بررسی کنید.", $"The processor reached {Num(a.Value, "0.#")}°C under full load and stayed there for a while. Check the airflow and the cooler."),
         HealthAlertKind.GpuOverheat => T($"دمای (میانگین) کارت گرافیک زیر بار کامل به {Num(a.Value, "0.#")}°C رسیده و مدتی همان‌جا مانده است. تهویه و خنک‌کننده را بررسی کنید.", $"The graphics card's (average) temperature reached {Num(a.Value, "0.#")}°C under full load and stayed there for a while. Check the airflow and the cooler."),
         HealthAlertKind.GpuHotSpotOverheat => T($"دمای نقطه‌ی داغ کارت گرافیک زیر بار کامل به {Num(a.Value, "0.#")}°C رسیده و مدتی همان‌جا مانده است. تهویه و خنک‌کننده را بررسی کنید.", $"The graphics card's hot spot reached {Num(a.Value, "0.#")}°C under full load and stayed there for a while. Check the airflow and the cooler."),
+        HealthAlertKind.GpuVramOverheat => T($"دمای حافظهٔ کارت گرافیک زیر بار کامل به {Num(a.Value, "0.#")}°C رسیده و مدتی همان‌جا مانده است. خنک‌کننده و پدهای حرارتی حافظه را بررسی کنید.", $"The graphics card's memory reached {Num(a.Value, "0.#")}°C under full load and stayed there for a while. Check the cooler and the memory's thermal pads."),
         HealthAlertKind.SsdOverheat => T($"دمای SSD به {Num(a.Value, "0.#")}°C رسیده و مدتی همان‌جا مانده است. جریان هوای اطراف آن (و هیت‌سینک) را بررسی کنید.", $"An SSD reached {Num(a.Value, "0.#")}°C and stayed there for a while. Check the airflow around it (and its heatsink)."),
         HealthAlertKind.CpuThrottle => T($"فرکانس پردازنده در بار کامل به {Num(a.Value, "0")} مگاهرتز افت کرده است. دما و محدودیت توان را بررسی کنید.", $"The processor's clock dropped to {Num(a.Value, "0")} MHz under full load. Check the temperature and the power limit."),
         _ => a.Kind.ToString()
@@ -366,6 +368,16 @@ internal static class TrayText
     /// <param name="instance">Windows' name for the disk: its number, then its letters ("0 C: D:").</param>
     public static string DiskStalled(string instance) => T($"دیسک {instance} روی ۱۰۰٪ فعالیت گیر کرده و تقریباً چیزی نمی‌خواند یا نمی‌نویسد (کمتر از ۲ مگابایت بر ثانیه). سیستم کند یا قفل می‌شود؛ ممکن است دیسک یا درایور آن مشکل داشته باشد. از اطلاعات آن نسخهٔ پشتیبان بگیرید.",
         $"Disk {instance} is stuck at 100% active time while moving almost nothing (under 2 MB/s). The system slows or freezes; the disk or its driver may be faulty. Back up its data.");
+
+    /// <summary>Errors Windows logged. They say something went wrong on the way, not which part is broken, and the words say so.</summary>
+    public static string SystemErrors(SystemErrors e) => e.Source == "WHEA"
+        ? T($"ویندوز {e.Count} خطای سخت‌افزاری (WHEA {e.EventId}) ثبت کرده است. پردازنده، رم یا یک قطعهٔ PCIe ممکن است ناپایدار باشد؛ اگر اورکلاک یا آندرولت دارید برگردانید و بخش تست‌ها را اجرا کنید.",
+            $"Windows logged {e.Count} hardware error(s) (WHEA {e.EventId}). The processor, the memory or a PCIe part may be unstable: undo any overclock or undervolt and run the tests.")
+        : e.EventId == 55
+        ? T($"ویندوز آسیب در فایل‌سیستم ثبت کرده است ({e.Source} {e.EventId}، {e.Count} بار). از اطلاعات مهم نسخهٔ پشتیبان بگیرید و درایو را با chkdsk بررسی کنید.",
+            $"Windows logged file system damage ({e.Source} {e.EventId}, {e.Count} time(s)). Back up what matters and check the drive with chkdsk.")
+        : T($"ویندوز خطای ارتباط با دیسک ثبت کرده است ({e.Source} {e.EventId}{(e.Device is { } d ? $"، {d}" : "")}، {e.Count} بار). علت می‌تواند خود دیسک، کابل، درگاه یا برق آن باشد. از اطلاعات مهم نسخهٔ پشتیبان بگیرید.",
+            $"Windows logged disk errors ({e.Source} {e.EventId}{(e.Device is { } x ? $", {x}" : "")}, {e.Count} time(s)). The disk, its cable, its port or its power can be the cause. Back up what matters.");
 
     public static string DriveName(TrayDrive d) => d.Letters is null ? d.Name : $"{d.Name} ({d.Letters})";
 

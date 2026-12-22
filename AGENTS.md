@@ -27,7 +27,7 @@ dotnet test  Mazesta.sln -c Release --no-build --filter "Category!=Hardware"
 | `Mazesta.Reporting` | Report model, JSON/HTML writers, on-disk store. UI-free. |
 | `Mazesta.Desktop` | The app layer, a library (assembly `MazestaTest`): composition/DI, the page view models the web bridge drives, report and PDF services, tray control, the string tables, and the one native window, the on-screen overlay (`Views/OverlayRenderer`, GDI+ on a layered window). Windows Forms, no WPF. No pages of its own. |
 | `Mazesta.App` | The app (`Mazesta.exe`): the services of Desktop, interface drawn by one WebView2 from `wwwroot` (plain HTML/CSS/JS, no build step) through a fixed JSON bridge (`WebBridge`). Design rules in `DESIGN.md`. |
-| `Mazesta.Tray` | Windowless tray monitor; opens the sensor provider only during a check. |
+| `Mazesta.Tray` | Windowless tray monitor; keeps one resting copy of the app (`Mazesta.exe --background`) and takes its readings, opening the sensor provider itself only when that copy does not answer. Stop the tray first, then the app: while the tray runs it starts the app again. |
 
 Put logic in the lowest layer that can hold it, so it is unit-testable without a window. View models stay thin.
 

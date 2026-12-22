@@ -16,6 +16,11 @@ public static class OverlaySignals
     public const string Menu = @"Local\Mazesta.Overlay.Menu";
     public const string Layout = @"Local\Mazesta.Overlay.Layout", Preset = @"Local\Mazesta.Overlay.Preset";
     public const string Argument = "--overlay";
+    /// <summary>Set by the tray when it wants a temperature reading: the app, which may be resting with nothing reading the sensors, polls and
+    /// hands the result over through the shared block (HealthShare).</summary>
+    public const string Sample = @"Local\Mazesta.Sensors.Sample";
+    /// <summary>Opens the running app's window, or brings it forward.</summary>
+    public const string Activate = @"Local\Mazesta.App.Activate";
     /// <summary>Kept set by the app while a benchmark runs: the tray puts its own sensor checks off, so a second reader of the hardware does not
     /// take time from the run.</summary>
     public const string BenchmarkBusy = @"Local\Mazesta.Benchmark.Busy";

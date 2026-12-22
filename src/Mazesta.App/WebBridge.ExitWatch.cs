@@ -41,6 +41,7 @@ public sealed partial class WebBridge
             start.ArgumentList.Add(ExitWatch.Argument); start.ArgumentList.Add(file);
             using (Process.Start(start)) { }
             _log.LogInformation("Exit observation {Run}: the program closes now and is watched for {Seconds} s", record.RunId, record.ObserveSeconds);
+            Program.FullExit = true;   // no resting copy after this one
             _window.BeginInvoke(_window.Close);
             return new { started = true, say = (string?)null };
         });

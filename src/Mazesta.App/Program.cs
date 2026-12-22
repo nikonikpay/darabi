@@ -7,15 +7,16 @@ namespace Mazesta.App;
 /// The web edition's start-up. It composes the services from the app layer (Mazesta.Desktop's Bootstrapper) and shows one window:
 /// a WebView2 showing the local web interface. Only one copy runs at a time (a single-instance mutex): two would drive the same hardware. A second
 /// start (a double-click, or the tray's "open") brings the running window forward - or opens it again - instead of complaining.
-/// Closing the window ends the process, with one exception: while the tray runs and the overlay is on screen, the process stays for the overlay
-/// alone (no window, no web page), until the overlay is hidden - from its shortcut or the tray's menu - or the window is opened again. The tray
-/// can also start the app for the overlay alone (<see cref="OverlaySignals.Argument"/>).
+/// Closing the window ends the process, unless the tray runs and the overlay is on screen or a fan profile is held: then it stays for that alone.
+/// While the tray runs there is always one process without a window (<see cref="BackgroundArgument"/>), started by the tray or left behind by a closed
+/// window: it has the sensors open and the drives found, and rests - it reads nothing until the window or the overlay is asked for, or the tray wants
+/// a reading (<see cref="OverlaySignals.Sample"/>). So the hardware is opened once, and the window and the overlay come up at once.
 /// </summary>
 internal sealed class Program : ApplicationContext
 {
     private static Mutex? s_single; private static bool s_first, s_released;
     /// <summary>Set by a second start; the running instance waits on it and shows its window.</summary>
-    internal const string ActivateEventName = @"Local\Mazesta.App.Activate";
+    internal const string ActivateEventName = OverlaySignals.Activate;
     /// <summary>The first polls' hardware report (Data/logs/hardware-report.txt) and the log it goes to, for the diagnostics export.</summary>
     internal static HardwareDiagnosticsRecorder? Recorder { get; private set; }
     internal static RollingFileLoggerProvider? LogProvider { get; private set; }
@@ -30,13 +31,16 @@ internal sealed class Program : ApplicationContext
     internal static bool FirstRun { get; set; }
     /// <summary>Ends the app the way closing it from its window does (the update hands over to the new release this way).</summary>
     internal static void Shutdown() => Application.Exit();
+    /// <summary>Set by the exit test: closing the window must really end the program, with no resting copy started after it.</summary>
+    internal static bool FullExit { get; set; }
 
     private EventWaitHandle? _busy;
-    private UsageUploader? _usageUploader; private EventWaitHandle? _activate, _toggle, _move, _layout, _preset, _menuSignal, _shown; private RegisteredWaitHandle? _activateWait, _toggleWait, _moveWait, _layoutWait, _presetWait, _menuWait;
+    private UsageUploader? _usageUploader; private EventWaitHandle? _activate, _toggle, _move, _layout, _preset, _menuSignal, _shown, _sample; private RegisteredWaitHandle? _sampleWait, _activateWait, _toggleWait, _moveWait, _layoutWait, _presetWait, _menuWait;
     private ServiceProvider? _services;
     private AppPaths? _paths; private AppConfig? _config; private JsonStore<AppConfig>? _store; private bool _configCorrupt; private ILogger? _log;
     private MainWindow? _main; private OverlayService? _overlay; private UiDispatcher? _ui; private FanController? _fans; private GpuFanController? _gpuFan;
-    /// <summary>The tray starts the app with no window to hold a fan profile (see <see cref="FanController"/>): it ends when no profile is held and no overlay is up.</summary>
+    private readonly System.Windows.Forms.Timer _idle = new() { Interval = 15_000 }; private readonly long _started = Environment.TickCount64; private int _asked; private bool _again;
+    /// <summary>The tray starts the app with no window, to have the sensors ready and to hold a fan profile (see <see cref="FanController"/>); it ends when the tray does.</summary>
     internal const string BackgroundArgument = "--background", InstallDriverArgument = "--install-driver";
 
     [STAThread]
@@ -73,7 +77,7 @@ internal sealed class Program : ApplicationContext
             // The app is running: ask it to come forward (or, from the tray, to show the overlay). Otherwise it is an old copy of the retired WPF
             // edition (same mutex), found by its title.
             if (overlayOnly) { if (EventWaitHandle.TryOpenExisting(OverlaySignals.Toggle, out var toggle)) using (toggle) toggle.Set(); }
-            else if (EventWaitHandle.TryOpenExisting(ActivateEventName, out var running)) using (running) running.Set();
+            else if (EventWaitHandle.TryOpenExisting(ActivateEventName, out var running)) using (running) { AllowSetForegroundWindow(-1); running.Set(); }   // this process was just started by the user, so it may pass the foreground on
             else SingleInstance.ActivateExisting(Loc.Get("App_Title"));
             return 0;
         }
@@ -88,9 +92,12 @@ internal sealed class Program : ApplicationContext
         return 0;
     }
 
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")] private static extern bool SetProcessWorkingSetSize(IntPtr process, IntPtr min, IntPtr max);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool AllowSetForegroundWindow(int processId);
+
     private static Program? s_app;
     /// <summary>Whether closing the window now would leave the process running (the overlay or a fan profile, with the tray).</summary>
-    internal static bool StaysWithoutWindow => s_app?.KeepAlive() == true;
+    internal static bool StaysWithoutWindow => s_app?.Needed() == true && TrayRunning();
     private static int s_fatal;
     /// <summary>A start that fails says so and leaves its reason in Data\logs (or the temp folder when Data cannot be written), never a silent exit: on
     /// older Windows 10 a closed app with no window was all a user saw. No box in an unattended self-test: nobody is there to close it.</summary>
@@ -144,7 +151,7 @@ internal sealed class Program : ApplicationContext
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
 
-    private Action? _startOnline;
+    private Action? _startOnline; private Action<bool>? _recordStart;
     private void Start(bool overlayOnly, bool background)
     {
         // The UI thread's message-loop context, set now so the dispatcher can post to it from the start (before any window exists).
@@ -191,22 +198,30 @@ internal sealed class Program : ApplicationContext
 
         // What the app does is kept in the usage log; with the setting on (the default) it is sent, anonymously, a few minutes after start and every ten minutes (see UsageUploader).
         var usage = _services.GetRequiredService<UsageRecorder>();
-        usage.Record("app.start", new System.Text.Json.Nodes.JsonObject { ["version"] = version, ["edition"] = WebBridge.Staff ? "company" : "users", ["language"] = config.Language, ["overlayOnly"] = overlayOnly });
-        // The overlay alone talks to no site: the uploader and the inbox (and their timers) start with the window, if it ever opens.
+        // A start with no window is not the user starting the app: that is recorded when a window opens.
+        _recordStart = overlay => usage.Record("app.start", new System.Text.Json.Nodes.JsonObject { ["version"] = version, ["edition"] = WebBridge.Staff ? "company" : "users", ["language"] = config.Language, ["overlayOnly"] = overlay });
+        if (overlayOnly) _recordStart(true);
+        // Without a window the app talks to no site: the uploader and the inbox (and their timers) start with the window, if it ever opens.
         _startOnline = () => { _startOnline = null; _usageUploader = Uploader = new UsageUploader(usage.Log, config, AppUpdater.Get(paths, log).Site, _services.GetRequiredService<InventoryCache>(), version, WebBridge.Staff, log, new LogShipper(paths.LogsDir, paths.ConfigDir),
                 _services.GetRequiredService<CheckupService>(), _services.GetRequiredService<HardwareDetailsCache>());
             Inbox = new MessageInbox(paths.ConfigDir, usage.Log, config, AppUpdater.Get(paths, log).Site, log);
             Access = new AccessService(paths.ConfigDir, usage.Log, config, AppUpdater.Get(paths, log).Site, log); };
-        if (!overlayOnly) _startOnline();
-        _fans = FanController.Start(engine, paths, log); _fans.Changed += () => _ui?.BeginInvoke(ExitWhenNeedless);
-        _gpuFan = GpuFanController.Start(engine, _services.GetRequiredService<Mazesta.Core.Tuning.IGpuTuningProvider>(), paths, log); _gpuFan.Changed += () => _ui?.BeginInvoke(ExitWhenNeedless);
-        if (overlayOnly) ShowOverlayWhenReady(); else if (background) { var wait = new System.Windows.Forms.Timer { Interval = 120_000 }; wait.Tick += (_, _) => { wait.Dispose(); ExitWhenNeedless(); }; wait.Start(); }   // the sensors take a while to come up; a request waits for them
-        else ShowMain();
+        _fans = FanController.Start(engine, paths, log); _fans.Changed += () => _ui?.BeginInvoke(Settle);
+        _gpuFan = GpuFanController.Start(engine, _services.GetRequiredService<Mazesta.Core.Tuning.IGpuTuningProvider>(), paths, log); _gpuFan.Changed += () => _ui?.BeginInvoke(Settle);
+        if (overlayOnly) ShowOverlayWhenReady(); else if (!background) ShowMain();
+        _idle.Tick += (_, _) => Settle(); _idle.Start();
         _activate = new EventWaitHandle(false, EventResetMode.AutoReset, ActivateEventName);
         _activateWait = ThreadPool.RegisterWaitForSingleObject(_activate, (_, _) => _ui.BeginInvoke(ShowMain), null, Timeout.Infinite, false);
         // The tray reads the temperatures from here while the app runs, instead of opening the hardware a second time (see HealthShare).
         var shared = DateTimeOffset.MinValue;
-        engine.SnapshotPublished += s => { if (s.Timestamp - shared < TimeSpan.FromSeconds(5)) return; shared = s.Timestamp;
+        _sample = new EventWaitHandle(false, EventResetMode.AutoReset, OverlaySignals.Sample);
+        _sampleWait = ThreadPool.RegisterWaitForSingleObject(_sample, (_, _) => _ui.BeginInvoke(() => { Interlocked.Exchange(ref _asked, 2); engine.RearmStorageNodes(); if (_main is null) engine.Resume(); }), null, Timeout.Infinite, false);
+        engine.SnapshotPublished += s =>
+        {
+            // The tray asked: the second read is handed over (load and clocks are differences between two reads, and the first may span minutes of rest).
+            if (Volatile.Read(ref _asked) > 0) { if (Interlocked.Decrement(ref _asked) > 0) return; _ui.BeginInvoke(Settle); }
+            else if (s.Timestamp - shared < TimeSpan.FromSeconds(5)) return;
+            shared = s.Timestamp;
             try { HealthShare.Publish(Mazesta.Core.Health.HealthSampler.From(engine.Hardware, s.Readings)); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } };
         engine.Start();
         if (SelfTest.Requested() is { } selfTest) SelfTest.Run(selfTest, _services, paths, _ui, log);
@@ -246,33 +261,52 @@ internal sealed class Program : ApplicationContext
     private void ShowMain()
     {
         if (_main is not null) { _main.BringForward(); return; }
-        _startOnline?.Invoke();
+        _recordStart?.Invoke(false); _startOnline?.Invoke();
+        _services!.GetRequiredService<PollingEngine>().Resume();
         var window = new MainWindow(_services!, _paths!, _config!, _store!, _configCorrupt, _log!, _ui!);
         _configCorrupt = false;   // said once
         WindowPlacementRestore.Apply(window, _config!.MainWindow);
-        window.FormClosed += (_, _) => OnMainClosed(window);
-        _main = window; UiDispatcher.Owner = window; window.Show();
+        window.FormClosed += (_, e) => OnMainClosed(window, e.CloseReason);
+        _main = window; UiDispatcher.Owner = window; window.Show(); window.BringForward();   // a resting process is not in front by itself
     }
 
-    private void OnMainClosed(MainWindow window)
+    private void OnMainClosed(MainWindow window, CloseReason why)
     {
         if (_main != window) return;
         _main = null; UiDispatcher.Owner = null;
         foreach (var w in Application.OpenForms.OfType<ChartWindow>().ToList()) w.Close();   // pop-out charts go with it
         window.Dispose();
-        if (KeepAlive()) { _log?.LogInformation("Main window closed; the app stays while the tray runs ({What})", _overlay?.IsVisible == true ? "overlay" : "fan profile"); return; }
+        if (Needed() && TrayRunning()) { _log?.LogInformation("Main window closed; the app stays while the tray runs ({What})", _overlay?.IsVisible == true ? "overlay" : "fan profile"); return; }
+        // Everything the window started ends with this process; a fresh one takes its place and rests, so the next opening is quick again.
+        _log?.LogInformation("Main window closed ({Why})", why);
+        _again = why == CloseReason.UserClosing && !FullExit && CanRest();
         ExitThread();
     }
 
     private void OnOverlayVisibility(bool visible)
     {
         if (visible) _shown?.Set(); else _shown?.Reset();
-        if (!visible) _ui?.BeginInvoke(ExitWhenNeedless);
+        _ui?.BeginInvoke(Settle);
     }
 
-    /// <summary>With no window the app lives on only while the tray runs and something needs it: the overlay on screen, or fans held by a profile.</summary>
-    private bool KeepAlive() => (_overlay?.IsVisible == true || _fans?.Active == true || _gpuFan?.Active == true) && TrayRunning();
-    private void ExitWhenNeedless() { if (_main is null && !KeepAlive()) { _log?.LogInformation("Nothing needs the app without its window; ending"); ExitThread(); } }
+    /// <summary>What needs live readings with no window: the overlay on screen, or fans held by a profile.</summary>
+    private bool Needed() => _overlay?.IsVisible == true || _fans?.Active == true || _gpuFan?.Active == true;
+    /// <summary>A copy on a flash drive never stays on a customer's PC, and an unattended self-test ends as it always did.</summary>
+    private bool CanRest() => TrayRunning() && _paths?.Flash != true && SelfTest.Requested() is null;
+
+    /// <summary>With no window: reads on while something needs it, rests while only the tray runs, and ends when the tray has gone (looked at every few seconds) or the sensors
+    /// have failed (the tray then reads by itself). The first minute is left alone: the drives and memory are still joining, and the first polls go to the hardware report.</summary>
+    private void Settle()
+    {
+        if (_main is not null || _services is null || SelfTest.Requested() is not null) return;
+        var engine = _services.GetRequiredService<PollingEngine>();
+        if (Needed() && TrayRunning()) { engine.Resume(); return; }
+        if (Environment.TickCount64 - _started < 60_000 && TrayRunning()) return;
+        if (!CanRest() || engine.State == EngineState.Failed) { _log?.LogInformation("Nothing needs the app without its window; ending"); ExitThread(); return; }
+        if (engine.State != EngineState.Running || Volatile.Read(ref _asked) > 0) return;
+        engine.Pause(); GC.Collect(2, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+        SetProcessWorkingSetSize(System.Diagnostics.Process.GetCurrentProcess().Handle, -1, -1);   // what a resting copy does not touch is Windows' to use
+    }
 
     private void ToggleFromTray()
     {
@@ -333,6 +367,7 @@ internal sealed class Program : ApplicationContext
 
     private void End()
     {
+        _idle.Dispose(); _sampleWait?.Unregister(null); _sample?.Dispose();
         _activateWait?.Unregister(null); _activate?.Dispose();
         _toggleWait?.Unregister(null); _toggle?.Dispose(); _moveWait?.Unregister(null); _move?.Dispose(); _layoutWait?.Unregister(null); _layout?.Dispose(); _presetWait?.Unregister(null); _preset?.Dispose(); _menuWait?.Unregister(null); _menuSignal?.Dispose(); _shown?.Dispose(); _busy?.Reset(); _busy?.Dispose();
         if (_config is not null) _store?.Save(_config);   // the overlay's last state, when the app ended from the tray with no window to save it
@@ -342,5 +377,9 @@ internal sealed class Program : ApplicationContext
         if (_services is not null) { _services.GetRequiredService<PollingEngine>().Dispose(); _services.Dispose(); }
         LogProvider?.Dispose();
         if (s_first && !s_released) s_single?.ReleaseMutex();
+        if (!_again) return;
+        s_single?.Dispose();   // the next process counts as the first only once this handle is gone
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!, BackgroundArgument) { UseShellExecute = true, WorkingDirectory = AppContext.BaseDirectory })?.Dispose(); }
+        catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException) { }   // the tray starts it at its next check
     }
 }

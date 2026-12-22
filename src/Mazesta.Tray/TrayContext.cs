@@ -7,7 +7,8 @@ namespace Mazesta.Tray;
 /// The tray icon and its three schedules. Temperatures are read every <see cref="TrayIntervals.IdleMinutes"/> (hourly by default; every <see cref="TrayIntervals.WatchSeconds"/>
 /// while a part is hot at full load, until it has stayed so for the hold or cooled); the drives' health every <see cref="TrayIntervals.HealthMinutes"/> (daily by default);
 /// the RAM in use every <see cref="TrayIntervals.RamCheckMinutes"/> (a plain Windows call, no sensor driver).
-/// Idle cost is two sleeping timers and an icon: the sensor provider (the heavy part) exists only during a check. Every check is kept in
+/// The sensors are the app's: the tray keeps one copy of it running without a window (<see cref="StartResident"/>), which opens the hardware once and rests, and asks it
+/// for a reading at each check; the window and the overlay open in that same process. Only when it does not answer does the tray open the sensors itself. Every check is kept in
 /// <see cref="TrayCheckLog"/>; a problem is announced as a Windows notification. Double-clicking the icon opens the summary window.
 /// The menu also turns the app's on-screen overlay on and off (the app keeps it up after its window closes while the tray runs; see
 /// <see cref="OverlaySignals"/>) and switches the GPU profile (<see cref="GpuProfilesMenu"/>), which the tray also puts back at every sign-in.
@@ -17,7 +18,7 @@ internal sealed class TrayContext : ApplicationContext
     private static readonly TimeSpan Busy = TimeSpan.FromSeconds(20);
     private readonly TrayIntervals _intervals; private readonly string _logFile;
     private readonly NotifyIcon _icon; private readonly System.Windows.Forms.Timer _temps = new(), _health = new(), _ram = new(); private readonly HealthAlerts _rules; private readonly MemoryPressure _memory; private readonly string _ramFile;
-    private readonly HashSet<string> _drivesAnnounced = []; private string? _link; private DateTimeOffset _screenWarned;
+    private readonly Announced _drivesAnnounced = new(); private readonly SystemErrorWatch _errors = new(new StorageEventSource(), new Mazesta.Diagnostics.Whea.WheaErrorSource()); private DateTimeOffset _errorsRead; private string? _link; private DateTimeOffset _screenWarned;
     private readonly ToolStripMenuItem _status = new() { Enabled = false }, _checkNow, _overlay;
     private readonly GpuProfilesMenu _gpu; private readonly GpuAutoSwitch _auto; private OverlayKeys? _keys; private readonly PowerTimerMenu _power; private readonly System.Windows.Forms.Timer _gpuAtStart = new() { Interval = 15_000 }; private readonly RgbMenu _rgb; private readonly FanMenu _fans;
     private SummaryForm? _summary; private bool _checking; private FileSearch.FileSearchHost? _files; private readonly ToolStripMenuItem _search;
@@ -25,7 +26,7 @@ internal sealed class TrayContext : ApplicationContext
     private readonly Shell.ShellInbox _shell; private readonly Colors.ColorHost _colors; private readonly ToolStripMenuItem _color;
     private Space.SpaceForm? _space; private readonly EventWaitHandle _spaceSignal = new(false, EventResetMode.AutoReset, FileSearchSignals.Space); private readonly RegisteredWaitHandle _spaceWait;
     private Volume.VolumeForm? _mixer; private readonly EventWaitHandle _mixerSignal = new(false, EventResetMode.AutoReset, FileSearchSignals.Mixer); private readonly RegisteredWaitHandle _mixerWait; private readonly Control _ui = new();
-    private LibreHardwareMonitorProvider? _sensors; private readonly object _sensorLock = new(); private readonly string _configFile, _cableFile;
+    private LibreHardwareMonitorProvider? _sensors; private readonly object _sensorLock = new(); private readonly string _configFile, _cableFile, _exitFile;
     private readonly ToolStripMenuItem _cableFixed;
 
     public IReadOnlyList<TrayCheck> Checks { get; private set; }
@@ -37,11 +38,13 @@ internal sealed class TrayContext : ApplicationContext
 
     public TrayContext(TrayIntervals intervals, string logFile, AppPaths paths)
     {
-        _intervals = intervals; _logFile = logFile; _configFile = paths.ConfigFile; _rules = new(TimeSpan.FromMinutes(intervals.HoldMinutes), intervals.CpuAlertC, intervals.GpuAlertC, CpuBaseClock.Mhz, intervals.GpuHotSpotAlertC, intervals.SsdAlertC);
+        _intervals = intervals; _logFile = logFile; _configFile = paths.ConfigFile; _exitFile = Path.Combine(paths.SessionsDir, "exit-watch.json"); _rules = new(TimeSpan.FromMinutes(intervals.HoldMinutes), intervals.CpuAlertC, intervals.GpuAlertC, CpuBaseClock.Mhz, intervals.GpuHotSpotAlertC, intervals.SsdAlertC, intervals.GpuVramAlertC);
         // The RAM warning comes once a day: the last time it came is kept beside the check log, so a restart of the tray does not make it come again.
         _memory = new(intervals.RamAlertPercent, TimeSpan.FromMinutes(intervals.RamHoldMinutes)); _ramFile = Path.Combine(Path.GetDirectoryName(logFile) ?? "", "ram-alert.txt"); _cableFile = CableFile.FileIn(paths);
         try { if (DateTimeOffset.TryParse(File.ReadAllText(_ramFile), null, System.Globalization.DateTimeStyles.RoundtripKind, out var last)) _memory.LastFired = last; } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         Checks = TrayCheckLog.Read(logFile);
+        // Errors are read from the last check on, also the one of an earlier session (a crash logs its cause at the next start); a week at most.
+        _errorsRead = Checks.LastOrDefault(c => c.Kind == "temps")?.Time is { } seen && DateTimeOffset.UtcNow - seen < TimeSpan.FromDays(7) ? seen : DateTimeOffset.UtcNow.AddDays(-7);
         var menu = new ContextMenuStrip { RightToLeft = TrayText.Dir, ShowImageMargin = false };
         var open = new ToolStripMenuItem(TrayText.OpenApp, null, (_, _) => OpenApp()) { Font = new Font(menu.Font, FontStyle.Bold) };
         _checkNow = new ToolStripMenuItem(TrayText.CheckNow, null, async (_, _) => await CheckAllAsync());
@@ -76,7 +79,7 @@ internal sealed class TrayContext : ApplicationContext
         // The first checks come shortly after sign-in, not during it, and not both at once.
         Schedule(_temps, TimeSpan.FromSeconds(intervals.FirstCheckSeconds)); Schedule(_health, TimeSpan.FromSeconds(intervals.FirstCheckSeconds + 40));
         // The GPU profile a little after sign-in, once the driver has settled.
-        _gpuAtStart.Tick += async (_, _) => { _gpuAtStart.Stop(); _gpu.ApplyAtStart(); _fans.ApplyAtStart(); await _rgb.ApplyAtStartAsync(); Memory.Release(); };
+        _gpuAtStart.Tick += async (_, _) => { _gpuAtStart.Stop(); StartResident(); _gpu.ApplyAtStart(); _fans.ApplyAtStart(); await _rgb.ApplyAtStartAsync(); Memory.Release(); };
         _gpuAtStart.Start();
         // the quick file search: its index read a minute after the first checks, unless the shortcut asks for it sooner
         _files = new FileSearch.FileSearchHost(paths.ConfigFile, TimeSpan.FromSeconds(intervals.FirstCheckSeconds + 60), Path.Combine(Path.GetDirectoryName(logFile) ?? "", "file-search.txt"));
@@ -134,18 +137,17 @@ internal sealed class TrayContext : ApplicationContext
     {
         if (_checking) { Schedule(_temps, Busy); return; }
         Begin(); _temps.Stop();
-        TrayCheck? check = null;
+        TrayCheck check;
         try
         {
-            if (await Within(Task.Run(TakeSample), TimeSpan.FromMinutes(3)) is { } sample)
-            {
-                var now = DateTimeOffset.UtcNow;
-                var alerts = _rules.Evaluate(sample, now).Select(TrayText.Alert).ToList();
-                alerts.AddRange((await StalledDisksAsync()).Select(TrayText.DiskStalled));
-                check = new(now, "temps", sample.CpuTempC, sample.GpuTempC, [], alerts, null, sample.GpuHotSpotC);
-                foreach (var a in alerts) Notify(a);
-                CheckScreen(now);
-            }
+            var sample = await Within(Task.Run(TakeSample), TimeSpan.FromMinutes(3));
+            var now = DateTimeOffset.UtcNow;
+            var alerts = _rules.Evaluate(sample, now).Select(TrayText.Alert).ToList();
+            alerts.AddRange((await StalledDisksAsync()).Select(TrayText.DiskStalled));
+            alerts.AddRange((await Within(Task.Run(() => _errors.Since(_errorsRead, now)), TimeSpan.FromMinutes(1))).Select(TrayText.SystemErrors)); _errorsRead = now;
+            check = new(now, "temps", sample.CpuTempC, sample.GpuTempC, [], alerts, null, sample.GpuHotSpotC);
+            foreach (var a in alerts) Notify(a);
+            CheckScreen(now);
         }
         catch (Exception e) { check = new(DateTimeOffset.UtcNow, "temps", null, null, [], [], e.Message); }
         End(check);
@@ -163,6 +165,8 @@ internal sealed class TrayContext : ApplicationContext
             // Each drive's report, as the app's storage page shows it; its heat is left to the temperature rule (HealthAlerts), which watches it over time.
             // The cable-error count only grows, so it is kept per drive with the day it last rose: old errors fade out, and "cable replaced" sets them aside.
             var cables = CableFile.Read(_cableFile); var at = DateTimeOffset.UtcNow;
+            if (raw.Count == 0) throw new InvalidOperationException(TrayText.DrivesNotRead);   // Windows always has one: an empty answer is a failed read, not healthy drives
+            var findings = new List<string[]>();
             var drives = raw.Select(d =>
             {
                 CableView? cv = null;
@@ -171,23 +175,22 @@ internal sealed class TrayContext : ApplicationContext
                     string key = CableFile.KeyOf(d); var e = cables[key] = CableLedger.Observe(cables.GetValueOrDefault(key), (long)(crc.Raw & 0xFFFFFFFF), at); cv = CableLedger.View(e, at);
                 }
                 var r = DriveReport.Of(d, cv, cableKnown: true); var issues = r.Issues.Where(i => i.Code is not ("Hot" or "Warm")).ToList();
+                findings.Add([.. issues.Select(i => i.Code + (i.Code == "AttrFailing" ? i.Count : null)), .. DriveAttention.Needs(d) ? ["attention"] : Array.Empty<string>()]);
                 return new TrayDrive(d.Name, DriveAttention.Verdict(d.Status, d.WearPercent), d.WearPercent, r.TempC, DriveAttention.Needs(d) || DriveAttention.Verdict(d.Status, d.WearPercent) == "Unhealthy",
                     d.Letters, issues.Count == 0 ? "Good" : issues.Max(i => i.Level).ToString(), r.TempLevel?.ToString(), [.. issues.Select(TrayText.DriveIssue)]);
             }).ToList();
             CableFile.Write(_cableFile, cables); _cableFixed.Visible = cables.Values.Any(e => CableLedger.View(e, at) is not null);
             static bool Flagged(TrayDrive d) => d.NeedsAttention || d.Status == "Warning" || d.Issues is { Count: > 0 };
             var problems = drives.Where(Flagged).Select(TrayText.DriveProblem).ToList();
-            // A drive's problem is announced once; it is announced again only after it has cleared and come back.
-            foreach (var d in drives)
-                if (!Flagged(d)) _drivesAnnounced.Remove(d.Name);
-                else if (_drivesAnnounced.Add(d.Name)) Notify(TrayText.DriveProblem(d));
+            // A drive's problem is announced once, by its serial (two drives of one model share a name); a new problem on the same drive is news.
+            for (int i = 0; i < drives.Count; i++) if (_drivesAnnounced.News(CableFile.KeyOf(raw[i]), findings[i]) && Flagged(drives[i])) Notify(TrayText.DriveProblem(drives[i]));
             // The practical check besides SMART: can it be written to, does it read back what was written, is it far slower than a drive of its kind.
             foreach (var (i, p) in await ProbeDrivesAsync(raw))
             {
-                var d = drives[i]; string key = d.Name + "|probe";
-                if (p.Status is ProbeStatus.Ok or ProbeStatus.Skipped) { _drivesAnnounced.Remove(key); continue; }
+                var d = drives[i]; bool ok = p.Status is ProbeStatus.Ok or ProbeStatus.Skipped, news = _drivesAnnounced.News(CableFile.KeyOf(raw[i]) + "|probe", ok ? [] : [p.Status.ToString()]);
+                if (ok) continue;
                 string text = TrayText.DriveProbe(d, p); problems.Add(text);
-                if (_drivesAnnounced.Add(key)) Notify(text);
+                if (news) Notify(text);
                 drives[i] = d with { Status = p.Status == ProbeStatus.Slow ? (d.Status == "Unhealthy" ? d.Status : "Warning") : "Unhealthy", NeedsAttention = d.NeedsAttention || p.Status != ProbeStatus.Slow };
             }
             check = new(DateTimeOffset.UtcNow, "health", null, null, drives, problems, null);
@@ -240,11 +243,10 @@ internal sealed class TrayContext : ApplicationContext
 
     private void Begin() { _checking = true; _checkNow.Enabled = false; Changed?.Invoke(); }
 
-    private void End(TrayCheck? check)
+    private void End(TrayCheck check)
     {
-        if (check is not null)
-            try { Checks = TrayCheckLog.Append(_logFile, check); }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Checks = [.. Checks.TakeLast(TrayCheckLog.Keep - 1), check]; }
+        try { Checks = TrayCheckLog.Append(_logFile, check); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Checks = [.. Checks.TakeLast(TrayCheckLog.Keep - 1), check]; }
         _checking = false; _checkNow.Enabled = true;
         Refresh(); Changed?.Invoke();
         Memory.Release();
@@ -318,26 +320,45 @@ internal sealed class TrayContext : ApplicationContext
         return any;
     }
 
-    /// <summary>Starts the app next to the tray. A running app brings its window forward instead of starting twice.</summary>
-    public void OpenApp() => StartApp("");
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool AllowSetForegroundWindow(int processId);
+
+    /// <summary>The running app opens its window (or brings it forward), told directly: starting a second copy only to tell it takes a second. With none running, it is started.</summary>
+    public void OpenApp()
+    {
+        if (EventWaitHandle.TryOpenExisting(OverlaySignals.Activate, out var open)) { using (open) { AllowSetForegroundWindow(-1); open.Set(); } return; }
+        StartApp("");
+    }
+
+    private const int MaxStarts = 3; private int _starts;
+    /// <summary>Keeps the app running without a window. A copy that keeps ending before it has ever answered is not started for ever, and none is started while the app's
+    /// exit test watches the machine without it.</summary>
+    private void StartResident()
+    {
+        if (AppRuns() || _starts >= MaxStarts || AppExe() is not { } exe) return;
+        if (Mazesta.Diagnostics.ExitWatch.Load(_exitFile) is { Status: Mazesta.Diagnostics.ExitStatus.Pending } o && Mazesta.Diagnostics.ExitWatch.Alive(o.WatcherPid)) return;
+        _starts++;
+        try { Process.Start(new ProcessStartInfo(exe, AppArgs.Background) { UseShellExecute = true, WorkingDirectory = AppContext.BaseDirectory })?.Dispose(); }
+        catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException) { }   // the tray reads by itself
+    }
+
+    private static string? AppExe() => new[] { "Mazesta.exe", "Mazesta-Admin.exe" }.Select(n => Path.Combine(AppContext.BaseDirectory, n)).FirstOrDefault(File.Exists);
 
     private void StartApp(string arguments)
     {
-        string? exe = new[] { "Mazesta.exe", "Mazesta-Admin.exe" }.Select(n => Path.Combine(AppContext.BaseDirectory, n)).FirstOrDefault(File.Exists);
-        if (exe is null) { _icon.ShowBalloonTip(8000, TrayText.Title, TrayText.NoApp, ToolTipIcon.Error); return; }
+        if (AppExe() is not { } exe) { _icon.ShowBalloonTip(8000, TrayText.Title, TrayText.NoApp, ToolTipIcon.Error); return; }
         try { Process.Start(new ProcessStartInfo(exe, arguments) { UseShellExecute = true, WorkingDirectory = AppContext.BaseDirectory })?.Dispose(); }
         catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException) { _icon.ShowBalloonTip(8000, TrayText.Title, e.Message, ToolTipIcon.Error); }
     }
 
-    /// <summary>While the app runs, its own reading (it reads the hardware anyway; the tray's sensors are closed so there is one reader, not two); null
-    /// when it has none fresh. Otherwise the tray's sensors, opened once and kept: a new provider is polled twice (load and clocks are deltas, so its first
-    /// poll reads zero). A read still stuck from before is not waited for (null).</summary>
-    private HealthSample? TakeSample()
+    /// <summary>The app's reading, so there is one reader of the hardware and not two. When it has none to give (it could not be started, its sensors failed, the user paused it) the
+    /// tray opens its own and keeps them: a new provider is polled twice (load and clocks are deltas, so its first poll reads zero). A read still stuck from before is a failed check.</summary>
+    private HealthSample TakeSample()
     {
-        if (!Monitor.TryEnter(_sensorLock)) return null;
+        if (!Monitor.TryEnter(_sensorLock)) throw new TimeoutException("the last sensor read has not returned");
         try
         {
-            if (AppRuns()) { CloseSensors(); return HealthShare.Read(TimeSpan.FromSeconds(30)); }
+            StartResident();
+            if (AppRuns() || _starts is > 0 and < MaxStarts) { CloseSensors(); if (AskApp() is { } shared) { _starts = 0; return shared; } }
             bool fresh = _sensors is null;
             if (_sensors is null) { _sensors = LibreHardwareMonitorProvider.CreateDefault(new SystemClock(), NullLoggerFactory.Instance); _sensors.Start(); }
             var all = _sensors.Hardware.Select(n => n.Id).ToHashSet();
@@ -346,6 +367,18 @@ internal sealed class TrayContext : ApplicationContext
             return HealthSampler.From(_sensors.Hardware, result.Readings);
         }
         finally { Monitor.Exit(_sensorLock); }
+    }
+
+    /// <summary>Asks the app for a reading and waits for one taken after the asking; a minute covers an app that is only now starting.</summary>
+    private static HealthSample? AskApp()
+    {
+        DateTimeOffset? asked = null;
+        for (var waited = Stopwatch.StartNew(); waited.Elapsed < TimeSpan.FromSeconds(60); Thread.Sleep(250))
+        {
+            if (asked is { } t) { if (HealthShare.Read(DateTimeOffset.UtcNow - t) is { } sample) return sample; }
+            else if (EventWaitHandle.TryOpenExisting(OverlaySignals.Sample, out var e)) using (e) { asked = DateTimeOffset.UtcNow; e.Set(); }
+        }
+        return null;
     }
 
     private void CloseSensors() { _sensors?.Dispose(); _sensors = null; }

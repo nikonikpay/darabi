@@ -26,6 +26,17 @@ public class HealthAlertsTests
         var hot = Rules(1); hot.Evaluate(new(null, 70, null, null, 99, 99), T0);
         Assert.Equal([HealthAlertKind.GpuHotSpotOverheat], hot.Evaluate(new(null, 70, null, null, 99, 99), T0 + Min).Select(a => a.Kind).ToList());
     }
+    [Fact] public void Hot_graphics_memory_is_told_on_a_loaded_card_only()
+    {
+        HealthSample Card(double vram, double load) => new(null, 70, null, null, 80, load, GpuVramC: vram);
+        var h = Rules(1); h.Evaluate(Card(104, 99), T0); Assert.Equal([HealthAlertKind.GpuVramOverheat], h.Evaluate(Card(104, 99), T0 + Min).Select(a => a.Kind));
+        var idle = Rules(1); idle.Evaluate(Card(104, 10), T0); Assert.Empty(idle.Evaluate(Card(104, 10), T0 + 5 * Min));
+    }
+    [Fact] public void A_finding_is_news_once_again_after_it_went_and_with_a_second_one()
+    {
+        var a = new Announced(); Assert.False(a.News("d", [])); Assert.True(a.News("d", ["wear"])); Assert.False(a.News("d", ["wear"]));
+        Assert.True(a.News("d", ["wear", "cable"])); Assert.True(a.News("other", ["wear"])); a.News("d", []); Assert.True(a.News("d", ["wear"]));
+    }
     [Fact] public void The_graphics_card_must_be_loaded_too() { var h = Rules(1); h.Evaluate(new(null, 99, null, null, 99, 20), T0); Assert.Empty(h.Evaluate(new(null, 99, null, null, 99, 20), T0 + 5 * Min)); }
     [Fact] public void Throttle_is_low_clock_at_full_load()
     {

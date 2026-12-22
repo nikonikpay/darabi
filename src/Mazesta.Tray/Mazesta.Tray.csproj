@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- The always-on part: a tray icon with no window. It wakes rarely, opens the hardware provider only for the
-       length of a poll and disposes it again, so between checks it holds almost nothing. -->
+  <!-- The always-on part: a tray icon with no window. It wakes rarely and takes its readings from the
+       resting app; it opens the hardware provider itself only when the app does not answer. -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>

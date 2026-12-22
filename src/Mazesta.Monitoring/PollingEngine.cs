@@ -117,7 +117,7 @@ public sealed class PollingEngine : IDisposable
         {
             TimeSpan wait;
             if (State == EngineState.Running) { var sw = Stopwatch.StartNew(); TickOnce(); wait = FastInterval - sw.Elapsed; if (wait < TimeSpan.Zero) wait = TimeSpan.Zero; }
-            else wait = TimeSpan.FromMilliseconds(250);
+            else wait = TimeSpan.FromSeconds(30);   // Resume and Stop set _wake, so a paused engine costs nothing
             _wake.Wait(wait); _wake.Reset();
         }
     }

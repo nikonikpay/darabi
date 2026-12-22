@@ -51,7 +51,7 @@ internal static class Installer
         // instead of its own. Only a folder that holds our app counts, so an OpenRGB beside some other chosen folder (the user's own) stays.
         var ours = new[] { folder, InstalledFolder(out _) }.Where(d => !string.IsNullOrWhiteSpace(d) && File.Exists(Path.Combine(d, AppExe)))
             .Select(d => Path.Combine(Path.GetFullPath(d), "OpenRGB") + Path.DirectorySeparatorChar).ToArray();
-        foreach (var name in new[] { "Mazesta", "MazestaTray", "OpenRGB" })
+        foreach (var name in new[] { "MazestaTray", "Mazesta", "OpenRGB" })
             foreach (var p in Process.GetProcessesByName(name))
                 using (p)
                     try
