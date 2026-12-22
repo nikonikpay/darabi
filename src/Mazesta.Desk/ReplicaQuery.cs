@@ -10,7 +10,7 @@ internal sealed partial class Replica
     // names in the order the site's database gives them: Latin first, then Persian in its alphabet (by code point پ، چ، ژ and گ would fall after ی)
     private static readonly StringComparer Names = StringComparer.InvariantCultureIgnoreCase;
     private static string Str(JsonObject o, string k) => o[k] is { } v ? v.ToString() : "";
-    private static long Num(JsonObject o, string k) => o[k] is JsonValue v && long.TryParse(v.ToString(), out long n) ? n : 0;
+    private static long Num(JsonObject o, string k) => o[k] is JsonValue v && (v.TryGetValue(out long n) || long.TryParse(v.ToString(), out n)) ? n : 0;
 
     /// <summary>The fields each list is searched in, as the site's routes search them ("parts.serial": that field of every part).</summary>
     private static readonly Dictionary<string, string[]> Searched = new()
@@ -22,6 +22,16 @@ internal sealed partial class Replica
         ["purchases"] = ["invoice_no", "vendor_name", "notes", "items.name", "items.serials"],
         ["payments"] = ["customer_name", "vendor_name", "tx", "notes", "category"], ["cheques"] = ["no", "bank", "party", "customer_name", "vendor_name"],
         ["ships"] = ["part_name", "serial", "problem", "tracking", "ref", "back_serial", "customer_name", "vendor_name"], ["shortages"] = ["name", "ref", "note", "customer_name", "who"],
+    };
+
+    /// <summary>What each list can be asked for here. A request with anything else goes to the site: a filter passed over would show records that were not asked for.</summary>
+    private static readonly Dictionary<string, string[]> Asked = new()
+    {
+        ["customers"] = ["q", "page", "per", "group", "role"], ["products"] = ["q", "page", "per", "category", "instock"], ["builds"] = ["q", "page", "per", "status"], ["jobs"] = ["q", "page", "per", "status"],
+        ["invoices"] = ["q", "page", "per", "kind", "status", "customer", "from", "to"], ["purchases"] = ["q", "page", "per", "vendor"],
+        ["payments"] = ["q", "page", "per", "direction", "method", "account", "category", "customer", "vendor", "invoice", "via", "expense", "confirmed", "from", "to"],
+        ["cheques"] = ["q", "page", "per", "direction", "status", "customer", "vendor", "from", "to"], ["ships"] = ["q", "page", "per", "status", "vendor"], ["shortages"] = ["q", "page", "per", "status"],
+        ["tasks"] = ["q", "page", "per", "box", "ref_kind", "ref_id"], ["suppliers"] = ["role"], ["find"] = ["q"],
     };
 
     private static void Flat(JsonNode? node, StringBuilder sb)
@@ -117,15 +127,18 @@ internal sealed partial class Replica
 
     /// <summary>The answer to a read, or null when it is the site's to give. <paramref name="extras"/>: what a list's answer holds beside its rows (statuses, rights), from the site's last answer;
     /// <paramref name="config"/>: the site's staff/config.</summary>
-    public JsonElement? Answer(string path, Func<string, JsonObject?> extras, JsonObject? config)
+    public JsonElement? Answer(string path, Func<string, JsonObject?> extras, Func<JsonObject?> config)
     {
         int cut = path.IndexOf('?');
         var seg = (cut < 0 ? path : path[..cut]).Split('/');
         var q = System.Web.HttpUtility.ParseQueryString(cut < 0 ? "" : path[(cut + 1)..]);
         if (seg.Length < 2 || seg[0] != "staff") return null;
+        if (seg.Length == 2 && q.AllKeys.Any(k => q[k] is { Length: > 0 } && !(Asked.TryGetValue(seg[1], out var known) && known.Contains(k)))) return null;
         lock (_lock)
         {
-            JsonObject? o = seg.Length switch { 2 => List(seg[1], q, extras, config), 3 when seg[1] == "shortages" && seg[2] == "count" => ShortCount(extras), 3 when long.TryParse(seg[2], out long id) => One(seg[1], id), _ => null };
+            JsonObject? o = seg.Length switch { 2 => List(seg[1], q, extras, config), 3 when seg[1] == "shortages" && seg[2] == "count" => ShortCount(extras), 3 when seg[1] == "products" && q["lite"] == "1" && Holds("products") && Load("products").GetValueOrDefault(long.TryParse(seg[2], out long p) ? p : 0) is { } product
+                    => new JsonObject { ["lite"] = true, ["product"] = product.Doc.DeepClone(), ["bought"] = new JsonArray(), ["used"] = new JsonArray(), ["totals"] = null },   // where it was bought and used is the site's to say
+                3 when long.TryParse(seg[2], out long id) => One(seg[1], id), _ => null };
             if (o is null) return null;
             using var d = JsonDocument.Parse(o.ToJsonString()); return d.RootElement.Clone();
         }
@@ -146,14 +159,14 @@ internal sealed partial class Replica
         return new JsonObject { ["open"] = buyer ? Load("shortages").Values.Count(r => Str(r.Doc, "status") == "open") : 0, ["buyer"] = buyer };
     }
 
-    private JsonObject? List(string what, System.Collections.Specialized.NameValueCollection q, Func<string, JsonObject?> extras, JsonObject? config)
+    private JsonObject? List(string what, System.Collections.Specialized.NameValueCollection q, Func<string, JsonObject?> extras, Func<JsonObject?> config)
     {
         if (what == "followups") return Followups();
         if (what == "tasks") return Tasks(q);
         if (what == "flows") return Holds("flows") ? new JsonObject { ["items"] = new JsonArray(Load("flows").Values.OrderBy(r => Num(r.Doc, "id")).Select(r => (JsonNode)r.Doc.DeepClone()).ToArray()) } : null;
-        if (what == "counts") return Counts(config);
+        if (what == "counts") return Counts(config());
         if (what == "find") return Find(q["q"]);
-        if (what == "suppliers") return Suppliers();
+        if (what == "suppliers") return Suppliers(q["role"] ?? "");
         if (what is not ("customers" or "products" or "builds" or "jobs" or "invoices" or "purchases" or "payments" or "cheques" or "ships" or "shortages") || !Holds(what)) return null;
         string P(string k) => q[k] ?? "";
         // dates typed the Persian way are the site's to read
@@ -171,7 +184,9 @@ internal sealed partial class Replica
         List<Row> sorted;
         switch (what)
         {
-            case "customers": sorted = Same(rows, "group", "group").OrderByDescending(Id).ToList(); break;
+            case "customers":
+                if (P("role") is { Length: > 0 } role) rows = rows.Where(r => Has(r.Doc, role));
+                sorted = Same(rows, "group", "group").OrderByDescending(Id).ToList(); break;
             case "products":
                 rows = Same(rows, "category", "category"); if (P("instock") is not ("" or "0")) rows = rows.Where(r => Num(r.Doc, "stock") > 0);
                 sorted = rows.OrderBy(r => Str(r.Doc, "name"), Names).ThenBy(Id).ToList(); break;
@@ -183,9 +198,9 @@ internal sealed partial class Replica
             case "payments":
                 foreach (var (param, field) in new[] { ("direction", "direction"), ("method", "method"), ("account", "account"), ("category", "category"), ("customer", "customer_id"), ("vendor", "vendor_id"), ("invoice", "invoice_id"), ("via", "via_id") }) rows = Same(rows, param, field);
                 if (P("expense") is not ("" or "0")) rows = rows.Where(r => Str(r.Doc, "direction") == "out" && Num(r.Doc, "customer_id") == 0 && Num(r.Doc, "vendor_id") == 0);
-                sorted = Dates(rows, "at").OrderByDescending(r => Str(r.Doc, "at"), StringComparer.Ordinal).ThenByDescending(Id).ToList(); break;
+                if (P("confirmed") is { Length: > 0 } seen) rows = seen == "0" ? rows.Where(r => Num(r.Doc, "confirmed") == 0 && Str(r.Doc, "direction") == "in") : rows.Where(r => Num(r.Doc, "confirmed") == 1);
+                sorted = Dates(rows, "at").OrderByDescending(r => Str(r.Doc, "direction") == "in" && Num(r.Doc, "confirmed") == 0).ThenByDescending(r => Str(r.Doc, "at"), StringComparer.Ordinal).ThenByDescending(Id).ToList(); break;   // what waits for the accountant's yes comes first
             case "cheques":
-                if (P("due").Length > 0) return null;
                 foreach (var (param, field) in new[] { ("direction", "direction"), ("status", "status"), ("customer", "customer_id"), ("vendor", "vendor_id") }) rows = Same(rows, param, field);
                 sorted = Dates(rows, "due_at").OrderByDescending(r => Str(r.Doc, "status") == "pending").ThenBy(r => Str(r.Doc, "due_at"), StringComparer.Ordinal).ThenByDescending(Id).ToList(); break;
             case "ships":
@@ -193,7 +208,7 @@ internal sealed partial class Replica
                 sorted = Same(rows, "vendor", "vendor_id").OrderByDescending(r => Str(r.Doc, "sent_at"), StringComparer.Ordinal).ThenByDescending(Id).ToList(); break;
             default:   // shortages
                 if (extras("shortages") is null) return null;
-                rows = P("status") switch { "" => rows, "active" => rows.Where(r => Str(r.Doc, "status") is "open" or "looking" or "bought"), var s => rows.Where(r => Str(r.Doc, "status") == s) };
+                rows = P("status") switch { "" => rows, "pending" => rows.Where(r => Str(r.Doc, "status") is "open" or "looking"), "active" => rows.Where(r => Str(r.Doc, "status") is "open" or "looking" or "bought"), var s => rows.Where(r => Str(r.Doc, "status") == s) };
                 sorted = rows.OrderBy(r => Array.IndexOf(ShortageOrder, Str(r.Doc, "status"))).ThenByDescending(Id).ToList(); break;
         }
         Func<Row, JsonObject> shape = r => Named(r.Doc);
@@ -209,6 +224,8 @@ internal sealed partial class Replica
         if (what == "shortages") foreach (var (k, v) in extras("shortages")!) page[k] = v?.DeepClone();
         return page;
     }
+
+    private static bool Has(JsonObject o, string role) => o["roles"] is JsonArray all && all.Any(x => x?.ToString() == role);
 
     private static bool IsTrue(JsonObject o, string k) => o[k] is JsonValue v && v.GetValueKind() == JsonValueKind.True;
 
@@ -251,15 +268,19 @@ internal sealed partial class Replica
         return new JsonObject { ["customers"] = Of("customers"), ["builds"] = Of("builds"), ["jobs"] = Of("jobs") };
     }
 
-    private JsonObject? Suppliers()
+    /// <summary>The suppliers with their lists (seller, warranty, holder of an account) and bank accounts, which are their customer record's; a copy that cannot tell them (an older plugin, or no right to the customers) leaves it to the site.</summary>
+    private JsonObject? Suppliers(string role)
     {
         if (!Holds("purchases") || !Holds("vendors")) return null;   // the route is the warehouse's
         var by = Load("purchases").Values.GroupBy(r => Num(r.Doc, "vendor_id")).ToDictionary(g => g.Key, g => (Count: g.Count(), Last: g.OrderByDescending(r => Str(r.Doc, "bought_at"), StringComparer.Ordinal).First().Doc));
-        return new JsonObject { ["items"] = new JsonArray(Load("vendors").Values.OrderByDescending(r => Str(r.Doc, "kind") == "supplier").ThenBy(r => Str(r.Doc, "name"), Names).Select(r =>
+        var customers = Load("customers"); if (Load("vendors").Values.Any(r => !r.Doc.ContainsKey("customer_id") || Num(r.Doc, "customer_id") is > 0 and var c && !customers.ContainsKey(c))) return null;
+        return new JsonObject { ["items"] = new JsonArray(Load("vendors").Values.OrderBy(r => Str(r.Doc, "name"), Names).Select(r =>
         {
             var v = (JsonObject)r.Doc.DeepClone(); bool has = by.TryGetValue(Num(v, "id"), out var b);
             v["purchases"] = has ? b.Count : 0; v["last_at"] = has ? Str(b.Last, "bought_at") : ""; v["last_at_j"] = has ? Str(b.Last, "bought_at_j") : "";
-            return (JsonNode)v;
-        }).ToArray()) };
+            var person = Num(v, "customer_id") is > 0 and var c ? customers[c].Doc : null;
+            v["roles"] = person is null ? new JsonArray(Str(v, "kind") == "supplier" ? "seller" : "warranty") : person["roles"]?.DeepClone(); v["accounts"] = person?["accounts"]?.DeepClone() ?? new JsonArray();
+            return v;
+        }).Where(v => role.Length == 0 || Has(v, role)).Select(v => (JsonNode)v).ToArray()) };
     }
 }

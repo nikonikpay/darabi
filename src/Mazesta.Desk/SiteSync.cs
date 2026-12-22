@@ -4,7 +4,7 @@ using Microsoft.Data.Sqlite;
 namespace Mazesta.Desk;
 
 /// <summary>What the program shows about its copy.</summary>
-internal sealed record SyncState(bool Supported, bool Known, bool Ready, bool Syncing, int Received, string LastSync, int AgeMinutes, long Seq, string Error);
+internal sealed record SyncState(bool Supported, bool Known, bool Ready, bool Syncing, int Received, string LastSync, int AgeMinutes, long Revision, string Error);
 
 /// <summary>Keeping the PC's copy current. Every minute the site's small static file is read (WordPress is not started for it): only when its number has moved is staff/sync asked,
 /// which gives just the records changed since. Every ten minutes it is asked anyway, so a cached file cannot hide anything.</summary>
@@ -24,7 +24,7 @@ internal sealed partial class SiteSession
             bool mine = _replica.OwnedBy(_user, Origin);
             var last = mine ? _replica.LastSync : null;
             return new SyncState(!_noSync, mine && _replica.Known, mine && _replica.Ready, _syncing, _received, last?.ToString("yyyy-MM-dd HH:mm") ?? "",
-                last is { } l ? (int)Math.Max(0, (DateTime.Now - l).TotalMinutes) : -1, mine ? _replica.Seq : 0, _syncError);
+                last is { } l ? (int)Math.Max(0, (DateTime.Now - l).TotalMinutes) : -1, mine ? _replica.Revision : 0, _syncError);
         }
     }
 
@@ -35,6 +35,7 @@ internal sealed partial class SiteSession
     {
         if (!SignedIn || _noSync) return false;
         await _syncGate.WaitAsync(ct);
+        bool changed = false;
         try
         {
             _syncing = true; _received = 0;
@@ -48,8 +49,8 @@ internal sealed partial class SiteSession
                 if (r.Status == 404) { _noSync = true; _syncError = ""; return false; }   // a plugin from before 2.17: the program works as it did (the old hourly lists)
                 if (r.Status != 200 || r.Data is not { } d) { _syncError = r.Error ?? (r.Data is { } e && e.TryGetProperty("error", out var m) ? m.GetString() ?? "" : "کد " + r.Status); return false; }
                 if (!d.TryGetProperty("cursor", out _)) { _noSync = true; return false; }
-                var (got, more) = _replica.Apply(d);
-                Interlocked.Add(ref _received, got); Interlocked.Increment(ref _epoch);
+                var (got, more, differs) = _replica.Apply(d);
+                Interlocked.Add(ref _received, got); if (differs) { changed = true; Interlocked.Increment(ref _epoch); }
                 if (!more) { _lastAsked = DateTime.Now; _syncError = ""; return true; }
             }
             return false;
@@ -58,7 +59,14 @@ internal sealed partial class SiteSession
         {
             _syncError = "نسخهٔ این کامپیوتر به‌روز نشد: " + e.Message; return false;
         }
-        finally { _syncing = false; _syncGate.Release(); }
+        finally { _syncing = false; _syncGate.Release(); if (changed) Changed?.Invoke("data"); }
+    }
+
+    /// <summary>Has the copy in memory before the first list is asked for.</summary>
+    public void Preload(CancellationToken ct)
+    {
+        try { if (SignedIn && CopyUsable) _replica.Preload(ct); }
+        catch (Exception e) when (e is SqliteException or JsonException or InvalidOperationException or ObjectDisposedException) { }   // only a head start: the page that needs a kind reads it
     }
 
     /// <summary>The minute's check.</summary>
@@ -75,7 +83,7 @@ internal sealed partial class SiteSession
             using var res = await _http.SendAsync(req, ct);
             if (!res.IsSuccessStatusCode) { if (DateTime.Now - _lastAsked >= NoFlagEvery) await SyncAsync(ct); return; }
             using var d = JsonDocument.Parse(await res.Content.ReadAsStringAsync(ct));
-            if (d.RootElement.GetProperty("seq").GetInt64() > _replica.Seq || d.RootElement.GetProperty("epoch").GetString() != _replica.Epoch) await SyncAsync(ct);
+            if (d.RootElement.GetProperty("seq").GetInt64() > Math.Max(_replica.Seq, _replica.Head) || d.RootElement.GetProperty("epoch").GetString() != _replica.Epoch) await SyncAsync(ct);
             else _replica.Touch();   // nothing newer on the site: the copy is current as of now
         }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException or OperationCanceledException or JsonException or InvalidOperationException or KeyNotFoundException) { }
@@ -99,8 +107,7 @@ internal sealed partial class SiteSession
     private JsonElement? FromCopy(string path)
     {
         if (!CopyUsable) return null;
-        var config = _cache.Get("staff/config") is { } c ? JsonNode.Parse(c.Json) as JsonObject : null;
-        try { return _replica.Answer(path, Extras, config); }
+        try { return _replica.Answer(path, Extras, () => _cache.Get("staff/config") is { } c ? JsonNode.Parse(c.Json) as JsonObject : null); }
         catch (Exception e) when (e is SqliteException or JsonException or InvalidOperationException) { return null; }
     }
 

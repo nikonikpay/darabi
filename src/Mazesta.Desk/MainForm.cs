@@ -26,7 +26,8 @@ internal sealed class MainForm : Form
         Text = "مازستا — میز کار"; var wa = Screen.PrimaryScreen?.WorkingArea ?? new Rectangle(0, 0, 1920, 1080); ClientSize = new Size(Math.Min(1680, wa.Width - 40), Math.Min(980, wa.Height - 70)); MinimumSize = new Size(980, 600); StartPosition = FormStartPosition.CenterScreen;
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         Controls.Add(_web);
-        Shown += async (_, _) => await StartAsync();
+        _site.Changed += what => { try { BeginInvoke(() => _web.CoreWebView2?.PostWebMessageAsString($$"""{"id":0,"changed":"{{what}}"}""")); } catch (InvalidOperationException) { } };   // (closing: nobody to tell)
+        Shown += async (_, _) => { _ = Task.Run(() => _site.Preload(_closing.Token)); await StartAsync(); };
         FormClosing += (_, _) => _closing.Cancel();
         FormClosed += (_, _) => { _tick.Dispose(); _closing.Dispose(); _site.Dispose(); };
     }
@@ -67,7 +68,7 @@ internal sealed class MainForm : Form
         {
             switch (Str("op"))
             {
-                case "api": reply = Pack(await _site.CallAsync(Str("method"), Str("path"), Str("body"), _closing.Token)); break;
+                case "api": { string method = Str("method"), path = Str("path"), body = Str("body"); reply = Pack(await Task.Run(() => _site.CallAsync(method, path, body, _closing.Token))); break; }   // off the window's thread: reading the copy must not hold the screen
                 case "queue": reply = new { status = 200, data = new { pending = _site.Queue.Pending, conflicts = _site.TakeConflicts(), refused = _site.Queue.Refused.Select(q => new { q.Id, q.Path, q.Error, at = q.At.ToString("yyyy-MM-dd HH:mm") }) } }; break;
                 case "flush": { var f = await _site.FlushAsync(_closing.Token); reply = new { status = 200, data = new { f.Sent, f.Refused, f.Stopped, pending = _site.Queue.Pending } }; break; }
                 case "discard": _site.Queue.Discard(Str("queueId")); reply = new { status = 200 }; break;

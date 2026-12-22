@@ -15,8 +15,10 @@ function navBadge(href, n) {
 /** Called once the program opens and whenever the copy brought something new. */
 function onSynced() { conflictBadge(); if (typeof taskBadge === 'function') taskBadge(); }
 
-async function conflictBadge() {
-  if (!can('manage', 2)) return;
+let conflictsAsked = 0;
+async function conflictBadge(now) {
+  if (!can('manage', 2) || !now && Date.now() - conflictsAsked < 600000) return;   // only the site knows them: asked once in ten minutes, not after every change
+  conflictsAsked = Date.now();
   try { const r = await GET('staff/conflicts?count=1'); navBadge('#/conflicts', r.count); } catch (e) { }
 }
 
@@ -31,7 +33,7 @@ async function viewConflicts() {
 function conflictCard(x) {
   const [label, route_] = ENTITIES[x.entity] || [x.entity];
   const picks = x.fields.map(f => ({ key: f.key, box: h('input', { type: 'checkbox', 'aria-label': 'برداشتن ' + f.label }) }));
-  const done = text => { toast(text); route(); conflictBadge(); };
+  const done = text => { toast(text); route(); conflictBadge(true); };
   return h('section', { class: 'panel conflict' },
     h('header', {}, h('h3', {}, label, ' ', route_ ? h('a', { href: `#/${route_}/${x.id}` }, x.name || '#' + x.id) : h('b', {}, x.name || '#' + x.id)),
       pill(x.older ? 'ثبت آفلاینِ قدیمی‌تر اعمال نشد' : 'ثبت آفلاینِ دیرتر جایگزین شد', 'bad')),

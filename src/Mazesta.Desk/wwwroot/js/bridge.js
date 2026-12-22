@@ -4,7 +4,7 @@
   const wv = window.chrome && window.chrome.webview;
   const dev = new URLSearchParams(location.search).get('dev');
   let n = 0; const waiting = new Map();
-  if (wv) wv.addEventListener('message', e => { const m = JSON.parse(e.data); const w = waiting.get(m.id); if (w) { waiting.delete(m.id); w(m); } });
+  if (wv) wv.addEventListener('message', e => { const m = JSON.parse(e.data); if (m.changed) { if (window.bridge.onChanged) window.bridge.onChanged(m.changed); return; } const w = waiting.get(m.id); if (w) { waiting.delete(m.id); w(m); } });
   const send = msg => new Promise(res => { const id = ++n; waiting.set(id, res); wv.postMessage(JSON.stringify(Object.assign({ id }, msg))); });
 
   async function devCall(method, path, body) {
@@ -19,6 +19,7 @@
 
   window.bridge = {
     dev: !wv && !!dev,
+    onChanged: null,   // the program says something the pages show is different: 'data' (the records) or 'me' (the person's rights, the site's settings)
     api: (method, path, body) => wv ? send({ op: 'api', method, path, body: body == null ? '' : JSON.stringify(body) }) : devCall(method, path, body == null ? '' : JSON.stringify(body)),
     login: async (username, password) => {
       if (wv) return send({ op: 'login', username, password });

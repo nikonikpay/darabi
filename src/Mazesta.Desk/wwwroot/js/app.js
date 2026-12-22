@@ -178,18 +178,25 @@ async function route(ev) {
   main.dataset.sec = (NAV_GROUPS.find(g => g[2].includes(line)) || ['day'])[0];
   const r = routes.find(x => x[0].test(path)), soft = S.soft && path === S.path; S.soft = false; S.path = path;
   if (S.lock && S.lock.path !== path) dropLock();
-  if (!soft) clear(main).append(h('div', { class: 'loading' }, 'در حال بارگذاری…'));
+  // the page being left stays until the new one is ready: with the records on this PC that is a moment, and nothing blinks
+  const slow = soft ? 0 : setTimeout(() => { if (my === routeSeq) clear(main).append(h('div', { class: 'loading', role: 'status' }, 'در حال بارگذاری…')); }, 150);
   try {
-    const m = path.match(r ? r[0] : /^$/); const el = r ? await r[1](m, q) : h('p', {}, 'صفحه پیدا نشد.'); if (my !== routeSeq) return;
+    const m = path.match(r ? r[0] : /^$/); const el = r ? await r[1](m, q) : h('p', {}, 'صفحه پیدا نشد.'); clearTimeout(slow); if (my !== routeSeq) return;
     // a list's own search: only the rows change; the box being typed in stays (with what was typed meanwhile, the caret and the focus)
     const old = soft && $('.filters input[type=search]', main), nw = old && $('.filters input[type=search]', el);
     if (nw) { const f = document.activeElement === old, a = old.selectionStart, b = old.selectionEnd; nw.replaceWith(old); clear(main).append(el); if (f) { old.focus(); old.setSelectionRange(a, b); } }
     else { clear(main).append(el); if (!soft) main.scrollTop = 0; }
     if (S.after) { const f = S.after; S.after = null; f(); }
   }
-  catch (e) { clear(main).append(h('div', { class: 'panel' }, h('p', { class: 'err' }, e.message), h('button', { class: 'btn', onclick: route }, 'دوباره'))); }
+  catch (e) { clearTimeout(slow); if (my !== routeSeq) return; clear(main).append(h('div', { class: 'panel' }, h('p', { class: 'err' }, e.message), h('button', { class: 'btn', onclick: route }, 'دوباره'))); }
 }
 window.addEventListener('hashchange', route);
+/** A part of a page only the site can answer: the page opens without it, and draw(answer) takes its place when it comes (an error is said there, not instead of the page). */
+function later(answer, draw, quiet) {
+  const box = h('div', { class: 'muted later', role: 'status' }, quiet ? '' : 'در حال گرفتن از سایت…');
+  answer.then(draw).then(el => box.replaceWith(...[el].flat().filter(Boolean)), e => { box.className = 'err later'; box.textContent = e.message; });
+  return box;
+}
 
 /* ---------- who has a record open, and its saved versions (the site's MZC_Rev) ---------- */
 // The open record is held on the site while its page is shown (renewed every 45 s) and let go when another page opens; someone else's record is shown read-only.
@@ -292,14 +299,13 @@ async function viewFind(q) {
   if (r.customers.length) out.append(h('section', { class: 'panel' }, h('h3', {}, 'مشتریان'), table(['نام', 'موبایل'], r.customers.map(c => clickRow('#/customer/' + c.id, [c.name, h('span', { class: 'lat' }, (c.mobiles || [c.mobile]).join(' · '))])))));
   if (r.builds.length) out.append(h('section', { class: 'panel' }, h('h3', {}, 'سیستم‌های نو'), buildsTable(r.builds)));
   if (r.jobs.length) out.append(h('section', { class: 'panel' }, h('h3', {}, 'سرویس‌ها'), jobsTable(r.jobs)));
-  const sq = q.get('q') || ''; let tr = null;
-  if (sq.length >= 3) { try { tr = await GET('staff/serial' + qs({ q: sq })); } catch (e) { } }
-  const trace = tr ? [...tr.bought.map(x => clickRow('#/purchase/' + x.purchase_id, ['خرید', h('span', { class: 'lat' }, x.serial), x.product_name, (x.vendor_name || '') + ' — ' + (x.invoice_no || '')])),
+  const sq = q.get('q') || '', none = () => h('p', { class: 'muted' }, 'چیزی پیدا نشد.'), found = r.customers.length || r.builds.length || r.jobs.length;
+  const traced = tr => { const trace = [...tr.bought.map(x => clickRow('#/purchase/' + x.purchase_id, ['خرید', h('span', { class: 'lat' }, x.serial), x.product_name, (x.vendor_name || '') + ' — ' + (x.invoice_no || '')])),
     ...tr.builds.map(x => clickRow('#/build/' + x.id, ['سیستم نو', h('span', { class: 'lat' }, x.serial), x.model, x.customer_name + ' — ' + (x.invoice_no || x.service_no || '')])),
     ...tr.jobs.map(x => clickRow('#/job/' + x.id, [x.kind === 'in' ? 'قطعهٔ مشتری' : 'سرویس', h('span', { class: 'lat' }, x.serial), x.part, x.customer_name + ' — ' + x.service_no])),
-    ...tr.ships.map(x => h('tr', {}, h('td', {}, 'گارانتی'), h('td', {}, h('span', { class: 'lat' }, x.serial)), h('td', {}, x.part_name), h('td', {}, x.vendor_name || '')))] : [];
-  if (trace.length) out.append(h('section', { class: 'panel' }, h('h3', {}, 'ردیابی سریال'), table(['کجا', 'سریال', 'قطعه', 'پرونده'], trace)));
-  if (!r.customers.length && !r.builds.length && !r.jobs.length && !trace.length) out.append(h('p', { class: 'muted' }, 'چیزی پیدا نشد.'));
+    ...tr.ships.map(x => h('tr', {}, h('td', {}, 'گارانتی'), h('td', {}, h('span', { class: 'lat' }, x.serial)), h('td', {}, x.part_name), h('td', {}, x.vendor_name || '')))];
+    return trace.length ? h('section', { class: 'panel' }, h('h3', {}, 'ردیابی سریال'), table(['کجا', 'سریال', 'قطعه', 'پرونده'], trace)) : found ? null : none(); };
+  if (sq.length >= 3) out.append(later(GET('staff/serial' + qs({ q: sq })), traced)); else if (!found) out.append(none());
   return out;
 }
 const buildsTable = rows => table(['فاکتور', 'مشتری', 'سیستم', 'وضعیت', 'تاریخ'], rows.map(b => clickRow('#/build/' + b.id, [h('b', { class: 'lat' }, b.number), b.customer_name || '', b.title, pill(b.statusText, statusKind(b.status)), h('span', { class: 'lat' }, b.sold_at_j)])));
@@ -342,14 +348,14 @@ async function viewCustomer(id, q) {
     field('ایمیل', mk('email', '', { dir: 'ltr' })), field('گروه', f.group), h('div', { class: 'field wide' }, h('span', {}, 'در کدام فهرست‌ها بیاید'), h('div', { class: 'ticks' }, roleBoxes), h('small', {}, 'فروشنده و گارانتی در فاکتور خرید و ارسال به گارانتی پیشنهاد می‌شود؛ «صاحب حساب» در «به حساب چه کسی ریخت» دریافت‌ها. هر مشتری چند فهرست را با هم می‌تواند داشته باشد.')),
     h('div', { class: 'field wide' }, h('span', {}, 'حساب‌های بانکی (برای وقتی پول به حساب این شخص می‌ریزد)'), accs.el), field('آدرس', f.address, '', 'wide'), field('یادداشت', f.notes, '', 'wide'),
     ro ? null : h('div', { class: 'row wide' }, h('button', { class: 'btn primary' }, 'ذخیره')));
-  const acc = !isNew && (can('accounting') || can('payments')) ? await accountSection(c) : null;   // acc.js: debts, invoices, deposits, the running balance
-  const out = h('div', {}, title(isNew ? 'مشتری تازه' : c.name, acc && acc.pill,
+  const acc = !isNew && (can('accounting') || can('payments')) ? accountSection(c) : null;   // acc.js: debts, invoices, deposits, the running balance
+  const out = h('div', {}, title(isNew ? 'مشتری تازه' : c.name, acc && later(acc, a => a.pill, true),
     !isNew && can('jobs', 2) ? h('a', { class: 'btn', href: '#/job/new?cid=' + c.id }, '+ سرویس') : null, !isNew && can('builds', 2) ? h('a', { class: 'btn', href: '#/build/new?cid=' + c.id }, '+ سیستم نو') : null,
     !isNew ? h('button', { type: 'button', class: 'btn', onclick: () => historyDialog('customer', c.id, 'customers') }, 'تاریخچه') : null), form);
-  if (acc) out.append(acc.debts);
+  if (acc) out.append(later(acc, a => a.debts));
   if (builds.length) out.append(h('section', { class: 'panel' }, h('h3', {}, 'سیستم‌های نو'), buildsTable(builds)));
   if (jobs.length) out.append(h('section', { class: 'panel' }, h('h3', {}, 'سرویس‌ها'), jobsTable(jobs)));
-  if (acc && acc.history) out.append(acc.history);
+  if (acc) out.append(later(acc, a => a.history, true));
   return out;
 }
 
@@ -649,7 +655,7 @@ async function viewStock(q) {
 
 async function viewProduct(id) {
   const isNew = id === 'new'; let r = { product: { name: '', category: 'other', brand: '', sku: '', sell_price: null, buy_price: null, warranty_months: null, warranty_type: '', shop_on: 0, shop_price: null, shop_sale_price: null, notes: '' }, bought: [], used: [], totals: null };
-  if (!isNew) r = await GET('staff/products/' + id);
+  if (!isNew) r = await GET('staff/products/' + id + '?lite=1');   // lite: the record as this PC holds it; where it was bought and used is the site's answer, below
   const p = r.product, ro = !can('stock', 2), f = {
     name: text('name', p.name, { readOnly: ro, required: true }), category: select('category', S.cfg.categories, p.category, { disabled: ro }), brand: text('brand', p.brand, { readOnly: ro }), sku: text('sku', p.sku, { readOnly: ro, dir: 'ltr' }),
     sell: text('sell_price', p.sell_price, { readOnly: ro, dir: 'ltr' }), buy: S.cfg.costSeen ? text('buy_price', p.buy_price, { readOnly: ro || !S.cfg.costEdit, dir: 'ltr' }) : null, w: text('warranty_months', p.warranty_months, { readOnly: ro, dir: 'ltr' }), wt: text('warranty_type', p.warranty_type, { readOnly: ro, placeholder: 'مثلاً گارانتی شرکتی - آواژنگ' }),
@@ -664,18 +670,21 @@ async function viewProduct(id) {
   f.pct.oninput = () => { const x = +digits(f.pct.value), r = regular(); if (x > 0 && x < 100 && r) f.sale.value = String(Math.round(r * (100 - x) / 100)); };
   f.sale.oninput = () => { const s = +digits(f.sale.value).replace(/\D/g, ''), r = regular(); f.pct.value = s && r && s < r ? String(Math.round((1 - s / r) * 1000) / 10) : ''; };
   f.sale.oninput();
+  const totals = r => r.totals ? h('div', { class: 'cards' }, [['موجودی', stockPill(r.totals.stock)], ['خریده‌شده', r.totals.bought], ['به‌کاررفته', r.totals.used]].concat(r.totals.spent != null ? [['جمع خرید', money(r.totals.spent)]] : []).concat(r.totals.sold != null ? [['جمع فروش', money(r.totals.sold)]] : [])
+    .map(([l, v]) => h('div', { class: 'card' }, h('b', {}, v), h('span', {}, l)))) : null;
+  const trail = r => [r.bought.length ? h('section', { class: 'panel' }, h('h3', {}, 'از کجا خریده‌ایم'), table(['تاریخ', 'فروشنده', 'فاکتور', 'تعداد', 'قیمت واحد', 'سریال‌ها'],
+    r.bought.map(x => clickRow('#/purchase/' + x.purchase_id, [h('span', { class: 'lat' }, x.bought_at_j), x.vendor_name, h('span', { class: 'lat' }, x.invoice_no), x.qty, x.unit_cost != null ? money(x.unit_cost) : '—', h('span', { class: 'lat' }, x.serials.join(', '))])))) : null,
+    h('section', { class: 'panel' }, h('h3', {}, 'به چه کسی رفته'), table(['تاریخ', 'مشتری', 'پرونده', 'تعداد', 'قیمت', 'سریال'],
+    r.used.map(x => clickRow('#/' + x.kind + '/' + x.id, [h('span', { class: 'lat' }, x.at_j), x.customer_name, (x.kind === 'build' ? 'سیستم ' : 'سرویس ') + x.number, x.qty, x.price != null ? money(x.price) : '—', h('span', { class: 'lat' }, x.serial)])), 'هنوز جایی به کار نرفته است.'))];
+  const full = r.lite ? GET('staff/products/' + id) : null;
   const out = h('div', {}, title(isNew ? 'کالای تازه' : p.name, !isNew && can('stock', 2) ? h('a', { class: 'btn', href: '#/purchase/new?pid=' + p.id }, '+ خرید این کالا') : null, !isNew ? h('button', { type: 'button', class: 'btn', onclick: () => historyDialog('product', p.id, 'stock') }, 'تاریخچه') : null),
-    r.totals ? h('div', { class: 'cards' }, [['موجودی', stockPill(r.totals.stock)], ['خریده‌شده', r.totals.bought], ['به‌کاررفته', r.totals.used]].concat(r.totals.spent != null ? [['جمع خرید', money(r.totals.spent)]] : []).concat(r.totals.sold != null ? [['جمع فروش', money(r.totals.sold)]] : [])
-      .map(([l, v]) => h('div', { class: 'card' }, h('b', {}, v), h('span', {}, l)))) : null,
+    full ? later(full, totals, true) : totals(r),
     h('form', { class: 'panel grid', onsubmit: save }, field('نام کالا', f.name, '', 'wide'), field('دسته', f.category), field('برند', f.brand), field('پارت‌نامبر / بارکد', f.sku), field('قیمت فروش', f.sell), f.buy ? field('قیمت خرید', f.buy, 'با هر فاکتور خرید به‌روز می‌شود') : null,
       field('گارانتی (ماه)', f.w), field('نوع گارانتی', f.wt, 'همراه ماه‌ها در صفحهٔ محصول سایت دیده می‌شود'),
       h('label', { class: 'check wide' }, f.shopOn, 'در فروشگاه آنلاین باشد (قیمت، تخفیف، موجودی و گارانتی با سایت هماهنگ می‌شود)'),
       field('قیمت فروشگاه آنلاین', f.shopPrice, 'خالی = همان قیمت فروش'), field('قیمت با تخفیف در سایت', f.sale, 'خالی = بدون تخفیف'), field('درصد تخفیف', f.pct, 'با نوشتن درصد، قیمت با تخفیف حساب می‌شود'),
       field('یادداشت', f.notes, '', 'wide'), h('p', { class: 'muted wide' }, 'موجودی دستی وارد نمی‌شود: از فاکتورهای خرید و قطعه‌های به‌کاررفته حساب می‌شود.'), ro ? null : h('div', { class: 'row wide' }, h('button', { class: 'btn primary' }, 'ذخیره'))));
-  if (r.bought.length) out.append(h('section', { class: 'panel' }, h('h3', {}, 'از کجا خریده‌ایم'), table(['تاریخ', 'فروشنده', 'فاکتور', 'تعداد', 'قیمت واحد', 'سریال‌ها'],
-    r.bought.map(x => clickRow('#/purchase/' + x.purchase_id, [h('span', { class: 'lat' }, x.bought_at_j), x.vendor_name, h('span', { class: 'lat' }, x.invoice_no), x.qty, x.unit_cost != null ? money(x.unit_cost) : '—', h('span', { class: 'lat' }, x.serials.join(', '))])))));
-  if (!isNew) out.append(h('section', { class: 'panel' }, h('h3', {}, 'به چه کسی رفته'), table(['تاریخ', 'مشتری', 'پرونده', 'تعداد', 'قیمت', 'سریال'],
-    r.used.map(x => clickRow('#/' + x.kind + '/' + x.id, [h('span', { class: 'lat' }, x.at_j), x.customer_name, (x.kind === 'build' ? 'سیستم ' : 'سرویس ') + x.number, x.qty, x.price != null ? money(x.price) : '—', h('span', { class: 'lat' }, x.serial)])), 'هنوز جایی به کار نرفته است.')));
+  if (!isNew) out.append(...(full ? [later(full, trail)] : trail(r).filter(Boolean)));
   return out;
 }
 
@@ -690,7 +699,7 @@ async function viewPurchases(q) {
 async function viewPurchase(id, q) {
   const isNew = id === 'new'; let u = { vendor_id: 0, invoice_no: '', bought_at: today(), notes: '', items: [] };
   if (!isNew) u = await GET('staff/purchases/' + id);
-  else if (q.get('pid')) { const r = await GET('staff/products/' + q.get('pid')); u.items = [{ product_id: r.product.id, name: r.product.name, category: r.product.category, qty: 1, unit_cost: r.product.buy_price, serials: [] }]; }
+  else if (q.get('pid')) { const r = await GET('staff/products/' + q.get('pid') + '?lite=1'); u.items = [{ product_id: r.product.id, name: r.product.name, category: r.product.category, qty: 1, unit_cost: r.product.buy_price, serials: [] }]; }
   const ro = !can('stock', 2), sup = await GET('staff/suppliers'), sellers = sup.items.filter(v => (v.roles || []).includes('seller') || v.id === u.vendor_id);   // the sellers are customers with that list ticked
   const vendor = select('vendor_id', Object.assign({ 0: '— انتخاب کنید —' }, Object.fromEntries(sellers.map(v => [v.id, v.name]))), u.vendor_id, { disabled: ro });
   const f = { vendor, vnew: text('vendor_name', '', { readOnly: ro, placeholder: 'اگر در فهرست نیست' }), due: h('input', { type: 'date', value: u.due_at || '', readOnly: ro }), settled: check('settled', !!u.settled_at, 'تسویه شد'), invoice: text('invoice_no', u.invoice_no, { readOnly: ro, dir: 'ltr' }), date: h('input', { type: 'date', value: u.bought_at || today(), readOnly: ro }), notes: area('notes', u.notes, { readOnly: ro, rows: 2 }) };

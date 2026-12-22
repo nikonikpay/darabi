@@ -78,15 +78,15 @@ internal sealed partial class SiteSession : IDisposable
 
     private readonly Replica _replica;
     private volatile bool _noGzip;
-    private volatile Task _after = Task.CompletedTask; private volatile string _afterRecord = "\n";
+    private volatile Task _after = Task.CompletedTask; private volatile string _afterKind = "";
     private static readonly TimeSpan QuickCall = TimeSpan.FromSeconds(20), SlowCall = TimeSpan.FromSeconds(60), DownFor = TimeSpan.FromSeconds(30);
     private DateTime _downUntil = DateTime.MinValue;
 
-    private void ForgetReads() { _cache.Clear(); _putEpoch.Clear(); _replica.Clear(); _noSync = false; _noGzip = false; _lastAsked = DateTime.MinValue; }
+    private void ForgetReads() { _cache.Clear(); _putEpoch.Clear(); _replica.Clear(); _opened.Clear(); _noSync = false; _noGzip = false; _lastAsked = DateTime.MinValue; }
 
     [GeneratedRegex(@"^staff/(revisions|lock|backup|me|shortages/count)")] private static partial Regex VolatileRoute();
     [GeneratedRegex(@"^staff/(products|customers|suppliers)(\?(.*))?$")] private static partial Regex KeptList();
-    [GeneratedRegex(@"^staff/(customers|products|builds|jobs|invoices|ships|shortages)/(\d+)$")] private static partial Regex OneRecord();
+    [GeneratedRegex(@"^staff/(customers|products|builds|jobs|invoices|ships|shortages)/(\d+)(?:\?lite=1)?$")] private static partial Regex OneRecord();
 
     /// <summary>The program's own list of what a desk needs without the site (the stock, the customers, the suppliers) keeps itself current from every list the site answers.</summary>
     private void Learn(string path, JsonElement? data)
@@ -118,8 +118,11 @@ internal sealed partial class SiteSession : IDisposable
     {
         bool read = method == "GET";
         if (SignedOut) return (401, null, "اول وارد شوید.");
-        // right after a save, what follows from it (the stock, a new product, a task that started) is still on its way: any read but the saved record itself waits for it
-        if (read && !_after.IsCompleted && !path.StartsWith(_afterRecord, StringComparison.Ordinal)) await Task.WhenAny(_after, Task.Delay(TimeSpan.FromSeconds(8), ct));
+        // right after a save, what follows from it elsewhere (the invoice a payment was for) is still on its way: a record of another kind, which may be opened to be edited, waits for it.
+        // Lists do not: they are drawn from what is here, and again when the changes land (Changed)
+        if (read && !_after.IsCompleted && OneRecord().IsMatch(path) && !path.StartsWith(_afterKind, StringComparison.Ordinal)) await Task.WhenAny(_after, Task.Delay(TimeSpan.FromSeconds(5), ct));
+        // who this is and the site's settings: the program opens with the last known ones and asks the site behind them
+        if (read && path is "staff/me" or "staff/config" && _opened.TryAdd(path, true) && _cache.Get(path) is { } known && Parse(known.Json) is { } start) { _ = RefreshAsync(path, known.Json, ct); return (200, start, null); }
         if (read && FromCopy(path) is { } copied) return (200, WithPending(path, copied), null);
         if (read && !VolatileRoute().IsMatch(path) && _cache.Get(path) is { } hit && DateTime.Now - hit.At < Fresh && _putEpoch.TryGetValue(path, out int ep) && ep == Volatile.Read(ref _epoch) && Parse(hit.Json) is { } cached) return (200, WithPending(path, cached), null);
         // a save that may wait carries its own id from the first try, so one the site did book before the answer was lost is not booked again from the queue
@@ -134,7 +137,7 @@ internal sealed partial class SiteSession : IDisposable
             if (CopyUsable)
             {
                 _replica.Written(path, r.Data);   // the saved record shows at once; what follows from it (stock, totals) is asked for right away
-                _afterRecord = r.Data is { } saved && saved.TryGetProperty("id", out var sid) && path.Split('/') is { Length: >= 2 } seg ? $"staff/{seg[1]}/{sid.GetRawText()}" : "\n";
+                _afterKind = path.Split('/') is { Length: >= 2 } seg ? $"staff/{seg[1]}/" : "";
                 _after = Task.Run(() => SyncAsync(ct), ct);
             }
         }
@@ -157,6 +160,21 @@ internal sealed partial class SiteSession : IDisposable
             return (202, doc.RootElement.Clone(), null);
         }
         return (0, null, method == "POST" ? "اتصال به سایت نیست و این کار بدون سایت انجام نمی‌شود (قطعی‌کردن، ابطال و حذف شماره و بررسی سایت را لازم دارند). ثبت و ویرایش پرونده‌ها، پرداخت و فاکتور پیش‌نویس در صف می‌ماند." : r.Error);
+    }
+
+    private readonly ConcurrentDictionary<string, bool> _opened = [];
+    /// <summary>Something the pages show is different now: "data" (the copy's records), "me" (who is signed in, their rights, the site's settings).</summary>
+    public event Action<string>? Changed;
+
+    private async Task RefreshAsync(string path, string had, CancellationToken ct)
+    {
+        try
+        {
+            var r = await SendAsync("GET", path, null, null, ct);
+            if (r.Status == 200 && r.Raw.Length > 0) { _cache.Put(path, r.Raw); _putEpoch[path] = Volatile.Read(ref _epoch); }
+            if (SignedOut || r.Status == 200 && r.Raw.Length > 0 && !(JsonNode.Parse(had) is { } a && JsonNode.DeepEquals(a, JsonNode.Parse(r.Raw)))) Changed?.Invoke("me");
+        }
+        catch (Exception e) when (e is OperationCanceledException or ObjectDisposedException or Microsoft.Data.Sqlite.SqliteException or JsonException) { }   // the last known one stays
     }
 
     /// <summary>An edit (a body with an id) goes with the time it was saved, so the site can tell whose change is the later one; a new record needs none.</summary>

@@ -28,22 +28,49 @@ public class ReplicaTests : IDisposable
             Assert.False(r.Ready);
             r.Apply(J(Sync("""{"builds":[{"id":5,"title":"RTX 4070","status":"queue","customer_id":1,"parts":[{},{}]}],"products":[{"id":3,"name":"B cpu","stock":0},{"id":4,"name":"A ssd","stock":2}]}""")));
             Assert.True(r.Ready && r.OwnedBy("ali", "http://x"));
-            var all = r.Answer("staff/customers", _ => null, null)!.Value; Assert.Equal(2, all.GetProperty("total").GetInt32()); Assert.Equal(2, all.GetProperty("items")[0].GetProperty("id").GetInt32());
+            var all = r.Answer("staff/customers", _ => null, () => null)!.Value; Assert.Equal(2, all.GetProperty("total").GetInt32()); Assert.Equal(2, all.GetProperty("items")[0].GetProperty("id").GetInt32());
             Assert.Equal(1, all.GetProperty("items")[1].GetProperty("builds").GetInt32());
             // Persian digits and the customer's name find the computer; the name shown is the customer's as it is now
-            var found = r.Answer("staff/builds?q=" + Uri.EscapeDataString("محمدی ۴۰۷۰"), _ => null, null)!.Value; Assert.Equal(1, found.GetProperty("total").GetInt32());
+            var found = r.Answer("staff/builds?q=" + Uri.EscapeDataString("محمدی ۴۰۷۰"), _ => null, () => null)!.Value; Assert.Equal(1, found.GetProperty("total").GetInt32());
             Assert.Equal("رضا محمدی", found.GetProperty("items")[0].GetProperty("customer_name").GetString()); Assert.Equal(2, found.GetProperty("items")[0].GetProperty("parts_count").GetInt32());
-            Assert.Equal(4, r.Answer("staff/products", _ => null, null)!.Value.GetProperty("items")[0].GetProperty("id").GetInt32());
-            Assert.Equal(1, r.Answer("staff/products?instock=1", _ => null, null)!.Value.GetProperty("total").GetInt32());
-            Assert.Equal(1, r.Answer("staff/customers/1", _ => null, null)!.Value.GetProperty("builds").GetArrayLength());
-            Assert.Null(r.Answer("staff/invoices", _ => null, null));     // a kind this person does not hold is the site's to answer (or refuse)
-            Assert.Null(r.Answer("staff/stats", _ => null, null)); Assert.Null(r.Answer("staff/customers/99", _ => null, null));
-            r.Written("staff/builds/status", J("""{"id":5,"status":"testing"}""")); var one = r.Answer("staff/builds/5", _ => null, null)!.Value; Assert.Equal("testing", one.GetProperty("status").GetString()); Assert.Equal("RTX 4070", one.GetProperty("title").GetString());
+            Assert.Equal(4, r.Answer("staff/products", _ => null, () => null)!.Value.GetProperty("items")[0].GetProperty("id").GetInt32());
+            Assert.Equal(1, r.Answer("staff/products?instock=1", _ => null, () => null)!.Value.GetProperty("total").GetInt32());
+            Assert.Equal(1, r.Answer("staff/customers/1", _ => null, () => null)!.Value.GetProperty("builds").GetArrayLength());
+            Assert.Null(r.Answer("staff/invoices", _ => null, () => null));     // a kind this person does not hold is the site's to answer (or refuse)
+            Assert.Null(r.Answer("staff/stats", _ => null, () => null)); Assert.Null(r.Answer("staff/customers/99", _ => null, () => null));
+            r.Written("staff/builds/status", J("""{"id":5,"status":"testing"}""")); var one = r.Answer("staff/builds/5", _ => null, () => null)!.Value; Assert.Equal("testing", one.GetProperty("status").GetString()); Assert.Equal("RTX 4070", one.GetProperty("title").GetString());
             r.Apply(J(Sync("{}", del: """{"customers":[2]}""", drop: """["products"]"""))); Assert.Equal(1, r.Count("customers")); Assert.Equal(0, r.Count("products"));
         }
         Assert.DoesNotContain("0912", System.Text.Encoding.UTF8.GetString(File.ReadAllBytes(file)));
-        using var again = new Replica(file); Assert.True(again.Ready); Assert.Equal(1, again.Answer("staff/customers", _ => null, null)!.Value.GetProperty("total").GetInt32());
+        using var again = new Replica(file); Assert.True(again.Ready); Assert.Equal(1, again.Answer("staff/customers", _ => null, () => null)!.Value.GetProperty("total").GetInt32());
         again.Own("sara", "http://x"); Assert.False(again.Ready); Assert.Equal(0, again.Count("customers"));   // another person: nothing of the first's
+    }
+
+    [Fact]
+    public void A_filter_is_kept_to_or_the_question_is_the_sites()
+    {
+        using var r = new Replica(Path.Combine(_dir, "f.db")); r.Own("ali", "http://x");
+        const string kinds = """["customers","vendors","purchases","payments","shortages"]""";
+        string All(string vendor) => Sync($$"""{"customers":[{"id":1,"name":"a","roles":["customer"],"accounts":[]},{"id":2,"name":"b","roles":["customer","seller"],"accounts":[{"no":"77"}]}],"vendors":[{{vendor}},{"id":9,"customer_id":0,"name":"z","kind":"warranty"}],"payments":[{"id":1,"direction":"in","confirmed":0,"at":"2026-01-01"},{"id":2,"direction":"in","confirmed":1,"at":"2026-01-01"},{"id":3,"direction":"out","confirmed":0,"at":"2026-01-01"}],"shortages":[{"id":1,"status":"open"},{"id":2,"status":"looking"},{"id":3,"status":"bought"},{"id":4,"status":"arrived"}]}""", reset: true).Replace("""["customers","products","builds"]""", kinds);
+        r.Apply(J(All("""{"id":8,"name":"b","kind":"supplier"}""")));
+        int[]? Ids(string path) => r.Answer(path, _ => [], () => null) is { } a ? [.. a.GetProperty("items").EnumerateArray().Select(x => x.GetProperty("id").GetInt32())] : null;
+        Assert.Equal([2], Ids("staff/customers?role=seller")!); Assert.Equal([2, 1], Ids("staff/customers?role=")!); Assert.Null(Ids("staff/customers?never_heard_of=1"));
+        Assert.Equal([1], Ids("staff/payments?confirmed=0")!); Assert.Equal([2], Ids("staff/payments?confirmed=1")!); Assert.Null(Ids("staff/cheques?due=soon"));
+        Assert.Equal([1, 2], Ids("staff/shortages?status=pending")!); Assert.Equal([1, 2, 3], Ids("staff/shortages?status=active")!);
+        Assert.Null(Ids("staff/suppliers"));   // a plugin that does not say whose record a supplier is
+        r.Apply(J(All("""{"id":8,"customer_id":2,"name":"b","kind":"supplier"}""")));
+        Assert.Equal([8, 9], Ids("staff/suppliers")!); Assert.Equal([8], Ids("staff/suppliers?role=seller")!); Assert.Empty(Ids("staff/suppliers?role=payee")!);
+        Assert.Equal("77", r.Answer("staff/suppliers", _ => null, () => null)!.Value.GetProperty("items")[0].GetProperty("accounts")[0].GetProperty("no").GetString());
+    }
+
+    [Fact]
+    public void Only_a_real_change_counts_as_one()
+    {
+        using var r = new Replica(Path.Combine(_dir, "v.db")); r.Own("ali", "http://x"); r.Apply(J(Sync("""{"customers":[{"id":1,"name":"a","n":1}]}""")));
+        r.Preload(default); int was = r.Revision;
+        Assert.False(r.Apply(J(Sync("""{"customers":[{"n":1,"id":1,"name":"a"}]}"""))).Changed); Assert.Equal(was, r.Revision);   // the last seconds' changes are sent twice
+        Assert.True(r.Apply(J(Sync("""{"customers":[{"id":1,"name":"b","n":1}]}"""))).Changed); Assert.NotEqual(was, r.Revision);
+        Assert.False(r.Apply(J(Sync("{}", del: """{"customers":[5]}"""))).Changed); Assert.True(r.Apply(J(Sync("{}", del: """{"customers":[1]}"""))).Changed);
     }
 
     [Fact]
@@ -62,12 +89,18 @@ public class ReplicaTests : IDisposable
 
         var paths = new List<string> { "staff/customers", "staff/customers?page=2&per=5", "staff/customers?q=" + Uri.EscapeDataString("مشتری"), "staff/products", "staff/products?instock=1", "staff/products?q=" + Uri.EscapeDataString("کالا"),
             "staff/builds", "staff/builds?status=queue", "staff/jobs", "staff/jobs?status=received", "staff/invoices", "staff/invoices?kind=sale&status=final", "staff/invoices?kind=template&per=50", "staff/invoices?kind=proforma",
-            "staff/payments", "staff/payments?direction=in", "staff/cheques", "staff/ships", "staff/ships?status=open", "staff/shortages", "staff/shortages?status=active", "staff/purchases", "staff/suppliers", "staff/counts", "staff/followups", "staff/invoices?kind=proforma&status=draft&per=50",
+            "staff/payments", "staff/payments?direction=in", "staff/cheques", "staff/ships", "staff/ships?status=open", "staff/shortages", "staff/shortages?status=active", "staff/purchases", "staff/suppliers", "staff/suppliers?role=seller", "staff/suppliers?role=payee", "staff/customers?role=seller", "staff/customers?role=customer", "staff/payments?confirmed=0", "staff/payments?confirmed=1", "staff/shortages?status=pending", "staff/counts", "staff/followups", "staff/invoices?kind=proforma&status=draft&per=50",
             "staff/tasks?box=mine&per=50", "staff/tasks?box=sent&per=50", "staff/tasks?box=review", "staff/tasks?box=done&per=50", "staff/tasks?box=all&per=50", "staff/flows" };
         foreach (var kind in new[] { "customers", "builds", "jobs", "invoices", "purchases", "tasks" })
         {
             var l = await b.CallAsync("GET", "staff/" + kind + "?per=3", null, ct);
             if (l.Status == 200) paths.AddRange(l.Data!.Value.GetProperty("items").EnumerateArray().Select(x => "staff/" + kind + "/" + x.GetProperty("id").GetRawText()));
+        }
+        var goods = await b.CallAsync("GET", "staff/products?per=2", null, ct);
+        foreach (var x in goods.Data!.Value.GetProperty("items").EnumerateArray())
+        {
+            string id0 = x.GetProperty("id").GetRawText(); var lite = await a.CallAsync("GET", "staff/products/" + id0 + "?lite=1", null, ct); Assert.True(lite.Data!.Value.GetProperty("lite").GetBoolean());
+            Same("product " + id0, "", JsonNode.Parse((await b.CallAsync("GET", "staff/products/" + id0, null, ct)).Data!.Value.GetProperty("product").GetRawText()), JsonNode.Parse(lite.Data!.Value.GetProperty("product").GetRawText()), wrong);
         }
         proxy.Up = false;   // from here A has no site: every answer is its own copy
         long slowest = 0;
