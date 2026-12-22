@@ -53,6 +53,21 @@ public static class FileSearchFile
     }
 }
 
+/// <summary>The round menu's switch and shortcut, read as the searches' are (missing or damaged: on, Ctrl+Alt+W).</summary>
+public static class WheelFile
+{
+    public static (bool On, Mazesta.Core.Tray.Hotkey Key) Read(string configFile)
+    {
+        var fallback = Mazesta.Core.Tray.Hotkey.TryParse(Mazesta.Core.Tray.FileSearchSignals.DefaultWheelKey)!;
+        try
+        {
+            using var doc = JsonDocument.Parse(File.ReadAllText(configFile)); var root = doc.RootElement;
+            return (!root.TryGetProperty("radialMenu", out var v) || v.ValueKind != JsonValueKind.False, root.TryGetProperty("radialMenuKey", out var k) && k.ValueKind == JsonValueKind.String ? Mazesta.Core.Tray.Hotkey.TryParse(k.GetString()) ?? fallback : fallback);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { return (true, fallback); }
+    }
+}
+
 /// <summary>The overlay's shortcuts, read straight from appconfig.json for the tray (read-only, like <see cref="TrayIntervals"/>); a missing, damaged or clashing setting gives the defaults.</summary>
 public static class OverlayKeysFile
 {

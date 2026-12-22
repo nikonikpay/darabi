@@ -25,6 +25,9 @@ internal sealed class GpuProfilesMenu
 
     private IReadOnlyList<IGpuTuningDevice> Devices() => (_provider ??= new NvmlTuningProvider(NullLogger.Instance)).Devices;
 
+    /// <summary>The same menu to open on its own (from the round menu), filled now.</summary>
+    public ToolStripDropDown Alone() => Radial.WheelForm.Alone(Menu, Build);
+
     private void Build()
     {
         Menu.DropDownItems.Clear();

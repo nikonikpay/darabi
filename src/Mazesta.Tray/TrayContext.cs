@@ -24,6 +24,7 @@ internal sealed class TrayContext : ApplicationContext
     private SummaryForm? _summary; private bool _checking; private FileSearch.FileSearchHost? _files; private readonly ToolStripMenuItem _search, _quick;
     // each program's volume: the panel is made on first use; the app opens it through a named event Windows waits on (nothing polls)
     private readonly Shell.ShellInbox _shell; private readonly Colors.ColorHost _colors; private readonly ToolStripMenuItem _color;
+    private readonly Radial.WheelHost _wheel; private readonly ToolStripMenuItem _wheelItem; private (DateTimeOffset Time, HealthSample Sample)? _wheelRead; private bool _wheelAsking;
     private Space.SpaceForm? _space; private readonly EventWaitHandle _spaceSignal = new(false, EventResetMode.AutoReset, FileSearchSignals.Space); private readonly RegisteredWaitHandle _spaceWait;
     private Volume.VolumeForm? _mixer; private readonly EventWaitHandle _mixerSignal = new(false, EventResetMode.AutoReset, FileSearchSignals.Mixer); private readonly RegisteredWaitHandle _mixerWait; private readonly Control _ui = new();
     private LibreHardwareMonitorProvider? _sensors; private readonly object _sensorLock = new(); private readonly string _configFile, _cableFile, _exitFile;
@@ -65,9 +66,15 @@ internal sealed class TrayContext : ApplicationContext
         _colors = new Colors.ColorHost(Path.Combine(Path.GetDirectoryName(logFile) ?? "", "colors.txt"));
         _color = new ToolStripMenuItem(TrayText.Color, null, (_, _) => _colors.Pick());
         _mixerWait = ThreadPool.RegisterWaitForSingleObject(_mixerSignal, (_, _) => { try { _ui.BeginInvoke(ShowMixer); } catch (InvalidOperationException) { } }, null, Timeout.Infinite, false);
-        menu.Items.AddRange([open, new ToolStripMenuItem(TrayText.Summary, null, (_, _) => ShowSummary()), _checkNow, _cableFixed, _quick, _search, new ToolStripMenuItem(TrayText.Space, null, (_, _) => ShowSpace()), new ToolStripMenuItem(TrayText.Mixer, null, (_, _) => ShowMixer()), _color, new ToolStripSeparator(), _overlay, _gpu.Menu, _fans.Menu, _rgb.Menu, _power.Menu, ProtectionMenu(), new ToolStripSeparator(),
+        _wheel = new Radial.WheelHost(paths.ConfigFile, () =>
+        [
+            new("\uE721", TrayText.WheelSearch, () => { if (_files?.On == true) _files.OpenQuick(); else Notify(TrayText.SearchIsOff); }), new("\uE9D2", TrayText.WheelOverlay, ToggleOverlay), new("\uE767", TrayText.WheelMixer, ShowMixer), new("\uEF3C", TrayText.WheelColor, () => _colors.Pick()),
+            new("\uEDA2", TrayText.WheelSpace, ShowSpace), new("\uE7E8", TrayText.WheelPower, Menu: _power.Alone), new("\uE9CA", TrayText.WheelFans, Menu: _fans.Alone), new("\uE7F4", TrayText.WheelGpu, Menu: _gpu.Alone),
+        ], WheelTemps, FreshTemps);
+        _wheelItem = new ToolStripMenuItem(TrayText.Wheel, null, (_, _) => _wheel.Open(0));
+        menu.Items.AddRange([open, new ToolStripMenuItem(TrayText.Summary, null, (_, _) => ShowSummary()), _checkNow, _cableFixed, _quick, _search, new ToolStripMenuItem(TrayText.Space, null, (_, _) => ShowSpace()), new ToolStripMenuItem(TrayText.Mixer, null, (_, _) => ShowMixer()), _color, _wheelItem, new ToolStripSeparator(), _overlay, _gpu.Menu, _fans.Menu, _rgb.Menu, _power.Menu, ProtectionMenu(), new ToolStripSeparator(),
             _status, new ToolStripSeparator(), new ToolStripMenuItem(TrayText.Exit, null, (_, _) => ExitThread())]);
-        menu.Opening += (_, e) => { if (TrayText.Fa != _fa) { e.Cancel = true; Restart = true; _ui.BeginInvoke(ExitThread); return; } _overlay.Checked = OverlayShown(); _search.Visible = _quick.Visible = _files?.On == true; _quick.Text = TrayText.QuickMenu(_files?.QuickShortcut); _search.Text = TrayText.SearchMenu(_files?.Shortcut); _color.Text = TrayText.ColorMenu(_colors.Shortcut); };
+        menu.Opening += (_, e) => { if (TrayText.Fa != _fa) { e.Cancel = true; Restart = true; _ui.BeginInvoke(ExitThread); return; } _overlay.Checked = OverlayShown(); _search.Visible = _quick.Visible = _files?.On == true; _quick.Text = TrayText.QuickMenu(_files?.QuickShortcut); _search.Text = TrayText.SearchMenu(_files?.Shortcut); _color.Text = TrayText.ColorMenu(_colors.Shortcut); _wheelItem.Text = TrayText.WheelMenu(_wheel.Shortcut); };
         _icon = new NotifyIcon { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath) ?? SystemIcons.Shield, Text = TrayText.Title, ContextMenuStrip = menu, Visible = true };
         _icon.DoubleClick += (_, _) => ShowSummary();
         _icon.BalloonTipClicked += (_, _) => { if (_link is { } l) OpenLink(l); else ShowSummary(); };
@@ -89,8 +96,25 @@ internal sealed class TrayContext : ApplicationContext
             (Tool(TrayText.Search, "فایل پوشه file folder search", "\uE721"), () => _files?.Open()), (Tool(TrayText.Space, "حجم درایو پر شده فضای خالی disk space full size", "\uEDA2"), ShowSpace), (Tool(TrayText.Mixer, "ولوم میکسر volume mixer mute", "\uE767"), ShowMixer),
             (Tool(TrayText.Color, "کالر پیکر color picker hex", "\uEF3C"), () => _colors.Pick()), (Tool(TrayText.Overlay, "اورلی فریم overlay fps", "\uE9D2"), ToggleOverlay),
         ]);
+        _files.SettingsRead += _wheel.Apply;
         static Mazesta.Core.Search.QuickItem Tool(string title, string words, string glyph) => new(Mazesta.Core.Search.QuickKind.Tool, title, words + " مازستا mazesta", title, Glyph: glyph);
         _keys = new OverlayKeys(OverlayKeysFile.Read(paths.ConfigFile), ToggleOverlay, MoveOverlay, () => SignalApp(OverlaySignals.Layout), () => SignalApp(OverlaySignals.Preset), () => SignalApp(OverlaySignals.Menu));
+    }
+
+    /// <summary>The two temperatures for the middle of the round menu: the newest reading there is, with its time once it is a minute old; a part that was not read is left out.</summary>
+    private (string, string?) WheelTemps()
+    {
+        var check = Checks.LastOrDefault(c => c.Kind == "temps" && c.Error is null); var (time, cpu, gpu) = _wheelRead is { } r && !(check?.Time > r.Time) ? (r.Time, r.Sample.CpuTempC, r.Sample.GpuTempC) : (check?.Time ?? default, check?.CpuTempC, check?.GpuTempC);
+        string text = string.Join('\n', new[] { cpu is { } a ? $"CPU  {TrayText.Num(a, "0")}°C" : null, gpu is { } b ? $"GPU  {TrayText.Num(b, "0")}°C" : null }.Where(s => s is not null));
+        return (text, text.Length > 0 && DateTimeOffset.UtcNow - time > TimeSpan.FromMinutes(1) ? TrayText.WheelRead(time) : null);
+    }
+
+    /// <summary>A reading of now for the round menu, from the running app only: the tray does not open the sensors for a menu.</summary>
+    private void FreshTemps()
+    {
+        if (_wheelAsking || !AppRuns()) return;
+        _wheelAsking = true;
+        Task.Run(() => { var s = AskApp(); try { _ui.BeginInvoke(() => { _wheelAsking = false; if (s is not null) { _wheelRead = (DateTimeOffset.UtcNow, s); _wheel.Temps(); } }); } catch (InvalidOperationException) { } });
     }
 
     /// <summary>The app is running a benchmark: a scheduled check waits a minute and asks again (one asked for from the menu still runs).</summary>
@@ -393,7 +417,7 @@ internal sealed class TrayContext : ApplicationContext
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing) { _power.Dispose(); _keys?.Dispose(); _files?.Dispose(); _mixerWait.Unregister(null); _mixerSignal.Dispose(); _mixer?.Dispose(); _spaceWait.Unregister(null); _spaceSignal.Dispose(); _space?.Dispose(); _shell.Dispose(); _colors.Dispose(); _ui.Dispose(); _auto.Dispose(); _rgb.Dispose(); _temps.Dispose(); _health.Dispose(); _ram.Dispose(); _gpuAtStart.Dispose(); _summary?.Dispose(); lock (_sensorLock) CloseSensors(); _icon.Visible = false; _icon.Dispose(); }
+        if (disposing) { _power.Dispose(); _keys?.Dispose(); _files?.Dispose(); _mixerWait.Unregister(null); _mixerSignal.Dispose(); _mixer?.Dispose(); _spaceWait.Unregister(null); _spaceSignal.Dispose(); _space?.Dispose(); _shell.Dispose(); _wheel.Dispose(); _colors.Dispose(); _ui.Dispose(); _auto.Dispose(); _rgb.Dispose(); _temps.Dispose(); _health.Dispose(); _ram.Dispose(); _gpuAtStart.Dispose(); _summary?.Dispose(); lock (_sensorLock) CloseSensors(); _icon.Visible = false; _icon.Dispose(); }
         base.Dispose(disposing);
     }
 }

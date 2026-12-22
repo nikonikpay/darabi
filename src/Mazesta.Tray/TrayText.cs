@@ -220,6 +220,20 @@ internal static class TrayText
     public static string QuickPreviewNone => T("یک فایل را انتخاب کنید تا محتوای آن اینجا دیده شود.", "Choose a file to see what is in it here.");
     public static string QuickFolder => T("باز کردن پوشه", "Open folder");
 
+    // the round menu (Radial/WheelForm); its names are short, they sit in a slice
+    public static string Wheel => T("منوی دایره‌ای", "Round menu");
+    public static string WheelMenu((string Key, bool Held)? s) => s is not { } k ? Wheel : k.Held ? $"{Wheel}  ({k.Key})" : T($"{Wheel} (کلید \u202A{k.Key}\u202C دست برنامهٔ دیگری است)", $"{Wheel} ({k.Key} is held by another program)");
+    public static string SearchIsOff => T("جستجو در تنظیمات خاموش است.", "The search is turned off in the settings.");
+    public static string WheelSearch => T("جستجو", "Search");
+    public static string WheelOverlay => T("نمایش روی بازی", "Game overlay");
+    public static string WheelMixer => T("صدای برنامه‌ها", "App volume");
+    public static string WheelColor => T("رنگ‌بردار", "Colour picker");
+    public static string WheelSpace => T("فضای دیسک", "Disk space");
+    public static string WheelPower => T("خاموشی زمان‌دار", "Timed shutdown");
+    public static string WheelFans => T("فن‌ها", "Fans");
+    public static string WheelGpu => T("پروفایل گرافیک", "GPU profile");
+    public static string WheelRead(DateTimeOffset t) => T($"ساعت {Time(t)}", $"at {Time(t)}");
+
     // the quick file search (FileSearch/SearchForm)
     public static string Search => T("جستجوی فایل‌ها", "File search");
     public static string SearchTitle => T("مازستا — جستجوی فایل", "Mazesta — File search");

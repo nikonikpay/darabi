@@ -20,6 +20,9 @@ internal sealed class FanMenu
         Menu.DropDownOpening += (_, _) => Build();
     }
 
+    /// <summary>The same menu to open on its own (from the round menu), filled now.</summary>
+    public ToolStripDropDown Alone() => Radial.WheelForm.Alone(Menu, Build);
+
     private void Build()
     {
         Menu.DropDownItems.Clear();

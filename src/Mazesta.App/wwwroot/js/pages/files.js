@@ -171,6 +171,17 @@ export function mixerBox(i) {
     body: [h("div", { class: "btn-row", style: { marginTop: 0 } }, open), msg, h("p", { class: "note" }, t("Files_Mixer_How"))] });
 }
 
+// ——— The tray's round menu: hold the shortcut anywhere, move toward an option, let go ———
+export function wheelBox(i) {
+  const msg = h("p", { class: "msg", "aria-live": "polite" });
+  const open = h("button", { class: "btn primary", onclick: async () => {
+    const r = await call("wheel.open");
+    msg.className = r.open ? "msg" : "msg fail"; msg.textContent = r.open ? "" : t("Files_Search_NoTray");
+  } }, icon("apps"), t("Files_Wheel_Open"));
+  return box({ ico: "apps", cls: "p-tool", title: t("Files_Wheel_Title"), sub: t("Files_Wheel_Sub"), i, a: "wheel",
+    body: [h("div", { class: "btn-row", style: { marginTop: 0 } }, open), msg, h("p", { class: "note" }, t("Files_Wheel_How"))] });
+}
+
 // Bytes as people read them (1 KB = 1024 bytes, as Explorer shows), Latin digits in a .lat run.
 export function bytes(n) {
   const u = ["B", "KB", "MB", "GB", "TB"]; let i = 0, v = n;

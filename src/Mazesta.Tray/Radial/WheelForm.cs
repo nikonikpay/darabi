@@ -1,0 +1,141 @@
+using System.Diagnostics; using System.Drawing.Drawing2D; using System.Runtime.InteropServices; using Mazesta.Core.Tray;
+namespace Mazesta.Tray.Radial;
+
+/// <summary>One option of the round menu: its sign, its short name, and what it does; <paramref name="Menu"/> gives a tray submenu to open in place instead.</summary>
+internal sealed record WheelItem(string Glyph, string Title, Action? Run = null, Func<ToolStripDropDown>? Menu = null);
+
+/// <summary>
+/// The round menu around the pointer: hold the shortcut, move toward an option, let go. A tap leaves it open for a click, or the arrow keys and Enter; the middle, Esc or a
+/// click elsewhere closes it. Drawn once per change on a layered window (its corners are clear and clicks there go through); it looks at the pointer and the key only while it is open.
+/// </summary>
+internal sealed class WheelForm : Form
+{
+    private const int Outer = 200, Inner = 88, Centre = 78, Labels = 146, Side = 420;   // logical pixels
+    private static readonly Color Slice = Color.FromArgb(0x26, 0x27, 0x2C), Gap = Color.FromArgb(0x17, 0x18, 0x1B), Hub = Color.FromArgb(0x22, 0x23, 0x27), HubEdge = Color.FromArgb(0x39, 0x3A, 0x40), Text1 = Color.FromArgb(0xF3, 0xF1, 0xEA), Text2 = Color.FromArgb(0xA7, 0xA9, 0x9F), Yellow = Color.FromArgb(0xFF, 0xD4, 0x00);
+    private IReadOnlyList<WheelItem> _items = []; private readonly System.Windows.Forms.Timer _look = new() { Interval = 15 }; private readonly Stopwatch _held = new();
+    private float _k = 1; private int? _on; private int _key; private bool _open, _menu, _front; private ToolStripDropDown? _menuNow; private Point _last; private (string Text, string? Time) _temps;
+
+    public WheelForm()
+    {
+        AccessibleRole = AccessibleRole.MenuPopup;
+        FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual; AutoScaleMode = AutoScaleMode.None;
+        _look.Tick += (_, _) => Look();
+    }
+
+    protected override CreateParams CreateParams { get { var p = base.CreateParams; p.ExStyle |= 0x80000 | 0x80 /* LAYERED, TOOLWINDOW */; return p; } }
+
+    /// <param name="key">The shortcut's key, watched until it is let go; 0 when the menu was opened from a button and waits for a click.</param>
+    public void Open(IReadOnlyList<WheelItem> items, int key, (string, string?) temps)
+    {
+        if (_open) { Shut(); return; }
+        _items = items; Text = AccessibleName = TrayText.Wheel; _open = true; _menu = _front = false; _on = null; _key = key; _temps = temps;
+        var at = Cursor.Position; _k = GetDpiForMonitor(MonitorFromPoint(at, 2), 0, out uint dpi, out _) == 0 ? dpi / 96f : 1;
+        var s = Screen.FromPoint(at).WorkingArea; int side = (int)(Side * _k); var spot = new Rectangle(Math.Clamp(at.X - side / 2, s.Left, Math.Max(s.Left, s.Right - side)), Math.Clamp(at.Y - side / 2, s.Top, Math.Max(s.Top, s.Bottom - side)), side, side);
+        Bounds = spot; Draw(); Show(); Bounds = spot; Draw();   // shown on another monitor Windows may have resized it for that one's scale
+        // beside an edge the wheel cannot be around the pointer, so the pointer goes to its middle: every option stays the same move away
+        var middle = new Point(spot.X + side / 2, spot.Y + side / 2); if (middle != at) Cursor.Position = middle;
+        _last = Cursor.Position; FileSearch.SearchForm.Front(this); TopMost = true; _held.Restart(); _look.Start();
+    }
+
+    /// <summary>The temperatures read after the menu opened.</summary>
+    public void Temps((string, string?) temps) { if (_open && !_menu) { _temps = temps; Draw(); } }
+
+    private void Look()
+    {
+        // Another window came forward: close. Not the Deactivate event: on the way to the front Windows can take the focus back for a moment, and the menu closed unseen.
+        if (GetForegroundWindow() == Handle) _front = true; else if (_front || (_key == 0 && _held.ElapsedMilliseconds > 1000)) { Shut(); return; }
+        var p = Cursor.Position;
+        if (p != _last) { _last = p; Choose(Wheel.At(p.X - Left - Width / 2.0, p.Y - Top - Height / 2.0, Inner * _k, _items.Count)); }
+        if (_key == 0 || (GetAsyncKeyState(_key) & 0x8000) != 0) return;
+        _key = 0;
+        switch (Wheel.LetGo(_on, _held.ElapsedMilliseconds)) { case WheelEnd.Run: Run(); break; case WheelEnd.Close: Shut(); break; }
+    }
+
+    private void Choose(int? option) { if (option == _on) return; _on = option; Draw(); if (_on is { } i) { AccessibleDescription = _items[i].Title; AccessibilityNotifyClients(AccessibleEvents.DescriptionChange, -1); } }
+
+    private void Run()
+    {
+        if (_on is not { } i) return;
+        var item = _items[i];
+        if (item.Run is { } run) { Shut(); run(); return; }
+        // a submenu opens where the pointer is; this window stays in front behind it, unseen, so that a click elsewhere closes the menu as any other
+        _look.Stop(); _menu = true; Clear(); _menuNow?.Dispose(); var menu = _menuNow = item.Menu!(); menu.Closed += Done; menu.Show(Cursor.Position);
+        void Done(object? _, ToolStripDropDownClosedEventArgs e) { menu.Closed -= Done; Shut(); }
+    }
+
+    /// <summary>A tray submenu's items in a menu of their own (a submenu shown alone opens where its parent would have put it); the submenu is then filled again.</summary>
+    public static ToolStripDropDown Alone(ToolStripMenuItem submenu, Action fill)
+    {
+        fill(); var menu = new ContextMenuStrip { RightToLeft = TrayText.Rtl ? RightToLeft.Yes : RightToLeft.No, Font = submenu.Font }; menu.Items.AddRange([.. submenu.DropDownItems.Cast<ToolStripItem>()]); fill();
+        return menu;
+    }
+
+    private void Shut() { _look.Stop(); _open = _menu = false; Hide(); }
+
+    protected override void OnMouseUp(MouseEventArgs e)
+    {
+        base.OnMouseUp(e); if (!_open || _menu || e.Button != MouseButtons.Left) return;
+        Choose(Wheel.At(e.X - Width / 2.0, e.Y - Height / 2.0, Inner * _k, _items.Count)); if (_on is null) Shut(); else Run();
+    }
+
+    protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+    {
+        int n = _items.Count, step = (keyData & Keys.KeyCode) switch { Keys.Right or Keys.Down => 1, Keys.Left or Keys.Up => -1, _ => 0 };
+        if (step != 0) { Choose(_on is { } i ? (i + step + n) % n : step > 0 ? 0 : n - 1); return true; }
+        switch (keyData & Keys.KeyCode) { case Keys.Escape: Shut(); return true; case Keys.Enter: Run(); return true; case Keys.Space: return true; }
+        return base.ProcessCmdKey(ref msg, keyData);
+    }
+
+    private void Clear() { using var b = new Bitmap(1, 1); Present(b); }
+
+    private void Draw()
+    {
+        int side = Math.Max(1, (int)(Side * _k)); float c = side / 2f; using var bmp = new Bitmap(side, side, System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+        using (var g = Graphics.FromImage(bmp))
+        {
+            g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit; g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+            RectangleF Round(float r) => new(c - r * _k, c - r * _k, 2 * r * _k, 2 * r * _k);
+            using (var ring = new SolidBrush(Gap)) g.FillEllipse(ring, Round(Inner + 2));
+            float sweep = 360f / _items.Count; using var gap = new Pen(Gap, 3 * _k); using var plain = new SolidBrush(Slice); using var chosen = new SolidBrush(Yellow); using var ink = new SolidBrush(Text1); using var soft = new SolidBrush(Text2); using var dark = new SolidBrush(Gap); using var hub = new SolidBrush(Hub); using var edge = new Pen(HubEdge, _k);
+            using var sign = new Font("Segoe MDL2 Assets", 22 * _k, GraphicsUnit.Pixel); using var name = Theme.Reg(12.5f * _k, GraphicsUnit.Pixel); using var title = Theme.Semi(16 * _k, GraphicsUnit.Pixel); using var small = Theme.Reg(11.5f * _k, GraphicsUnit.Pixel);
+            using var middle = new StringFormat(StringFormat.GenericTypographic) { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }; using var words = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Near }; if (TrayText.Rtl) words.FormatFlags |= StringFormatFlags.DirectionRightToLeft;
+            for (int i = 0; i < _items.Count; i++)
+            {
+                using var path = new GraphicsPath(); float from = -90 + (i - 0.5f) * sweep; path.AddArc(Round(Outer), from, sweep); path.AddArc(Round(Inner), from + sweep, -sweep); path.CloseFigure();
+                bool on = _on == i; g.FillPath(on ? chosen : plain, path); g.DrawPath(gap, path);
+                double a = (-90 + i * sweep) * Math.PI / 180; float x = c + (float)Math.Cos(a) * Labels * _k, y = c + (float)Math.Sin(a) * Labels * _k, w = 96 * _k;
+                g.DrawString(_items[i].Glyph, sign, on ? dark : chosen, new RectangleF(x - w / 2, y - 32 * _k, w, 28 * _k), middle); g.DrawString(_items[i].Title, name, on ? dark : ink, new RectangleF(x - w / 2, y, w, 38 * _k), words);
+            }
+            g.FillEllipse(hub, Round(Centre)); g.DrawEllipse(edge, Round(Centre));
+            float top = c - (_on is null ? 26 : 40) * _k; const int wide = 136;
+            if (_on is { } o) { g.DrawString(_items[o].Title, title, chosen, new RectangleF(c - wide / 2f * _k, top, wide * _k, 46 * _k), words); top += 42 * _k; }
+            using var figures = new StringFormat { Alignment = StringAlignment.Center };
+            g.DrawString(_temps.Text, _on is null ? title : small, _on is null ? ink : soft, new RectangleF(c - wide / 2f * _k, top, wide * _k, 50 * _k), figures); int rows = _temps.Text.Count(ch => ch == '\n') + 1;
+            if (_temps.Time is { } time) g.DrawString(time, small, soft, new RectangleF(c - wide / 2f * _k, top + rows * (_on is null ? 25 : 18) * _k, wide * _k, 22 * _k), words);
+        }
+        Present(bmp);
+    }
+
+    private void Present(Bitmap bmp)
+    {
+        nint screen = GetDC(0), mem = CreateCompatibleDC(screen), h = bmp.GetHbitmap(Color.FromArgb(0)), old = SelectObject(mem, h);
+        try { var size = bmp.Size; var from = Point.Empty; var to = Location; var blend = new Blend { Alpha = 255, Format = 1 }; UpdateLayeredWindow(Handle, screen, ref to, ref size, mem, ref from, 0, ref blend, 2); }
+        finally { SelectObject(mem, old); DeleteObject(h); DeleteDC(mem); _ = ReleaseDC(0, screen); }
+    }
+
+    protected override void WndProc(ref Message m) { if (m.Msg == 0x02E0 /* WM_DPICHANGED: it sizes itself */) return; base.WndProc(ref m); }
+    protected override void Dispose(bool disposing) { if (disposing) { _look.Dispose(); _menuNow?.Dispose(); } base.Dispose(disposing); }
+
+    [StructLayout(LayoutKind.Sequential, Pack = 1)] private struct Blend { public byte Op, Flags, Alpha, Format; }
+    [DllImport("user32.dll")] private static extern bool UpdateLayeredWindow(nint window, nint screen, ref Point to, ref Size size, nint source, ref Point from, int key, ref Blend blend, int flags);
+    [DllImport("user32.dll")] private static extern nint GetForegroundWindow();
+    [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int key);
+    [DllImport("user32.dll")] private static extern nint MonitorFromPoint(Point at, int flags);
+    [DllImport("shcore.dll")] private static extern int GetDpiForMonitor(nint monitor, int kind, out uint x, out uint y);
+    [DllImport("user32.dll")] private static extern nint GetDC(nint window);
+    [DllImport("user32.dll")] private static extern int ReleaseDC(nint window, nint dc);
+    [DllImport("gdi32.dll")] private static extern nint CreateCompatibleDC(nint dc);
+    [DllImport("gdi32.dll")] private static extern bool DeleteDC(nint dc);
+    [DllImport("gdi32.dll")] private static extern nint SelectObject(nint dc, nint o);
+    [DllImport("gdi32.dll")] private static extern bool DeleteObject(nint o);
+}

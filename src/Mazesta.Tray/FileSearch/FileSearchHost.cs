@@ -15,6 +15,8 @@ internal sealed class FileSearchHost : IDisposable
     private DriveSet? _drives; private SearchForm? _form; private Hotkey? _key, _quickKey; private bool _held, _quickHeld, _told;
     private ShellApps? _apps; private QuickForm? _quick; private QuickUses? _uses; private readonly IReadOnlyList<(QuickItem Item, Action Run)> _tools; private readonly string? _log;
 
+    /// <summary>The settings were read again (the app says so with one event for all the tray's shortcuts).</summary>
+    public event Action? SettingsRead;
     public bool On => _drives is not null;
     /// <summary>The shortcut's text for the menu ("Ctrl+Alt+F"), or null while the search is off.</summary>
     public string? Shortcut => On ? _key?.ToString() : null;
@@ -28,7 +30,7 @@ internal sealed class FileSearchHost : IDisposable
         _retry.Tick += (_, _) => Register();
         _later.Interval = (int)Math.Max(1000, startAfter.TotalMilliseconds); _later.Tick += (_, _) => { _later.Stop(); _drives?.Start(); };
         _onShow = ThreadPool.RegisterWaitForSingleObject(_show, (_, _) => Ui(() => Open()), null, Timeout.Infinite, false);
-        _onSettings = ThreadPool.RegisterWaitForSingleObject(_settings, (_, _) => Ui(Apply), null, Timeout.Infinite, false);
+        _onSettings = ThreadPool.RegisterWaitForSingleObject(_settings, (_, _) => Ui(() => { Apply(); SettingsRead?.Invoke(); }), null, Timeout.Infinite, false);
         _onQuick = ThreadPool.RegisterWaitForSingleObject(_quickShow, (_, _) => Ui(OpenQuick), null, Timeout.Infinite, false);
         Apply();
     }

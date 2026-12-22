@@ -5169,4 +5169,12 @@ Cancel: stop.</value></data>
   <data name="Detail_C_Repeats" xml:space="preserve"><value>Repeats compared: {0}</value></data>
   <data name="Detail_C_Errors" xml:space="preserve"><value>Errors: {0}</value></data>
   <data name="Detail_Sto_SustainedShort" xml:space="preserve"><value>{0} MiB written without a pause, overall {1} MB/s; too little to tell the speed at the start and where it falls</value></data>
+  <data name="Files_Wheel_Title" xml:space="preserve"><value>Round menu</value></data>
+  <data name="Files_Wheel_Sub" xml:space="preserve"><value>The tools used most, around the mouse pointer, in whatever program you are</value></data>
+  <data name="Files_Wheel_Open" xml:space="preserve"><value>Open the menu</value></data>
+  <data name="Files_Wheel_How" xml:space="preserve"><value>Hold Ctrl+Alt+W anywhere, move the mouse toward an option and let go. Press it once and the menu stays open for a click. Letting go in the middle, Esc or a click outside closes it and does nothing. It can be turned off in Settings.</value></data>
+  <data name="Help_Files_Wheel_Title" xml:space="preserve"><value>A round menu at the mouse pointer for reaching the tools quickly, even with the app closed: search, game overlay, app volume, colour picker, disk space, timed sleep or shutdown, fan profile and graphics card profile. Its middle shows the last temperature of the processor and the graphics card; when that figure is not of this moment its time is shown too, and a part whose temperature was not read is left out. Nothing runs while the menu is closed.</value></data>
+  <data name="HelpHow_Files_Wheel_Title" xml:space="preserve"><value>Hold Ctrl+Alt+W, move the mouse toward an option and let go; the chosen one turns yellow, and you need not be exactly on it.|To click instead, press the shortcut once and the menu stays open; the arrow keys and Enter work too.|Fans, GPU profile and timed shutdown open their own list right there.|If another program holds the shortcut, the tray icon's menu says so; the menu opens from there too.|To turn it off: Settings, the background monitor's box, “Round menu”.</value></data>
+  <data name="Settings_Tray_Radial" xml:space="preserve"><value>Round menu (Ctrl+Alt+W)</value></data>
+  <data name="Settings_Tray_Radial_Sub" xml:space="preserve"><value>Hold the shortcut, move the mouse toward a tool and let go. When off, the shortcut reaches other programs.</value></data>
 </root>

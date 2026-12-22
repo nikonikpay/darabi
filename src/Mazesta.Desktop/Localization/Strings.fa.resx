@@ -5169,4 +5169,12 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Detail_C_Repeats" xml:space="preserve"><value>تکرارهای مقایسه‌شده: {0}</value></data>
   <data name="Detail_C_Errors" xml:space="preserve"><value>خطاها: {0}</value></data>
   <data name="Detail_Sto_SustainedShort" xml:space="preserve"><value>نوشتن پیوستهٔ {0} MiB، در کل {1} MB/s؛ برای دیدن سرعت آغاز و محل افت آن کافی نبود</value></data>
+  <data name="Files_Wheel_Title" xml:space="preserve"><value>منوی دایره‌ای</value></data>
+  <data name="Files_Wheel_Sub" xml:space="preserve"><value>ابزارهای پرکاربرد دور نشانگر ماوس، در هر برنامه‌ای که باشید</value></data>
+  <data name="Files_Wheel_Open" xml:space="preserve"><value>باز کردن منو</value></data>
+  <data name="Files_Wheel_How" xml:space="preserve"><value>هر جا هستید Ctrl+Alt+W را نگه دارید، ماوس را به طرف یک گزینه ببرید و رها کنید. اگر کلید را فقط یک بار بزنید، منو باز می‌ماند تا کلیک کنید. رها کردن در وسط، Esc یا کلیک بیرون، آن را بدون انجام کاری می‌بندد. از «تنظیمات» می‌شود خاموشش کرد.</value></data>
+  <data name="Help_Files_Wheel_Title" xml:space="preserve"><value>منویی گرد دور نشانگر ماوس برای رسیدن سریع به ابزارها، حتی وقتی برنامه بسته است: جستجو، نمایش روی بازی، صدای برنامه‌ها، رنگ‌بردار، فضای دیسک، خواب یا خاموشی زمان‌دار، پروفایل فن و پروفایل کارت گرافیک. وسط آن آخرین دمای پردازنده و کارت گرافیک نوشته می‌شود؛ اگر آن عدد مال همین لحظه نباشد، ساعت خواندنش هم می‌آید و قطعه‌ای که دمایش خوانده نشده نشان داده نمی‌شود. وقتی منو بسته است چیزی اجرا نمی‌شود.</value></data>
+  <data name="HelpHow_Files_Wheel_Title" xml:space="preserve"><value>Ctrl+Alt+W را نگه دارید، ماوس را به طرف گزینه ببرید و رها کنید؛ گزینهٔ انتخاب‌شده زرد می‌شود و لازم نیست دقیق روی آن باشید.|برای کلیک کردن، کلید را فقط یک بار بزنید تا منو باز بماند؛ کلیدهای جهت و Enter هم کار می‌کنند.|فن‌ها، پروفایل گرافیک و خاموشی زمان‌دار فهرست خودشان را همان‌جا باز می‌کنند.|اگر برنامهٔ دیگری این کلید را گرفته باشد، منوی آیکون Tray همین را می‌گوید؛ منو از همان‌جا هم باز می‌شود.|برای خاموش کردنش: تنظیمات ← پایش پس‌زمینه ← «منوی دایره‌ای».</value></data>
+  <data name="Settings_Tray_Radial" xml:space="preserve"><value>منوی دایره‌ای (Ctrl+Alt+W)</value></data>
+  <data name="Settings_Tray_Radial_Sub" xml:space="preserve"><value>کلید را نگه دارید، ماوس را به طرف یک ابزار ببرید و رها کنید. خاموش که باشد، این کلید به برنامه‌های دیگر می‌رسد.</value></data>
 </root>

@@ -46,6 +46,9 @@ public sealed class AppConfig : IVersionedDocument
     public string FileSearchKey { get; set; } = Mazesta.Core.Tray.FileSearchSignals.DefaultKey;
     /// <summary>The shortcut of the search for everything (programs, Windows' pages, tools and files).</summary>
     public string QuickSearchKey { get; set; } = Mazesta.Core.Tray.FileSearchSignals.DefaultQuickKey;
+    /// <summary>The tray's round menu opens with its shortcut.</summary>
+    public bool RadialMenu { get; set; } = true;
+    public string RadialMenuKey { get; set; } = Mazesta.Core.Tray.FileSearchSignals.DefaultWheelKey;
     /// <summary>How often the tray checks while a health rule is building towards an alert (HealthAlerts.IsWatching).</summary>
     public int TrayWatchIntervalSeconds { get; set; } = 60;
     /// <summary>How often the tray reads the drives' health (SMART / Windows' verdict, wear, uncorrected errors). Absent in older files, so 30.</summary>
