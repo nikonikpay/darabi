@@ -10,19 +10,20 @@ public readonly record struct Box(int Left, int Top, int Right, int Bottom)
 /// <summary>Where a picture of a given size goes on an area: which part of it is shown (as fractions of the picture) and where on the area.</summary>
 public static class WallpaperLayout
 {
-    public static (double X, double Y, double Width, double Height, Box Target) Place(string fit, int pictureWidth, int pictureHeight, int areaWidth, int areaHeight)
+    public static (double X, double Y, double Width, double Height, Box Target) Place(string fit, string align, int pictureWidth, int pictureHeight, int areaWidth, int areaHeight)
     {
         var all = new Box(0, 0, areaWidth, areaHeight);
         if (pictureWidth <= 0 || pictureHeight <= 0 || areaWidth <= 0 || areaHeight <= 0 || fit == "stretch") return (0, 0, 1, 1, all);
+        double ax = align switch { "left" => 0, "right" => 1, _ => 0.5 }, ay = align switch { "top" => 0, "bottom" => 1, _ => 0.5 };
         double wide = (double)areaWidth / pictureWidth, high = (double)areaHeight / pictureHeight;
-        if (fit == "fill")   // covers the area, the overflow cut off evenly
+        if (fit == "fill")   // covers the area, the overflow cut off from the sides not kept
         {
             double k = Math.Max(wide, high), w = Math.Min(1, areaWidth / (pictureWidth * k)), h = Math.Min(1, areaHeight / (pictureHeight * k));
-            return ((1 - w) / 2, (1 - h) / 2, w, h, all);
+            return ((1 - w) * ax, (1 - h) * ay, w, h, all);
         }
         // "fit" shows all of it; "center" keeps its own size, and only a picture larger than the area is made smaller
         double s = Math.Min(wide, high); if (fit == "center") s = Math.Min(s, 1);
-        int tw = (int)Math.Round(pictureWidth * s), th = (int)Math.Round(pictureHeight * s), x = (areaWidth - tw) / 2, y = (areaHeight - th) / 2;
+        int tw = (int)Math.Round(pictureWidth * s), th = (int)Math.Round(pictureHeight * s), x = (int)((areaWidth - tw) * ax), y = (int)((areaHeight - th) * ay);
         return (0, 0, 1, 1, new Box(x, y, x + tw, y + th));
     }
 }
@@ -31,10 +32,12 @@ public static class WallpaperLayout
 public static class WallpaperPause
 {
     public sealed record Machine(bool Locked, bool DisplayOff, bool Remote, bool OnBattery, bool Busy);
+    /// <summary><see cref="Maximized"/>: maximised and still with its title bar. Without a taskbar on the screen such a window reaches past every edge of it, just as a full-screen one does.</summary>
     public sealed record Window(Box Bounds, bool Maximized);
 
-    /// <summary>The reason, or null to play. A full-screen window (a game, a video) always stops it; a maximised one by the setting.</summary>
-    public static string? Reason(WallpaperSettings settings, Machine machine, Box monitor, IEnumerable<Window> windows)
+    /// <summary>The reason, or null to play. A full-screen window (a game, a video) always stops it; one over the whole working area by the setting:
+    /// going by the area, not by "maximised", also takes in the programs that fill the screen with a frame of their own.</summary>
+    public static string? Reason(WallpaperSettings settings, Machine machine, Box monitor, Box working, IEnumerable<Window> windows)
     {
         if (settings.Paused) return "manual";
         if (machine.Locked) return "locked";
@@ -42,15 +45,13 @@ public static class WallpaperPause
         if (machine.Remote) return "remote";
         if (machine.Busy) return "busy";
         if (machine.OnBattery && settings.PauseOnBattery) return "battery";
+        string? why = null;
         foreach (var w in windows)
         {
-            if (w.Bounds.Contains(monitor)) return "fullscreen";
-            if (!w.Maximized || !settings.PauseOnMaximized) continue;
-            // a maximised window belongs to the screen that holds its middle
-            int x = (w.Bounds.Left + w.Bounds.Right) / 2, y = (w.Bounds.Top + w.Bounds.Bottom) / 2;
-            if (x >= monitor.Left && x < monitor.Right && y >= monitor.Top && y < monitor.Bottom) return "covered";
+            if (!w.Maximized && w.Bounds.Contains(monitor)) return "fullscreen";
+            if (settings.PauseOnMaximized && w.Bounds.Contains(working)) why = "covered";
         }
-        return null;
+        return why;
     }
 }
 
@@ -60,7 +61,7 @@ public static class WallpaperSignals
     public const string Argument = "--wallpaper";
     /// <summary>Held by the running wallpaper process.</summary>
     public const string Running = @"Local\Mazesta.Wallpaper";
-    public const string Reload = @"Local\Mazesta.Wallpaper.Reload", Stop = @"Local\Mazesta.Wallpaper.Stop";
+    public const string Reload = @"Local\Mazesta.Wallpaper.Reload", Next = @"Local\Mazesta.Wallpaper.Next", Stop = @"Local\Mazesta.Wallpaper.Stop";
     /// <summary>Kept set by the app while a test, benchmark, tuning run or local AI model holds the machine.</summary>
     public const string Busy = @"Local\Mazesta.Workload.Busy";
     /// <summary>The name of its start-with-Windows entry (the user's Run key: no rights needed).</summary>

@@ -2,6 +2,13 @@ namespace Mazesta.Core.Wallpaper;
 
 public enum WallpaperKind { None, Video, Gif, Image }
 
+/// <summary>How a picture is shown on a screen. <see cref="Align"/>: the side kept when the picture does not have the screen's shape.</summary>
+public sealed record WallpaperLook(string Fit = "fill", string Align = "center", int SpeedPercent = 100, int Brightness = 100)
+{
+    public static readonly string[] Fits = ["fill", "fit", "stretch", "center"], Aligns = ["center", "top", "bottom", "left", "right"];
+    public WallpaperLook Normalize() => new(Fits.Contains(Fit) ? Fit : "fill", Aligns.Contains(Align) ? Align : "center", Math.Clamp(SpeedPercent, 25, 200), Math.Clamp(Brightness, 10, 100));
+}
+
 /// <summary>What the live wallpaper shows and when it stops moving. Written by the app, read by the wallpaper process.</summary>
 public sealed class WallpaperSettings
 {
@@ -11,8 +18,15 @@ public sealed class WallpaperSettings
     public string Source { get; set; } = "";
     public Dictionary<string, string> PerMonitor { get; set; } = [];
     public string Fit { get; set; } = "fill";
+    public string Align { get; set; } = "center";
+    /// <summary>100: as the file is; less puts black over it, so the icons are easier to read.</summary>
+    public int Brightness { get; set; } = 100;
+    /// <summary>The look of a screen that was given its own, used in the "each" mode; the others have the common one above.</summary>
+    public Dictionary<string, WallpaperLook> Looks { get; set; } = [];
     /// <summary>0 to 100; 0 is silent, and only one screen ever plays sound.</summary>
     public int Volume { get; set; }
+    /// <summary>The screen whose video is heard; empty: the primary one, or the first that shows a video.</summary>
+    public string SoundMonitor { get; set; } = "";
     public int SpeedPercent { get; set; } = 100;
     public bool PauseOnMaximized { get; set; } = true;
     public bool PauseOnBattery { get; set; } = true;
@@ -20,19 +34,20 @@ public sealed class WallpaperSettings
     public bool Paused { get; set; }
     /// <summary>Change to the next file of the library every so often; 0: never.</summary>
     public int RotateMinutes { get; set; }
+    public bool Shuffle { get; set; }
     public List<string> Library { get; set; } = [];
 
-    public static readonly string[] Modes = ["same", "each", "span"], Fits = ["fill", "fit", "stretch", "center"];
+    public static readonly string[] Modes = ["same", "each", "span"];
 
     public WallpaperSettings Normalize()
     {
         if (!Modes.Contains(Mode)) Mode = "same";
-        if (!Fits.Contains(Fit)) Fit = "fill";
+        SetLook("", new(Fit, Align, SpeedPercent, Brightness));
+        Looks = (Looks ?? []).Where(l => l.Value is not null).ToDictionary(l => l.Key, l => l.Value.Normalize());
         Volume = Math.Clamp(Volume, 0, 100);
-        SpeedPercent = Math.Clamp(SpeedPercent, 25, 200);
         RotateMinutes = Math.Clamp(RotateMinutes, 0, 1440);
         Library = [.. (Library ?? []).Where(p => KindOf(p) != WallpaperKind.None).Distinct(StringComparer.OrdinalIgnoreCase)];
-        Source ??= ""; PerMonitor ??= [];
+        Source ??= ""; SoundMonitor ??= ""; PerMonitor ??= [];
         return this;
     }
 
@@ -44,12 +59,26 @@ public sealed class WallpaperSettings
         _ => WallpaperKind.None,
     };
 
-    /// <summary>The file a screen shows now; <paramref name="step"/> counts the rotations since the start. Empty: nothing on that screen.</summary>
-    public string SourceFor(string monitor, int step)
+    public WallpaperLook LookFor(string monitor) => Mode == "each" && Looks.TryGetValue(monitor, out var own) ? own : new(Fit, Align, SpeedPercent, Brightness);
+    /// <summary>Sets one screen's own look, or the common one (an empty name).</summary>
+    public void SetLook(string monitor, WallpaperLook look)
     {
-        string chosen = Mode == "each" && PerMonitor.TryGetValue(monitor, out var own) ? own : Source;   // a screen not chosen for yet shows the common one
-        if (RotateMinutes == 0 || step == 0 || chosen.Length == 0 || Library.Count < 2) return chosen;
-        int at = Library.FindIndex(p => p.Equals(chosen, StringComparison.OrdinalIgnoreCase));
-        return at < 0 ? chosen : Library[(at + step) % Library.Count];
+        look = look.Normalize();
+        if (monitor.Length > 0) Looks[monitor] = look; else (Fit, Align, SpeedPercent, Brightness) = look;
+    }
+
+    /// <summary>The file chosen for a screen; one not chosen for yet has the common one.</summary>
+    public string ChosenFor(string monitor) => Mode == "each" && PerMonitor.TryGetValue(monitor, out var own) ? own : Source;
+
+    /// <summary>The file a screen shows now; <paramref name="step"/> counts the changes since the file was chosen. Files that are gone are passed over, and a
+    /// shuffled order (the same for one <paramref name="seed"/>) shows every file once before any comes again. Empty: nothing on that screen.</summary>
+    public string SourceFor(string monitor, int step, int seed, Func<string, bool> exists)
+    {
+        string chosen = ChosenFor(monitor);
+        if (step == 0 || chosen.Length == 0) return chosen;
+        string[] order = [.. Library]; if (Shuffle) new Random(seed).Shuffle(order);
+        order = [.. order.Where(p => p.Equals(chosen, StringComparison.OrdinalIgnoreCase) || exists(p))];
+        int at = Array.FindIndex(order, p => p.Equals(chosen, StringComparison.OrdinalIgnoreCase));
+        return at < 0 ? chosen : order[(at + step) % order.Length];
     }
 }

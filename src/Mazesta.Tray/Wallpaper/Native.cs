@@ -20,6 +20,8 @@ internal static class Native
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetClassName(nint h, StringBuilder s, int n);
     [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] public static extern nint GetWindowLong(nint h, int index);
     [DllImport("user32.dll")] public static extern bool SetWindowPos(nint h, nint after, int x, int y, int w, int height, uint flags);
+    [DllImport("user32.dll")] public static extern nint GetWindow(nint h, uint relation);
+    [DllImport("user32.dll")] public static extern bool UpdateWindow(nint h);
     [DllImport("user32.dll")] public static extern bool ScreenToClient(nint h, ref POINT p);
     [DllImport("user32.dll")] public static extern bool SetLayeredWindowAttributes(nint h, uint key, byte alpha, uint flags);
     [DllImport("user32.dll")] public static extern bool InvalidateRect(nint h, nint rect, bool erase);

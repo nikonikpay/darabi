@@ -7,6 +7,9 @@ namespace Mazesta.Tray.Wallpaper;
 /// </summary>
 internal sealed record DesktopLayer(nint Parent, nint Below)
 {
+    /// <summary>Explorer has not replaced its windows since.</summary>
+    public bool Alive => Native.IsWindow(Parent) && (Below == 0 || Native.IsWindow(Below));
+
     public static DesktopLayer? Find()
     {
         nint progman = Native.FindWindow("Progman", null);
