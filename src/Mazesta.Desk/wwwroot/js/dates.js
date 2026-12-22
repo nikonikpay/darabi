@@ -24,13 +24,15 @@ const J = (() => {
   };
   return { of, iso, ms, time, show, parse, DAY };
 })();
+const BAD_DATE = 'تاریخ خوانده نشد؛ مثلاً 1405/10/02 بنویسید.';
 const MONTHS = ['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور', 'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند'];
 
 /** Turns a plain input into a date box (h() calls it for type "date"). */
 function dateBox(el) {
   const raw = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value'), text = v => raw.set.call(el, v); let good = '', box = null;
   Object.assign(el, { type: 'text', dir: 'ltr', autocomplete: 'off', placeholder: 'روز، ماه/روز یا +روز' }); el.classList.add('date'); el.title = '12 = دوازدهم همین ماه · 11/5 = پنجم بهمن امسال · +3 = سه روز دیگر · ↑ ↓ یک روز';
-  Object.defineProperty(el, 'value', { get: () => { const v = J.parse(raw.get.call(el)); return v == null ? good : v; }, set: v => { good = J.parse(v || '') || ''; text(J.show(good)); } });
+  Object.defineProperty(el, 'value', { get: () => { const v = J.parse(raw.get.call(el)); return v == null ? good : v; }, set: v => { el.classList.remove('bad'); good = J.parse(v || '') || ''; text(J.show(good)); } });
+  Object.defineProperty(el, 'bad', { get: () => J.parse(raw.get.call(el)) == null });   // unreadable: nothing is saved until it is put right (api in app.js)
   const tell = () => { el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); };
   const shut = () => { if (box) box.remove(); box = null; window.removeEventListener('scroll', shut, true); };
   const open = (y, m) => {
@@ -49,7 +51,7 @@ function dateBox(el) {
   el.addEventListener('click', () => open()); el.addEventListener('input', shut);
   el.addEventListener('blur', () => {
     shut(); const v = J.parse(raw.get.call(el));
-    if (v == null) { text(J.show(good)); toast('تاریخ خوانده نشد؛ مثلاً 1405/10/02 بنویسید.', 'err'); } else { good = v; text(J.show(v)); }
+    el.classList.toggle('bad', v == null); if (v == null) toast(BAD_DATE, 'err'); else { good = v; text(J.show(v)); }
   });
   el.addEventListener('keydown', e => {
     if (e.key === 'Escape' && box) { e.stopPropagation(); shut(); }

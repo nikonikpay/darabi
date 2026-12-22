@@ -3,6 +3,8 @@ const S = { me: null, cfg: null, tops: {} };
 class ApiError extends Error { constructor(msg, status, data) { super(msg); this.status = status; this.data = data; } }
 
 async function api(method, path, body) {
+  const bad = method !== 'GET' && path !== 'staff/lock' && [...document.querySelectorAll('input.date')].find(x => x.bad);   // the date before it must not be saved in its place
+  if (bad) { bad.classList.add('bad'); bad.focus(); throw new ApiError(BAD_DATE, 0); }
   const r = await bridge.api(method, path, body);
   if (r.status === 202 && r.data && r.data.queued) toast('اتصال به سایت نیست؛ در صف ماند و با وصل شدن خودکار فرستاده می‌شود.');
   if (r.status >= 200 && r.status < 300 && r.data) return r.data;

@@ -135,7 +135,7 @@ header.top { flex-wrap: wrap; } .quick { flex-wrap: wrap; }
 input.price{width:7.5em;text-align:end}
 .acct{display:flex;align-items:center;gap:8px;margin-block-end:6px}.acct input{flex:1}.block{display:block;margin-block-start:6px}
 /* the date box's month (dates.js) */
-input.date { font-variant-numeric: tabular-nums; }
+input.date { font-variant-numeric: tabular-nums; } input.date.bad { border-color: var(--bad); }
 .cal { position: fixed; z-index: 90; width: 250px; padding: 8px; background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px #0003; }
 .cal header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
 .cal .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; } .cal i { font-style: normal; color: var(--muted); font-size: 12px; }
