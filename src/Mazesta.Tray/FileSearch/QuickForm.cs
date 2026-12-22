@@ -15,7 +15,10 @@ internal sealed class QuickForm : Form
     private static readonly Font Glyphs = new("Segoe MDL2 Assets", 14f), Name1 = Theme.Reg(10.5f), Small = Theme.Reg(9f), Caps = new("Consolas", 8.25f);
     private static readonly string[] KindGlyphs = ["\uE8A5", "\uEB9F", "\uE714", "\uE8D6", "\uF012", "\uECAA", "\uE943"];   // as SearchForm.Kinds
     private const TextFormatFlags OneLine = TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis;
-    private static readonly TextFormatFlags Lead = OneLine | (TrayText.Rtl ? TextFormatFlags.Right : TextFormatFlags.Left), Trail = OneLine | (TrayText.Rtl ? TextFormatFlags.Left : TextFormatFlags.Right), Read = TrayText.Rtl ? TextFormatFlags.RightToLeft : 0;
+    // asked each time: the language can change while the tray runs
+    private static TextFormatFlags Lead => OneLine | (TrayText.Rtl ? TextFormatFlags.Right : TextFormatFlags.Left);
+    private static TextFormatFlags Trail => OneLine | (TrayText.Rtl ? TextFormatFlags.Left : TextFormatFlags.Right);
+    private static TextFormatFlags Read => TrayText.Rtl ? TextFormatFlags.RightToLeft : 0;
     private readonly DriveSet _drives; private readonly ShellApps _apps; private readonly IReadOnlyList<(QuickItem Item, Action Run)> _tools; private readonly IReadOnlyList<QuickItem> _pages = QuickPages.Items(TrayText.Fa);
     private readonly TextBox _box; private readonly Rows _list; private readonly Label _notice; private readonly Canvas _foot; private readonly Panel _filters; private readonly Control[] _rules; private string _status = ""; private Rectangle _tabHint; private readonly Action _changed;
     // the rows: headings (text) and items first, then the files' heading and the files
