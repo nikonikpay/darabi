@@ -60,6 +60,51 @@ public class TestDetailTextTests
         Assert.Equal(Loc.Format("Detail_Half", Loc.Get("Detail_Half_Gpu"), Loc.Get("Test_Outcome_Failed")), lines[3].Text);
     }
 
+    /// <summary>What a failed test says is the line that matters most: worded, with every number kept.</summary>
+    [Fact] public void A_wrong_word_in_the_RAM_is_worded_whatever_its_bits()
+    {
+        foreach (ulong read in new[] { 0xFFFF_FFFF_FFFF_FFFEUL, 0UL })   // one bit, and more bits than are listed
+        {
+            var line = Assert.Single(TestDetailText.Lines(new Mazesta.Diagnostics.Memory.MemoryFault(12, 0x1F40, ulong.MaxValue, read, "fill random, round 2", DateTimeOffset.UnixEpoch).ToString()));
+            Assert.False(line.Latin, line.Text); Assert.Contains("768", line.Text); Assert.Contains("1F40", line.Text); Assert.Contains(read.ToString("X16"), line.Text); Assert.Contains("fill random, round 2", line.Text);
+        }
+    }
+
+    [Theory]
+    [InlineData("RAM [Inconclusive]: RAM sequence test, preset 'bandwidth'; tested=37504 MiB; held=37504 MiB; rounds=0 (no whole round as written); incomplete: 4 of 6 steps ran to their end, nothing was checked; groups: bandwidth 1/1 chains over 586/586 blocks, quick 2/3 chains over 10/586 blocks (too little time for the whole RAM in every chain: each took 640 MiB in turn); short check only: no error seen in the chosen time, the main profile was not completed; 60 to 120 minutes are recommended for a deeper check; 32 sweeps, 16 checks, ~7.4 GB/s of sweeps; 0 wrong word(s), 0 wrong bit(s)")]
+    [InlineData("RAM sequence test, preset 'all'; rounds=3 (first whole round done at 61 s); incomplete: 4 of 6 steps ran to their end; groups: heat 1/1 chains over 5/5 blocks")]
+    [InlineData("RAM pattern test; passes=12 of 23 patterns (incomplete: not every pattern and algorithm ran; a longer run covers them all)")]
+    [InlineData("RAM load and let-go cycles; 1 of 2 cycles of 45 s ran to a normal exit of their own process; largest 1024 MiB; 3 full checks; 4 wrong word(s); process failure (not a data error): cycle 2 ended with exit code -1073741819 (0xC0000005) in phase 'free'; a processor calculation gave another result for the same input during 'fill'; cycle 1: exit 0, cycle 2: exit -1073741819; this is the exit of the test's own worker process, not of this program")]
+    [InlineData("3 block(s) computed a wrong result; errors per lane 0:1 1:0 2:2 3:0; first wrong block on thread 7, lanes 0,2; first wrong block on thread 9; first wrong transform: thread 3, N=4096; first wrong product: thread 3, input set 1, 5 cell(s) differ from a recomputation")]
+    [InlineData("single-core cycling over 16 physical cores, 1.5 s each, variable load, matrix 64x64, 4 at a time; the FFT disagrees with a direct DFT by 1E-05 (relative) before the load started")]
+    [InlineData("incomplete: 2 of the 5 systems were solved and verified; iteration 2: 3 value(s) of a matrix held in RAM changed while it waited its turn; iteration 3: a zero pivot - the factorisation broke down; iteration 4: residual 17.2 is above HPL's bound of 16; iteration 5: the solution differs from iteration 1 (same system, same operations)")]
+    [InlineData("Everyday-use test; cycle 0.3 min, 1 whole cycle(s) in 0.3 min; Bursts 44 unit(s), 0 wrong, Idle 0 unit(s), 0 wrong, Light 6014 unit(s), 0 wrong, Spikes 15063 unit(s), 0 wrong, Everyday 8 unit(s), 0 wrong; bursts reached 5 of 16 cores; 0 wake(s) from idle; Windows would not pin bursts to core(s) 3, 4; wrong results on core(s) 2 ×1, 5 ×3")]
+    [InlineData("cpu.cycle stage cycle, preset 'transient', 30 s per stage; cpu.vector:width=avx2: Passed, 0 error(s), 3 run(s) of ≤30 s; cpu.vector:width=avx512: skipped (not supported here); cpu.fft: not reached")]
+    [InlineData("path tracing, 1280x720 progressive, on 32 thread(s), 45 s per renderer; own: 5.98 Mrays/s, tiles compared=14976, differing=0; embree: 14.30 Mrays/s, tiles compared=0, differing=0 (too short for one tile to be drawn twice); own-off: AVX-512 off in a process of its own, check picture 0123456789ABCDEF equal before and after, 4.20 Mrays/s")]
+    [InlineData("the blast wave itself is not solved (its front follows Sedov and Taylor and pushes the gas on the ground); time solving: advection 40 %, pressure 48 %, forces, burning and the rest 11 %; time solving: sorting particles 6 %, density and forces 91 %, moving and the rest 3 %; solved repeatedly from the same start and compared bit for bit after 100 steps; repeats compared=1; errors=0; the run was too short to solve it twice")]
+    [InlineData("237.9 FPS highest half-second; hot spot above core at the peak 11.4°C, on average 10.9°C; check frame 4 differs from the first one (same scene, same moment); the final check frame differs from the first one")]
+    [InlineData("everyday drive use; 3 round(s); 900 verified mixed request(s) 4 KiB-1 MiB, 70/30 read/write, latency mean 0.050 ms, P50 0.040, max 1.200 ms (n=900); 256 MiB copied through the file system and read back uncached; 60 small files written, read and deleted; slowest wake from idle 12.3 ms; 0 request(s) over 500 ms")]
+    [InlineData("read 10.0 of 931.5 GiB (1.1 %) straight from the device, 180 MB/s; 2 bad sector(s) at 100 MiB, 120 MiB; 4 read(s) over 500 ms (slowest 900 ms); stopped at the time limit before the end of the drive; stopped after 100 bad sectors")]
+    [InlineData("sustained sequential write of 8192 MiB in 256 MiB slices, unbuffered write-through: first 3000 MB/s, fell after 5.5 GiB (write cache) to 900 MB/s, slowest slice 700 MB/s, overall 1500 MB/s; read back 3200 MB/s, every byte checked")]
+    [InlineData("sustained sequential write of 8192 MiB in 256 MiB slices, unbuffered write-through: first 3000 MB/s, no lasting drop (the cache, if any, is larger than this write), slowest slice 700 MB/s, overall 1500 MB/s; read back 3200 MB/s, every byte checked")]
+    public void No_line_of_a_test_is_left_in_the_executor_s_English(string detail)
+    {
+        var lines = TestDetailText.Lines(detail);
+        Assert.All(lines, l => { Assert.False(l.Latin, l.Text); Assert.DoesNotContain("{", l.Text); Assert.DoesNotContain("Detail_", l.Text); });
+    }
+
+    /// <summary>A technical description, or a sentence with too many forms, follows its worded line as it was written.</summary>
+    [Theory]
+    [InlineData("lattice Boltzmann wind tunnel 384x192x192 (D3Q19, single precision), AVX2, 32 threads")]
+    [InlineData("cpu.vector:width=avx2: Failed, 2 error(s), 3 run(s) of ≤30 s (blocks=3; first wrong block on thread 1)")]
+    [InlineData("first wrong result in phase Bursts: core 3")]
+    [InlineData("first wrong block in the hash stage, thread 3: the hash of the input differs")]
+    [InlineData("own-off: The render process with AVX-512 off gave no answer in time and was ended.")]
+    public void A_technical_description_follows_a_worded_line(string part)
+    {
+        var lines = TestDetailText.Lines(part); Assert.Equal([false, true], lines.Select(l => l.Latin)); Assert.DoesNotContain("{", lines[0].Text); Assert.DoesNotContain("Detail_", lines[0].Text);
+    }
+
     [Fact] public void A_part_that_is_not_recognised_is_kept_as_written_on_its_own_line()
     {
         var lines = TestDetailText.Lines("radix-2 complex FFT, N=1024; threads=24; something new avg 3.0 kPa (n=2)");

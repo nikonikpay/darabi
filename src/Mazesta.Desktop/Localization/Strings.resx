@@ -5057,4 +5057,100 @@ Cancel: stop.</value></data>
   <data name="Tip_Label" xml:space="preserve">
     <value>What is this?</value>
   </data>
+  <data name="Detail_Mem_WrongWord" xml:space="preserve"><value>First wrong word at {0}, during “{1}”: block {2} of the test's buffer (offset {4} MiB, +0x{3}; not a physical address). Expected 0x{5}, read 0x{6}; {8} bit(s) differ (bit {9})</value></data>
+  <data name="Detail_Mem_Sequence" xml:space="preserve"><value>RAM sequence test, preset “{0}”</value></data>
+  <data name="Detail_Mem_Rounds" xml:space="preserve"><value>Whole rounds: {0} (the first was done after {1} s)</value></data>
+  <data name="Detail_Mem_NoRound" xml:space="preserve"><value>No whole round of the sequence was finished</value></data>
+  <data name="Detail_Mem_Steps" xml:space="preserve"><value>Incomplete: {0} of {1} steps ran to their end{2}</value></data>
+  <data name="Detail_Mem_Groups" xml:space="preserve"><value>Step chains run: {0}{1}</value></data>
+  <data name="Detail_Mem_ShortCheck" xml:space="preserve"><value>A short check only: no error was seen in the chosen time, and the full programme was not finished</value></data>
+  <data name="Detail_Mem_Longer" xml:space="preserve"><value>For a deeper check, 60 to 120 minutes are recommended</value></data>
+  <data name="Detail_Mem_Sweeps" xml:space="preserve"><value>{0} sweeps and {1} checks over the RAM, about {2} GB/s</value></data>
+  <data name="Detail_Mem_Wrong" xml:space="preserve"><value>Wrong words: {0}, wrong bits: {1}</value></data>
+  <data name="Detail_Mem_CycleTest" xml:space="preserve"><value>RAM load and let-go cycles</value></data>
+  <data name="Detail_Mem_Cycles" xml:space="preserve"><value>{0} of {1} cycles of {2} s ended with a normal exit of their own process</value></data>
+  <data name="Detail_Mem_CycleLargest" xml:space="preserve"><value>Most RAM taken in a cycle: {0} MiB</value></data>
+  <data name="Detail_Mem_CycleChecks" xml:space="preserve"><value>Full checks: {0}</value></data>
+  <data name="Detail_Mem_CycleWrong" xml:space="preserve"><value>Wrong words: {0}</value></data>
+  <data name="Detail_Mem_CycleBroke" xml:space="preserve"><value>The test's own process failed (not a data error): cycle {0} ended with exit code {1} ({2}) in phase “{3}”</value></data>
+  <data name="Detail_Mem_CycleExits" xml:space="preserve"><value>Exit codes: {0}</value></data>
+  <data name="Detail_Mem_CycleExitNote" xml:space="preserve"><value>This is the exit of the test's own worker process, not of this program</value></data>
+  <data name="Detail_Mem_CycleCpu" xml:space="preserve"><value>A processor calculation gave another result for the same input, during “{0}”</value></data>
+  <data name="Detail_Mem_CycleStuck" xml:space="preserve"><value>The test's own process could not go on:</value></data>
+  <data name="Detail_Cpu_CycleGroup" xml:space="preserve"><value>Single-core cycling over {0} physical cores, {1} s each, {2} load, {3}×{3} matrix, {4} cores at a time</value></data>
+  <data name="Detail_Cpu_WrongBlocks" xml:space="preserve"><value>Blocks with a wrong result: {0}</value></data>
+  <data name="Detail_Cpu_WrongLanes" xml:space="preserve"><value>Errors in each vector lane (lane:count): {0}</value></data>
+  <data name="Detail_Cpu_FirstBlock" xml:space="preserve"><value>First wrong block on thread {0}</value></data>
+  <data name="Detail_Cpu_FirstLanes" xml:space="preserve"><value>First wrong block on thread {0}, vector lanes {1}</value></data>
+  <data name="Detail_Cpu_FirstBlockWhat" xml:space="preserve"><value>First wrong block on thread {0}:</value></data>
+  <data name="Detail_Cpu_FirstStage" xml:space="preserve"><value>First wrong block in the {0} stage, thread {1}:</value></data>
+  <data name="Detail_Cpu_FirstFft" xml:space="preserve"><value>First wrong transform on thread {0}, N={1}</value></data>
+  <data name="Detail_Cpu_FirstProduct" xml:space="preserve"><value>First wrong product on thread {0} (input set {1}): {2} cell(s) differ from a second calculation</value></data>
+  <data name="Detail_Cpu_FftWrong" xml:space="preserve"><value>Before the load even started, the FFT differed from a direct calculation by {0} (relative)</value></data>
+  <data name="Detail_Cpu_FftReference" xml:space="preserve"><value>The reference transform failed its own check:</value></data>
+  <data name="Detail_Cpu_LinpackShort" xml:space="preserve"><value>Incomplete: {0} of the {1} systems were solved and checked</value></data>
+  <data name="Detail_Cpu_LinpackHeld" xml:space="preserve"><value>Iteration {0}: {1} value(s) of a matrix held in RAM changed while it waited (points to the RAM)</value></data>
+  <data name="Detail_Cpu_LinpackPivot" xml:space="preserve"><value>Iteration {0}: a zero pivot, the solution broke down</value></data>
+  <data name="Detail_Cpu_LinpackResidual" xml:space="preserve"><value>Iteration {0}: the residual {1} is above the allowed 16</value></data>
+  <data name="Detail_Cpu_LinpackDiffers" xml:space="preserve"><value>Iteration {0}: the solution differs from the first one, for the same system and the same operations</value></data>
+  <data name="Detail_Daily_Test" xml:space="preserve"><value>Everyday-use test</value></data>
+  <data name="Detail_Daily_Cycle" xml:space="preserve"><value>Whole cycles: {1} (each {0} min) in {2} min</value></data>
+  <data name="Detail_Daily_Units" xml:space="preserve"><value>Units of work: {0}</value></data>
+  <data name="Detail_Daily_Bursts" xml:space="preserve"><value>Short bursts reached {0} of {1} cores</value></data>
+  <data name="Detail_Daily_Wakes" xml:space="preserve"><value>Wakes from idle: {0}</value></data>
+  <data name="Detail_Daily_Unpinned" xml:space="preserve"><value>Windows would not pin the bursts to core(s) {0}</value></data>
+  <data name="Detail_Daily_WrongOn" xml:space="preserve"><value>Wrong results on core(s) {0}</value></data>
+  <data name="Detail_Daily_First" xml:space="preserve"><value>First wrong result in the phase “{0}”:</value></data>
+  <data name="Detail_Cycle_Test" xml:space="preserve"><value>Stage cycle, preset “{1}”, {2} s a stage</value></data>
+  <data name="Detail_Cycle_Stage" xml:space="preserve"><value>{0}: {1}, {2} error(s), {3} run(s) of up to {4} s</value></data>
+  <data name="Detail_Cycle_Skipped" xml:space="preserve"><value>{0}: skipped, not supported on this machine</value></data>
+  <data name="Detail_Cycle_NotReached" xml:space="preserve"><value>{0}: its turn did not come</value></data>
+  <data name="Detail_Render_Method" xml:space="preserve"><value>Path tracing at {0}×{1} on {2} threads, {3} s for each renderer</value></data>
+  <data name="Detail_Render_Engine" xml:space="preserve"><value>{0} renderer: {1} million rays a second; {2} tiles drawn twice and compared, {3} differed{4}</value></data>
+  <data name="Detail_Render_Off" xml:space="preserve"><value>{0} renderer: {1} million rays a second; the check picture was the same before and after</value></data>
+  <data name="Detail_Render_Other" xml:space="preserve"><value>{0} renderer:</value></data>
+  <data name="Detail_Cfd_Water" xml:space="preserve"><value>Water simulation (particles). Technical description:</value></data>
+  <data name="Detail_Cfd_Blast" xml:space="preserve"><value>Explosion and fire simulation. Technical description:</value></data>
+  <data name="Detail_Cfd_Air" xml:space="preserve"><value>Airflow simulation. Technical description:</value></data>
+  <data name="Detail_Cfd_NoWave" xml:space="preserve"><value>The blast wave itself is not simulated</value></data>
+  <data name="Detail_Cfd_Setup" xml:space="preserve"><value>How the calculation was set up:</value></data>
+  <data name="Detail_Cfd_TimeBlast" xml:space="preserve"><value>Calculation time: moving the gas {0} %, pressure {1} %, forces, burning and the rest {2} %</value></data>
+  <data name="Detail_Cfd_TimeWater" xml:space="preserve"><value>Calculation time: sorting the particles {0} %, density and forces {1} %, moving and the rest {2} %</value></data>
+  <data name="Detail_Cfd_Repeats" xml:space="preserve"><value>Solved again and again from the same start, and compared bit for bit after {0} steps</value></data>
+  <data name="Detail_Cfd_Short" xml:space="preserve"><value>The run was too short to solve it twice, so nothing was compared</value></data>
+  <data name="Detail_Gpu_FpsHigh" xml:space="preserve"><value>Frame rate, fastest half-second: {0} FPS</value></data>
+  <data name="Detail_Gpu_HotGap" xml:space="preserve"><value>Hot spot above the core: {0} °C at the peak, {1} °C on average</value></data>
+  <data name="Detail_Gpu_CheckDiffers" xml:space="preserve"><value>Check frame {0} differs from the first one, for the same scene and moment: the card computed wrongly</value></data>
+  <data name="Detail_Gpu_FinalDiffers" xml:space="preserve"><value>The final check frame differs from the first one: the card computed wrongly</value></data>
+  <data name="Detail_Sto_Daily" xml:space="preserve"><value>Everyday drive use</value></data>
+  <data name="Detail_Sto_Rounds" xml:space="preserve"><value>Rounds: {0}</value></data>
+  <data name="Detail_Sto_Mixed" xml:space="preserve"><value>{0} mixed requests of 4 KiB to 1 MiB (70 % reads), all checked; latency {1}</value></data>
+  <data name="Detail_Sto_Copied" xml:space="preserve"><value>{0} MiB copied as files and read back from the drive itself</value></data>
+  <data name="Detail_Sto_Small" xml:space="preserve"><value>{0} small files written, read and deleted</value></data>
+  <data name="Detail_Sto_Wake" xml:space="preserve"><value>Slowest wake from idle: {0} ms</value></data>
+  <data name="Detail_Sto_Stalls" xml:space="preserve"><value>Requests slower than {1} ms: {0}</value></data>
+  <data name="Detail_Sto_Scan" xml:space="preserve"><value>{0}: {1} of {2} GiB read ({3} %) straight from the device, {4} MB/s</value></data>
+  <data name="Detail_Sto_Bad" xml:space="preserve"><value>Bad sectors: {0}{1}</value></data>
+  <data name="Detail_Sto_Slow" xml:space="preserve"><value>Reads slower than {1} ms: {0} (slowest {2} ms)</value></data>
+  <data name="Detail_Sto_ScanBadStop" xml:space="preserve"><value>Stopped after {0} bad sectors</value></data>
+  <data name="Detail_Sto_ScanTime" xml:space="preserve"><value>The time ran out before the end of the drive</value></data>
+  <data name="Detail_Sto_ScanSkipped" xml:space="preserve"><value>{0} was not tested:</value></data>
+  <data name="Detail_Sto_SustainedFell" xml:space="preserve"><value>{0} MiB written without a pause: {1} MB/s at first, {3} MB/s after {2} GiB (the write cache was full), slowest part {4} MB/s, overall {5} MB/s</value></data>
+  <data name="Detail_Sto_SustainedKept" xml:space="preserve"><value>{0} MiB written without a pause: {1} MB/s at first with no lasting drop, slowest part {2} MB/s, overall {3} MB/s</value></data>
+  <data name="Detail_Sto_ReadBack" xml:space="preserve"><value>Read back at {0} MB/s, every byte checked</value></data>
+  <data name="Detail_W_NoBlock" xml:space="preserve"><value>There is not enough free RAM for even one block of the test. Close other programs and run it again</value></data>
+  <data name="Detail_W_Sequence" xml:space="preserve"><value>The typed sequence cannot be read:</value></data>
+  <data name="Detail_W_LinpackNone" xml:space="preserve"><value>Windows did not give the {0} MiB a {1}×{1} matrix needs</value></data>
+  <data name="Detail_Half_Ram" xml:space="preserve"><value>The RAM part</value></data>
+  <data name="Detail_Mem_StepsUnchecked" xml:space="preserve"><value>, and nothing was checked</value></data>
+  <data name="Detail_Mem_Group" xml:space="preserve"><value>{0} {1} of {2} (over {3} of {4} blocks)</value></data>
+  <data name="Detail_Mem_GroupsWindow" xml:space="preserve"><value>. Too little time for the whole RAM in every chain: each took {0} MiB in turn</value></data>
+  <data name="Detail_Daily_Phase" xml:space="preserve"><value>{0}: {1} ({2} wrong)</value></data>
+  <data name="Detail_Render_own" xml:space="preserve"><value>Mazesta's own</value></data>
+  <data name="Detail_Render_own_off" xml:space="preserve"><value>Mazesta's own (AVX-512 off)</value></data>
+  <data name="Detail_Render_embree" xml:space="preserve"><value>Embree</value></data>
+  <data name="Detail_Render_TooShort" xml:space="preserve"><value> (the run was too short for a tile to be drawn twice)</value></data>
+  <data name="Detail_Sto_ScanDrive" xml:space="preserve"><value>The drive</value></data>
+  <data name="Detail_C_Repeats" xml:space="preserve"><value>Repeats compared: {0}</value></data>
+  <data name="Detail_C_Errors" xml:space="preserve"><value>Errors: {0}</value></data>
 </root>

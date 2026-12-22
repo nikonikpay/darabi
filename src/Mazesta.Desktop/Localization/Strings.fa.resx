@@ -5057,4 +5057,100 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Tip_Label" xml:space="preserve">
     <value>این چیست؟</value>
   </data>
+  <data name="Detail_Mem_WrongWord" xml:space="preserve"><value>اولین کلمهٔ غلط، ساعت {0} در مرحلهٔ «{1}»: بلوک {2} بافر آزمون (موقعیت {4} MiB، ‎+0x{3}؛ نشانی فیزیکی نیست). باید 0x{5} می‌بود، 0x{6} خوانده شد؛ {8} بیت فرق دارد (بیت {9})</value></data>
+  <data name="Detail_Mem_Sequence" xml:space="preserve"><value>آزمون ترتیبی رم، الگوی «{0}»</value></data>
+  <data name="Detail_Mem_Rounds" xml:space="preserve"><value>دورهای کامل: {0} (اولین دور پس از {1} ثانیه تمام شد)</value></data>
+  <data name="Detail_Mem_NoRound" xml:space="preserve"><value>هیچ دور کاملی از همهٔ مرحله‌ها تمام نشد</value></data>
+  <data name="Detail_Mem_Steps" xml:space="preserve"><value>ناتمام: {0} مرحله از {1} مرحله تا پایان اجرا شد{2}</value></data>
+  <data name="Detail_Mem_Groups" xml:space="preserve"><value>زنجیره‌های اجراشده: {0}{1}</value></data>
+  <data name="Detail_Mem_ShortCheck" xml:space="preserve"><value>فقط بررسی کوتاه: در زمان انتخاب‌شده خطایی دیده نشد، ولی برنامهٔ کامل آزمون تمام نشد</value></data>
+  <data name="Detail_Mem_Longer" xml:space="preserve"><value>برای بررسی عمیق‌تر، ۶۰ تا ۱۲۰ دقیقه پیشنهاد می‌شود</value></data>
+  <data name="Detail_Mem_Sweeps" xml:space="preserve"><value>{0} بار پیمایش و {1} بار بررسی رم، حدود {2} GB/s</value></data>
+  <data name="Detail_Mem_Wrong" xml:space="preserve"><value>کلمه‌های غلط: {0}، بیت‌های غلط: {1}</value></data>
+  <data name="Detail_Mem_CycleTest" xml:space="preserve"><value>چرخه‌های پر و خالی کردن رم</value></data>
+  <data name="Detail_Mem_Cycles" xml:space="preserve"><value>{0} چرخه از {1} چرخهٔ {2} ثانیه‌ای با خروج عادی برنامهٔ جداگانهٔ خود تمام شد</value></data>
+  <data name="Detail_Mem_CycleLargest" xml:space="preserve"><value>بیشترین رم گرفته‌شده در یک چرخه: {0} MiB</value></data>
+  <data name="Detail_Mem_CycleChecks" xml:space="preserve"><value>بررسی کامل: {0} بار</value></data>
+  <data name="Detail_Mem_CycleWrong" xml:space="preserve"><value>کلمه‌های غلط: {0}</value></data>
+  <data name="Detail_Mem_CycleBroke" xml:space="preserve"><value>برنامهٔ جداگانهٔ آزمون از کار افتاد (خطای داده نیست): چرخهٔ {0} با کد خروج {1} ({2}) در مرحلهٔ «{3}» تمام شد</value></data>
+  <data name="Detail_Mem_CycleExits" xml:space="preserve"><value>کد خروج چرخه‌ها: {0}</value></data>
+  <data name="Detail_Mem_CycleExitNote" xml:space="preserve"><value>این خروجِ برنامهٔ جداگانهٔ آزمون است، نه خروج خود مازستا</value></data>
+  <data name="Detail_Mem_CycleCpu" xml:space="preserve"><value>یک محاسبهٔ پردازنده برای ورودی یکسان نتیجهٔ دیگری داد، در مرحلهٔ «{0}»</value></data>
+  <data name="Detail_Mem_CycleStuck" xml:space="preserve"><value>برنامهٔ جداگانهٔ آزمون نتوانست ادامه دهد:</value></data>
+  <data name="Detail_Cpu_CycleGroup" xml:space="preserve"><value>چرخش روی {0} هستهٔ فیزیکی، هر کدام {1} ثانیه، بار {2}، ماتریس {3} در {3}، هر بار {4} هسته</value></data>
+  <data name="Detail_Cpu_WrongBlocks" xml:space="preserve"><value>بلوک‌های با نتیجهٔ غلط: {0}</value></data>
+  <data name="Detail_Cpu_WrongLanes" xml:space="preserve"><value>خطا در هر خانهٔ بردار (خانه:تعداد): {0}</value></data>
+  <data name="Detail_Cpu_FirstBlock" xml:space="preserve"><value>اولین بلوک غلط روی رشتهٔ {0}</value></data>
+  <data name="Detail_Cpu_FirstLanes" xml:space="preserve"><value>اولین بلوک غلط روی رشتهٔ {0}، خانه‌های {1} بردار</value></data>
+  <data name="Detail_Cpu_FirstBlockWhat" xml:space="preserve"><value>اولین بلوک غلط روی رشتهٔ {0}:</value></data>
+  <data name="Detail_Cpu_FirstStage" xml:space="preserve"><value>اولین بلوک غلط در مرحلهٔ «{0}»، رشتهٔ {1}:</value></data>
+  <data name="Detail_Cpu_FirstFft" xml:space="preserve"><value>اولین تبدیل غلط روی رشتهٔ {0}، N={1}</value></data>
+  <data name="Detail_Cpu_FirstProduct" xml:space="preserve"><value>اولین حاصل‌ضرب غلط روی رشتهٔ {0} (ورودی {1}): {2} خانه با محاسبهٔ دوباره فرق دارد</value></data>
+  <data name="Detail_Cpu_FftWrong" xml:space="preserve"><value>پیش از شروع بار، نتیجهٔ FFT با محاسبهٔ مستقیم به اندازهٔ {0} (نسبی) فرق داشت</value></data>
+  <data name="Detail_Cpu_FftReference" xml:space="preserve"><value>تبدیل مرجع از بررسی خودش رد نشد:</value></data>
+  <data name="Detail_Cpu_LinpackShort" xml:space="preserve"><value>ناتمام: {0} دستگاه از {1} دستگاه معادله حل و بررسی شد</value></data>
+  <data name="Detail_Cpu_LinpackHeld" xml:space="preserve"><value>تکرار {0}: {1} مقدار از ماتریسی که در رم منتظر نوبت بود تغییر کرد (نشانهٔ ایراد رم)</value></data>
+  <data name="Detail_Cpu_LinpackPivot" xml:space="preserve"><value>تکرار {0}: محور صفر پیدا شد و حل معادله شکست خورد</value></data>
+  <data name="Detail_Cpu_LinpackResidual" xml:space="preserve"><value>تکرار {0}: باقی‌مانده {1} است، بالاتر از حد مجاز ۱۶</value></data>
+  <data name="Detail_Cpu_LinpackDiffers" xml:space="preserve"><value>تکرار {0}: پاسخ با تکرار اول فرق دارد، با همان معادله و همان محاسبه</value></data>
+  <data name="Detail_Daily_Test" xml:space="preserve"><value>آزمون استفادهٔ روزمره</value></data>
+  <data name="Detail_Daily_Cycle" xml:space="preserve"><value>چرخه‌های کامل: {1} (هر کدام {0} دقیقه) در {2} دقیقه</value></data>
+  <data name="Detail_Daily_Units" xml:space="preserve"><value>کارهای انجام‌شده: {0}</value></data>
+  <data name="Detail_Daily_Bursts" xml:space="preserve"><value>ضربه‌های کوتاه به {0} هسته از {1} هسته رسید</value></data>
+  <data name="Detail_Daily_Wakes" xml:space="preserve"><value>بیدار شدن از بیکاری: {0} بار</value></data>
+  <data name="Detail_Daily_Unpinned" xml:space="preserve"><value>ویندوز اجازه نداد ضربه‌ها روی هستهٔ {0} ثابت شوند</value></data>
+  <data name="Detail_Daily_WrongOn" xml:space="preserve"><value>نتیجهٔ غلط روی هستهٔ {0}</value></data>
+  <data name="Detail_Daily_First" xml:space="preserve"><value>اولین نتیجهٔ غلط در مرحلهٔ «{0}»:</value></data>
+  <data name="Detail_Cycle_Test" xml:space="preserve"><value>چرخهٔ مرحله‌ها، الگوی «{1}»، هر مرحله {2} ثانیه</value></data>
+  <data name="Detail_Cycle_Stage" xml:space="preserve"><value>{0}: {1}، {2} خطا، {3} اجرا (هر کدام تا {4} ثانیه)</value></data>
+  <data name="Detail_Cycle_Skipped" xml:space="preserve"><value>{0}: اجرا نشد، این سیستم پشتیبانی نمی‌کند</value></data>
+  <data name="Detail_Cycle_NotReached" xml:space="preserve"><value>{0}: نوبتش نرسید</value></data>
+  <data name="Detail_Render_Method" xml:space="preserve"><value>رندر با رهگیری پرتو، تصویر {0} در {1}، روی {2} رشته، هر رندرکننده {3} ثانیه</value></data>
+  <data name="Detail_Render_Engine" xml:space="preserve"><value>رندرکنندهٔ {0}: {1} میلیون پرتو در ثانیه؛ {2} کاشی دو بار رسم و مقایسه شد، {3} مورد فرق داشت{4}</value></data>
+  <data name="Detail_Render_Off" xml:space="preserve"><value>رندرکنندهٔ {0}: {1} میلیون پرتو در ثانیه؛ تصویر بررسی پیش و پس از اجرا یکسان بود</value></data>
+  <data name="Detail_Render_Other" xml:space="preserve"><value>رندرکنندهٔ {0}:</value></data>
+  <data name="Detail_Cfd_Water" xml:space="preserve"><value>شبیه‌سازی آب (ذره‌ای). شرح فنی:</value></data>
+  <data name="Detail_Cfd_Blast" xml:space="preserve"><value>شبیه‌سازی انفجار و آتش. شرح فنی:</value></data>
+  <data name="Detail_Cfd_Air" xml:space="preserve"><value>شبیه‌سازی جریان هوا. شرح فنی:</value></data>
+  <data name="Detail_Cfd_NoWave" xml:space="preserve"><value>خود موج انفجار شبیه‌سازی نمی‌شود</value></data>
+  <data name="Detail_Cfd_Setup" xml:space="preserve"><value>تنظیم محاسبه:</value></data>
+  <data name="Detail_Cfd_TimeBlast" xml:space="preserve"><value>زمان محاسبه: جابه‌جایی گاز {0}٪، فشار {1}٪، نیروها، سوختن و بقیه {2}٪</value></data>
+  <data name="Detail_Cfd_TimeWater" xml:space="preserve"><value>زمان محاسبه: مرتب‌سازی ذره‌ها {0}٪، چگالی و نیروها {1}٪، حرکت و بقیه {2}٪</value></data>
+  <data name="Detail_Cfd_Repeats" xml:space="preserve"><value>بارها از یک شروع یکسان حل و پس از {0} گام بیت‌به‌بیت مقایسه شد</value></data>
+  <data name="Detail_Cfd_Short" xml:space="preserve"><value>زمان برای دو بار حل کردن کافی نبود، پس چیزی مقایسه نشد</value></data>
+  <data name="Detail_Gpu_FpsHigh" xml:space="preserve"><value>سرعت فریم (سریع‌ترین نیم‌ثانیه): {0} FPS</value></data>
+  <data name="Detail_Gpu_HotGap" xml:space="preserve"><value>فاصلهٔ داغ‌ترین نقطه از هسته: {0} °C در اوج، {1} °C به‌طور میانگین</value></data>
+  <data name="Detail_Gpu_CheckDiffers" xml:space="preserve"><value>فریم بررسی {0} با اولی فرق دارد، با همان صحنه و همان لحظه: کارت گرافیک غلط محاسبه کرده است</value></data>
+  <data name="Detail_Gpu_FinalDiffers" xml:space="preserve"><value>فریم بررسی پایانی با اولی فرق دارد: کارت گرافیک غلط محاسبه کرده است</value></data>
+  <data name="Detail_Sto_Daily" xml:space="preserve"><value>استفادهٔ روزمره از درایو</value></data>
+  <data name="Detail_Sto_Rounds" xml:space="preserve"><value>تعداد دور: {0}</value></data>
+  <data name="Detail_Sto_Mixed" xml:space="preserve"><value>{0} درخواست درهم ۴ کیلوبایت تا ۱ مگابایت (۷۰٪ خواندن)، همه بررسی شد؛ تأخیر {1}</value></data>
+  <data name="Detail_Sto_Copied" xml:space="preserve"><value>{0} MiB به‌صورت فایل کپی و از خود درایو بازخوانی شد</value></data>
+  <data name="Detail_Sto_Small" xml:space="preserve"><value>{0} فایل کوچک نوشته، خوانده و پاک شد</value></data>
+  <data name="Detail_Sto_Wake" xml:space="preserve"><value>کندترین بیدار شدن از بیکاری: {0} ms</value></data>
+  <data name="Detail_Sto_Stalls" xml:space="preserve"><value>درخواست‌های کندتر از {1} ms: {0}</value></data>
+  <data name="Detail_Sto_Scan" xml:space="preserve"><value>{0}: {1} از {2} GiB ({3}٪) مستقیم از خود دستگاه خوانده شد، {4} MB/s</value></data>
+  <data name="Detail_Sto_Bad" xml:space="preserve"><value>سکتورهای خراب: {0}{1}</value></data>
+  <data name="Detail_Sto_Slow" xml:space="preserve"><value>خواندن‌های کندتر از {1} ms: {0} (کندترین {2} ms)</value></data>
+  <data name="Detail_Sto_ScanBadStop" xml:space="preserve"><value>پس از {0} سکتور خراب متوقف شد</value></data>
+  <data name="Detail_Sto_ScanTime" xml:space="preserve"><value>پیش از رسیدن به انتهای درایو، زمان تمام شد</value></data>
+  <data name="Detail_Sto_ScanSkipped" xml:space="preserve"><value>{0} آزمایش نشد:</value></data>
+  <data name="Detail_Sto_SustainedFell" xml:space="preserve"><value>نوشتن پیوستهٔ {0} MiB: در آغاز {1} MB/s، پس از {2} GiB (پر شدن حافظهٔ میانی نوشتن) {3} MB/s، کندترین بخش {4} MB/s، در کل {5} MB/s</value></data>
+  <data name="Detail_Sto_SustainedKept" xml:space="preserve"><value>نوشتن پیوستهٔ {0} MiB: در آغاز {1} MB/s و بدون افت ماندگار، کندترین بخش {2} MB/s، در کل {3} MB/s</value></data>
+  <data name="Detail_Sto_ReadBack" xml:space="preserve"><value>بازخوانی با {0} MB/s، همهٔ بایت‌ها بررسی شد</value></data>
+  <data name="Detail_W_NoBlock" xml:space="preserve"><value>رم آزاد حتی برای یک بلوک آزمون کافی نیست. برنامه‌های دیگر را ببندید و دوباره اجرا کنید</value></data>
+  <data name="Detail_W_Sequence" xml:space="preserve"><value>ترتیب نوشته‌شده خوانده نمی‌شود:</value></data>
+  <data name="Detail_W_LinpackNone" xml:space="preserve"><value>ویندوز {0} MiB حافظهٔ لازم برای ماتریس {1} در {1} را نداد</value></data>
+  <data name="Detail_Half_Ram" xml:space="preserve"><value>بخش رم</value></data>
+  <data name="Detail_Mem_StepsUnchecked" xml:space="preserve"><value>، و چیزی بررسی نشد</value></data>
+  <data name="Detail_Mem_Group" xml:space="preserve"><value>{0} {1} از {2} (روی {3} بلوک از {4})</value></data>
+  <data name="Detail_Mem_GroupsWindow" xml:space="preserve"><value>. زمان برای همهٔ رم در هر زنجیره کم بود: هر کدام به نوبت {0} MiB را گرفت</value></data>
+  <data name="Detail_Daily_Phase" xml:space="preserve"><value>{0}: {1} ({2} غلط)</value></data>
+  <data name="Detail_Render_own" xml:space="preserve"><value>خود مازستا</value></data>
+  <data name="Detail_Render_own_off" xml:space="preserve"><value>خود مازستا (بدون AVX-512)</value></data>
+  <data name="Detail_Render_embree" xml:space="preserve"><value>Embree</value></data>
+  <data name="Detail_Render_TooShort" xml:space="preserve"><value> (زمان برای دو بار رسم یک کاشی کافی نبود)</value></data>
+  <data name="Detail_Sto_ScanDrive" xml:space="preserve"><value>درایو</value></data>
+  <data name="Detail_C_Repeats" xml:space="preserve"><value>تکرارهای مقایسه‌شده: {0}</value></data>
+  <data name="Detail_C_Errors" xml:space="preserve"><value>خطاها: {0}</value></data>
 </root>

@@ -21,7 +21,7 @@ public static partial class TestDetailText
     {
         ["dispatches"] = "Detail_C_Dispatches", ["threads"] = "Detail_C_Threads", ["iterations"] = "Detail_C_Iterations", ["passes"] = "Detail_C_Passes", ["frames"] = "Detail_C_Frames",
         ["blocks"] = "Detail_C_Blocks", ["transforms"] = "Detail_C_Transforms", ["core visits"] = "Detail_C_CoreVisits", ["multiplies"] = "Detail_C_Multiplies", ["check frames"] = "Detail_C_CheckFrames",
-        ["sent"] = "Detail_C_Sent",
+        ["sent"] = "Detail_C_Sent", ["repeats compared"] = "Detail_C_Repeats", ["errors"] = "Detail_C_Errors",
     };
 
     /// <summary>A sentence whose form is known: its pattern (the whole part), and how it is said with the same numbers.</summary>
@@ -44,6 +44,9 @@ public static partial class TestDetailText
         R(@"Only (\d+) MiB of VRAM can safely be tested; at least (\d+) MiB is needed\.", "Detail_W_LittleVram"),
         R(@"A (\d+)x\d+ matrix needs (\d+) MiB; only (\d+) MiB of RAM is free\.", "Detail_W_LinpackRam"),
         R(@"Too little free RAM for even one FFT worker \((\d+) MiB each, above the reserve Windows needs\)\.", "Detail_W_FftRam"),
+        R(@"Not enough free RAM above the OS reserve for one 64 MiB block\.", "Detail_W_NoBlock"),
+        R(@"The sequence cannot be read: (.+)", "Detail_W_Sequence", _ => [], tail: 1),
+        R(@"Windows did not give the (\d+) MiB a (\d+)x\d+ matrix needs\.", "Detail_W_LinpackNone"),
         R(@"No network adapter is connected\.", "Detail_W_NoAdapter"),
         R(@"Windows reported no processor cores\.", "Detail_W_NoCores"),
         R(@"No drive reported a SMART health status\.", "Detail_W_NoSmart"),
@@ -95,6 +98,47 @@ public static partial class TestDetailText
         R(@"([\d,.]+) GFLOPS( \(.+\))?", "Detail_Rate_Gflops"),
         R(@"([\d,.]+) Gop/s \(?integer\)?", "Detail_Gops"),
         R(@"([\d,.]+) MB/s of input", "Detail_Rate_Input"),
+        R(@"single-core cycling over (\d+) physical cores, ([\d.]+) s each, (variable|steady) load, matrix (\d+)x\d+, (\d+) at a time", "Detail_Cpu_CycleGroup", m => [G(m, 1), G(m, 2), Loc.Get("Detail_Load_" + G(m, 3)), G(m, 4), G(m, 5)]),
+        R(@"(\d+) block\(s\) computed a wrong result", "Detail_Cpu_WrongBlocks"),
+        R(@"errors per lane (.+)", "Detail_Cpu_WrongLanes"),
+        R(@"first wrong block on thread (\d+)", "Detail_Cpu_FirstBlock"),
+        R(@"first wrong block on thread (\d+), lanes (.+)", "Detail_Cpu_FirstLanes"),
+        R(@"first wrong block on thread (\d+): (.+)", "Detail_Cpu_FirstBlockWhat", m => [G(m, 1)], tail: 2),
+        R(@"first wrong block in the (matrix|integer|hash) stage, thread (\d+): (.+)", "Detail_Cpu_FirstStage", m => [Loc.Get("Test_Cpu_Stage_" + char.ToUpperInvariant(G(m, 1)[0]) + G(m, 1)[1..]), G(m, 2)], tail: 3),
+        R(@"first wrong transform: thread (\d+), N=(\d+)", "Detail_Cpu_FirstFft"),
+        R(@"first wrong product: thread (\d+), input set (\d+), (\d+) cell\(s\) differ from a recomputation", "Detail_Cpu_FirstProduct"),
+        R(@"the FFT disagrees with a direct DFT by (\S+) \(relative\) before the load started", "Detail_Cpu_FftWrong"),
+        R(@"the reference transform failed its own check: (.+)", "Detail_Cpu_FftReference", _ => [], tail: 1),
+        R(@"incomplete: (\d+) of the (\d+) systems were solved and verified", "Detail_Cpu_LinpackShort"),
+        R(@"iteration (\d+): (\d+) value\(s\) of a matrix held in RAM changed while it waited its turn", "Detail_Cpu_LinpackHeld"),
+        R(@"iteration (\d+): a zero pivot - the factorisation broke down", "Detail_Cpu_LinpackPivot"),
+        R(@"iteration (\d+): residual (\S+) is above HPL's bound of 16", "Detail_Cpu_LinpackResidual"),
+        R(@"iteration (\d+): the solution differs from iteration 1 \(same system, same operations\)", "Detail_Cpu_LinpackDiffers"),
+        R(@"Everyday-use test", "Detail_Daily_Test"),
+        R(@"cycle ([\d.]+) min, (\d+) whole cycle\(s\) in ([\d.]+) min", "Detail_Daily_Cycle"),
+        R(@"((?:Bursts|Idle|Light|Spikes|Everyday) \d+ unit\(s\), \d+ wrong(?:, |$))+", "Detail_Daily_Units", m => [string.Join(Loc.Get("Detail_ListComma"), DailyPhase().Matches(m.Value).Select(p => Loc.Format("Detail_Daily_Phase", Loc.Get("Test_Daily_Phase_" + p.Groups[1].Value), p.Groups[2].Value, p.Groups[3].Value)))]),
+        R(@"bursts reached (\d+) of (\d+) cores", "Detail_Daily_Bursts"),
+        R(@"(\d+) wake\(s\) from idle", "Detail_Daily_Wakes"),
+        R(@"Windows would not pin bursts to core\(s\) (.+)", "Detail_Daily_Unpinned"),
+        R(@"wrong results on core\(s\) (.+)", "Detail_Daily_WrongOn"),
+        R(@"first wrong result in phase (Bursts|Idle|Light|Spikes|Everyday): (.+)", "Detail_Daily_First", m => [Loc.Get("Test_Daily_Phase_" + G(m, 1))], tail: 2),
+        R(@"(\S+) stage cycle, preset '(.+)', ([\d.]+) s per stage", "Detail_Cycle_Test"),
+        R(@"(\S+): (Passed|Failed|Inconclusive|Error|Unsupported|Cancelled), (\d+) error\(s\), (\d+) run\(s\) of ≤([\d.]+) s(?: \((.+)\))?", "Detail_Cycle_Stage", m => [G(m, 1), Loc.Get("Test_Outcome_" + G(m, 2)), G(m, 3), G(m, 4), G(m, 5)], tail: 6),
+        R(@"(\S+): skipped \(not supported here\)", "Detail_Cycle_Skipped"),
+        R(@"(\S+): not reached", "Detail_Cycle_NotReached"),
+        R(@"path tracing, (\d+)x(\d+) progressive, on (\d+) thread\(s\), (\d+) s per renderer", "Detail_Render_Method"),
+        R(@"(own|embree|own-off): ([\d.]+) Mrays/s, tiles compared=(\d+), differing=(\d+)( \(too short for one tile to be drawn twice\))?", "Detail_Render_Engine", m => [Loc.Get("Detail_Render_" + G(m, 1).Replace('-', '_')), G(m, 2), G(m, 3), G(m, 4), G(m, 5).Length > 0 ? Loc.Get("Detail_Render_TooShort") : ""]),
+        R(@"(own|embree|own-off): AVX-512 off in a process of its own, check picture [0-9A-F]+ equal before and after, ([\d.]+) Mrays/s", "Detail_Render_Off", m => [Loc.Get("Detail_Render_" + G(m, 1).Replace('-', '_')), G(m, 2)]),
+        R(@"(own|embree|own-off): (.+)", "Detail_Render_Other", m => [Loc.Get("Detail_Render_" + G(m, 1).Replace('-', '_'))], tail: 2),
+        R(@"(weakly compressible SPH water .+)", "Detail_Cfd_Water", _ => [], tail: 1),
+        R(@"(explosion as combustion .+)", "Detail_Cfd_Blast", _ => [], tail: 1),
+        R(@"(lattice Boltzmann .+)", "Detail_Cfd_Air", _ => [], tail: 1),
+        R(@"no blast wave|the blast wave itself is not solved \(.+\)", "Detail_Cfd_NoWave", _ => []),
+        R(@"(single precision, \d+-bit vectors .+)", "Detail_Cfd_Setup", _ => [], tail: 1),
+        R(@"time solving: advection (\d+) %, pressure (\d+) %, forces, burning and the rest (\d+) %", "Detail_Cfd_TimeBlast"),
+        R(@"time solving: sorting particles (\d+) %, density and forces (\d+) %, moving and the rest (\d+) %", "Detail_Cfd_TimeWater"),
+        R(@"solved repeatedly from the same start and compared bit for bit after (\d+) steps", "Detail_Cfd_Repeats"),
+        R(@"the run was too short to solve it twice", "Detail_Cfd_Short"),
         // ——— video ———
         R(@"Media Foundation hardware video \(DXVA, Direct3D 11\)", "Detail_Vid_Path"),
         R(@"(.+) decode: ([\d.]+) fps, every pass all (\d+) frames", "Detail_Vid_Decoded"),
@@ -110,7 +154,7 @@ public static partial class TestDetailText
         R(@"tested=(\d+) MiB", "Detail_Mem_Tested"),
         R(@"held=(\d+) MiB", "Detail_Mem_HeldSize"),
         R(@"passes=(\d+) of (\d+) patterns", "Detail_Mem_Passes"),
-        R(@"passes=(\d+) of (\d+) patterns \(not every pattern ran; a longer run covers them all\)", "Detail_Mem_PassesShort"),
+        R(@"passes=(\d+) of (\d+) patterns \(incomplete: not every pattern and algorithm ran; a longer run covers them all\)", "Detail_Mem_PassesShort"),
         R(@"moving inversions ×(\d+), block move ×(\d+), stride ×(\d+)", "Detail_Mem_Algorithms"),
         R(@"([\d,.]+) GB/s", "Detail_Rate_GbS"),
         R(@"covers only the RAM Windows let the test have, addressed by buffer offset, not physical address or slot", "Detail_Mem_Covers"),
@@ -132,6 +176,26 @@ public static partial class TestDetailText
         R(@"read again, the word at \+0x([0-9A-F]+) is still wrong: expected 0x([0-9A-F]+), read 0x([0-9A-F]+), (\d+) bit\(s\) differ \((.+)\)", "Detail_Mem_ReadAgainWrong"),
         R(@"first mismatch in buffer block (\d+) \(offset (\d+) MiB\) (?:during|while verifying) '(.+)'", "Detail_Mem_Mismatch"),
         R(@"first faded bytes in buffer block (\d+) \(offset (\d+) MiB\) after holding '(.+)'", "Detail_Mem_Faded"),
+        R(@"first wrong word at (\S+) during '(.+)': buffer block (\d+) \+0x([0-9A-F]+) \(offset (\d+) MiB, not a physical address\), expected 0x([0-9A-F]+), read 0x([0-9A-F]+), xor 0x([0-9A-F]+), (\d+) bit\(s\) \((.+)\)", "Detail_Mem_WrongWord"),
+        R(@"RAM sequence test, preset '(.+)'", "Detail_Mem_Sequence"),
+        R(@"rounds=(\d+) \(first whole round done at (\d+) s\)", "Detail_Mem_Rounds"),
+        R(@"rounds=(\d+) \(no whole round as written\)", "Detail_Mem_NoRound", _ => []),
+        R(@"incomplete: (\d+) of (\d+) steps ran to their end(, nothing was checked)?", "Detail_Mem_Steps", m => [G(m, 1), G(m, 2), G(m, 3).Length > 0 ? Loc.Get("Detail_Mem_StepsUnchecked") : ""]),
+        R(@"groups: (.+?)(?: \(too little time for the whole RAM in every chain: each took (\d+) MiB in turn\))?", "Detail_Mem_Groups", m => [SequenceGroup().Replace(G(m, 1), g => Loc.Format("Detail_Mem_Group", g.Groups[1].Value, g.Groups[2].Value, g.Groups[3].Value, g.Groups[4].Value, g.Groups[5].Value)).Replace(", ", Loc.Get("Detail_ListComma"), StringComparison.Ordinal), G(m, 2).Length > 0 ? Loc.Format("Detail_Mem_GroupsWindow", G(m, 2)) : ""]),
+        R(@"short check only: no error seen in the chosen time, the main profile was not completed", "Detail_Mem_ShortCheck"),
+        R(@"60 to 120 minutes are recommended for a deeper check", "Detail_Mem_Longer"),
+        R(@"(\d+) sweeps, (\d+) checks, ~([\d.]+) GB/s of sweeps", "Detail_Mem_Sweeps"),
+        R(@"(\d+) wrong word\(s\), (\d+) wrong bit\(s\)", "Detail_Mem_Wrong"),
+        R(@"RAM load and let-go cycles", "Detail_Mem_CycleTest"),
+        R(@"(\d+) of (\d+) cycles of (\d+) s ran to a normal exit of their own process", "Detail_Mem_Cycles"),
+        R(@"largest (\d+) MiB", "Detail_Mem_CycleLargest"),
+        R(@"(\d+) full checks", "Detail_Mem_CycleChecks"),
+        R(@"(\d+) wrong word\(s\)", "Detail_Mem_CycleWrong"),
+        R(@"process failure \(not a data error\): cycle (\d+) ended with exit code (-?\d+) \((0x[0-9A-F]+)\) in phase '(.+)'", "Detail_Mem_CycleBroke"),
+        R(@"(cycle \d+: exit -?\d+(?:, cycle \d+: exit -?\d+)*)", "Detail_Mem_CycleExits", m => [G(m, 1).Replace("cycle ", "", StringComparison.Ordinal).Replace("exit ", "", StringComparison.Ordinal)]),
+        R(@"this is the exit of the test's own worker process, not of this program", "Detail_Mem_CycleExitNote"),
+        R(@"a processor calculation gave another result for the same input during '(.+)'", "Detail_Mem_CycleCpu"),
+        R(@"the worker could not go on: (.+)", "Detail_Mem_CycleStuck", _ => [], tail: 1),
         // ——— storage ———
         R(@"drive (\S+)", "Detail_Sto_DriveAt"),
         R(@"needs attention: (.+)", "Detail_Sto_DriveBad"),
@@ -156,6 +220,22 @@ public static partial class TestDetailText
         R(@"WHEA logged (\d+) hardware error record\(s\) during this test \(event ids ([\d, ]+)\): (.+)", "Detail_Log_Whea", tail: 3),
         R(@"Windows logged (\d+) storage event\(s\) during this test: (.+)", "Detail_Log_Storage", tail: 2),
         R(@"not proof of a failing drive on its own - check the cable, controller, driver and power too", "Detail_Log_StorageNote"),
+        R(@"everyday drive use", "Detail_Sto_Daily"),
+        R(@"(\d+) round\(s\)", "Detail_Sto_Rounds"),
+        R(@"(\d+) verified mixed request\(s\) 4 KiB-1 MiB, 70/30 read/write, latency (.+)", "Detail_Sto_Mixed", m => [G(m, 1), Latency(G(m, 2))]),
+        R(@"(\d+) MiB copied through the file system and read back uncached", "Detail_Sto_Copied"),
+        R(@"(\d+) small files written, read and deleted", "Detail_Sto_Small"),
+        R(@"slowest wake from idle ([\d.]+) ms", "Detail_Sto_Wake"),
+        R(@"(\d+) request\(s\) over (\d+) ms", "Detail_Sto_Stalls"),
+        R(@"(?:(\S+) )?read ([\d.]+) of ([\d.]+) GiB \(([\d.]+) %\) straight from the device, (\d+) MB/s", "Detail_Sto_Scan", m => [G(m, 1).Length > 0 ? G(m, 1) : Loc.Get("Detail_Sto_ScanDrive"), G(m, 2), G(m, 3), G(m, 4), G(m, 5)]),
+        R(@"(\d+) bad sector\(s\)(?: at (.+))?", "Detail_Sto_Bad", m => [G(m, 1), G(m, 2).Length > 0 ? " (" + G(m, 2) + ")" : ""]),
+        R(@"(\d+) read\(s\) over (\d+) ms \(slowest (\d+) ms\)", "Detail_Sto_Slow"),
+        R(@"stopped after (\d+) bad sectors", "Detail_Sto_ScanBadStop"),
+        R(@"stopped at the time limit before the end of the drive", "Detail_Sto_ScanTime"),
+        R(@"(\S+) not tested: (.+)", "Detail_Sto_ScanSkipped", m => [G(m, 1)], tail: 2),
+        R(@"sustained sequential write of (\d+) MiB in 256 MiB slices, unbuffered write-through: first (\d+) MB/s, fell after ([\d.]+) GiB \(write cache\) to (\d+) MB/s, slowest slice (\d+) MB/s, overall (\d+) MB/s", "Detail_Sto_SustainedFell"),
+        R(@"sustained sequential write of (\d+) MiB in 256 MiB slices, unbuffered write-through: first (\d+) MB/s, no lasting drop \(the cache, if any, is larger than this write\), slowest slice (\d+) MB/s, overall (\d+) MB/s", "Detail_Sto_SustainedKept"),
+        R(@"read back (\d+) MB/s, every byte checked", "Detail_Sto_ReadBack"),
         // ——— network ———
         R(@"ICMP to (\S+)", "Detail_Net_Icmp"),
         R(@"lost=([\d.]+)%", "Detail_Net_Lost"),
@@ -188,6 +268,10 @@ public static partial class TestDetailText
         R(@"([\d,.]+) FPS average", "Detail_Gpu_FpsAvg"),
         R(@"([\d,.]+) FPS lowest half-second", "Detail_Gpu_FpsLow"),
         R(@"the test window was closed before the time was up", "Detail_Gpu_WindowClosed"),
+        R(@"([\d,.]+) FPS highest half-second", "Detail_Gpu_FpsHigh"),
+        R(@"hot spot above core at the peak (-?[\d.]+)°C, on average (-?[\d.]+)°C", "Detail_Gpu_HotGap"),
+        R(@"check frame (\d+) differs from the first one \(same scene, same moment\)", "Detail_Gpu_CheckDiffers"),
+        R(@"the final check frame differs from the first one", "Detail_Gpu_FinalDiffers"),
         // ——— what the processor and the RAM did during a graphics run, and what Mazesta itself cost ———
         R(@"peak core clock ([\d.]+) MHz", "Detail_Cpu_PeakCoreClock"),
         R(@"CPU clock peak ([\d.]+) MHz", "Detail_Cpu_ClockPeak"),
@@ -270,10 +354,10 @@ public static partial class TestDetailText
 
     private static IEnumerable<DetailLine> Line(string part)
     {
-        // The power test runs a processor test and a graphics test at once and reports each half under its own name.
+        // The power test runs a processor, a graphics and a RAM test at once and reports each part under its own name.
         if (Half().Match(part) is { Success: true } half)
         {
-            yield return new(Loc.Format("Detail_Half", Loc.Get(half.Groups[1].Value == "CPU" ? "Detail_Half_Cpu" : "Detail_Half_Gpu"), Loc.Get("Test_Outcome_" + half.Groups[2].Value)), false);
+            yield return new(Loc.Format("Detail_Half", Loc.Get(half.Groups[1].Value switch { "CPU" => "Detail_Half_Cpu", "GPU" => "Detail_Half_Gpu", _ => "Detail_Half_Ram" }), Loc.Get("Test_Outcome_" + half.Groups[2].Value)), false);
             foreach (var l in Line(half.Groups[3].Value)) yield return l;
             yield break;
         }
@@ -339,9 +423,11 @@ public static partial class TestDetailText
     [GeneratedRegex(@"^([\d,.]+) FPS average$")] private static partial Regex FpsAverage();
     [GeneratedRegex(@"^([\d,.]+) FPS lowest half-second$")] private static partial Regex FpsLowest();
     [GeneratedRegex(@"^([\d,.]+) GB/s$")] private static partial Regex Bandwidth();
-    [GeneratedRegex(@"^(CPU|GPU) \[(\w+)\]: (.+)$")] private static partial Regex Half();
+    [GeneratedRegex(@"^(CPU|GPU|RAM) \[(\w+)\]: (.+)$")] private static partial Regex Half();
     [GeneratedRegex(@"^NVMe health log during the test: (.+)$")] private static partial Regex NvmeDuring();
     [GeneratedRegex(@"^([a-z_]+) ([\d,.]+) ?(\S*)$")] private static partial Regex NetMetric();
     [GeneratedRegex(@"^(P|E)-cores (\d+)/(\d+) threads$")] private static partial Regex CoverageCores();
+    [GeneratedRegex(@"(\S+) (\d+)/(\d+) chains over (\d+)/(\d+) blocks")] private static partial Regex SequenceGroup();
+    [GeneratedRegex(@"(\w+) (\d+) unit\(s\), (\d+) wrong")] private static partial Regex DailyPhase();
     [GeneratedRegex(@"\(n=(\d+)\)")] private static partial Regex Samples();
 }
