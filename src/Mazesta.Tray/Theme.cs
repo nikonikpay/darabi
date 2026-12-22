@@ -139,21 +139,22 @@ internal static class Theme
         }
     }
 
-    private static readonly Font ChipFont = Theme.Reg(10f);
+    private static readonly Font ChipFont = Theme.Reg(10f), QuietFont = Theme.Reg(9f);
 
-    /// <summary>An option as a chip with an icon: dim when off, yellow when on (a plain check box is a white square on the dark window).</summary>
-    public static CheckBox Chip(string text, string glyph = "") => new ChipBox(text, glyph);
+    /// <summary>An option as a chip with an icon: dim when off, yellow when on (a plain check box is a white square on the dark window). A <paramref name="quiet"/> one is only its text until it is chosen.</summary>
+    public static CheckBox Chip(string text, string glyph = "", bool quiet = false) => new ChipBox(text, glyph, quiet);
 
     private sealed class ChipBox : CheckBox
     {
-        private readonly string _glyph; private bool _hot; private static readonly Font IconFont = new("Segoe MDL2 Assets", 11f);
-        public ChipBox(string text, string glyph)
+        private readonly string _glyph; private readonly bool _quiet; private bool _hot; private static readonly Font IconFont = new("Segoe MDL2 Assets", 11f);
+        public ChipBox(string text, string glyph, bool quiet)
         {
-            _glyph = glyph; Text = text; Appearance = Appearance.Button; AutoSize = false; Font = ChipFont; Height = 32; Cursor = Cursors.Hand; Margin = new Padding(0, 3, 5, 3);
+            _glyph = glyph; _quiet = quiet; Text = text; Appearance = Appearance.Button; AutoSize = false; Font = quiet ? QuietFont : ChipFont; Height = quiet ? 28 : 32; Cursor = Cursors.Hand; Margin = quiet ? new Padding(0, 2, 2, 2) : new Padding(0, 3, 5, 3);
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer, true);
             // sized by hand: the automatic size of a button-looking check box cut the end off a long right-to-left text
-            Width = TextRenderer.MeasureText(text, ChipFont, new Size(int.MaxValue, 30), TextFormatFlags.NoPrefix).Width + 20 + (glyph.Length > 0 ? 22 : 0);
+            Width = TextRenderer.MeasureText(text, Font, new Size(int.MaxValue, 30), TextFormatFlags.NoPrefix).Width + (quiet ? 16 : 20) + (glyph.Length > 0 ? 22 : 0);
         }
+        protected override void OnTextChanged(EventArgs e) { base.OnTextChanged(e); if (IsHandleCreated) Width = Math.Min(LogicalToDeviceUnits(240), TextRenderer.MeasureText(Text, Font, Size.Empty, TextFormatFlags.NoPrefix).Width + LogicalToDeviceUnits(16 + (_glyph.Length > 0 ? 22 : 0))); }
         protected override void OnMouseEnter(EventArgs e) { _hot = true; Invalidate(); base.OnMouseEnter(e); }
         protected override void OnMouseLeave(EventArgs e) { _hot = false; Invalidate(); base.OnMouseLeave(e); }
         protected override void OnCheckedChanged(EventArgs e) { Invalidate(); base.OnCheckedChanged(e); }
@@ -162,8 +163,9 @@ internal static class Theme
         {
             var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; g.Clear(Parent?.BackColor ?? Ink);
             Color fill = Checked ? Yellow : _hot ? Ink4 : Ink3, edge = Checked ? Yellow : Rule, fore = !Enabled ? Paper3 : Checked ? OnYellow : Paper2;
-            using (var path = RoundRect(new Rectangle(0, 0, Width - 1, Height - 1), 10)) { using (var b = new SolidBrush(fill)) g.FillPath(b, path); using var pen = new Pen(edge); g.DrawPath(pen, path); }
-            bool rtl = RightToLeft == RightToLeft.Yes; int pad = 9, icon = _glyph.Length > 0 ? 22 : 0;
+            if (_quiet) { fill = Checked ? Color.FromArgb(0x3A, 0x34, 0x17) : _hot || Focused ? Color.FromArgb(0x30, 0x31, 0x38) : BackColor; edge = Focused && ShowFocusCues ? Paper3 : fill; fore = Checked ? Yellow : Color.FromArgb(0xA9, 0xA7, 0x9F); }
+            using (var path = RoundRect(new Rectangle(0, 0, Width - 1, Height - 1), _quiet ? 8 : 10)) { using (var b = new SolidBrush(fill)) g.FillPath(b, path); using var pen = new Pen(edge); g.DrawPath(pen, path); }
+            bool rtl = RightToLeft == RightToLeft.Yes; int pad = _quiet ? 7 : 9, icon = _glyph.Length > 0 ? 22 : 0;
             if (icon > 0) TextRenderer.DrawText(g, _glyph, IconFont, new Rectangle(rtl ? Width - pad - 18 : pad, 0, 18, Height), fore, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
             var text = rtl ? Rectangle.FromLTRB(pad, 0, Width - pad - icon, Height) : Rectangle.FromLTRB(pad + icon, 0, Width - pad, Height);
             TextRenderer.DrawText(g, Text, Font, text, fore, TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | (rtl ? TextFormatFlags.Right | TextFormatFlags.RightToLeft : TextFormatFlags.Left));
