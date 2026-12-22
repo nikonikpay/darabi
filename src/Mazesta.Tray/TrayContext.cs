@@ -63,7 +63,7 @@ internal sealed class TrayContext : ApplicationContext
         _spaceWait = ThreadPool.RegisterWaitForSingleObject(_spaceSignal, (_, _) => { try { _ui.BeginInvoke(ShowSpace); } catch (InvalidOperationException) { } }, null, Timeout.Infinite, false);
         // Explorer's right-click entries for the file tools: a selection gathered here, then the app wakes (or starts) and opens that box with it
         _shell = new Shell.ShellInbox(Path.Combine(paths.DataRoot, "tray", ShellFiles.FileName), () => { if (EventWaitHandle.TryOpenExisting(ShellFiles.Event, out var e)) using (e) e.Set(); else StartApp(""); },
-            (tool, files) => { if (tool == ShellFiles.Convert) { Shell.ConvertForm.Open(files); return; } Form f = tool == ShellFiles.Lock ? new Shell.LockForm(files) : tool == ShellFiles.Resize ? new Shell.ResizeForm(files) : new Shell.RenameForm(files, Path.Combine(paths.DataRoot, "rename", "last.json")); f.FormClosed += (_, _) => f.Dispose(); f.Show(); });
+            (tool, files) => { if (tool == ShellFiles.Convert) { Shell.ConvertForm.Open(files); return; } Form f = tool == ShellFiles.Lock ? new Shell.LockForm(files) : tool == ShellFiles.Resize ? new Shell.ResizeForm(files) : new Shell.RenameForm(files, Path.Combine(paths.DataRoot, "rename", "last.json")); f.FormClosed += (_, _) => f.Dispose(); f.Show(); FileSearch.SearchForm.Front(f); });
         _colors = new Colors.ColorHost(Path.Combine(Path.GetDirectoryName(logFile) ?? "", "colors.txt"));
         _color = new ToolStripMenuItem(TrayText.Color, null, (_, _) => _colors.Pick());
         _mixerWait = ThreadPool.RegisterWaitForSingleObject(_mixerSignal, (_, _) => { try { _ui.BeginInvoke(ShowMixer); } catch (InvalidOperationException) { } }, null, Timeout.Infinite, false);
@@ -326,9 +326,9 @@ internal sealed class TrayContext : ApplicationContext
 
     private void ShowSummary()
     {
-        if (_summary is { IsDisposed: false }) { _summary.WindowState = FormWindowState.Normal; _summary.Activate(); return; }
+        if (_summary is { IsDisposed: false }) { _summary.WindowState = FormWindowState.Normal; FileSearch.SearchForm.Front(_summary); return; }
         _summary = new SummaryForm(this);
-        _summary.Show(); _summary.Activate();
+        _summary.Show(); FileSearch.SearchForm.Front(_summary);
         // Opened after a while, the summary reads fresh temperatures rather than showing an old check as if it were now.
         var temps = Checks.LastOrDefault(c => c.Kind == "temps");
         if (!_checking && (temps is null || DateTimeOffset.UtcNow - temps.Time > TimeSpan.FromMinutes(2))) _ = CheckTempsAsync();

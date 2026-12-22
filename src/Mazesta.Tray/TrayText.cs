@@ -72,7 +72,7 @@ internal static class TrayText
     public static string ConvertFile => T("فایل", "File");
     public static string ConvertKinds => T("عکس، PDF و PSD", "Pictures, PDF and PSD");
     public static string ConvertNone => T("هنوز فایلی انتخاب نشده است.", "No file chosen yet.");
-    public static string ConvertPages(int n) => T($"{n} صفحه", $"{n} pages");
+    public static string ConvertPages(int n) => T($"{n} صفحه\u200E", $"{n} pages");
     public static string ConvertProgress(int i, int n, int page, int pages) => T($"فایل {i} از {n}", $"File {i} of {n}") + (pages > 1 ? T($"، صفحهٔ {page} از {pages}…", $", page {page} of {pages}…") : "…");
     public static string ConvertDone(int ok, int n) => T($"{ok} فایل از {n} تبدیل شد.", $"{ok} of {n} files converted.");
     public static string ConvertError(string code) => code switch

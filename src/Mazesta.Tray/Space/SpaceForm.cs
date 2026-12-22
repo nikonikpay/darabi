@@ -60,7 +60,7 @@ internal sealed class SpaceForm : Form
             var size = new Size(Math.Max(MinimumSize.Width, screen.Width * 70 / 100), Math.Max(MinimumSize.Height, screen.Height * 75 / 100));
             Bounds = new Rectangle(screen.X + (screen.Width - size.Width) / 2, screen.Y + (screen.Height - size.Height) / 2, size.Width, size.Height);
         }
-        Show(); if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal; Activate();
+        Show(); if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal; FileSearch.SearchForm.Front(this);
         if (_tree is null && _scan is null) Scan();
     }
 

@@ -9,7 +9,7 @@ internal sealed class ConvertForm : Form
 {
     private readonly List<string> _paths = []; private readonly ComboBox _to; private readonly ListView _list; private readonly Label _status; private readonly Button _run, _add; private CancellationTokenSource? _stop;
 
-    public static void Open(IEnumerable<string> paths) { var f = new ConvertForm(paths); f.FormClosed += (_, _) => f.Dispose(); f.Show(); f.Activate(); }
+    public static void Open(IEnumerable<string> paths) { var f = new ConvertForm(paths); f.FormClosed += (_, _) => f.Dispose(); f.Show(); FileSearch.SearchForm.Front(f); }
 
     private ConvertForm(IEnumerable<string> paths)
     {
