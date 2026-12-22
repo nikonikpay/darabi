@@ -71,6 +71,7 @@ internal sealed class WheelForm : Form
     }
 
     private void Shut() { _look.Stop(); _open = _menu = false; Hide(); }
+    protected override void OnFormClosing(FormClosingEventArgs e) { if (e.CloseReason is CloseReason.UserClosing or CloseReason.TaskManagerClosing) { e.Cancel = true; Shut(); } base.OnFormClosing(e); }   // Alt+F4, or a close sent by another program (WinForms names it so), puts it away; the one form is kept for the next time
 
     protected override void OnMouseUp(MouseEventArgs e)
     {
