@@ -3622,6 +3622,7 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Fans_Identifying" xml:space="preserve"><value>تمام‌سرعت شد… ببینید کدام فن تند می‌شود.</value></data>
   <data name="Fans_Id_fan" xml:space="preserve"><value>سرعتش بالا رفت ({0} به {1} دور): فنی است که قابل کنترل است.</value></data>
   <data name="Fans_Id_fixed" xml:space="preserve"><value>سرعتش حدود {1} دور ماند: پمپی با تغذیه‌ی ثابت، یا فنی که برد نمی‌تواند کنترلش کند.</value></data>
+  <data name="Fans_Id_refused" xml:space="preserve"><value>برد این درصد را نپذیرفت و فن تغییری نکرد. برنامهٔ فن سازندهٔ مادربرد را ببندید؛ در بایوس هم حالت همین سوکت (PWM/DC) و کنترل خودکارش را بررسی کنید.</value></data>
   <data name="Fans_Id_none" xml:space="preserve"><value>سرعتی گزارش نمی‌شود: چیزی به آن وصل نیست یا سیم سرعتش استفاده نمی‌شود.</value></data>
   <data name="Fans_Id_Use" xml:space="preserve"><value>علامت‌گذاری به‌عنوان {0}</value></data>
   <data name="Fans_Unwired" xml:space="preserve"><value>{0} خروجی فن وصل‌شده ندارد و پنهان است</value></data>
@@ -3976,6 +3977,7 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Settings_Tray_RamHold" xml:space="preserve"><value>ماندن بالای آن حد تا هشدار (دقیقه)</value></data>
   <data name="Settings_Tray_RamCheck" xml:space="preserve"><value>خواندن رمِ پُر هر (دقیقه)</value></data>
   <data name="Settings_Invalid_Percent" xml:space="preserve"><value>درصد باید عددی صحیح از ۵۰ تا ۹۹ باشد.</value></data>
+  <data name="Notify_GpuVramOverheat" xml:space="preserve"><value>دمای حافظهٔ کارت گرافیک زیر بار کامل به {0} درجه رسید و همان‌جا ماند. خنک‌کننده و پدهای حرارتی حافظه را بررسی کنید.</value></data>
   <data name="Notify_GpuHotSpotOverheat" xml:space="preserve"><value>دمای نقطهٔ داغ کارت گرافیک زیر بار کامل به {0} درجه رسید و همان‌جا ماند. خنک‌کننده و جریان هوا را بررسی کنید.</value></data>
   <data name="Overlay_RamSpeed" xml:space="preserve"><value>فرکانس</value></data>
   <data name="Settings_Keys_Bad" xml:space="preserve"><value>این میان‌بر قابل استفاده نیست (باید Alt یا Ctrl یا Win همراه یک حرف، عدد یا کلید F باشد) یا یکی از میان‌برهای دیگر نمایش‌گر از آن استفاده می‌کند.</value></data>

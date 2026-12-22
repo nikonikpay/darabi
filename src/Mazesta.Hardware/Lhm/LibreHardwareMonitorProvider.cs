@@ -164,7 +164,7 @@ public sealed class LibreHardwareMonitorProvider : ISensorProvider, IFanControlS
     {
         var list = new List<FanChannel>();
         foreach (var n in _nodes.Where(Controllable))
-            foreach (var c in n.Mapped.Sensors.Where(s => !s.Definition.Hidden && s.Source.SensorType == SensorType.Control && s.Source.Control is not null))
+            foreach (var c in n.Mapped.Sensors.Where(s => !s.Definition.Hidden && s.Source.SensorType == SensorType.Control && s.Source.Control is not null && Writable(n.Mapped.Source.Name, s.Source.Index)))
             {
                 var fan = n.Mapped.Sensors.FirstOrDefault(s => s.Source.SensorType == SensorType.Fan && s.Source.Index == c.Source.Index);
                 string name = fan?.Definition.Name ?? c.Definition.Name.Replace(" Control", "", StringComparison.Ordinal);
@@ -175,6 +175,24 @@ public sealed class LibreHardwareMonitorProvider : ISensorProvider, IFanControlS
         return list;
     }
 
+    /// <summary>The driver has no duty register for outputs 4 to 8 of MSI's NCT6687D-R (X870, B850, Z890...) and drops a write to them without a word: they are not offered.</summary>
+    internal static bool Writable(string chip, int index) => chip != "Nuvoton NCT6687D-R" || index is < 4 or > 8;
+
+    /// <summary>One write to a fan output with the board's bus held. The driver gives up in silence when the bus is not free within 10 ms (its own poll or another monitoring program is
+    /// reading, longer on boards with two chips or a slow one), and keeps the value as if it had been written; so the bus is waited for here, on the same thread, where its own wait then
+    /// passes at once. False when the bus stayed busy: nothing was written, and the caller tries again.</summary>
+    private static bool OnBus(Action write)
+    {
+        if (!Mutex.TryOpenExisting(IsaBus, out var bus)) { write(); return true; }   // no board chip was opened (a laptop's fans are driven through its graphics chip)
+        using (bus)
+        {
+            bool held; try { held = bus.WaitOne(1000); } catch (AbandonedMutexException) { held = true; }
+            if (!held) return false;
+            try { write(); return true; } finally { bus.ReleaseMutex(); }
+        }
+    }
+    private const string IsaBus = @"Global\Access_ISABUS.HTP.Method";
+
     private bool Controllable(NodeState n) => n.Mapped.Node.Kind == HardwareKind.Motherboard || n.Mapped.Node.Kind == HardwareKind.Gpu && PowerSource.HasBattery.Value;
     private IControl? ControlOf(string id) => _nodes.Where(Controllable).SelectMany(n => n.Mapped.Sensors)
         .FirstOrDefault(s => !s.Definition.Hidden && s.Source.SensorType == SensorType.Control && s.Source.Identifier.ToString() == id)?.Source.Control;
@@ -182,14 +200,14 @@ public sealed class LibreHardwareMonitorProvider : ISensorProvider, IFanControlS
     public bool SetManual(string id, double percent)
     {
         if (ControlOf(id) is not { } c) return false;
-        try { c.SetSoftware((float)Math.Clamp(percent, c.MinSoftwareValue, c.MaxSoftwareValue)); return true; }
+        try { return OnBus(() => c.SetSoftware((float)Math.Clamp(percent, c.MinSoftwareValue, c.MaxSoftwareValue))); }
         catch (Exception ex) { _log.LogWarning(ex, "Setting fan output {Id} failed", id); return false; }
     }
 
     public bool SetAuto(string id)
     {
         if (ControlOf(id) is not { } c) return false;
-        try { c.SetDefault(); return true; }
+        try { return OnBus(c.SetDefault); }
         catch (Exception ex) { _log.LogWarning(ex, "Giving fan output {Id} back failed", id); return false; }
     }
 

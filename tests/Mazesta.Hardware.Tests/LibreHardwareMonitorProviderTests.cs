@@ -42,6 +42,14 @@ public class LibreHardwareMonitorProviderTests
         var temp = p.Hardware[0].Sensors.Single(s => s.Kind == SensorKind.Temperature);
         Assert.Equal(DataQuality.Invalid, result.Readings.Single(r => r.Id == temp.Id).Quality);
     }
+    [Fact] public void Outputs_the_driver_drops_are_not_offered()
+    {
+        var (p, c, _) = Build(); var sio = new FakeHardware(HardwareType.SuperIO, "/lpc/nct6687dr/0", "Nuvoton NCT6687D-R");
+        for (int i = 0; i < 16; i++) sio.Add($"Fan Control #{i + 1}", SensorType.Control, i, 50).Writable = true;
+        c.Roots.Add(sio); p.Start();
+        Assert.Equal([0, 1, 2, 3, 9, 10, 11, 12, 13, 14, 15], p.Fans().Select(f => int.Parse(f.Id.Split('/')[^1])));
+        Assert.True(LibreHardwareMonitorProvider.Writable("Nuvoton NCT6687D", 5));
+    }
     [Fact] public void Start_ready_when_open_succeeds_and_driver_present()
     {
         var (p, c, _) = Build(); c.Roots.Add(Gpu()); p.Start();

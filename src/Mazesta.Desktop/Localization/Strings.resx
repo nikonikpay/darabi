@@ -3622,6 +3622,7 @@ Cancel: stop.</value></data>
   <data name="Fans_Identifying" xml:space="preserve"><value>Running at full... listen for the fan that speeds up.</value></data>
   <data name="Fans_Id_fan" xml:space="preserve"><value>It sped up ({0} to {1} rpm): a fan you can control.</value></data>
   <data name="Fans_Id_fixed" xml:space="preserve"><value>The speed stayed about {1} rpm: a pump on a fixed supply, or a fan the board cannot control.</value></data>
+  <data name="Fans_Id_refused" xml:space="preserve"><value>The board did not take the duty and the fan did not change. Close the board maker’s fan program, and check this header’s mode (PWM/DC) and automatic control in the BIOS.</value></data>
   <data name="Fans_Id_none" xml:space="preserve"><value>No speed is reported: nothing is plugged into it, or its speed wire is not used.</value></data>
   <data name="Fans_Id_Use" xml:space="preserve"><value>Mark it as {0}</value></data>
   <data name="Fans_Unwired" xml:space="preserve"><value>{0} outputs have no fan wired and are hidden</value></data>
@@ -3976,6 +3977,7 @@ Cancel: stop.</value></data>
   <data name="Settings_Tray_RamHold" xml:space="preserve"><value>Stay over it for (minutes) before warning</value></data>
   <data name="Settings_Tray_RamCheck" xml:space="preserve"><value>Read the memory in use every (minutes)</value></data>
   <data name="Settings_Invalid_Percent" xml:space="preserve"><value>A percentage must be a whole number from 50 to 99.</value></data>
+  <data name="Notify_GpuVramOverheat" xml:space="preserve"><value>The graphics card's memory reached {0} °C at full load and stayed there. Check the cooling and the memory's thermal pads.</value></data>
   <data name="Notify_GpuHotSpotOverheat" xml:space="preserve"><value>The graphics card's hot spot reached {0} °C at full load and stayed there. Check the cooling and airflow.</value></data>
   <data name="Overlay_RamSpeed" xml:space="preserve"><value>Speed</value></data>
   <data name="Settings_Keys_Bad" xml:space="preserve"><value>That is not a usable shortcut (it needs Alt, Ctrl or Win with a letter, digit or F-key), or another overlay shortcut already uses it.</value></data>

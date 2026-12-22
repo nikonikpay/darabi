@@ -35,6 +35,7 @@ internal static class SelfTest
             }
             if (kind == "shield") { await SelfTestShield.RunAsync(Say); Say("DONE"); return; }
             if (kind == "gpufan") { await GpuFan(Say); Say("DONE"); return; }
+            if (kind == "fans") { await BoardFans(Say); Say("DONE"); return; }
             if (kind == "bitlocker")
             {
                 var volumes = Mazesta.Hardware.Wmi.BitLockerReader.Read();
@@ -108,6 +109,18 @@ internal static class SelfTest
         await Step("silent profile (slows 3 % every 2 s)", () => f.Apply("silent"), 25);
         await Step("saved profile test-night", () => { f.Save("test-night"); f.Apply("full"); f.Apply("test-night"); });
         await Step("profile test-night deleted, back to automatic", () => { f.Delete("test-night"); f.Reset(); });
+    }
+
+    /// <summary>--selftest=fans: every fan output of the board, one after the other, at full for eight seconds (only up, so nothing can overheat): the duty written, the duty the chip
+    /// reads back and the fan's speed before and after, then given back. The report to ask for from a board whose fans do not follow.</summary>
+    private static async Task BoardFans(Action<string> say)
+    {
+        await Task.Delay(TimeSpan.FromSeconds(20));   // the sensors are up by then
+        var f = FanController.Current; var channels = f.Channels();
+        if (channels.Count == 0) say("no fan output the driver can write on this board");
+        foreach (var c in channels) say($"{c.Name} | {c.Part} | duty {c.Percent:0}% {c.Rpm:0} rpm | {System.Text.Json.JsonSerializer.Serialize(await f.IdentifyAsync(c.Id))}");
+        await Task.Delay(TimeSpan.FromSeconds(6));
+        foreach (var c in f.Channels()) say($"after: {c.Name} | duty {c.Percent:0}% {c.Rpm:0} rpm | held by the app: {c.Manual}");
     }
 
     /// <summary>--selftest=manual: applies a manual core offset, voltage offset, memory offset and fan duty to the card, reads each back from the driver and from the telemetry, and puts the card back as it was.</summary>

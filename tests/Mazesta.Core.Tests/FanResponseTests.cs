@@ -13,6 +13,12 @@ public class FanResponseTests
         r.Observe(60, 60, 900, 6000); Assert.False(r.Lost); Assert.Null(r.Problem);
     }
 
+    [Fact] public void No_duty_read_after_a_write_is_a_write_that_did_not_take()
+    {
+        var r = new FanResponse(); r.Observe(60, null, 900, 0); Assert.True(r.Lost);
+        r.Observe(60, null, 900, 2000); r.Observe(60, null, 900, 4000); Assert.Equal(FanResponse.Overridden, r.Problem);
+    }
+
     [Fact] public void A_speed_that_does_not_move_with_a_big_step_is_named()
     {
         var r = new FanResponse(); long now = 0;

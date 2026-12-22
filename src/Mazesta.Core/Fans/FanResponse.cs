@@ -2,7 +2,7 @@ namespace Mazesta.Core.Fans;
 
 /// <summary>
 /// Whether a held output does what it is told, from what the chip reads back. Two ways it does not: the duty read is not the duty written (the board's own control or a
-/// maker's program took the output back), or the duty changed a lot and the fan's speed did not (a header in the wrong mode, or a controller that ignores the write).
+/// maker's program took the output back, or the write never got through), or the duty changed a lot and the fan's speed did not (a header in the wrong mode, or a controller that ignores the write).
 /// </summary>
 public sealed class FanResponse
 {
@@ -20,7 +20,8 @@ public sealed class FanResponse
     /// <summary>Called once a tick, before the next write, with the duty this app last wrote and what the chip reads now.</summary>
     public void Observe(double written, double? duty, double? rpm, long nowMs)
     {
-        _missed = duty is { } d && Math.Abs(d - written) > DutyTolerance ? Math.Min(_missed + 1, Misses) : 0;
+        // No duty at all after a write is a miss too: an ITE chip reads none while the output is still in its automatic mode.
+        _missed = duty is not { } d || Math.Abs(d - written) > DutyTolerance ? Math.Min(_missed + 1, Misses) : 0;
         if (_set is not { } held || Math.Abs(held - written) > Settled) { _set = written; _since = nowMs; return; }
         if (nowMs - _since < SettleMs || rpm is not { } speed) return;
         if (_reference is not { } r) { _reference = (written, speed); return; }

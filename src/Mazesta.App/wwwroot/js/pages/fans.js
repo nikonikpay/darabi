@@ -145,7 +145,7 @@ export function mount(el) {
       findBtn.disabled = true; found.hidden = false; found.className = "note"; found.textContent = t("Fans_Identifying");
       try {
         const r = await call("fans.identify", { id: c.id });
-        found.textContent = r.answer === "none" ? t("Fans_Id_none") : t(r.answer === "fan" ? "Fans_Id_fan" : "Fans_Id_fixed", Math.round(r.start ?? 0), Math.round(r.peak ?? 0));
+        found.textContent = r.answer === "none" ? t("Fans_Id_none") : r.answer === "refused" ? t("Fans_Id_refused") : t(r.answer === "fan" ? "Fans_Id_fan" : "Fans_Id_fixed", Math.round(r.start ?? 0), Math.round(r.peak ?? 0));
         if (r.suggest && r.suggest !== kindSel.value) found.append(" ", h("button", { class: "btn", type: "button", onclick: () => act("fans.label", { id: c.id, kind: r.suggest }) }, t("Fans_Id_Use", t(`Fans_Kind_${r.suggest}`))));
       } catch (e) { found.className = "note fail"; found.textContent = String(e.message || e); } finally { findBtn.disabled = false; }
     }

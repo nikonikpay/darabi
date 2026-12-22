@@ -52,6 +52,7 @@ public sealed class FanController : IDisposable
     public event Action? Changed;
     public string Profile { get { lock (_gate) return _profiles.Active; } }
 
+    internal IReadOnlyList<FanChannel> Channels() => Source()?.Fans() ?? [];
     private IFanControlSource? Source() => _engine.Provider as IFanControlSource;
     private void OnSnapshot(Mazesta.Core.Hardware.SensorSnapshot s) { _sample = HealthSampler.From(_engine.Hardware, s.Readings); Interlocked.Exchange(ref _sampleTicks, Environment.TickCount64); }
     private void OnStatus(Mazesta.Core.Hardware.ProviderStatus st)
@@ -75,7 +76,12 @@ public sealed class FanController : IDisposable
     }
     private int FloorOf(FanChannel c) => KindOf(c) == "pump" ? PumpFloor : Floor;
 
-    private void Give(string id) { Source()?.SetAuto(id); _touched.Remove(id); _lastSet.Remove(id); Forget(id); }
+    /// <summary>Hands an output back to the board. A bus that stayed busy is tried again: an output left at our duty would not follow the heat any more.</summary>
+    private void Give(string id)
+    {
+        for (int i = 0; i < 3 && Source() is { } src && !src.SetAuto(id); i++) if (i == 2) _log.LogWarning("Fan {Id} could not be given back to the board", id);
+        _touched.Remove(id); _lastSet.Remove(id); Forget(id);
+    }
     private void Tick()
     {
         lock (_gate)
@@ -239,31 +245,33 @@ public sealed class FanController : IDisposable
     /// <summary>
     /// Finds out what an output drives: it is put at full for a few seconds (only up, so nothing can overheat), the speed its fan reports is watched, and it is given back. A fan
     /// speeds up (it is a fan: the answer says by how much); a speed that stays where it was while the duty rose is a pump on a fixed supply or a fan that cannot be controlled;
-    /// no speed at all means nothing is wired to it. The user hears which one it is too. The kind is only suggested, never set.
+    /// a duty that does not read back means the board refused it; no speed at all means nothing is wired to it. The user hears which one it is too. The kind is only suggested, never set.
     /// </summary>
     public async Task<object> IdentifyAsync(string id)
     {
         if (Source() is not { } src || src.Fans().FirstOrDefault(f => f.Id == id) is not { } before) throw new ArgumentException("id");
         bool held; lock (_gate) held = _settings.TryGetValue(id, out var s) && s.Mode != "auto";
-        double? start = before.Rpm, duty0 = before.Percent; double? peak = start;
+        double? start = before.Rpm, duty0 = before.Percent, duty = null; double? peak = start; bool wrote;
         bool wasHeld = before.Manual;
         try
         {
-            lock (_gate) { _pulsing.Add(id); src.SetManual(id, 100); _touched.Add(id); }
+            lock (_gate) { _pulsing.Add(id); wrote = src.SetManual(id, 100); _touched.Add(id); }
             for (int i = 0; i < 8; i++)
             {
                 await Task.Delay(1000).ConfigureAwait(false);
-                if (src.Fans().FirstOrDefault(f => f.Id == id)?.Rpm is { } r && (peak is null || r > peak)) peak = r;
+                var now = src.Fans().FirstOrDefault(f => f.Id == id); duty = now?.Percent;
+                if (now?.Rpm is { } r && (peak is null || r > peak)) peak = r;
             }
         }
         finally
         {
             lock (_gate) { _pulsing.Remove(id); if (held) { _lastSet.Remove(id); Tick(); } else Give(id); }
         }
-        string answer = peak is null ? "none" : start is null ? "fan" : peak >= start * 1.12 ? "fan" : "fixed";
+        bool kept = wrote && duty >= 100 - FanResponse.DutyTolerance;   // the chip reads back what it was told
+        string answer = peak is null ? "none" : !kept && !(peak >= start * 1.12) ? "refused" : start is null ? "fan" : peak >= start * 1.12 ? "fan" : "fixed";
         string? suggest = answer == "fan" ? (KindOf(before) == "pump" ? "case" : null) : answer == "fixed" && peak >= 1200 ? "pump" : null;
-        _log.LogInformation("Fan {Id} identified: {Start} -> {Peak} rpm ({Answer})", id, start, peak, answer);
-        return new { id, answer, start, peak, duty = duty0, suggest };
+        _log.LogInformation("Fan {Id} ({Part}) identified: {Start} -> {Peak} rpm, duty {Duty0} -> {Duty} % read after 100 was written ({Wrote}): {Answer}", id, before.Part, start, peak, duty0, duty, wrote, answer);
+        return new { id, answer, start, peak, duty = duty0, reached = duty, suggest };
     }
 
     // ——— The tray's requests ———
