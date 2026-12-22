@@ -86,7 +86,7 @@ internal static class PictureConverter
         {
             if (_pdf is not null)
             {
-                var (png, dpi) = _pdf.Render(i, PdfDpi); using var drawn = new Bitmap(new MemoryStream(png)); var page = Copy(drawn, alpha: false); page.SetResolution((float)dpi, (float)dpi); return page;
+                var (picture, dpi) = _pdf.Render(i, PdfDpi); using var drawn = new Bitmap(new MemoryStream(picture)); var page = Copy(drawn, alpha: false); page.SetResolution((float)dpi, (float)dpi); return page;
             }
             if (_photoshop)
             {
