@@ -61,6 +61,7 @@ public sealed partial class WebBridge
             {
                 if (path.Length > 0 && !s.Library.Contains(path, StringComparer.OrdinalIgnoreCase)) return;
                 if (monitor.Length > 0) s.PerMonitor[monitor] = path; else s.Source = path;
+                s.Picks = unchecked(s.Picks + 1);
                 if (path.Length > 0) s.Enabled = true;
             });
         });

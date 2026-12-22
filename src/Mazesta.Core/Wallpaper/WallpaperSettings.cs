@@ -36,6 +36,8 @@ public sealed class WallpaperSettings
     public int RotateMinutes { get; set; }
     public bool Shuffle { get; set; }
     public List<string> Library { get; set; } = [];
+    /// <summary>Counts the files picked by hand: after "next" the first file can be picked again, which changes nothing else here.</summary>
+    public int Picks { get; set; }
 
     public static readonly string[] Modes = ["same", "each", "span"];
 
@@ -66,6 +68,9 @@ public sealed class WallpaperSettings
         look = look.Normalize();
         if (monitor.Length > 0) Looks[monitor] = look; else (Fit, Align, SpeedPercent, Brightness) = look;
     }
+
+    /// <summary>Nothing was chosen since <paramref name="before"/>, so the changes counted from that choice still hold.</summary>
+    public bool SameChoice(WallpaperSettings before) => Picks == before.Picks && Mode == before.Mode && Source == before.Source && Shuffle == before.Shuffle && PerMonitor.OrderBy(p => p.Key).SequenceEqual(before.PerMonitor.OrderBy(p => p.Key));
 
     /// <summary>The file chosen for a screen; one not chosen for yet has the common one.</summary>
     public string ChosenFor(string monitor) => Mode == "each" && PerMonitor.TryGetValue(monitor, out var own) ? own : Source;

@@ -93,4 +93,9 @@ public class WallpaperRulesTests
         var s = System.Text.Json.JsonSerializer.Deserialize<WallpaperSettings>("""{"Enabled":true,"Source":"a.mp4","Fit":"fit","SpeedPercent":50}""")!.Normalize();
         Assert.Equal(new WallpaperLook("fit", "center", 50, 100), s.LookFor("x"));
     }
+    [Fact] public void Picking_the_first_file_again_after_next_is_a_new_choice()
+    {
+        WallpaperSettings a = new() { Source = "a.mp4" }, look = new() { Source = "a.mp4", Brightness = 40 }, again = new() { Source = "a.mp4", Picks = 1 };
+        Assert.True(look.SameChoice(a)); Assert.False(again.SameChoice(a));
+    }
 }

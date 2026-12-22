@@ -86,8 +86,7 @@ internal sealed class WallpaperHost : ApplicationContext
         var before = _settings; _settings = WallpaperStore.Load(_paths);
         if (!_settings.Enabled) { End(); return; }
         // a file chosen by hand is shown itself, not the one as many changes after it as there have been
-        if (before.Mode != _settings.Mode || before.Source != _settings.Source || before.Shuffle != _settings.Shuffle || !before.PerMonitor.OrderBy(p => p.Key).SequenceEqual(_settings.PerMonitor.OrderBy(p => p.Key)))
-            (_step, _rotated) = (0, Environment.TickCount64);
+        if (!_settings.SameChoice(before)) (_step, _rotated) = (0, Environment.TickCount64);
         if (before.RotateMinutes != _settings.RotateMinutes) _rotated = Environment.TickCount64;
         _conflict = Rival();
         if (_conflict is not null) { Clear(); _layer = null; }

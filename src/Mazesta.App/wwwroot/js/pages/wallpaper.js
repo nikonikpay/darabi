@@ -73,13 +73,13 @@ export function mount(el) {
   }
 
   const chosenFor = (id) => (state.settings.mode === "each" ? state.settings.perMonitor[id] : null) ?? state.settings.source;
+  // what a screen really shows (it changes by itself), else what is chosen; a screen not chosen for yet has the common one
+  const sourceOf = (id) => (state.settings.enabled && state.screens.find((s) => s.monitor === (state.settings.mode === "span" ? "span" : id))?.source) || chosenFor(id);
 
   // The screens drawn where Windows places them (left to right is left to right whatever the language), each with its picture and what it is doing.
   function renderScreens() {
     const m = state.monitors, st = state.settings;
     const left = Math.min(...m.map((x) => x.x)), top = Math.min(...m.map((x) => x.y)), wide = Math.max(...m.map((x) => x.x + x.width)) - left, high = Math.max(...m.map((x) => x.y + x.height)) - top;
-    // what it really shows (it changes by itself), else what is chosen; a screen not chosen for yet has the common one
-    const sourceOf = (id) => (st.enabled && state.screens.find((s) => s.monitor === (st.mode === "span" ? "span" : id))?.source) || chosenFor(id);
     const thumb = (path) => state.library.find((x) => x.path === path)?.thumb;
     const desk = h("div", { class: "wp-desk", style: { aspectRatio: `${wide} / ${high}`, maxWidth: `${Math.min(720, 260 * wide / high)}px` } }, m.map((x, i) => {
       const src = thumb(sourceOf(x.id));
@@ -98,7 +98,7 @@ export function mount(el) {
   }
 
   function renderLibrary() {
-    const st = state.settings, current = chosenFor(chosen);
+    const st = state.settings, current = sourceOf(chosen);
     if (!state.library.length) { library.replaceChildren(h("p", { class: "note" }, t("Wp_Empty"))); return; }
     library.replaceChildren(...state.library.map((x) => {
       const use = h("button", { class: "wp-item", "aria-pressed": x.path === current ? "true" : "false", title: x.path, disabled: !x.exists,
