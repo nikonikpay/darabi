@@ -10,8 +10,10 @@ namespace Mazesta.Desktop.Views;
 /// </summary>
 public sealed class OverlayMenu : Form
 {
-    private static readonly Color Ground = Color.FromArgb(0x18, 0x1E, 0x26), Field = Color.FromArgb(0x1A, 0x20, 0x30), Edge = Color.FromArgb(0x3C, 0x44, 0x54),
-        Ink = Color.White, Muted = Color.FromArgb(0x8B, 0x94, 0xA5), Yellow = Color.FromArgb(0xFF, 0xDA, 0x00), Title = Color.FromArgb(0xFF, 0xEE, 0x91), OnYellow = Color.FromArgb(0x17, 0x19, 0x1E);
+    // the tray's windows' colours (Mazesta.Tray Theme), so every popup is one family
+    private static readonly Color Ground = Color.FromArgb(0x22, 0x23, 0x27), Field = Color.FromArgb(0x30, 0x31, 0x38), Edge = Color.FromArgb(0x39, 0x3A, 0x40),
+        Ink = Color.FromArgb(0xF3, 0xF1, 0xEA), Muted = Color.FromArgb(0xA9, 0xA7, 0x9F), Yellow = Color.FromArgb(0xFD, 0xD4, 0x00), OnYellow = Color.FromArgb(0x17, 0x19, 0x1E),
+        Chosen = Color.FromArgb(0x3A, 0x34, 0x17), ChosenEdge = Color.FromArgb(0x6E, 0x60, 0x1E);
     /// <summary>The sections left open, kept while the program runs so the menu comes back as it was left.</summary>
     private static readonly HashSet<string> s_open = ["look", nameof(OverlayPart.Gaming), nameof(OverlayPart.Gpu)];
     private const int Head = 54, Pad = 14;
@@ -35,7 +37,7 @@ public sealed class OverlayMenu : Form
         ClientSize = new Size(Px(430), Math.Min(Px(820), area.Height - Px(40)));
         Location = new Point(area.Right - Width - Px(16), area.Top + Px(20));
 
-        var close = new Pill(this, Kind.Close, "✕") { AccessibleName = "Esc", Bounds = new Rectangle(X(ClientSize.Width - Px(42), Px(30), ClientSize.Width), Px(12), Px(30), Px(30)) };
+        var close = new Pill(this, Kind.Close, "Esc") { Bounds = new Rectangle(X(ClientSize.Width - Px(52), Px(38), ClientSize.Width), Px(15), Px(38), Px(22)) };
         close.Click += (_, _) => Close();
         _body.Bounds = new Rectangle(1, Px(Head), ClientSize.Width - 2, ClientSize.Height - Px(Head) - Px(8));
         _body.HandleCreated += (_, _) => _ = SetWindowTheme(_body.Handle, "DarkMode_Explorer", null);   // the dark scroll bar
@@ -201,7 +203,7 @@ public sealed class OverlayMenu : Form
     private void Drop(Control under, IEnumerable<Choice> choices, string current, Action<string> picked)
     {
         _drop?.Dispose();
-        _drop = new ContextMenuStrip { Font = Font, BackColor = Field, ForeColor = Ink, ShowImageMargin = false, Renderer = new DropLook(), RightToLeft = _rtl ? RightToLeft.Yes : RightToLeft.No };
+        _drop = new ContextMenuStrip { Font = Font, BackColor = Ground, ForeColor = Ink, ShowImageMargin = false, Renderer = new DropLook(), RightToLeft = _rtl ? RightToLeft.Yes : RightToLeft.No };
         foreach (var c in choices)
         {
             var row = new ToolStripMenuItem(c.Name) { AutoSize = false, Size = new Size(Math.Max(under.Width, TextRenderer.MeasureText(c.Name, Font).Width + Px(24)), Px(30)), ForeColor = c.Id == current ? Yellow : Ink };
@@ -264,8 +266,8 @@ public sealed class OverlayMenu : Form
             if (_kind != Kind.Section)
             {
                 using var path = Round(r, _menu.Px(7));
-                using var fill = new SolidBrush(_kind == Kind.Chip && On ? Yellow : _kind == Kind.Close && !lit ? Ground : Field);
-                using var pen = new Pen(lit ? Yellow : _kind == Kind.Close ? Ground : Edge, lit ? 1.6f : 1f);
+                using var fill = new SolidBrush(_kind == Kind.Chip && On ? Chosen : Field);
+                using var pen = new Pen(lit ? Yellow : _kind == Kind.Chip && On ? ChosenEdge : Edge, lit ? 1.6f : 1f);
                 g.FillPath(fill, path); g.DrawPath(pen, path);
             }
             else
@@ -274,16 +276,16 @@ public sealed class OverlayMenu : Form
             }
             switch (_kind)
             {
-                case Kind.Chip: _menu.Write(g, Text, _menu.Font, On ? OnYellow : Enabled ? Ink : Muted, r, true); break;
+                case Kind.Chip: _menu.Write(g, Text, _menu.Font, On ? Yellow : Enabled ? Ink : Muted, r, true); break;
                 case Kind.Close: _menu.Write(g, Text, _menu._latin, lit ? Yellow : Muted, r, true); break;
                 case Kind.Select:
                     _menu.Write(g, Text, _menu.Font, Enabled ? Ink : Muted, new Rectangle(_menu.X(pad, Width - pad - arrow - pad, Width), 0, Width - pad - arrow - pad, Height));
                     Chevron(g, _menu.X(Width - arrow - pad / 2, arrow, Width) + arrow / 2, Height / 2, false, Enabled ? Muted : Edge);
                     break;
                 default:
-                    Chevron(g, _menu.X(0, arrow, Width) + arrow / 2, Height / 2, !On, Title);
+                    Chevron(g, _menu.X(0, arrow, Width) + arrow / 2, Height / 2, !On, Yellow);
                     int room = Width - arrow - pad - _menu.Px(130);
-                    _menu.Write(g, Text, _menu._bold, Title, new Rectangle(_menu.X(arrow + pad, room, Width), 0, room, Height));
+                    _menu.Write(g, Text, _menu._bold, Ink, new Rectangle(_menu.X(arrow + pad, room, Width), 0, room, Height));
                     bool figures = Value.Length > 0 && char.IsAsciiDigit(Value[0]);   // figures stay in the Latin face and order
                     var end = new Rectangle(_menu.X(Width - _menu.Px(130), _menu.Px(130), Width), 0, _menu.Px(130), Height);
                     TextRenderer.DrawText(g, Value, figures ? _menu._latin : _menu.Font, end, Muted,
@@ -328,9 +330,9 @@ public sealed class OverlayMenu : Form
 
     private sealed class DropLook : ToolStripProfessionalRenderer
     {
-        protected override void OnRenderToolStripBackground(ToolStripRenderEventArgs e) => e.Graphics.Clear(Field);
+        protected override void OnRenderToolStripBackground(ToolStripRenderEventArgs e) => e.Graphics.Clear(Ground);
         protected override void OnRenderToolStripBorder(ToolStripRenderEventArgs e) { using var pen = new Pen(Edge); e.Graphics.DrawRectangle(pen, 0, 0, e.ToolStrip.Width - 1, e.ToolStrip.Height - 1); }
-        protected override void OnRenderMenuItemBackground(ToolStripItemRenderEventArgs e) { if (e.Item.Selected) { using var b = new SolidBrush(Edge); e.Graphics.FillRectangle(b, 2, 0, e.Item.Width - 4, e.Item.Height); } }
+        protected override void OnRenderMenuItemBackground(ToolStripItemRenderEventArgs e) { if (e.Item.Selected) { e.Graphics.SmoothingMode = SmoothingMode.AntiAlias; using var path = Round(new Rectangle(4, 1, e.Item.Width - 9, e.Item.Height - 3), 6); using var b = new SolidBrush(Chosen); e.Graphics.FillPath(b, path); } }
         protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e) { e.TextColor = e.Item.ForeColor; base.OnRenderItemText(e); }
     }
 

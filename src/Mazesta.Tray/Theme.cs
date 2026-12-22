@@ -299,6 +299,7 @@ internal static class Theme
             int want = Math.Max(80, lv.ClientSize.Width - others);
             if (want == lv.Columns[at].Width) return;
             busy = true; try { lv.Columns[at].Width = want; } finally { busy = false; }
+            if (lv.VirtualMode) lv.BeginInvoke(() => { if (lv.IsHandleCreated && at < lv.Columns.Count) { busy = true; try { lv.Columns[at].Width = want - 1; lv.Columns[at].Width = want; } finally { busy = false; } } });   // a list told its row count works out the sideways bar before its columns have made room for the other bar, and keeps it until a width changes
         }
         typeof(Control).GetProperty("DoubleBuffered", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.SetValue(lv, true);
         lv.ClientSizeChanged += (_, _) => Fill(); lv.HandleCreated += (_, _) => Fill(); lv.ColumnWidthChanged += (_, e) => { if (e.ColumnIndex != (flex < 0 ? lv.Columns.Count - 1 : flex)) Fill(); };
