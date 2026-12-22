@@ -2544,9 +2544,9 @@
     "semantic_hash": ""
   },
   "docs/UPDATES.md": {
-    "mtime": 1797922249.0019417,
-    "seen": 1797938799.354891,
-    "ast_hash": "a0f62df6cb37f304bc95f01b55cec431",
+    "mtime": 1797982498.474908,
+    "seen": 1797982575.46261,
+    "ast_hash": "c37b20e14ff77abdc44f9c7860048efa",
     "semantic_hash": ""
   },
   "docs/VERIFICATION-slice1.md": {
@@ -5586,9 +5586,9 @@
     "semantic_hash": ""
   },
   "src/Mazesta.Tray/Theme.cs": {
-    "mtime": 1797981496.9996495,
-    "seen": 1797982178.7734094,
-    "ast_hash": "e9080594c1cd20cd7585962b8a99f8e0",
+    "mtime": 1797982574.9197097,
+    "seen": 1797982575.4620004,
+    "ast_hash": "6abeaa10f5ef888eaeafcc07bbc42604",
     "semantic_hash": ""
   },
   "tests/Mazesta.Core.Tests/DiskStallTests.cs": {
@@ -5748,9 +5748,9 @@
     "semantic_hash": ""
   },
   "docs/DESK-SYNC-WORKFLOW-FA.md": {
-    "mtime": 1795764847.1964974,
-    "seen": 1797756778.1212366,
-    "ast_hash": "235b24f4976df3efcfc623b9a8fd75c8",
+    "mtime": 1797982498.4754088,
+    "seen": 1797982575.4625645,
+    "ast_hash": "d8907f40381751fcfd5bb31def0ef03e",
     "semantic_hash": ""
   },
   "src/Mazesta.App/WebBridge.Cooler.cs": {
@@ -6624,9 +6624,9 @@
     "semantic_hash": ""
   },
   "src/Mazesta.Desktop/Views/OverlayMenu.cs": {
-    "mtime": 1797895228.40963,
-    "seen": 1797938799.3538206,
-    "ast_hash": "e38a716d482bf7f250980516f47499ba",
+    "mtime": 1797982371.1471827,
+    "seen": 1797982575.4614496,
+    "ast_hash": "5e8ebdd21a543625e938332546867196",
     "semantic_hash": ""
   },
   "src/Mazesta.Desktop/Views/OverlayRenderer.Looks.cs": {
