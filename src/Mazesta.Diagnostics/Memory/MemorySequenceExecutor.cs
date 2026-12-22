@@ -11,7 +11,8 @@ namespace Mazesta.Diagnostics.Memory;
 /// the run goes on. A pass needs every chain run, one whole round as written, enough of the RAM and every block locked; a clean run short of
 /// that is Inconclusive and says it was a short check. The memory reserve, the block size and the lock are the pattern test's.
 /// </summary>
-public sealed class MemorySequenceExecutor(IMemoryProbe probe) : ITestExecutor
+/// <param name="threads">How many threads sweep the RAM; 0 for one per logical processor. Fewer where another load needs the processor at the same time.</param>
+public sealed class MemorySequenceExecutor(IMemoryProbe probe, int threads = 0) : ITestExecutor
 {
     public const string PresetOption = "preset", SequenceOption = "sequence";
     private static readonly string[] Groups = ["bandwidth", "quick", "extreme", "heat", "spike", "margin"];
@@ -51,10 +52,10 @@ public sealed class MemorySequenceExecutor(IMemoryProbe probe) : ITestExecutor
         long budget = MemoryPatternExecutor.Budget(status, asked, deep: true);
         if (budget < BlockBytes) return Task.FromResult(TestRunResult.Unsupported(Definition.Id, started, $"Only {budget >> 20} MiB of free RAM is available above the OS reserve; at least {BlockBytes >> 20} MiB is needed."));
         bool trimmed = options.Get(MemoryPatternExecutor.TrimOption) == "on";
-        return Task.Run(() => new Run(request, options.Get(PresetOption), groups, budget, status.TotalBytes, asked, trimmed, started, ct, Timer).Go(), CancellationToken.None);
+        return Task.Run(() => new Run(request, options.Get(PresetOption), groups, budget, status.TotalBytes, asked, trimmed, started, ct, Timer, threads > 0 ? threads : Environment.ProcessorCount).Go(), CancellationToken.None);
     }
 
-    private sealed class Run(TestExecutionRequest request, string preset, IReadOnlyList<SequenceGroup> groups, long budget, long total, int asked, bool trimmed, DateTimeOffset started, CancellationToken ct, Func<Func<TimeSpan>> timer) : ISequenceRunner
+    private sealed class Run(TestExecutionRequest request, string preset, IReadOnlyList<SequenceGroup> groups, long budget, long total, int asked, bool trimmed, DateTimeOffset started, CancellationToken ct, Func<Func<TimeSpan>> timer, int threads) : ISequenceRunner
     {
         private readonly List<NativeBlock> _blocks = []; private RamLock? _held;
         private long Tested => (long)_blocks.Count * BlockBytes;
@@ -62,7 +63,7 @@ public sealed class MemorySequenceExecutor(IMemoryProbe probe) : ITestExecutor
         private long Compared => (long)_compared.Count * BlockBytes;
         private readonly MemorySequence.Expected _expected = new();
         private Func<TimeSpan> _timed = () => TimeSpan.Zero;
-        private readonly ParallelOptions _parallel = new() { CancellationToken = ct, MaxDegreeOfParallelism = Environment.ProcessorCount };
+        private readonly ParallelOptions _parallel = new() { CancellationToken = ct, MaxDegreeOfParallelism = threads };
         private readonly IReadOnlyList<MemorySequence.Step> _all = [.. groups.SelectMany(g => g.Steps)];
         private SequenceCost _cost = null!;
         private long _errors, _bits, _sweeps, _checks, _rounds, _swept; private ulong _fills;
@@ -88,10 +89,11 @@ public sealed class MemorySequenceExecutor(IMemoryProbe probe) : ITestExecutor
                 _expected.Filled(MemorySequence.Pattern.Random, 0);
                 _count = _blocks.Count;
                 // The first guess of what a pass over a block takes: the single-threaded fill just made, spread over the threads. The run corrects it.
-                _cost = new(filling().TotalSeconds / _blocks.Count / Math.Clamp(Environment.ProcessorCount / 2, 1, 8));
+                _cost = new(filling().TotalSeconds / _blocks.Count / Math.Clamp(threads / 2, 1, 8));
                 request.Note("Log_MemSeq_Start", string.Join("; ", Flatten(_all)), preset, Tested >> 20);
                 var duration = TimeSpan.FromSeconds(request.DurationSeconds);
                 _timed = timer();
+                request.Progress?.Invoke(new TestProgress(0, "Test_Status_Running"));   // now, not after the first step: the power test starts its other halves on it
                 if (preset == MemorySequence.Custom) { while (_timed() < duration && RunRound(duration)) { } }
                 else _plan = SequenceScheduler.Run(groups, _blocks.Count, duration, _cost, this);
                 if (_dirty) Check("end of run");   // the last steps are checked too

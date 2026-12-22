@@ -45,6 +45,15 @@ public class MemorySequenceTests
         Assert.Equal(TestOutcome.Passed, result.Outcome); Assert.Equal(0, result.ErrorCount); Assert.Contains("preset 'quick'", result.Detail); Assert.Contains("tested=64 MiB", result.Detail);
     }
 
+    /// <summary>The power test starts the processor and the card on the first "running": it must come with the first step, not after it.</summary>
+    [Fact] public async Task Running_is_said_before_the_first_step_ends()
+    {
+        var said = new System.Collections.Concurrent.ConcurrentQueue<TestProgress>();
+        var options = new TestOptions(MemorySequenceExecutor.Definition, new Dictionary<string, string> { [MemorySequenceExecutor.PresetOption] = Custom, [MemorySequenceExecutor.SequenceOption] = "idle 500; check", [MemoryPatternExecutor.SizeOption] = "64" });
+        await new MemorySequenceExecutor(new FixedProbe(64L << 30, 60L << 30), threads: 1).RunAsync(new(1, new FakeClock(T0), said.Enqueue, null, options), CancellationToken.None);
+        Assert.Equal(0, said.First(p => p.StatusKey == "Test_Status_Running").PercentComplete);
+    }
+
     [Fact] public async Task A_custom_sequence_that_cannot_be_read_is_unsupported_not_failed()
     {
         var options = new TestOptions(MemorySequenceExecutor.Definition, new Dictionary<string, string> { [MemorySequenceExecutor.PresetOption] = Custom, [MemorySequenceExecutor.SequenceOption] = "fill random; mirror 128 4" });

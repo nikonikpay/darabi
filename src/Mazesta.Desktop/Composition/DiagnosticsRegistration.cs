@@ -64,7 +64,9 @@ internal static class DiagnosticsRegistration
         s.AddSingleton<ITestExecutor, StorageRandom4kExecutor>();
         s.AddSingleton<ITestExecutor, StorageDailyExecutor>();
         s.AddSingleton<ITestExecutor, StorageSurfaceExecutor>();
-        s.AddSingleton<ITestExecutor>(sp => new PowerExecutor(new CpuVectorStressExecutor(ThreadPriority.BelowNormal), new GpuStressExecutor(GpuStressProfile.Steady), new MemorySequenceExecutor(sp.GetRequiredService<Mazesta.Diagnostics.Memory.IMemoryProbe>())));
+        s.AddSingleton<ITestExecutor>(sp => new PowerExecutor(new CpuVectorStressExecutor(ThreadPriority.BelowNormal), new GpuStressExecutor(GpuStressProfile.Steady),
+            // On every thread the RAM's half pushed the processor's own load aside (107 W on a 3950X, 142 W without it) and starved the card.
+            new MemorySequenceExecutor(sp.GetRequiredService<Mazesta.Diagnostics.Memory.IMemoryProbe>(), Math.Max(1, Environment.ProcessorCount / 4))));
         s.AddSingleton<ITestExecutor>(_ => new DailyUseExecutor());   // the whole machine through a working day's changes of state, after the full-load tests
         s.AddSingleton<Mazesta.Diagnostics.Windows.ICommandRunner, Mazesta.Diagnostics.Windows.ProcessCommandRunner>();
         s.AddSingleton<Mazesta.Core.Gaming.IServiceControl, Mazesta.Diagnostics.Windows.WindowsServiceControl>();
