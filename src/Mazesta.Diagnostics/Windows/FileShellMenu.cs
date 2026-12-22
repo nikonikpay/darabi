@@ -13,9 +13,8 @@ public static class FileShellMenu
         (@"Software\Classes\*\shell\MazestaLocks", ShellFiles.Lock), (@"Software\Classes\Directory\shell\MazestaLocks", ShellFiles.Lock),
         (@"Software\Classes\SystemFileAssociations\image\shell\MazestaResize", ShellFiles.Resize),
         (@"Software\Classes\*\shell\MazestaRename", ShellFiles.Rename),
-        // one name for all of them, so a kind that Windows also counts as a picture shows it once
-        (@"Software\Classes\SystemFileAssociations\image\shell\MazestaConvert", ShellFiles.Convert), (@"Software\Classes\SystemFileAssociations\.pdf\shell\MazestaConvert", ShellFiles.Convert),
-        (@"Software\Classes\SystemFileAssociations\.psd\shell\MazestaConvert", ShellFiles.Convert), (@"Software\Classes\SystemFileAssociations\.psb\shell\MazestaConvert", ShellFiles.Convert),
+        // by each file kind, not "image": Windows does not count WebP, HEIC or PSD as a picture on every machine
+        .. Mazesta.Core.Pictures.ConvertFiles.Extensions.Select(e => ($@"Software\Classes\SystemFileAssociations\{e}\shell\MazestaConvert", ShellFiles.Convert)),
     ];
 
     public static string Command(string trayExe, string tool) => $"\"{trayExe}\" {ShellFiles.Argument} {tool} \"%1\"";

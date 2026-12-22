@@ -41,8 +41,9 @@ internal static class PictureConverter
         catch (OperationCanceledException) { return Failed("stopped"); }
         catch (NotSupportedException e) { return Failed(e.Message); }
         catch (UnauthorizedAccessException e) when (e.Message == "password") { return Failed("password"); }
+        catch (Exception e) when (e is InvalidDataException or InvalidOperationException) { return Failed("damaged"); }
         catch (Exception e) when (e is OutOfMemoryException or OverflowException) { return Failed("size"); }
-        catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException or ExternalException or TimeoutException) { return Failed(e.Message); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or ExternalException or TimeoutException) { return Failed(e.Message); }
         finally
         {
             if (made is not null) try { if (folder) Directory.Delete(made, recursive: true); else File.Delete(made); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }   // only what this call made itself

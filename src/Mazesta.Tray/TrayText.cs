@@ -79,6 +79,7 @@ internal static class TrayText
     {
         "same" => T("همین حالا هم در همین قالب است.", "It already is in this format."),
         "format" => T("این قالب روی این ویندوز خوانده نمی‌شود (کدک آن نصب نیست یا فایل خراب است).", "This Windows cannot read this format (its codec is not installed, or the file is damaged)."),
+        "damaged" => T("فایل خراب یا ناقص است و خوانده نشد.", "The file is damaged or incomplete and could not be read."),
         "password" => T("این PDF رمز دارد و باز نشد.", "This PDF needs a password."),
         "merged" => T("تصویر نهایی در این PSD ذخیره نشده است؛ در فتوشاپ با گزینهٔ Maximize Compatibility ذخیره‌اش کنید.", "This PSD holds no finished picture; save it in Photoshop with Maximize Compatibility on."),
         "mode" => T("این حالت رنگ فتوشاپ (مثلاً Lab) پشتیبانی نمی‌شود.", "This Photoshop colour mode (Lab, for example) is not supported."),
