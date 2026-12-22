@@ -1,5 +1,5 @@
 // The staff program's screens. The site decides what each person may do; the screens only hide what the site would refuse (S.me.perms comes from the site).
-const S = { me: null, cfg: null };
+const S = { me: null, cfg: null, tops: {} };
 class ApiError extends Error { constructor(msg, status, data) { super(msg); this.status = status; this.data = data; } }
 
 async function api(method, path, body) {
@@ -9,7 +9,7 @@ async function api(method, path, body) {
   if (r.status === 401 && S.me) { S.me = null; showLogin('نشست شما تمام شد؛ دوباره وارد شوید.'); }
   throw new ApiError((r.data && r.data.error) || r.error || 'خطای ناشناخته', r.status, r.data);
 }
-const GET = p => api('GET', p), POST = (p, b) => api('POST', p, b || {});
+const GET = p => api('GET', p), POST = async (p, b) => { const r = await api('POST', p, b || {}); if (p !== 'staff/lock') S.dirty = false; return r; };   // S.dirty: something typed is not saved yet (keys.js)
 const qs = o => { const s = Object.entries(o).filter(([, v]) => v !== '' && v != null).map(([k, v]) => k + '=' + encodeURIComponent(v).replace(/[!'()*]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase())).join('&'); return s ? '?' + s : ''; };
 const can = (area, level) => !!S.me && (S.me.perms[area] || 0) >= (level || 1);
 const fail = e => toast(e && e.message ? e.message : String(e), 'err');
@@ -119,7 +119,7 @@ function drawNav() {
 
 function drawShell() {
   const app = clear($('#app'));
-  const search = h('input', { type: 'search', id: 'gsearch', placeholder: 'جستجو یا اسکن: شمارهٔ سرویس، موبایل، نام، سریال…', autocomplete: 'off', onkeydown: e => { if (e.key === 'Enter') globalFind(e.target.value.trim()); } });
+  const search = h('input', { type: 'search', id: 'gsearch', placeholder: 'جستجو یا اسکن (Ctrl+K): شمارهٔ سرویس، موبایل، نام، سریال…', autocomplete: 'off', onkeydown: e => { if (e.key === 'Enter') globalFind(e.target.value.trim()); } });
   const nav = drawNav();
   const quick = h('div', { class: 'quick' }, can('jobs', 2) ? h('a', { class: 'btn primary', href: '#/job/new' }, '+ پذیرش سرویس') : null, can('builds', 2) ? h('a', { class: 'btn primary', href: '#/build/new' }, '+ سیستم نو') : null, can('customers', 2) ? h('a', { class: 'btn', href: '#/customer/new' }, '+ مشتری') : null, hasTasks() ? h('a', { class: 'btn', href: '#/task/new' }, '+ کار') : null);
   const who = h('div', { class: 'who' }, h('strong', {}, S.me.name), h('small', {}, S.me.admin ? 'مدیر سایت' : S.me.roles.map(r => r.label).join(' + ')),
@@ -129,10 +129,11 @@ function drawShell() {
 
 // the top search: from 3 characters the nearest customers, systems and services show under it as one types; Enter still opens an exact number at once
 function liveFind(input) {
-  const res = h('div', { class: 'results', hidden: true }); let seq = 0;
+  const res = h('div', { class: 'results', hidden: true }); let seq = 0, at = -1;
+  const mark = i => { const o = [...res.querySelectorAll('button.opt')]; if (!o.length) return; at = Math.max(0, Math.min(o.length - 1, i)); o.forEach((x, k) => x.classList.toggle('on', k === at)); o[at].scrollIntoView({ block: 'nearest' }); };
   const go = href => { input.value = ''; res.hidden = true; location.hash = href; };
-  input.addEventListener('input', debounce(async () => {
-    const qv = input.value.trim(), my = ++seq; if (qv.length < 3) { res.hidden = true; return; }
+  input.addEventListener('input', soon(async () => {
+    const qv = input.value.trim(), my = ++seq; at = -1; if (qv.length < minChars()) { res.hidden = true; return; }
     try {
       const r = await GET('staff/find' + qs({ q: qv })); if (my !== seq) return; clear(res);
       r.customers.forEach(c => res.append(h('button', { type: 'button', class: 'opt', onclick: () => go('#/customer/' + c.id) }, h('b', {}, c.name), ' ', h('span', { class: 'lat muted' }, c.mobile || ''))));
@@ -141,9 +142,14 @@ function liveFind(input) {
       if (!res.children.length) res.append(h('div', { class: 'opt muted' }, 'چیزی پیدا نشد.'));
       res.hidden = false;
     } catch (e) { }
-  }, 250));
+  }));
   input.addEventListener('blur', () => setTimeout(() => { res.hidden = true; }, 200));
-  input.addEventListener('keydown', e => { if (e.key === 'Escape') res.hidden = true; if (e.key === 'Enter') res.hidden = true; });
+  // the arrows pick from the list, Enter opens the picked one; with none picked Enter searches for exactly what is typed (globalFind)
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { res.hidden = true; at = -1; }
+    else if (!res.hidden && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); mark(at + (e.key === 'ArrowDown' ? 1 : -1)); }
+    else if (e.key === 'Enter') { const o = !res.hidden && at >= 0 && res.querySelectorAll('button.opt')[at]; seq++; res.hidden = true; if (o) { e.stopImmediatePropagation(); o.click(); } }
+  }, true);
   return h('div', { class: 'gfind' }, input, res);
 }
 
@@ -170,9 +176,10 @@ let routeSeq = 0;
 async function route(ev) {
   if (!S.me) return;
   if (ev instanceof HashChangeEvent && ev.newURL !== location.href) return;
-  const my = ++routeSeq;
+  const my = ++routeSeq, back = S.back, came = location.hash; S.back = false;
   const { path, q } = parseHash(); const main = $('#main'); if (!main) return;
-  document.querySelectorAll('.backdrop').forEach(b => b.remove());   // a dialog of the page just left
+  document.querySelectorAll('.backdrop, .cal').forEach(b => b.remove());   // a dialog of the page just left
+  if (S.hash && main.firstChild) S.tops[S.hash] = main.scrollTop;   // where each page was left, for coming back to it
   const line = navOf(path);
   document.querySelectorAll('aside nav a').forEach(a => { a.classList.toggle('on', a.dataset.r === line); if (a.dataset.r === line) a.scrollIntoView({ block: 'nearest' }); });
   main.dataset.sec = (NAV_GROUPS.find(g => g[2].includes(line)) || ['day'])[0];
@@ -185,10 +192,16 @@ async function route(ev) {
     // a list's own search: only the rows change; the box being typed in stays (with what was typed meanwhile, the caret and the focus)
     const old = soft && $('.filters input[type=search]', main), nw = old && $('.filters input[type=search]', el);
     if (nw) { const f = document.activeElement === old, a = old.selectionStart, b = old.selectionEnd; nw.replaceWith(old); clear(main).append(el); if (f) { old.focus(); old.setSelectionRange(a, b); } }
-    else { clear(main).append(el); if (!soft) main.scrollTop = 0; }
+    else {
+      clear(main).append(el);
+      // a page saved or opened again, or returned to with "back", stays where it was read; a new one opens at its top with the caret ready in its first box
+      const again = came === S.hash; if (!soft) main.scrollTop = again || back ? S.tops[came] || 0 : 0;
+      if (!soft && !again && !back && !main.contains(document.activeElement)) { const box = /\/new$/.test(path) ? $('form.panel input:not([type=hidden]):not([type=checkbox]):not([readonly]):not([disabled]), .cpick input', el) : $('.filters input[type=search]', el); if (box) box.focus({ preventScroll: true }); }
+    }
+    S.hash = came; S.dirty = false;
     if (S.after) { const f = S.after; S.after = null; f(); }
   }
-  catch (e) { clearTimeout(slow); if (my !== routeSeq) return; clear(main).append(h('div', { class: 'panel' }, h('p', { class: 'err' }, e.message), h('button', { class: 'btn', onclick: route }, 'دوباره'))); }
+  catch (e) { clearTimeout(slow); if (my !== routeSeq) return; S.hash = came; S.dirty = false; clear(main).append(h('div', { class: 'panel' }, h('p', { class: 'err' }, e.message), h('button', { class: 'btn', onclick: route }, 'دوباره'))); }
 }
 window.addEventListener('hashchange', route);
 /** A part of a page only the site can answer: the page opens without it, and draw(answer) takes its place when it comes (an error is said there, not instead of the page). */
@@ -206,7 +219,7 @@ function editLock(entity, id, el) {
   if (S.lock) clearInterval(S.lock.t);
   const note = h('p', { class: 'panel err', hidden: true }), l = S.lock = { entity, id, path: S.path };
   const take = async () => {
-    try { const r = await POST('staff/lock', { entity, id }); if (r.stale && S.lock === l) { toast('این پرونده تازه روی سایت تغییر کرده بود؛ نسخهٔ تازه باز شد.'); route(); } }
+    try { const r = await POST('staff/lock', { entity, id }); if (r.stale && S.lock === l) { if (S.dirty) { if (!l.told) toast('این پرونده روی سایت تغییر کرده است؛ نوشته‌های شما دست نخورد و هنگام ذخیره بررسی می‌شود.', 'err'); l.told = true; return; } toast('این پرونده تازه روی سایت تغییر کرده بود؛ نسخهٔ تازه باز شد.'); route(); } }
     catch (e) {
       if (e.status !== 423) return;
       clearInterval(l.t); if (S.lock === l) S.lock = null;
@@ -253,6 +266,8 @@ async function pickDialog(v, entity, id, area) {
 }
 
 /* ---------- small shared pieces ---------- */
+// several customers or products entered in a row: saved, and an empty form is ready again with the caret in it
+const nextBtn = () => h('button', { class: 'btn', name: 'again', value: '1' }, 'ذخیره و بعدی'), again = e => { const y = !!(e.submitter && e.submitter.name === 'again'); if (y) S.hash = ''; return y; };
 const pill = (t, kind) => h('span', { class: 'pill ' + (kind || '') }, t);
 const statusKind = s => ({ delivered: 'ok', tested: 'ok', ready: 'ok', cancelled: 'bad' }[s] || '');
 const title = (t, ...actions) => h('div', { class: 'title' }, h('h2', {}, t), h('div', { class: 'row' }, actions));
@@ -265,7 +280,7 @@ const clickRow = (href, cells) => h('tr', { class: 'click', tabindex: 0, onclick
 const filterBar = (q, base, statuses, placeholder) => {
   const box = h('input', { type: 'search', value: q.get('q') || '', placeholder, onkeydown: e => { if (e.key === 'Enter') { S.soft = true; go({ q: e.target.value, page: 1 }); } },
     // a box already left (a row opened while the timer ran) must not pull the page back to the list
-    oninput: debounce(e => { const v = e.target.value.trim(); if (box.isConnected && (v.length >= 3 || !v) && v !== (parseHash().q.get('q') || '')) { S.soft = true; go({ q: v, page: 1 }); } }, 350) });
+    oninput: soon(e => { const v = e.target.value.trim(); if (box.isConnected && (v.length >= minChars() || !v) && v !== (parseHash().q.get('q') || '')) { S.soft = true; go({ q: v, page: 1 }); } }) });
   const go = o => { const p = new URLSearchParams(q); for (const [k, v] of Object.entries(o)) { if (v === '' || v == null) p.delete(k); else p.set(k, v); } location.hash = base + (p.toString() ? '?' + p : ''); };
   return h('div', { class: 'filters' }, box, statuses ? h('div', { class: 'chips' }, h('button', { class: 'chip' + (q.get('status') ? '' : ' on'), onclick: () => go({ status: '', page: 1 }) }, 'همه'),
     Object.entries(statuses).map(([k, t]) => h('button', { class: 'chip' + (q.get('status') === k ? ' on' : ''), onclick: () => go({ status: k, page: 1 }) }, t))) : null);
@@ -342,12 +357,12 @@ async function viewCustomer(id, q) {
   const form = h('form', { class: 'panel grid', onsubmit: async e => {
     e.preventDefault();
     const body = { id: isNew ? 0 : c.id, updated: c.updated, mobiles: mobs.get().map(r => digits(r.number).trim()).filter(Boolean), roles: Object.keys(PARTY_ROLES).filter((k, i) => $('input', roleBoxes[i]).checked), accounts: accs.get().filter(r => r.no.trim()).map(r => Object.assign(r, { no: digits(r.no).trim() })) }; if (!body.roles.length) body.roles = ['customer']; for (const k of ['name', 'phone', 'national_id', 'email', 'address', 'notes', 'group']) body[k] = f[k].value;
-    try { const s = await POST('staff/customers', body); toast('ذخیره شد.'); location.hash = '#/customer/' + s.id; if (!isNew) route(); } catch (err) { fail(err); }
+    try { const s = await POST('staff/customers', body); toast('ذخیره شد.'); if (again(e)) return route(); location.hash = '#/customer/' + s.id; if (!isNew) route(); } catch (err) { fail(err); }
   } },
     field('نام', mk('name', '', { required: true })), h('div', { class: 'field' }, h('span', {}, 'موبایل‌ها'), mobs.el, h('small', {}, 'اولی شمارهٔ اصلی و پیامک است؛ مشتری با هر کدام وارد صفحه‌اش می‌شود')), field('تلفن', mk('phone', '', { dir: 'ltr' })), field('کد ملی', mk('national_id', '', { dir: 'ltr' })),
     field('ایمیل', mk('email', '', { dir: 'ltr' })), field('گروه', f.group), h('div', { class: 'field wide' }, h('span', {}, 'در کدام فهرست‌ها بیاید'), h('div', { class: 'ticks' }, roleBoxes), h('small', {}, 'فروشنده و گارانتی در فاکتور خرید و ارسال به گارانتی پیشنهاد می‌شود؛ «صاحب حساب» در «به حساب چه کسی ریخت» دریافت‌ها. هر مشتری چند فهرست را با هم می‌تواند داشته باشد.')),
     h('div', { class: 'field wide' }, h('span', {}, 'حساب‌های بانکی (برای وقتی پول به حساب این شخص می‌ریزد)'), accs.el), field('آدرس', f.address, '', 'wide'), field('یادداشت', f.notes, '', 'wide'),
-    ro ? null : h('div', { class: 'row wide' }, h('button', { class: 'btn primary' }, 'ذخیره')));
+    ro ? null : h('div', { class: 'row wide' }, h('button', { class: 'btn primary' }, 'ذخیره'), isNew ? nextBtn() : null));
   const acc = !isNew && (can('accounting') || can('payments')) ? accountSection(c) : null;   // acc.js: debts, invoices, deposits, the running balance
   const out = h('div', {}, title(isNew ? 'مشتری تازه' : c.name, acc && later(acc, a => a.pill, true),
     !isNew && can('jobs', 2) ? h('a', { class: 'btn', href: '#/job/new?cid=' + c.id }, '+ سرویس') : null, !isNew && can('builds', 2) ? h('a', { class: 'btn', href: '#/build/new?cid=' + c.id }, '+ سیستم نو') : null,
@@ -367,15 +382,15 @@ function suggest(inp, load, empty) {
   const place = () => { const r = inp.getBoundingClientRect(); Object.assign(box.style, { top: r.bottom + 2 + 'px', right: document.documentElement.clientWidth - r.right + 'px', minWidth: Math.max(r.width, 300) + 'px' }); };
   const hide = () => { box.hidden = true; window.removeEventListener('scroll', place, true); };
   const mark = i => { at = i; opts.forEach((o, k) => o.classList.toggle('on', k === i)); if (opts[i]) opts[i].scrollIntoView({ block: 'nearest' }); };
-  inp.addEventListener('input', debounce(async () => {
-    const q = digits(inp.value).trim(), my = ++seq; if (q.length < 3) return hide();
+  inp.addEventListener('input', soon(async () => {
+    const q = digits(inp.value).trim(), my = ++seq; if (q.length < minChars()) return hide();
     let items; try { items = await load(q); } catch (e) { return; }
     if (my !== seq || document.activeElement !== inp) return;
     clear(box); at = -1; opts = items.map(([label, pick]) => h('button', { type: 'button', class: 'opt', tabindex: -1, onmousedown: e => e.preventDefault(), onclick: () => { hide(); pick(); } }, label));
     box.append(...opts); if (!opts.length && empty) box.append(h('div', { class: 'opt muted' }, empty));
     if (!box.children.length) return hide();
     place(); box.hidden = false; window.addEventListener('scroll', place, true);
-  }, 250));
+  }));
   inp.addEventListener('keydown', e => {
     if (box.hidden) return;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); mark(Math.max(0, Math.min(opts.length - 1, at + (e.key === 'ArrowDown' ? 1 : -1)))); }
@@ -664,7 +679,7 @@ async function viewProduct(id) {
     e.preventDefault();
     const body = { id: isNew ? 0 : p.id, updated: p.updated, name: f.name.value, category: f.category.value, brand: f.brand.value, sku: f.sku.value, sell_price: digits(f.sell.value), warranty_months: digits(f.w.value), warranty_type: f.wt.value, shop_on: f.shopOn.checked ? 1 : 0, shop_price: digits(f.shopPrice.value), shop_sale_price: digits(f.sale.value), notes: f.notes.value };
     if (f.buy && S.cfg.costEdit) body.buy_price = digits(f.buy.value);
-    try { const s = await POST('staff/products', body); toast('ذخیره شد.'); if (isNew) location.hash = '#/product/' + s.id; else route(); } catch (err) { fail(err); }
+    try { const s = await POST('staff/products', body); toast('ذخیره شد.'); if (again(e)) route(); else if (isNew) location.hash = '#/product/' + s.id; else route(); } catch (err) { fail(err); }
   };
   const regular = () => +digits(f.shopPrice.value).replace(/\D/g, '') || +digits(f.sell.value).replace(/\D/g, '') || 0;   // the discount is taken off the shop price, else the selling price
   f.pct.oninput = () => { const x = +digits(f.pct.value), r = regular(); if (x > 0 && x < 100 && r) f.sale.value = String(Math.round(r * (100 - x) / 100)); };
@@ -683,7 +698,7 @@ async function viewProduct(id) {
       field('گارانتی (ماه)', f.w), field('نوع گارانتی', f.wt, 'همراه ماه‌ها در صفحهٔ محصول سایت دیده می‌شود'),
       h('label', { class: 'check wide' }, f.shopOn, 'در فروشگاه آنلاین باشد (قیمت، تخفیف، موجودی و گارانتی با سایت هماهنگ می‌شود)'),
       field('قیمت فروشگاه آنلاین', f.shopPrice, 'خالی = همان قیمت فروش'), field('قیمت با تخفیف در سایت', f.sale, 'خالی = بدون تخفیف'), field('درصد تخفیف', f.pct, 'با نوشتن درصد، قیمت با تخفیف حساب می‌شود'),
-      field('یادداشت', f.notes, '', 'wide'), h('p', { class: 'muted wide' }, 'موجودی دستی وارد نمی‌شود: از فاکتورهای خرید و قطعه‌های به‌کاررفته حساب می‌شود.'), ro ? null : h('div', { class: 'row wide' }, h('button', { class: 'btn primary' }, 'ذخیره'))));
+      field('یادداشت', f.notes, '', 'wide'), h('p', { class: 'muted wide' }, 'موجودی دستی وارد نمی‌شود: از فاکتورهای خرید و قطعه‌های به‌کاررفته حساب می‌شود.'), ro ? null : h('div', { class: 'row wide' }, h('button', { class: 'btn primary' }, 'ذخیره'), isNew ? nextBtn() : null)));
   if (!isNew) out.append(...(full ? [later(full, trail)] : trail(r).filter(Boolean)));
   return out;
 }

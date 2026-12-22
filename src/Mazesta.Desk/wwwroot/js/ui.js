@@ -1,6 +1,6 @@
 // Small DOM helpers: no framework, no build step.
 const h = (tag, attrs, ...kids) => {
-  const e = document.createElement(tag);
+  const e = document.createElement(tag); if (attrs && attrs.type === 'date') { dateBox(e); attrs = Object.assign({}, attrs, { type: null }); }
   for (const [k, v] of Object.entries(attrs || {})) {
     if (v == null || v === false) continue;
     if (k === 'class') e.className = v; else if (k === 'html') e.innerHTML = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);

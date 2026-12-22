@@ -13,7 +13,7 @@ internal sealed class MainForm : Form
     private readonly WebView2 _web = new() { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.FromArgb(0xF4, 0xF5, 0xF7) };
     private readonly SiteSession _site; private readonly PcBackup _backup; private readonly DeskUpdater _updater; private readonly System.Windows.Forms.Timer _tick;
     private readonly string _data = Path.Combine(AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar), "Data");
-    private readonly string? _selftest;
+    private readonly string? _selftest; private long _lookedAt;
     private readonly CancellationTokenSource _closing = new();
     private readonly TaskCompletionSource<string> _selftestDone = new();
 
@@ -22,7 +22,7 @@ internal sealed class MainForm : Form
         _selftest = selftest; _site = new SiteSession(_data); _backup = new PcBackup(_data, _site); _updater = new DeskUpdater(_data);
         // every minute: is there anything newer on the site (SiteSync); and the daily backup on this PC, taken once a day while someone is signed in (a failure waits an hour)
         _tick = new System.Windows.Forms.Timer { Interval = 60_000 }; _tick.Tick += async (_, _) => { if (_selftest is null) { await Task.Run(() => _site.TickAsync(_closing.Token)); if (_backup.Due) await _backup.RunAsync(_closing.Token); if (_updater.Due) await _updater.CheckAsync(true, _closing.Token); } }; _tick.Start();
-        Activated += async (_, _) => { if (_selftest is null && _web.CoreWebView2 is not null) await Task.Run(() => _site.TickAsync(_closing.Token)); };   // coming back to the window asks at once
+        Activated += async (_, _) => { if (_selftest is null && _web.CoreWebView2 is not null && Environment.TickCount64 - _lookedAt > 20_000) { _lookedAt = Environment.TickCount64; await Task.Run(() => _site.TickAsync(_closing.Token)); } };   // coming back to the window asks at once, but switching to and fro does not ask each time
         Text = "مازستا — میز کار"; var wa = Screen.PrimaryScreen?.WorkingArea ?? new Rectangle(0, 0, 1920, 1080); ClientSize = new Size(Math.Min(1680, wa.Width - 40), Math.Min(980, wa.Height - 70)); MinimumSize = new Size(980, 600); StartPosition = FormStartPosition.CenterScreen;
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         Controls.Add(_web);

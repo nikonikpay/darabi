@@ -86,7 +86,8 @@ window.deskSelfTest = async (server, user, pass) => {
       set(pf.querySelector('.rows input[name=name]'), pname); pf.querySelector('.rows select[name=category]').value = 'gpu';
       set(pf.querySelector('.rows input[name=qty]'), '۲'); set(pf.querySelector('.rows input[name=unit_cost]'), '1500000'); set(pf.querySelector('.rows input[name=serials]'), 'SA-' + stamp + ', SB-' + stamp); submit(pf);
       const uid = await wait(() => (location.hash.match(/#\/purchase\/(\d+)/) || [])[1]); ok('purchase invoice saved on its screen', !!uid, 'id=' + uid);
-      const pr = await GET('staff/products' + qs({ q: pname })); pid = pr.items.length ? pr.items[0].id : 0;
+      let pr; const t0 = Date.now(); do { pr = await GET('staff/products' + qs({ q: pname })); if (!pr.items.length) await new Promise(r => setTimeout(r, 200)); } while (!pr.items.length && Date.now() - t0 < 10000);   // a product the site made comes with the sync right behind the save
+      pid = pr.items.length ? pr.items[0].id : 0;
       ok('its product is in the stock with 2', pr.items.length === 1 && pr.items[0].stock === 2, JSON.stringify(pr.items));
     }
     // a new computer (known by its invoice number) with a part - picked from the stock when there is one
@@ -115,7 +116,7 @@ window.deskSelfTest = async (server, user, pass) => {
       const key = k => document.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
       location.hash = '#/'; await wait(() => document.querySelector('.cards') && ![...document.querySelectorAll('.card b')].some(b => b.textContent === '…'), 20000);   // the home page's counts first: a one-thread test server answers in turn
       key('F2'); const vf = await wait(() => location.hash === '#/invoice/new' && document.querySelector('#main input[type=search]')); ok('F2 opens a new sales invoice', !!vf, location.hash);
-      const tops = ['c_name', 'c_mobile', 'c_mobile2'].map(n => document.querySelector('#main input[name=' + n + ']')).concat([document.querySelector('#main .invhead input[type=date]')]).map(x => x && Math.round(x.getBoundingClientRect().top));
+      const tops = ['c_name', 'c_mobile', 'c_mobile2'].map(n => document.querySelector('#main input[name=' + n + ']')).concat([document.querySelector('#main .invhead input.date')]).map(x => x && Math.round(x.getBoundingClientRect().top));
       ok('the invoice\'s customer boxes and date are on one line', tops.every(t => t != null && Math.abs(t - tops[0]) < 4), tops.join(','));
       document.querySelector('#main input[name=c_mobile]').focus(); set(document.querySelector('#main input[name=c_mobile]'), mobile.slice(-7));
       const co = await wait(() => [...document.querySelectorAll('#main .cpick .opt')].find(o => o.textContent.includes(mobile)), 15000); if (co) co.click(); ok('invoice customer picked', !!co);
@@ -162,7 +163,7 @@ window.deskSelfTest = async (server, user, pass) => {
       ok('the saved header and ready text show on the page', !!(await wait(() => sheet() && sheet().textContent.includes('آزمون سرفاکتور') && read(sheet()).includes('411111111111') && sheet().textContent.includes('متن آمادهٔ خودآزمون'), 4000)));
       setPrint(printWas || { tpl: {}, last: {}, notes: null, shop: {} });
       document.querySelectorAll('.backdrop').forEach(b => b.remove());
-      key('F1'); const hp = await wait(() => [...document.querySelectorAll('.modal h3')].find(x => x.textContent === 'کلیدهای میانبر')); ok('F1 lists the keys', !!hp && document.querySelectorAll('.modal tbody tr').length === 13);
+      key('F1'); const hp = await wait(() => [...document.querySelectorAll('.modal h3')].find(x => x.textContent === 'کلیدهای میانبر')); ok('F1 lists the keys', !!hp && document.querySelectorAll('.modal tbody tr').length === KEYS.length);
       key('F1'); key('F1'); await new Promise(r => setTimeout(r, 200)); ok('F1 again does not open a second key list', document.querySelectorAll('.modal').length === 1, document.querySelectorAll('.modal').length);
       document.querySelectorAll('.backdrop').forEach(b => b.remove());
       location.hash = '#/customer/' + cid; const acc = await wait(() => [...document.querySelectorAll('#main h3')].find(x => x.textContent === 'حساب مشتری'));
@@ -186,9 +187,9 @@ window.deskSelfTest = async (server, user, pass) => {
     location.hash = '#/stats'; const rep = await wait(() => [...document.querySelectorAll('#main h3')].find(x => x.textContent.startsWith('سرویس‌ها')) && document.querySelector('#main .cards'));
     ok('report page shows the cards of the period', !!rep && /\d/.test(rep.textContent), rep ? rep.textContent.slice(0, 80) : '');
     ok('report page says the amounts are in toman', [...document.querySelectorAll('#main .title .pill')].some(x => x.textContent.includes('تومان')));
-    // live search: the top box lists the nearest records from 3 characters, not before
+    // live search: the top box lists the nearest records from minChars() characters, not before
     const gs = $('#gsearch'), gres = document.querySelector('.gfind .results');
-    set(gs, mobile.slice(-2)); await new Promise(r => setTimeout(r, 700)); ok('top search waits for 3 characters', gres.hidden);
+    set(gs, mobile.slice(-1)); await new Promise(r => setTimeout(r, 700)); ok('top search does not search for a single character', gres.hidden);
     set(gs, mobile.slice(-7)); const hit = await wait(() => !gres.hidden && [...gres.querySelectorAll('.opt')].find(o => o.textContent.includes(mobile)));
     ok('top search lists the customer while typing', !!hit, gres.textContent.slice(0, 80));
     if (hit) { hit.click(); ok('picking a result opens it', !!(await wait(() => location.hash.startsWith('#/customer/')))); }
@@ -198,6 +199,28 @@ window.deskSelfTest = async (server, user, pass) => {
     watch.disconnect();
     ok('list filter follows the box as one types and keeps the focus', !!one, location.hash);
     ok('the list search changes only the rows: the box is never emptied or redrawn', !blank && fb.isConnected);
+    // dates (dates.js): typed in the Persian calendar, kept as the site takes them
+    const day = '2026-12-23', DT = [['1405/10/02', day], ['۱۴۰۵/۱۰/۲', day], ['2', day], ['10/2', day], ['14051002', day], ['05/10/2', day], ['2/10/1405', day], ['+3', '2026-12-26'], ['2026-12-23', day], ['1403/12/30', '2025-03-20'], ['1404/12/30', null], ['1405/13/1', null], ['', '']];
+    const wrong = DT.filter(([a, b]) => J.parse(a, day) !== b); ok('dates are read as people write them', !wrong.length, JSON.stringify(wrong));
+    let odd = ''; for (let t = Date.UTC(2015, 0, 1); t < Date.UTC(2036, 0, 1); t += J.DAY) if (J.parse(J.show(J.iso(t))) !== J.iso(t)) { odd = J.iso(t); break; } ok('every day from 2015 to 2035 comes back the same', !odd, odd);
+    const db = h('input', { type: 'date', value: day }); document.body.append(db); const seen = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').get.call(db); db.click(); const cal = document.querySelector('.cal .on');
+    ok('a date box shows the Persian date and opens its month', db.value === day && seen === '1405/10/02' && !!cal && cal.textContent === '2', seen); if (cal) cal.parentElement.lastElementChild.click(); ok('a day picked in the month is taken', db.value === '2027-01-20' && !document.querySelector('.cal'), db.value); db.remove();
+    // the keyboard, and what has been typed (keys.js)
+    const key = (el, k, more) => el.dispatchEvent(new KeyboardEvent('keydown', Object.assign({ key: k, bubbles: true, cancelable: true }, more)));
+    location.hash = '#/customers'; await wait(() => !location.hash.includes('q=') && document.querySelectorAll('#main tbody tr.click').length); const lb = await wait(() => document.activeElement && document.activeElement.matches('#main .filters input') && document.activeElement);
+    ok('a list opens with the caret in its search box', !!lb);
+    key(lb || document.body, 'ArrowDown'); const r1 = document.activeElement; ok('arrow down goes to the first row', r1.matches('tr.click'));
+    key(r1, 'Enter'); const nf = await wait(() => /#\/customer\/\d+/.test(location.hash) && document.querySelector('form.panel textarea[name=notes]')); ok('Enter opens the row', !!nf);
+    set(nf, 'نیمه‌کاره'); const at = location.hash; location.hash = '#/jobs'; const asked = await wait(() => document.querySelector('.backdrop')); await new Promise(r => setTimeout(r, 200));
+    ok('leaving a half-filled form asks first and stays', !!asked && location.hash === at && nf.isConnected && nf.value === 'نیمه‌کاره', location.hash);
+    if (asked) { key(document.body, 's', { code: 'KeyS', ctrlKey: true }); ok('the save key does not answer that question', !!document.querySelector('.backdrop')); [...asked.querySelectorAll('button')].find(b => b.textContent === 'نه').click(); }
+    key(document.body, 'س', { code: 'KeyS', ctrlKey: true }); ok('Ctrl+S saves on the Persian keyboard', !!(await wait(() => !S.dirty && document.querySelector('form.panel textarea[name=notes]') !== nf)) && (await GET('staff/customers/' + at.split('/')[2])).customer.notes === 'نیمه‌کاره');
+    location.hash = '#/jobs'; ok('after the save nothing is asked', !!(await wait(() => location.hash === '#/jobs' && document.querySelector('#main .filters') && !document.querySelector('.backdrop'))));
+    location.hash = '#/customer/new'; const n1 = await wait(() => document.activeElement && document.activeElement.matches('form.panel input[name=name]') && document.activeElement); ok('a new form opens with the caret in its first box', !!n1);
+    if (n1) {
+      set(n1, 'مشتری پشت‌سرهم'); set(n1.form.querySelector('.rows input[name=number]'), '0913' + mobile.slice(4)); n1.form.querySelector('button[name=again]').click();
+      const n2 = await wait(() => { const e = document.querySelector('form.panel input[name=name]'); return e && e !== n1 && document.activeElement === e && e; }); ok('"save and next" saves and gives an empty form', !!n2 && n2.value === '' && (await GET('staff/customers' + qs({ q: '0913' + mobile.slice(4) }))).items.length === 1);
+    }
     // permissions seen by this person
     ok('screens follow the permissions (nav items = areas with at least view)', document.querySelectorAll('aside nav a').length === NAV.filter(n => n[2]()).length);
     ok('every menu line and group heading has its own drawing', NAV.every(n => ICONS[n[0].slice(2) || 'home']) && NAV_GROUPS.every(g => ICONS['sec-' + g[0]]) && [...document.querySelectorAll('aside nav a, aside .navhead')].every(e => e.querySelector('.ico svg')));

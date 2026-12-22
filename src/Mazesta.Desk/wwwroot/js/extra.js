@@ -130,15 +130,16 @@ async function viewAccounts(q) {
   const vbox = suggest(vwho, async v => vendors.filter(x => x.name.includes(v)).slice(0, 10).map(x => [h('b', {}, x.name), () => go({ vendor: x.id })]), 'فروشنده پیدا نشد.');
   const top = h('div', { class: 'panel grid' }, field('حساب مشتری', cbox), field('حساب فروشنده / طرف حساب', vbox));
   if (!cid && !vid) return h('div', {}, title('حساب‌ها'), top, h('p', { class: 'muted' }, 'یک مشتری یا فروشنده را انتخاب کنید تا همهٔ خرید، فروش، دریافت و پرداخت‌هایش را مرتب ببینید.'));
-  const r = await GET(vid ? 'staff/suppliers/' + vid + '/account' : 'staff/customers/' + cid + '/account');
+  // the name is on this PC, the account is worked out by the site: the page opens at once and the account takes its place when it comes
+  const acc = GET(vid ? 'staff/suppliers/' + vid + '/account' : 'staff/customers/' + cid + '/account');
   let name = ''; if (vid) { name = (vendors.find(x => x.id === vid) || {}).name || ''; } else { try { name = (await GET('staff/customers/' + cid)).customer.name; } catch (e) { } }
-  const bal = r.balance, sum = vid ? (bal > 0 ? 'ما به ایشان ' + money(bal) + ' بدهکاریم' : bal < 0 ? 'ایشان به ما ' + money(-bal) + ' بدهکارند' : 'حساب تسویه است')
+  const sum = bal => vid ? (bal > 0 ? 'ما به ایشان ' + money(bal) + ' بدهکاریم' : bal < 0 ? 'ایشان به ما ' + money(-bal) + ' بدهکارند' : 'حساب تسویه است')
     : (bal > 0 ? 'ایشان ' + money(bal) + ' به ما بدهکارند' : bal < 0 ? 'ما ' + money(-bal) + ' به ایشان بدهکاریم' : 'حساب تسویه است');
   const TONE = t => /دریافت|مشتری به حساب|پرداخت ما/.test(t) ? 'ok' : /پرداخت به مشتری|خرید|فروش|سرویس|برگشت/.test(t) ? '' : '';
   const heads = vid ? ['تاریخ', 'نوع', 'شرح', 'روش / حساب', 'شمارهٔ پیگیری', 'خرید (بدهی ما)', 'پرداخت / کم‌شدن بدهی', 'مانده'] : ['تاریخ', 'نوع', 'شرح', 'روش / حساب', 'شمارهٔ پیگیری', 'بدهکار (طلب ما)', 'بستانکار (پرداخت او)', 'مانده'];
-  return h('div', {}, title('حساب ' + name, pill(sum, bal === 0 ? 'ok' : 'bad'), h('span', { class: 'pill' }, 'مبالغ به تومان')), top,
-    h('section', { class: 'panel' }, table(heads, r.ledger.map(x => h('tr', { class: 'click' + (x.dead ? ' muted' : ''), onclick: () => { if (x.ref === 'invoice') location.hash = '#/invoice/' + x.id; else if (x.ref === 'job') location.hash = '#/job/' + x.id; else if (x.ref === 'purchase') location.hash = '#/purchase/' + x.id; } },
-      h('td', { class: 'lat' }, x.at_j), h('td', {}, pill(x.type || '', TONE(x.type || ''))), h('td', {}, x.text), h('td', {}, x.how || ''), h('td', { class: 'lat' }, x.tx || ''), h('td', { class: 'lat' }, x.debit ? money(x.debit) : ''), h('td', { class: 'lat' }, x.credit ? money(x.credit) : ''), h('td', { class: 'lat' }, h('b', {}, money(x.balance))))), 'گردش مالی ثبت نشده است.')),
+  return h('div', {}, title('حساب ' + name, later(acc, r => pill(sum(r.balance), r.balance === 0 ? 'ok' : 'bad'), true), h('span', { class: 'pill' }, 'مبالغ به تومان')), top,
+    later(acc, r => h('section', { class: 'panel' }, table(heads, r.ledger.map(x => h('tr', { class: 'click' + (x.dead ? ' muted' : ''), onclick: () => { if (x.ref === 'invoice') location.hash = '#/invoice/' + x.id; else if (x.ref === 'job') location.hash = '#/job/' + x.id; else if (x.ref === 'purchase') location.hash = '#/purchase/' + x.id; } },
+      h('td', { class: 'lat' }, x.at_j), h('td', {}, pill(x.type || '', TONE(x.type || ''))), h('td', {}, x.text), h('td', {}, x.how || ''), h('td', { class: 'lat' }, x.tx || ''), h('td', { class: 'lat' }, x.debit ? money(x.debit) : ''), h('td', { class: 'lat' }, x.credit ? money(x.credit) : ''), h('td', { class: 'lat' }, h('b', {}, money(x.balance))))), 'گردش مالی ثبت نشده است.'))),
     h('p', { class: 'muted' }, vid ? 'پولی که مشتری به حساب این طرف ریخته (به جای ما) در ستون «پرداخت» آمده و از بدهی ما کم می‌شود؛ شمارهٔ پیگیری‌اش کنار آن است.' : 'مانده مثبت یعنی مشتری به ما بدهکار است. واریزی که مشتری به حساب دیگری زده، با نام آن طرف و شمارهٔ پیگیری در همین فهرست آمده.'));
 }
 

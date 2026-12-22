@@ -117,6 +117,7 @@ internal sealed partial class SiteSession : IDisposable
     public async Task<(int Status, JsonElement? Data, string? Error)> CallAsync(string method, string path, string? body, CancellationToken ct)
     {
         bool read = method == "GET";
+        if (!DeskRules.MethodAllowed(method) || !DeskRules.PathAllowed(path)) return (0, null, "درخواست مجاز نیست.");
         if (SignedOut) return (401, null, "اول وارد شوید.");
         // right after a save, what follows from it elsewhere (the invoice a payment was for) is still on its way: a record of another kind, which may be opened to be edited, waits for it.
         // Lists do not: they are drawn from what is here, and again when the changes land (Changed)
