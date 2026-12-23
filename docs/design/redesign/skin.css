@@ -307,3 +307,4 @@ input[type="checkbox"]:not(.switch):not(.check) { accent-color:var(--yellow); }
 /* the comparison inside a benchmark row, and the last result beside it */
 .panel .peers { --cmp:var(--paper-3); border:1px solid var(--rule); border-radius:18px; background:var(--ink-3); } .peers-head .btn.tint, .peers-head .btn.tint:hover:not(:disabled) { color:var(--paper); border-color:var(--rule-2); background:var(--ink-2); font-weight:600; }
 .spread:has(> .hy-big) { display:grid; justify-content:stretch; gap:2px; } .hy-big { text-align:start; } .hy-big small { display:block; }
+.hy-stand > .spread { display:flex; justify-content:space-between; align-items:center; gap:12px; } .btn.wide { justify-content:center; }

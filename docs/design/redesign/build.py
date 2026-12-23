@@ -112,6 +112,7 @@ modules["js/demo-overlay.js"] = patch(modules["js/demo-overlay.js"], "visible = 
 
 # The new 3D engine: better models, and one of its own for storage (hard disk beside an M.2), the network (a router) and the whole tower.
 modules["js/model3d.js"] = read(here / "model3d.js")
+modules["js/pages/benchmarks.js"] = patch(modules["js/pages/benchmarks.js"], 'into.replaceChildren(sub ? h("p", { class: "caption" }, sub) : null, ...[].concat(body).filter(Boolean))', 'into.replaceChildren(...[sub ? h("p", { class: "caption" }, sub) : null, ...[].concat(body)].filter(Boolean))')
 # replaceChildren writes a missing piece as the word "null": the app's own slip, to be fixed there too
 modules["js/pages/benchmarks.js"] = patch(modules["js/pages/benchmarks.js"], 'r.best ? h("div", { class: "spread" }, h("span", {}, t("Hy_Record"))', '...[r.best ? h("div", { class: "spread" }, h("span", {}, t("Hy_Record"))')
 modules["js/pages/benchmarks.js"] = patch(modules["js/pages/benchmarks.js"], 'icon("chart"), t("Hy_Details")), stand);', 'icon("chart"), t("Hy_Details")), stand].filter(Boolean));')
