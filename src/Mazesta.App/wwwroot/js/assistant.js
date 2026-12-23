@@ -9,7 +9,7 @@
 // Downloads are the AI page's (same bridge, "ai" event); the chat is this column's ("assistant" event).
 import { call, on } from "./bridge.js";
 import { t, fa } from "./i18n.js";
-import { h, icon, toast } from "./ui.js";
+import { h, icon, toast, ask } from "./ui.js";
 import { go, boot } from "./app.js";
 import { OUTCOME } from "./pages/tests.js";
 import { pageOfRun } from "./testrun.js";
@@ -32,7 +32,7 @@ export function mountAssistant(app, root) {
   const head = h("header", { class: "asst-head" }, h("span", { class: "ico" }, icon("chat")), h("h2", { class: "asst-title" }, t("Nav_Assistant")), state, h("span", { class: "grow" }), histBtn, newBtn, shut);
 
   const histList = h("div", { class: "asst-hist-list" });
-  const clearAll = h("button", { class: "btn quiet", type: "button", onclick: () => { if (confirm(t("Assist_DeleteAll_Confirm"))) exec("assistant.exec", "deleteAll"); } }, icon("x"), t("Assist_DeleteAll"));
+  const clearAll = h("button", { class: "btn quiet", type: "button", onclick: async () => { if (await ask(t("Assist_DeleteAll_Confirm"))) exec("assistant.exec", "deleteAll"); } }, icon("x"), t("Assist_DeleteAll"));
   const hist = h("section", { class: "asst-hist", "aria-label": t("Assist_History") }, h("h3", { class: "asst-hist-title" }, t("Assist_History")), histList, h("div", { class: "asst-hist-foot" }, clearAll));
 
   const gate = h("div", { class: "asst-gate" });

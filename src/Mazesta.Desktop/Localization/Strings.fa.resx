@@ -5220,4 +5220,5 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="HelpHow_Home_Machine_Title" xml:space="preserve"><value>تصویر را بکشید تا بچرخد.|روی هر قطعه یا عددش کلیک کنید تا صفحه‌اش باز شود.|روی فن کلیک کنید تا تنظیمات فن‌ها باز شود و روی مادربرد تا مشخصاتش را ببینید.</value></data>
   <data name="Help_Home_Help_Title" xml:space="preserve"><value>مشکل‌های رایج به زبان ساده، در صفحهٔ اول. هر کدام شما را به صفحه‌ای می‌برد که آن را بررسی یا درست می‌کند.</value></data>
   <data name="HelpHow_Home_Help_Title" xml:space="preserve"><value>صفحهٔ اول را باز کنید و نزدیک‌ترین مشکل به مشکل خودتان را پیدا کنید.|رویش کلیک کنید تا صفحهٔ درست باز شود.|اگر مطمئن نیستید، عیب‌یابی کامل سیستم را اجرا کنید.</value></data>
+  <data name="Ask_Title" xml:space="preserve"><value>مطمئنید؟</value></data>
 </root>

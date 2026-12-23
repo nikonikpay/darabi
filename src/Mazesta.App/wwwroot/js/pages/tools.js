@@ -4,7 +4,7 @@
 // button, is read back from Windows afterwards, and says what Windows answered; nothing runs on its own.
 import { call, on } from "../bridge.js";
 import { t, fa } from "../i18n.js";
-import { h, icon, toast } from "../ui.js";
+import { h, icon, toast, ask } from "../ui.js";
 import { box } from "../groups.js";
 import { dnsBox } from "./dns.js";
 import { netfixBox } from "./netfix.js";
@@ -177,7 +177,7 @@ export function mount(el) {
   // ——— Hosts ———
   const problemText = (p) => h("li", {}, t(p.problem === "address" ? "Tools_Hosts_BadAddress" : "Tools_Hosts_NoName", fa(p.line)), " ", h("code", {}, p.text));
   async function loadHosts() {
-    if (dirty && !confirm(t("Tools_Hosts_Discard"))) return;
+    if (dirty && !await ask(t("Tools_Hosts_Discard"))) return;
     try {
       const r = await call("hosts.read");
       editor.value = r.text; dirty = false; restoreBtn.disabled = !r.backup;

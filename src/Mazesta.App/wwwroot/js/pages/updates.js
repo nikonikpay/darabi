@@ -2,7 +2,7 @@
 // marked. The profile is read from the registry, not remembered: a policy changed outside the app shows as "custom", never as a profile.
 import { call } from "../bridge.js";
 import { t } from "../i18n.js";
-import { h, icon, toast } from "../ui.js";
+import { h, icon, toast, ask } from "../ui.js";
 
 const PROFILES = [
   { id: "Recommended", cls: "p-upd-rec", ico: "check", key: "Updates_Recommended" },
@@ -30,7 +30,7 @@ export function mount(el) {
     }));
   }
   async function apply(p, btn) {
-    if (p.id === "Disabled" && !confirm(t("Updates_ConfirmDisable"))) return;
+    if (p.id === "Disabled" && !await ask(t("Updates_ConfirmDisable"))) return;
     btn.disabled = true;
     try {
       const r = await call("tweaks.update", { profile: p.id });

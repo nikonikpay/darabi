@@ -6,7 +6,7 @@ import { call, on } from "../bridge.js";
 import { t, fa } from "../i18n.js";
 import { fmt } from "../format.js";
 import { hw, topNodes, pick, value, stats, subscribe, netRank } from "../store.js";
-import { h, val, icon, toast } from "../ui.js";
+import { h, val, icon, toast, ask } from "../ui.js";
 import { liveTile, percentOf, ratioOf } from "../tiles.js";
 import { go, boot } from "../app.js";
 import { contactLines } from "../contact.js";
@@ -31,7 +31,7 @@ export function mount(el) {
   const toggleWu = async () => {
     if (!wuState) return;
     const to = wuState === "Disabled" ? "Default" : "Disabled";
-    if (to === "Disabled" && !confirm(t("Updates_ConfirmDisable"))) return;
+    if (to === "Disabled" && !await ask(t("Updates_ConfirmDisable"))) return;
     try { const r = await call("tweaks.update", { profile: to }); showWu(r.update); toast(r.error ? t("Tweaks_Failed", t("Nav_Updates"), r.error) : t("Updates_Done", t(`Updates_${to}`)), r.error ? "fail" : "ok"); }
     catch (e) { toast(String(e.message || e), "fail"); }
   };

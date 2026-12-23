@@ -3,7 +3,7 @@
 // read back after every change; a one-off action (a restore point, removing temporary files) has no state and no undo.
 import { call, on } from "../bridge.js";
 import { t, fa } from "../i18n.js";
-import { h, icon, toast } from "../ui.js";
+import { h, icon, toast, ask } from "../ui.js";
 import { box } from "../groups.js";
 
 const STAMP = { Applied: ["pass", "Tweaks_State_Applied"], NotApplied: ["none", "Tweaks_State_NotApplied"], Partial: ["warn", "Tweaks_State_Partial"] };
@@ -78,7 +78,7 @@ export function mount(el) {
   async function go(back) {
     if (!ticked.size) return;
     const list = state.tweaks.filter((x) => ticked.has(x.id));
-    if (!back && list.some((x) => x.group === "Advanced") && !confirm(t("Tweaks_ConfirmAdvanced"))) return;
+    if (!back && list.some((x) => x.group === "Advanced") && !await ask(t("Tweaks_ConfirmAdvanced"))) return;
     run.disabled = undo.disabled = true; log.replaceChildren();
     try {
       const r = await call("tweaks.run", { ids: [...ticked], undo: back });

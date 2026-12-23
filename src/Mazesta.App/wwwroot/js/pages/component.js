@@ -11,6 +11,7 @@ import { mount as sensors } from "./monitoring.js";
 import { lanPanel } from "../lanpeer.js";
 import { bitlockerPanel } from "../bitlocker.js";
 import { driveAgePanel } from "../driveage.js";
+import { chartCard } from "../chartcard.js";
 
 const FIGURES = {
   Cpu: [["Overlay_Temp", ["CpuPackageTemp", "CpuTctlTdie"]], ["Overlay_Load", ["CpuTotalLoad"]], ["Overlay_Clock", ["CpuEffectiveClockAverage", "CpuCoreClockAverage", "CpuCoreClock"]], ["Overlay_Power", ["CpuPackagePower"]]],
@@ -41,6 +42,8 @@ export function mount(el, kind) {
     h("h2", { class: "plane-head lat" }, kind === "Memory" ? t(NAV[kind]) : kind === "Network" && net.internet && nodes[0]?.name === net.internet
       ? [t("Web_Net_Internet", nodes[0].name), ...nodes.slice(1).map((n) => "  ·  " + n.name)] : nodes.map((n) => n.name).join("  ·  ") || t(NAV[kind])),
     h("div", { class: "tiles compact" }, tiles.map((x) => x.el)));
+  // The first device's first two figures over the last ten minutes, so the overview says where the numbers came from.
+  const charts = nodes.length ? FIGURES[kind].map(([, roles]) => pick(nodes[0], ...roles)).filter(Boolean).slice(0, 2).map((s) => chartCard(s, { kind, nodeName: nodes[0].name, windowSec: () => 600 })) : [];
   const specs = h("div", { class: "cols spec", style: { marginTop: "4px" } });
   const sensorBox = h("div", {}), runSlot = h("div", {});
   const lan = kind === "Network" ? lanPanel() : null;
@@ -49,12 +52,12 @@ export function mount(el, kind) {
   const loadIo = () => call("drives.ioFaults").then((l) => { ioBox.hidden = !l.length; ioBox.replaceChildren(...l.map((f) => h("p", {}, t("Web_Storage_IoFault", f.drive, f.count, new Date(f.last).toLocaleDateString())))); });
   if (kind === "Storage") loadIo();
   const fixed = kind === "Storage" ? h("div", { class: "section", "data-a": "cable" }, ioBox, h("button", { class: "btn quiet", type: "button", title: t("Web_Storage_CableFixed_Hint"), onclick: () => call("drives.cableFixed").then(() => { load(); loadIo(); }) }, t("Web_Storage_CableFixed")), h("p", { class: "caption" }, t("Web_Storage_CableFixed_Hint"))) : null;
-  el.append(runSlot, band, lan?.el ?? "", ...(kind === "Storage" ? [driveAgePanel(), bitlockerPanel(), fixed] : []),
+  el.append(runSlot, band, charts.length ? h("div", { class: "part-charts" }, charts.map((c) => c.el)) : "", lan?.el ?? "", ...(kind === "Storage" ? [driveAgePanel(), bitlockerPanel(), fixed] : []),
     h("div", { class: "section" }, h("div", { class: "section-head" }, h("h2", { class: "h2" }, t("Web_Spec"))), specs),
     h("div", { class: "section" }, h("div", { class: "section-head" }, h("h2", { class: "h2" }, t("Nav_Monitoring"))), sensorBox));
   const offSensors = sensors(sensorBox, null, { kinds: [kind], page: PAGE[kind], runSlot });
 
-  function tick() { for (const x of tiles) x.update(); }
+  function tick() { for (const x of tiles) x.update(); for (const c of charts) if (c.el.offsetParent) { c.update(); c.refresh(); } }
   tick();
   const off = subscribe(tick);
   specs.append(h("p", { class: "page-lede" }, t("Spec_Loading")));

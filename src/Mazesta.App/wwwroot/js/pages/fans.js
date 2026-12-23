@@ -4,7 +4,7 @@
 // duty never goes below, and that the board gets its fans back when the app closes.
 import { call } from "../bridge.js";
 import { t } from "../i18n.js";
-import { h, icon } from "../ui.js";
+import { h, icon, ask } from "../ui.js";
 import { box } from "../groups.js";
 import { fanIcon } from "../schematic.js";
 
@@ -17,9 +17,9 @@ export function profileSaver(save) {
   let custom = [], editing = null;
   const match = (n) => custom.find((c) => c.toLowerCase() === n.trim().toLowerCase());
   const input = h("input", { class: "field fan-profile-name", type: "text", maxlength: 40, placeholder: t("Fans_Profile_Name"), "aria-label": t("Fans_Profile_Name") });
-  const btn = h("button", { class: "btn", type: "button", onclick: () => {
+  const btn = h("button", { class: "btn", type: "button", onclick: async () => {
     const name = input.value.trim(); if (!name) return;
-    const old = match(name); if (old && !confirm(t("Fans_Profile_ReplaceAsk", old))) return;
+    const old = match(name); if (old && !await ask(t("Fans_Profile_ReplaceAsk", old))) return;
     save(old || name); input.value = ""; label();
   } }, t("Fans_Profile_Save"));
   const over = h("button", { class: "btn primary", type: "button", hidden: true, onclick: () => save(editing) });

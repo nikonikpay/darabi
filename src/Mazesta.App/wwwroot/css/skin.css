@@ -129,7 +129,7 @@ svg .duo { fill:currentColor !important; fill-opacity:.2; stroke:none !important
 @supports not (backdrop-filter:blur(1px)) { :root { --glass:var(--ink-2); --glass-2:var(--ink-3); } }
 
 /* ——— the head of a page: a lit stage with the part on it, or plain words on the canvas ——— */
-.ribbon { border:0 !important; border-radius:28px; min-height:236px; padding:28px 32px; background:linear-gradient(180deg, var(--stage-a), var(--stage-b)) !important; box-shadow:var(--edge) !important; overflow:hidden; }
+.ribbon { border:0 !important; border-radius:28px; min-height:236px; padding:28px 32px; padding-inline-end:44%; background:linear-gradient(180deg, var(--stage-a), var(--stage-b)) !important; box-shadow:var(--edge) !important; overflow:hidden; }
 .ribbon::before { content:""; display:block; position:absolute; inset:auto 0 0; height:14px; background:repeating-linear-gradient(to right, var(--tick) 0 1px, transparent 1px 12px); } .ribbon::after { display:none; }
 .ribbon h1 { font-size:32px; font-weight:650; line-height:1.4; } .ribbon p { color:var(--paper-2); max-width:52ch; }
 .ribbon .rb-ico { width:48px; height:48px; display:grid; place-items:center; background:var(--glass); box-shadow:var(--edge); color:var(--paper); } .ribbon .rb-ico svg { width:22px; height:22px; }
@@ -313,3 +313,16 @@ input[type="checkbox"]:not(.switch):not(.check) { accent-color:var(--yellow); }
 @media (max-width:950px) { .index-list li { display:flex; align-items:center; } .index .tabs { flex-direction:row; padding:0; } }
 .pal-list button[aria-selected="true"] { background:var(--glass-2); }
 .index-search button.field { display:flex; align-items:center; justify-content:space-between; gap:8px; color:var(--paper-3); font:500 13px var(--fa); text-align:start; cursor:pointer; } .index-search kbd { font:600 11px var(--lat, Archivo); direction:ltr; padding:2px 7px; border-radius:7px; background:var(--ink-4); color:var(--paper-2); }
+
+/* ——— narrow pages: a small window, or the assistant's column open beside the page ——— */
+.ribbon:not(.flat) .orbit { width:42%; } .ribbon.flat { padding-inline-end:4px; }
+.part-charts { display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:14px; margin-top:14px; } .part-charts canvas.chart { height:200px; }
+.ov-show small { display:block; }
+.page.mz-has-list > :is(.seg, .chips) { justify-self:start; }
+.dash-dock { align-items:start; }
+.mon-groups .table td:first-child { min-width:132px; } .chart-bar { flex-wrap:wrap; }
+@media (max-width:1700px) { .app[data-asst="open"] .split:has(> .mon-groups) { grid-template-columns:minmax(0,1fr); } }
+@container (max-width:560px) {
+  .hy-bench .groups .q-row { grid-template-columns:20px 34px minmax(0,1fr) 32px 32px 32px; grid-template-areas:"check pict name chart play gear" ". . dur dur dur dur" ". . last last last last"; }
+  .hy .group > .panel-head { flex-wrap:wrap; } .hy .group .panel-title { white-space:nowrap; }
+}

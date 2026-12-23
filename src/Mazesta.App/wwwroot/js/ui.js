@@ -140,6 +140,18 @@ function build(box, chars) {
   }
 }
 
+// A question before something that matters, in the app's own window: true to go on, false for cancel or Escape. The first of several lines is its title.
+export function ask(text) {
+  return new Promise((done) => {
+    const [title, ...rest] = String(text).split(/\n+/);
+    const end = (v) => { box.close(); box.remove(); done(v); };
+    const box = h("dialog", { class: "sheet mz-ask", oncancel: (e) => { e.preventDefault(); end(false); } }, h("span", { class: "ask-ico" }, icon("alert")),
+      h("h2", {}, rest.length ? title : t("Ask_Title")), h("p", {}, rest.length ? rest.join("\n") : title),
+      h("div", { class: "ask-acts" }, h("button", { type: "button", class: "btn", autofocus: true, onclick: () => end(false) }, t("Tuning_Risk_Cancel")), h("button", { type: "button", class: "btn primary", onclick: () => end(true) }, t("Tuning_Risk_Continue"))));
+    document.body.append(box); box.showModal();
+  });
+}
+
 export function toast(text, kind = "") {
   const el = h("div", { class: `toast ${kind}` }, text);
   document.getElementById("toasts").append(el);

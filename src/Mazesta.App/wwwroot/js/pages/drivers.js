@@ -4,7 +4,7 @@
 // this computer (ticked, then installed one by one), and the devices Windows has no working driver for. Nothing is downloaded or installed but by a button and a confirmation.
 import { call, on } from "../bridge.js";
 import { t, fa, has } from "../i18n.js";
-import { h, icon, toast } from "../ui.js";
+import { h, icon, toast, ask } from "../ui.js";
 import { box } from "../groups.js";
 
 export function mount(el) {
@@ -49,8 +49,8 @@ export function mount(el) {
     if (s.amd && s.gpus.some((g) => g.vendor === "amd")) {
       const a = s.amd, job = a.mine ? a.job : { state: "idle" }, running = ["downloading", "verifying", "installing"].includes(a.job.state);
       kids.push(h("div", { class: "btn-row" },
-        h("button", { class: "btn primary", disabled: running || !!s.busy, onclick: () => {
-          if (confirm(t("Drivers_Amd_Confirm", a.version))) run("drivers.amdInstall");
+        h("button", { class: "btn primary", disabled: running || !!s.busy, onclick: async () => {
+          if (await ask(t("Drivers_Amd_Confirm", a.version))) run("drivers.amdInstall");
         } }, icon("update"), t("Drivers_Amd_Install", a.version)),
         job.state === "downloading" ? h("button", { class: "btn stop", onclick: () => run("drivers.cancel") }, icon("stop"), t("Test_Cancel")) : null));
       if (job.state !== "idle") {
@@ -76,8 +76,8 @@ export function mount(el) {
       const job = s.job, busy = ["downloading", "verifying", "installing"].includes(job.state);
       const chosen = line === "Studio" ? nv.studio : nv.gameReady;
       const cleanBox = h("input", { type: "checkbox", class: "check", checked: clean, onchange: (e) => { clean = e.target.checked; } });
-      const install = h("button", { class: "btn primary", disabled: busy || !line || !chosen || !!s.busy, onclick: () => {
-        if (confirm(t("Drivers_Nv_Confirm", t(`Drivers_Nv_${line}`), chosen.version, chosen.size ?? ""))) run("drivers.nvInstall", { line, clean });
+      const install = h("button", { class: "btn primary", disabled: busy || !line || !chosen || !!s.busy, onclick: async () => {
+        if (await ask(t("Drivers_Nv_Confirm", t(`Drivers_Nv_${line}`), chosen.version, chosen.size ?? ""))) run("drivers.nvInstall", { line, clean });
       } }, icon("update"), line ? t("Drivers_Nv_Install", t(`Drivers_Nv_${line}`)) : t("Drivers_Choose"));
       kids.push(h("div", { class: "btn-row" }, install, h("label", { class: "drv-clean" }, cleanBox, t("Drivers_Nv_Clean")),
         job.state === "downloading" ? h("button", { class: "btn stop", onclick: () => run("drivers.cancel") }, icon("stop"), t("Test_Cancel")) : null));
@@ -114,8 +114,8 @@ export function mount(el) {
         i.missing ? h("span", { class: "caption" }, t("Drivers_Board_MissingWhy"))
           : h("span", { class: "caption" }, t("Drivers_Installed"), ": ", i.installed ? h("span", { class: "lat" }, [i.installed, i.installedDate, i.device].filter(Boolean).join(" · ")) : t("Drivers_Board_None")),
         i.part === "Bios" ? h("small", { class: "caption" }, t("Drivers_Board_BiosNote")) : null,
-        can ? h("div", { class: "btn-row" }, h("button", { class: "btn", disabled: busy || !!s.busy, onclick: () => {
-          if (confirm(t("Drivers_Board_Confirm", i.title, i.version, i.size ?? ""))) run("drivers.boardInstall", { id: i.id });
+        can ? h("div", { class: "btn-row" }, h("button", { class: "btn", disabled: busy || !!s.busy, onclick: async () => {
+          if (await ask(t("Drivers_Board_Confirm", i.title, i.version, i.size ?? ""))) run("drivers.boardInstall", { id: i.id });
         } }, icon("update"), t("Drivers_Board_Install"))) : null);
     });
     if (rows.length) kids.push(h("ul", { class: "drv-list" }, rows));
@@ -160,8 +160,8 @@ export function mount(el) {
     if (done.length) kids.push(h("ul", { class: "drv-list" }, done.map((r) => h("li", {}, h("span", { class: `pill ${r.ok ? "pass" : "fail"}` }, t(r.ok ? "Drivers_Wu_Ok" : "Drivers_Wu_Bad")),
       h("span", { class: "lat" }, r.title), r.error ? h("span", { class: "caption lat" }, r.error === "licence" ? t("Drivers_Wu_Licence") : r.error) : null))));
     if (done.some((r) => r.reboot)) kids.push(h("p", { class: "banner" }, t("Drivers_Reboot")));
-    const install = h("button", { class: "btn primary", disabled: busy || picked.size === 0 || !!s.busy, onclick: () => {
-      if (confirm(t("Drivers_Wu_Confirm", fa(picked.size)))) run("drivers.wuInstall", { ids: [...picked] });
+    const install = h("button", { class: "btn primary", disabled: busy || picked.size === 0 || !!s.busy, onclick: async () => {
+      if (await ask(t("Drivers_Wu_Confirm", fa(picked.size)))) run("drivers.wuInstall", { ids: [...picked] });
     } }, icon("update"), t("Drivers_Wu_Install", fa(picked.size)));
     kids.push(h("div", { class: "btn-row" }, search, w.updates.length ? install : null, h("button", { class: "btn quiet", onclick: () => call("drivers.open", { what: "wu" }) }, icon("popout"), t("Drivers_Wu_Open"))));
     kids.push(h("p", { class: "note" }, t("Drivers_Wu_Note")));

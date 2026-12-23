@@ -24,7 +24,7 @@ function sectionsOf(page, id) {
   if (PARTS.includes(id)) {
     const [spec, sensors] = all(".section:not([data-a])");
     return tabs([
-      { name: t("Sec_Overview"), ic: "pulse", els: [...all(".part-plane"), ...all(".panel:not([data-a])"), ...all("[data-a=lan]")] },
+      { name: t("Sec_Overview"), ic: "pulse", els: [...all(".part-plane"), ...all(".part-charts"), ...all(".panel:not([data-a])"), ...all("[data-a=lan]")] },
       { name: t("Web_Spec"), ic: "doc", els: spec ? [spec] : [] }, { name: t("Sec_Sensors"), ic: "chart", els: sensors ? [sensors] : [] },
       { name: t("Sec_Tools"), ic: "wrench", els: [...all("[data-a=driveage]"), ...all("[data-a=bitlocker]"), ...all("[data-a=cable]"), ...all(".bl-panel:not([data-a])")] }]);
   }

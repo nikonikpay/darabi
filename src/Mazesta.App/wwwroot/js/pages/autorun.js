@@ -2,7 +2,7 @@
 // the same one Task Manager has). Both lists are searchable. Every answer is the state read back from Windows.
 import { call } from "../bridge.js";
 import { t, fa } from "../i18n.js";
-import { h, icon, toast } from "../ui.js";
+import { h, icon, toast, ask } from "../ui.js";
 import { box } from "../groups.js";
 
 export function mount(el) {
@@ -38,9 +38,9 @@ export function mount(el) {
     } catch (e) { fail(String(e.message || e)); }
     finally { root.inert = false; }
   }
-  function disable() {
+  async function disable() {
     if (!picked.size) { fail(t("Autorun_None_Picked")); return; }
-    if (!confirm(t("Autorun_Confirm", fa(picked.size)))) return;
+    if (!await ask(t("Autorun_Confirm", fa(picked.size)))) return;
     const names = [...picked]; picked.clear(); act("autorun.services", { names });
   }
   const matches = (...parts) => !query || parts.some((p) => (p || "").toLowerCase().includes(query));

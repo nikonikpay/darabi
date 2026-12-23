@@ -3,7 +3,7 @@
 // Google's, empty the DNS cache, and last the Winsock and IP reset, which needs a restart. The check is run again after the repairs.
 import { call } from "../bridge.js";
 import { t } from "../i18n.js";
-import { h, icon } from "../ui.js";
+import { h, icon, ask } from "../ui.js";
 import { box } from "../groups.js";
 
 const STEPS = ["adapter", "gateway", "internet", "dns", "web", "proxy"];
@@ -38,7 +38,7 @@ export function netfixBox(i) {
   async function repair() {
     const steps = FIXES.filter((id) => ticks.get(id).checked);
     if (!steps.length) { runMsg.className = "msg fail"; runMsg.textContent = t("NetFix_NoneTicked"); return; }
-    if (steps.includes("reset") && !confirm(t("NetFix_Reset_Confirm"))) return;
+    if (steps.includes("reset") && !await ask(t("NetFix_Reset_Confirm"))) return;
     check.disabled = fix.disabled = true; runMsg.className = "msg"; runMsg.textContent = t("Tools_Working"); results.replaceChildren();
     try {
       const r = await call("netfix.run", { steps, dns: dns.value });

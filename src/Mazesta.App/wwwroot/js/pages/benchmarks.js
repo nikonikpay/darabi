@@ -3,7 +3,7 @@
 // compares with it: only a better run replaces the record (the host keeps it, per system, in Data/benchmarks).
 import { call, on } from "../bridge.js";
 import { t, fa } from "../i18n.js";
-import { h, icon, toast } from "../ui.js";
+import { h, icon, toast, ask } from "../ui.js";
 import { setField, applies } from "./tests.js";
 import { lengthText } from "../duration.js";
 import { groupPanel, byPart } from "../groups.js";
@@ -60,7 +60,7 @@ export function benchList(component = null) {
   } }, icon("update"), t("Site_Runs_Send"));
   // Anyone's own latest results, as a page on the site with a link to pass on (no key needed; the computer's name is not sent).
   const share = h("button", { class: "btn quiet", title: t("Site_Share_Hint"), "data-a": "share-site", onclick: async () => {
-    if (!confirm(t("Site_Share_Confirm"))) return;
+    if (!await ask(t("Site_Share_Confirm"))) return;
     share.disabled = true;
     try {
       const r = await call("site.share");

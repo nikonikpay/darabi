@@ -5,7 +5,7 @@
 //  Nothing is shown as done that Windows did not take: the host reads every change back before it answers.
 import { call } from "../bridge.js";
 import { t, fa } from "../i18n.js";
-import { h, icon, toast } from "../ui.js";
+import { h, icon, toast, ask } from "../ui.js";
 import { box } from "../groups.js";
 
 export function mount(el) {
@@ -64,7 +64,7 @@ export function mount(el) {
     const rows = blocked.map((b) => row(b.name, b.path, h("span", { class: "sh-tail" },
       b.ours === false ? h("span", { class: "pill none", title: t("Shield_Other_Rule") }, t("Shield_Other_Rule")) : null,
       h("span", { class: `pill ${b.inbound && b.outbound ? "pass" : "warn"}` }, t(b.inbound && b.outbound ? "Shield_Both" : b.inbound ? "Shield_In" : "Shield_Out")),
-      h("button", { class: "btn", type: "button", disabled: busy, onclick: () => { if (b.ours !== false || confirm(`${t("Shield_Confirm_Other")}
+      h("button", { class: "btn", type: "button", disabled: busy, onclick: async () => { if (b.ours !== false || await ask(`${t("Shield_Confirm_Other")}
 
 ${b.path}`)) unblock(b.path); } }, t("Shield_Unblock")))));
     blockedList.replaceChildren(...(rows.length ? rows : [empty("Shield_None_Blocked")]));
@@ -117,13 +117,13 @@ ${b.path}`)) unblock(b.path); } }, t("Shield_Unblock")))));
   const unexclude = (path) => guard(async () => { await changeWith("shield.unexclude", path, "Shield_Done_Unexclude", nameOf(path)); await loadAv(); });
   async function changeWith(method, path, doneKey, name) {
     let r = await call(method, { path });
-    if (!r.ok && r.ask && confirm(`${r.confirm}\n\n${path}`)) r = await call(method, { path, force: true });
+    if (!r.ok && r.ask && await ask(`${r.confirm}\n\n${path}`)) r = await call(method, { path, force: true });
     finish(r, doneKey, name);
   }
   // The firewall and antivirus switches: asked first when the computer is left unguarded, then read back from Windows by the host.
   const fwSwitchNow = () => guard(async () => {
     const on = !!fw && fw.profiles.some((p) => !p.on);
-    if (!on && !confirm(t("Shield_Ask_FwOff"))) return;
+    if (!on && !await ask(t("Shield_Ask_FwOff"))) return;
     const r = await call("shield.fwSwitch", { on }); if (r.ok) toast(t(on ? "Shield_Done_FwOn" : "Shield_Done_FwOff"), "ok"); else toast(r.error, "fail");
     await loadFirewall();
   });

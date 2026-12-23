@@ -5,7 +5,7 @@
 // their publishers give against this card, with one suggestion for each kind.
 import { call, on } from "../bridge.js";
 import { t } from "../i18n.js";
-import { h, icon, toast } from "../ui.js";
+import { h, icon, toast, ask } from "../ui.js";
 
 const FIT = { Gpu: ["pass", "Ai_Fit_Gpu"], Split: ["warn", "Ai_Fit_Split"], Cpu: ["warn", "Ai_Fit_Cpu"], TooBig: ["fail", "Ai_Fit_TooBig"] };
 // A rough reading of generation speed: people read a chat answer at about 5-10 tokens a second.
@@ -78,7 +78,7 @@ export function mount(el) {
       h("span", { class: "grow" }),
       h("button", { class: "btn tint t-dark", disabled: !!run || s.downloading === m.id, onclick: () => exec("setPath", { id: m.id }) }, icon("swap"), t("Ai_ChangePath")),
       h("button", { class: "btn tint t-scan", onclick: () => exec("showFile", { id: m.id }) }, icon("folder"), t("Ai_ShowFile")),
-      m.downloaded || m.partial ? h("button", { class: "btn quiet", disabled: !!run || s.downloading === m.id, onclick: () => { if (confirm(t("Ai_ConfirmDelete", m.name))) exec("delete", { id: m.id }); } }, icon("x"), t("Ai_Delete")) : null);
+      m.downloaded || m.partial ? h("button", { class: "btn quiet", disabled: !!run || s.downloading === m.id, onclick: async () => { if (await ask(t("Ai_ConfirmDelete", m.name))) exec("delete", { id: m.id }); } }, icon("x"), t("Ai_Delete")) : null);
     const facts = h("dl", { class: "kv" },
       h("div", {}, h("dt", {}, t("Ai_File")), h("dd", { class: "num" }, m.size)),
       h("div", {}, h("dt", {}, t("Ai_Need")), h("dd", { class: "num" }, m.fit.need)),

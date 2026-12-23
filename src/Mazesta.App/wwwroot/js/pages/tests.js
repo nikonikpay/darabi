@@ -3,7 +3,7 @@
 // page only mirrors it. A test that did not run is never shown as passed.
 import { call, on } from "../bridge.js";
 import { t, fa } from "../i18n.js";
-import { h, icon } from "../ui.js";
+import { h, icon, ask } from "../ui.js";
 import { partOfId, part } from "../parts.js";
 import { groupPanel, byPart } from "../groups.js";
 import { liveView } from "../testlive.js";
@@ -36,7 +36,7 @@ export function mount(el) {
   const profiles = h("div", { class: "profiles", role: "group", "aria-label": t("Profile_Title") }), profileNote = h("p", { class: "caption profile-note", hidden: true });
   // The exit observation: for a machine that blue-screens as the program closes. Only ever on the user's own press, after a confirmation.
   const exitLast = h("p", { class: "caption", hidden: true }), exitHint = h("p", { class: "caption" });
-  const exitGo = h("button", { class: "btn", type: "button", onclick: () => { if (confirm(t("Exit_Confirm"))) call("exit.start").then((r) => { if (r && r.say) { exitLast.hidden = false; exitLast.textContent = r.say; } }); } }, t("Exit_Start"));
+  const exitGo = h("button", { class: "btn", type: "button", onclick: async () => { if (await ask(t("Exit_Confirm"))) call("exit.start").then((r) => { if (r && r.say) { exitLast.hidden = false; exitLast.textContent = r.say; } }); } }, t("Exit_Start"));
   const exitBox = h("div", { class: "profile-bar", "data-a": "exit" }, h("span", { class: "caption" }, t("Exit_Title")), exitGo, exitHint, exitLast);
   call("exit.state").then((s) => {
     if (!s) return;

@@ -3,7 +3,7 @@
 // turned off. Every answer is the state read back from Windows; a switch that Windows refused goes back to what Windows says and shows its error.
 import { call } from "../bridge.js";
 import { t, fa } from "../i18n.js";
-import { h, icon, toast } from "../ui.js";
+import { h, icon, toast, ask } from "../ui.js";
 import { box } from "../groups.js";
 
 const KINDS = [["input", "Wake_Kind_Input"], ["network", "Wake_Kind_Network"], ["usb", "Wake_Kind_Usb"], ["other", "Wake_Kind_Other"]];
@@ -43,7 +43,7 @@ export function mount(el) {
     } catch (e) { fail(String(e.message || e)); }
     finally { root.inert = false; }
   }
-  function turnAllOff() { if (confirm(t("Wake_AllOff_Confirm"))) act("wake.all", {}, "Wake_AllDone"); }
+  async function turnAllOff() { if (await ask(t("Wake_AllOff_Confirm"))) act("wake.all", {}, "Wake_AllDone"); }
 
   // A switch row: the name (and a second line), anything extra, and the switch. The change is asked of Windows, then the page shows what Windows says.
   function row(name, sub, checked, onChange, extra, disabled = false) {

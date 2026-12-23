@@ -2,7 +2,7 @@
 // acts only on what was picked there. Every answer is what Windows reported; "could not check" is never shown as "nothing found".
 import { call } from "../bridge.js";
 import { t } from "../i18n.js";
-import { h, icon, toast } from "../ui.js";
+import { h, icon, toast, ask } from "../ui.js";
 import { box } from "../groups.js";
 
 const lat = (s) => h("span", { class: "lat" }, s);
@@ -35,7 +35,7 @@ export function lockBox(i) {
     h("div", {}, h("b", {}, x.name), " ", h("span", { class: "caption" }, t(`Files_Lock_Kind_${x.kind}`), " · ", lat(`PID ${x.pid}`)), x.path ? h("small", {}, lat(x.path)) : null),
     x.canClose ? h("button", { class: "btn stop", onclick: () => close(x) }, t("Files_Lock_Close")) : h("span", { class: "caption" }, t("Files_Lock_Protected")));
   async function close(x) {
-    if (!confirm(t("Files_Lock_CloseAsk", x.name))) return;
+    if (!await ask(t("Files_Lock_CloseAsk", x.name))) return;
     const r = await call("locks.close", { paths, pid: x.pid, start: x.start });
     if (r.error) toast(t("Files_Lock_CloseFailed", x.name, r.error), "fail"); else toast(t("Files_Lock_Closed", x.name));
     find();
