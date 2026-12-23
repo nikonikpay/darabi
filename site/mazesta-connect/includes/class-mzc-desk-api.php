@@ -100,6 +100,7 @@ final class MZC_Desk_Api
             $buyer = self::buyer($a['id']); $own = (int) $old['asked_by'] === (int) $a['id'] && $old['asked_by'] > 0; $open = $old['status'] === 'open';   // until a buyer has taken it up
             if (!$buyer && !$own && !self::receiver($a['id'])) { return self::fail('جواب دادن به درخواست قطعه با انبار یا حسابداری است.', 403); }
             if (MZC_Rev::stale('shortage', $id, $p, $old['updated'])) { return self::fail('این درخواست در همین فاصله را کس دیگری عوض کرده است؛ دوباره بازش کنید.', 409, array('current' => self::short_out($old))); }
+            $p = MZC_Rev::untouched('shortage', $id, $p, array('status', 'ans_note'));
             $row = array('updated' => $now); $log = $old['log']; $new = isset($p['status']) ? (string) $p['status'] : $old['status'];
             if (isset($p['status']) && !isset(self::$short_statuses[$new])) { return self::fail('وضعیت درست نیست.', 422); }
             if (!$buyer) {

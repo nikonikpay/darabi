@@ -351,8 +351,8 @@ final class MZC_Api
         }
         if (!self::end($db, $ok)) { return self::fail('ذخیره نشد: ' . $db->last_error, 500); }
         if (!$old) { MZC_Tasks::start_for('build', $id, $a['id']); }   // the workflow of a new computer, which may set its first status
-        $b = MZC_Crm::build($id); $out = self::build_out($b, true, $a);
-        self::log($a, $old ? 'update' : 'create', 'build', $id, (string) ($b['invoice_no'] ?: $b['service_no']));
+        self::log($a, $old ? 'update' : 'create', 'build', $id, $row['invoice_no'] !== null ? (string) $row['invoice_no'] : (string) MZC_Crm::build($id)['service_no']);
+        $b = MZC_Crm::build($id); $out = self::build_out($b, true, $a);   // read after the log: an offline save may have been merged with another's there
         // a serial already on another system: said, not refused (a part can legitimately come back and be sold again)
         $warn = array();
         foreach ($b['parts'] as $x) {
@@ -374,6 +374,7 @@ final class MZC_Api
         $db = MZC_Crm::db(); $b = $id ? MZC_Crm::build($id) : null; if (!$b) { return self::fail('سیستم پیدا نشد.', 404); }
         if ($busy = self::locked_by_other($a, 'build', $id)) { return $busy; }
         if (isset($p['updated']) && (string) $p['updated'] !== (string) $b['updated']) { return self::fail('این سیستم در همین فاصله را کس دیگری عوض کرده است؛ دوباره بازش کنید.', 409, array('current' => self::build_out($b, false))); }
+        MZC_Rev::record('build', $id, 0, 'base');
         $db->update(self::t('builds'), array('status' => $st, 'delivered' => $st === 'delivered' ? 1 : 0, 'updated' => self::now()), array('id' => $id));
         self::log($a, 'status', 'build', $id, $b['status'] . ' → ' . $st);
         return self::ok(self::build_out(MZC_Crm::build($id), false));
@@ -441,7 +442,7 @@ final class MZC_Api
         if (!$old) { MZC_Tasks::start_for('job', $id, $a['id']); }
         $j = MZC_Crm::job($id);
         self::log($a, $old ? 'update' : 'create', 'job', $id, (string) $j['service_no']);
-        return self::ok(self::job_out($j, true, self::money_seen($a), self::cost_seen($a)), $old ? 200 : 201);
+        return self::ok(self::job_out(MZC_Crm::job($id), true, self::money_seen($a), self::cost_seen($a)), $old ? 200 : 201);
     }
 
     public static function rest_job_status($req)
@@ -452,6 +453,7 @@ final class MZC_Api
         $db = MZC_Crm::db(); $j = $id ? MZC_Crm::job($id) : null; if (!$j) { return self::fail('سرویس پیدا نشد.', 404); }
         if ($busy = self::locked_by_other($a, 'job', $id)) { return $busy; }
         if (isset($p['updated']) && (string) $p['updated'] !== (string) $j['updated']) { return self::fail('این سرویس در همین فاصله را کس دیگری عوض کرده است؛ دوباره بازش کنید.', 409, array('current' => self::job_out($j, false, self::money_seen($a)))); }
+        MZC_Rev::record('job', $id, 0, 'base');
         $row = array('status' => $st, 'service_done' => in_array($st, array('ready', 'delivered'), true) ? 1 : 0, 'updated' => self::now());
         if ($st === 'delivered' && !$j['closed_at']) { $row['closed_at'] = MZC_Crm::ymd(); }
         $db->update(self::t('jobs'), $row, array('id' => $id));

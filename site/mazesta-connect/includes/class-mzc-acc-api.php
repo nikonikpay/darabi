@@ -183,7 +183,7 @@ final class MZC_Acc_Api
         if (!is_int($r)) { return self::fail($r, 422); }
         $v = MZC_Acc::invoice($r);
         MZC_Api::log($a, $id ? 'update' : 'create', 'invoice', $r, $v['kind'] . ' ' . ($v['no'] ?: $v['title']));
-        return MZC_Api::ok(self::invoice_out($v, $a, true), $id ? 200 : 201);
+        return MZC_Api::ok(self::invoice_out(MZC_Acc::invoice($r), $a, true), $id ? 200 : 201);
     }
 
     public static function rest_finalize($req)
