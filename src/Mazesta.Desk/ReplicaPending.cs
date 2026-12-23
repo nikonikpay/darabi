@@ -21,6 +21,8 @@ internal sealed partial class Replica
         ["payments"] = """{"direction":"in","amount":0,"method":"cash","methodText":"","account":"","at":"","at_j":"","customer_id":0,"customer_name":"","vendor_id":0,"vendor_name":"","via_id":0,"via_name":"","via_account":"","confirmed":1,"confirmed_at":"","confirmed_at_j":"","confirmed_by":"","invoice_id":0,"invoice_no":null,"purchase_id":0,"category":"","tx":"","notes":"","cheque":null}""",
         ["ships"] = """{"part_name":"","serial":"","problem":"","sent_at":"","sent_at_j":"","tracking":"","vendor_id":0,"vendor_name":"","vendor_reply":"","received_at":"","received_at_j":"","fix_notes":"","back_part":"","back_serial":"","shelf":"","picked_up":0,"owner":"","customer_id":0,"customer_name":"","ref":"","customer_reply":"","state":"sent","stateText":""}""",
         ["shortages"] = """{"ans_note":"","invoice_id":0,"asked_by":0,"history":[],"name":"","qty":1,"kind":"other","kindText":"","ref":"","customer_id":0,"customer_name":"","status":"open","statusText":"","note":"","vendor_id":0,"vendor_name":"","who":"","created_j":""}""",
+        // (made by this person, who may still change it; its steps' buttons wait for the site)
+        ["tasks"] = """{"title":"","body":"","status":"open","statusText":"در جریان","progress":0,"percent":0,"priority":0,"due_at":"","due_at_j":"","flow_id":0,"flow_name":"","steps":[],"step":0,"marks":[],"confirm":false,"ref_kind":"","ref_id":0,"ref_label":"","customer_id":0,"customer_name":"","customer_mobile":"","created_by":0,"who":"","created_j":"","done_at_j":"","mine":false,"can_act":false,"by_me":true,"boss":true,"log":[]}""",
     };
 
     public static bool Shows(string kind) => Blank.ContainsKey(kind);
@@ -46,7 +48,7 @@ internal sealed partial class Replica
             {
                 var doc = (JsonObject)JsonNode.Parse(blank)!; doc["id"] = q.Temp; Overlay(doc, body);
                 foreach (var (k, v) in body) if (!doc.ContainsKey(k) && k is not ("force" or "updated" or "c_name" or "c_mobile" or "c_mobile2")) doc[k] = v?.DeepClone();
-                Dress(kind, doc, body); doc["pending"] = true; (mine ??= new(all))[q.Temp] = new Row(doc);
+                Dress(kind, doc, body); if (kind == "tasks") NewTask(doc, q.At); doc["pending"] = true; (mine ??= new(all))[q.Temp] = new Row(doc);
             }
             else if (q.Error is null && Num(body, "id") is > 0 and var id && (mine ?? all).TryGetValue(id, out var row))
             {
@@ -110,6 +112,7 @@ internal sealed partial class Replica
             case "payments": o["methodText"] = Text(Str(o, "method"), "acc", "methods");
                 if (o["cheque"] is JsonObject cheque) { cheque["due_at_j"] = Jalali(Str(cheque, "due_at")); if (Str(cheque, "status").Length == 0) { cheque["status"] = "pending"; cheque["statusText"] = Text("pending", "acc", "chequeStatuses"); } }
                 break;
+            case "tasks": o["priority"] = IsTrue(o, "priority") || Num(o, "priority") > 0 ? 1 : 0; break;
             case "ships":
                 string state = Num(o, "picked_up") != 0 || IsTrue(o, "picked_up") ? "done" : Str(o, "received_at").Length > 0 ? "back" : "sent";
                 o["state"] = state; o["stateText"] = state switch { "done" => "تحویل شد", "back" => "برگشته، تحویل نشده", _ => "نزد گارانتی" }; break;
@@ -117,6 +120,29 @@ internal sealed partial class Replica
                 o["kindText"] = Str(o, "kind") switch { "invoice" => "فاکتور", "job" => "سرویس", "build" => "سیستم نو", _ => "سایر" };
                 o["statusText"] = Str(o, "status") switch { "open" => "درخواست تازه", "looking" => "در حال پیدا کردن", "bought" => "خریداری شد", "arrived" => "رسید", "cancelled" => "لغو شد", var s => s }; break;
         }
+    }
+
+    /// <summary>What the site fills in when it makes a task: the steps and name of its workflow, the record it is about, and whose turn it is (as MZC_Tasks::acts: the first step's people, or its maker's when it names nobody).</summary>
+    private void NewTask(JsonObject o, DateTime at)
+    {
+        var me = _texts?["me"] as JsonObject; long uid = me is null ? 0 : Num(me, "id"); o["created_by"] = uid; o["who"] = me is null ? "" : Str(me, "name");
+        o["created_j"] = Jalali(at.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)) + at.ToString(" HH:mm", CultureInfo.InvariantCulture);
+        string kind = Str(o, "ref_kind"), no = "";
+        if (kind is "build" or "job" && Holds(kind + "s") && View(kind + "s").TryGetValue(Num(o, "ref_id"), out var about))
+        {
+            var r = about.Doc; no = kind == "build" && Str(r, "invoice_no") is { Length: > 0 } inv ? inv : Str(r, "service_no");
+            o["ref_label"] = string.Join(' ', new[] { kind == "build" ? "سیستم" : "سرویس", no, "—", Str(r, kind == "build" ? "title" : "device") }.Where(x => x.Length > 0)).Trim(' ', '—');
+            if (Num(o, "customer_id") == 0) { o["customer_id"] = Num(r, "customer_id"); o["customer_name"] = Str(r, "customer_name"); o["customer_mobile"] = Str(r, "customer_mobile"); }
+        }
+        if (Num(o, "flow_id") is > 0 and var flow && Holds("flows") && View("flows").TryGetValue(flow, out var f))
+        {
+            o["flow_name"] = Str(f.Doc, "name"); o["steps"] = f.Doc["steps"]?.DeepClone() ?? new JsonArray(); o["boss"] = false;   // its steps are the workflow's: nothing to change before it is made
+            if (Str(o, "title").Length == 0) o["title"] = Str(f.Doc, "name") + (no.Length > 0 ? " — " + no : "");
+        }
+        if ((o["steps"] as JsonArray)?.FirstOrDefault() is not JsonObject first) return;
+        bool Has(string list, Func<string, bool> mine) => first[list] is JsonArray l && l.Any(x => x is not null && mine(x is JsonObject n ? Str(n, "id") + Str(n, "key") : x.ToString()));
+        var roles = (me?["roles"] as JsonArray)?.OfType<JsonObject>().Select(r => Str(r, "key")).ToHashSet() ?? [];
+        o["mine"] = !Has("users", _ => true) && !Has("roles", _ => true) || Has("users", x => x == uid.ToString(CultureInfo.InvariantCulture)) || Has("roles", roles.Contains);
     }
 
     internal static string Jalali(string day)

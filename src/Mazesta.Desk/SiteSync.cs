@@ -104,7 +104,12 @@ internal sealed partial class SiteSession
         _cache.Put("x:shortages", o.ToJsonString());
     }
 
-    private JsonObject? Config() => _cache.Get("staff/config") is { } c ? JsonNode.Parse(c.Json) as JsonObject : null;
+    /// <summary>The site's settings as last heard, with who is signed in ("me").</summary>
+    private JsonObject? Config()
+    {
+        if (_cache.Get("staff/config") is not { } c || JsonNode.Parse(c.Json) is not JsonObject o) return null;
+        if (_cache.Get("staff/me") is { } me) o["me"] = JsonNode.Parse(me.Json); return o;
+    }
 
     private JsonElement? FromCopy(string path)
     {

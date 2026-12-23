@@ -4,7 +4,7 @@ NAV.push(['#/tasks', 'کارهای من', hasTasks], ['#/flows', 'گردش کا�
 routes.push([/^\/tasks$/, (m, q) => viewTasks(q)], [/^\/task\/(new|\d+)$/, (m, q) => viewTask(m[1], q)], [/^\/flows$/, () => viewFlows()], [/^\/flow\/(new|\d+)$/, m => viewFlow(m[1])]);
 
 const team = () => S.cfg.team || [], teamRoles = () => S.cfg.teamRoles || {};
-const whoNames = s => [...(s.roles || []).map(r => r.label || teamRoles()[r] || r), ...(s.users || []).map(u => u.name || (team().find(p => p.id === u) || {}).name || '؟')];
+const whoNames = s => [...(s.roles || []).map(r => r.label || teamRoles()[r] || r), ...(s.users || []).map(u => u.name || (team().find(p => p.id === u) || (u === S.me.id ? S.me : {})).name || '؟')];
 const TASK_TONE = { open: '', blocked: 'bad', review: 'warn', done: 'ok', cancelled: '' };
 const overdue = t => t.due_at && !['done', 'cancelled'].includes(t.status) && t.due_at < today();
 
@@ -41,6 +41,7 @@ function actDialog(t, action, label) {
 }
 
 function taskButtons(t) {
+  if (isTemp(t.id)) return [waits(t)];   // (nobody else has it yet)
   if (S.waitingTasks && S.waitingTasks.has(t.id + ':' + t.step)) return [pill('ثبت شما در صف فرستادن است')];
   const b = (action, label, cls) => h('button', { type: 'button', class: 'btn ' + (cls || ''), onclick: () => actDialog(t, action, label) }, label);
   const out = [];
@@ -103,12 +104,12 @@ async function viewTask(id, q) {
     h('div', {}, h('b', {}, l.actionText), l.stepTitle ? h('span', { class: 'muted' }, ' — ' + l.stepTitle) : null, l.progress != null ? pill(l.progress + '٪') : null, l.note ? h('p', {}, l.note) : null))));
   const closed = ['done', 'cancelled'].includes(t.status);
   return h('div', {}, title(t.title, pill(t.statusText, TASK_TONE[t.status]), t.boss ? h('a', { class: 'btn', href: `#/task/${t.id}?edit=1` }, 'ویرایش') : null,
-    t.boss ? h('button', { class: 'btn', onclick: async () => { if (await ask(closed ? 'این کار دوباره باز شود؟' : 'این کار لغو شود؟', closed ? 'باز شود' : 'لغو شود')) taskAct(t, closed ? 'reopen' : 'cancel'); } }, closed ? 'باز کردن دوباره' : 'لغو کار') : null),
+    t.boss && !isTemp(t.id) ? h('button', { class: 'btn', onclick: async () => { if (await ask(closed ? 'این کار دوباره باز شود؟' : 'این کار لغو شود؟', closed ? 'باز شود' : 'لغو شود')) taskAct(t, closed ? 'reopen' : 'cancel'); } }, closed ? 'باز کردن دوباره' : 'لغو کار') : null),
     h('div', { class: 'panel' }, h('p', { class: 'muted' }, 'از ' + t.who + ' در ' + t.created_j, t.due_at_j ? ' · تا ' + t.due_at_j : '', t.flow_name ? ' · گردش کار «' + t.flow_name + '»' : '', t.confirm ? ' · پایان با تأیید سازنده' : ''),
       t.ref_label ? h('p', {}, 'مربوط به: ', h('a', { href: `#/${t.ref_kind}/${t.ref_id}` }, t.ref_label)) : null, t.customer_name ? h('p', {}, 'مشتری: ' + t.customer_name + ' ', h('span', { class: 'lat muted' }, t.customer_mobile)) : null, t.body ? h('p', { class: 'body' }, t.body) : null,
       pipeline(t, true), h('div', { class: 'meter' }, h('span', { style: `inline-size:${t.percent}%` }), h('b', { class: 'lat' }, t.percent + '٪')),
       t.marks.length ? h('p', {}, 'تا اینجا انجام داده‌اند: ' + t.marks.map(m => m.name).join('، ')) : null,
-      h('div', { class: 'row' }, taskButtons(t), h('button', { type: 'button', class: 'btn', onclick: () => actDialog(t, 'note', 'یادداشت') }, '+ یادداشت'))),
+      h('div', { class: 'row' }, taskButtons(t), isTemp(t.id) ? null : h('button', { type: 'button', class: 'btn', onclick: () => actDialog(t, 'note', 'یادداشت') }, '+ یادداشت'))),
     h('section', { class: 'panel' }, h('h3', {}, 'آنچه گذشت'), log));
 }
 
@@ -168,7 +169,7 @@ async function taskForm(t, q) {
     const body = { title: f.title.value, body: f.body.value, due_at: f.due.value };
     if (saved) body.flow_id = +f.flow.value; else Object.assign(body, { steps: editor.get(), priority: $('input', f.priority).checked, confirm: $('input', f.confirm).checked });
     if (t) Object.assign(body, { id: t.id, updated: t.updated }); else if (rk) Object.assign(body, { ref_kind: rk, ref_id: +rid });
-    try { const r = await POST('staff/tasks', body); if (r.queued) location.hash = '#/tasks'; else { toast(t ? 'ذخیره شد.' : 'کار ساخته و فرستاده شد.'); location.hash = '#/task/' + r.id; } taskBadge(); } catch (err) { fail(err); }
+    try { const r = await POST('staff/tasks', body); if (r.queued) location.hash = r.id ? '#/task/' + r.id : '#/tasks'; else { toast(t ? 'ذخیره شد.' : 'کار ساخته و فرستاده شد.'); location.hash = '#/task/' + r.id; } taskBadge(); } catch (err) { fail(err); }
   };
   return h('div', {}, title(t ? 'ویرایش کار' : 'کار تازه'), rk ? h('p', { class: 'muted' }, 'برای ', h('a', { href: `#/${rk}/${rid}` }, rk === 'build' ? 'این سیستم' : 'این سرویس')) : null,
     h('form', { class: 'panel grid', onsubmit: save }, flows.length ? field('از روی گردش کار آماده', f.flow) : null, field('عنوان', f.title, '', 'wide'), field('توضیح', f.body, '', 'wide'), field('مهلت', f.due), own, box,
@@ -183,7 +184,7 @@ function workflowPanel(kind, rec) {
     const running = new Set(t.items.filter(x => !['done', 'cancelled'].includes(x.status)).map(x => x.flow_id));
     const flows = f.items.filter(x => x.active && (x.kind === kind || x.kind === 'general') && !running.has(x.id));
     box.append(t.items.length ? h('div', { class: 'tasks one' }, t.items.map(taskCard)) : h('p', { class: 'muted' }, 'برای این پرونده کاری ثبت نشده است.'),
-      h('div', { class: 'row' }, flows.map(x => h('button', { type: 'button', class: 'btn', onclick: async () => { if (!await ask('گردش کار «' + x.name + '» برای این پرونده شروع شود؟', 'شروع')) return; try { await POST('staff/tasks', { flow_id: x.id, ref_kind: kind, ref_id: rec.id }); toast('شروع شد.'); route(); taskBadge(); } catch (e) { fail(e); } } }, 'شروع «' + x.name + '»')),
+      h('div', { class: 'row' }, flows.map(x => h('button', { type: 'button', class: 'btn', onclick: async () => { if (!await ask('گردش کار «' + x.name + '» برای این پرونده شروع شود؟', 'شروع')) return; try { const r = await POST('staff/tasks', { flow_id: x.id, ref_kind: kind, ref_id: rec.id }); if (!r.queued) toast('شروع شد.'); route(); taskBadge(); } catch (e) { fail(e); } } }, 'شروع «' + x.name + '»')),
         h('a', { class: 'btn', href: `#/task/new?ref=${kind}:${rec.id}` }, '+ کار برای این پرونده')));
   }, e => box.append(h('p', { class: 'muted' }, e.message)));
   return box;

@@ -37,7 +37,7 @@ public sealed partial class OfflineQueue
             if (d.RootElement.ValueKind != JsonValueKind.Object) return false;
             if (versioned) return true;
             if (!d.RootElement.TryGetProperty("id", out var id)) return true;
-            return id.ValueKind == JsonValueKind.Null || (id.ValueKind == JsonValueKind.Number && id.TryGetInt64(out long n) && n == 0);
+            return id.ValueKind == JsonValueKind.Null || (id.ValueKind == JsonValueKind.Number && id.TryGetInt64(out long n) && (n == 0 || path == "staff/tasks" && IsTemp(n)));   // (a task still in the queue is changed there)
         }
         catch (JsonException) { return false; }
     }

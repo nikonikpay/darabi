@@ -39,7 +39,7 @@ public class OfflineRecordsTests : IDisposable
             _ = Task.Run(async () => { while (true) { HttpListenerContext c; try { c = await _http.GetContextAsync(); } catch (Exception e) when (e is HttpListenerException or ObjectDisposedException) { return; } Answer(c); } });
         }
 
-        private static readonly string[] Kinds = ["customers", "products", "builds", "jobs", "invoices", "payments", "ships", "shortages"];
+        private static readonly string[] Kinds = ["customers", "products", "builds", "jobs", "invoices", "payments", "ships", "shortages", "tasks", "flows"];
         public long Put(string kind, string json) { var o = (JsonObject)JsonNode.Parse(json)!; long id = _next++; o["id"] = id; o["updated"] = "u" + _seq++; Kept[kind][id] = o; return id; }
 
         private void Answer(HttpListenerContext c)
@@ -60,6 +60,7 @@ public class OfflineRecordsTests : IDisposable
         private (int, string) Work(HttpListenerContext c, string path, string sent)
         {
             if (path == "staff/login") return (200, "{\"token\":\"" + new string('a', 64) + "\",\"name\":\"x\"}");
+            if (path == "staff/me") return (200, """{"id":7,"name":"علی","roles":[{"key":"assembler","label":"اسمبل"}]}""");
             if (path == "staff/config") return (200, """{"jobStatuses":{"received":"پذیرش شد"},"groups":{"customer":"مشتری"},"acc":{"kinds":{"sale":"فاکتور فروش"},"statuses":{"draft":"پیش‌نویس"},"methods":{"cash":"نقد"}}}""");
             if (path == "staff/sync")
             {
@@ -113,6 +114,24 @@ public class OfflineRecordsTests : IDisposable
         // a page still open on the first number gets the real record, and there is one of each
         Assert.Equal(cid.ToString(), S(await Get("staff/customers/" + c), "customer", "id")); Assert.Equal(1, (await Get("staff/jobs")).GetProperty("total").GetInt32()); Assert.Equal(0, _site.Queue.Pending);
         await Post("staff/jobs", $$"""{"id":{{j}},"notes":"بعد"}""", 200); Assert.Equal("بعد", Assert.Single(_web.Kept["jobs"]).Value["notes"]!.ToString());
+    }
+
+    [Fact]
+    public async Task A_task_and_a_workflow_started_without_the_site_are_in_the_lists_and_on_their_record_and_are_made_once()
+    {
+        long flow = _web.Put("flows", """{"name":"ساخت سیستم","kind":"job","active":true,"steps":[{"title":"اسمبل","users":[],"roles":["assembler"],"all":false},{"title":"کنترل","users":[9],"roles":[],"all":false}]}""");
+        await In(); await Get("staff/me"); _web.Down = true;
+        long j = Id(await Post("staff/jobs", """{"id":0,"device":"لپ‌تاپ","status":"received","received_at":"2026-12-23","parts":[]}"""));
+        var run = await Post("staff/tasks", $$"""{"flow_id":{{flow}},"ref_kind":"job","ref_id":{{j}}}""");
+        Assert.Equal(("ساخت سیستم", "علی", "True"), (S(run, "title"), S(run, "who"), S(run, "mine"))); Assert.Equal(2, run.GetProperty("steps").GetArrayLength()); Assert.Equal("سرویس — لپ‌تاپ", S(run, "ref_label"));
+        long own = Id(await Post("staff/tasks", """{"title":"زنگ به مشتری","body":"","due_at":"2026-12-24","priority":true,"confirm":false,"steps":[{"title":"زنگ","users":[9],"roles":[]}]}"""));
+        async Task<int> Box(string q) => (await Get("staff/tasks?" + q)).GetProperty("total").GetInt32();
+        Assert.Equal((1, 2, 0, 1), (await Box("box=mine"), await Box("box=sent"), await Box("box=done"), await Box($"ref_kind=job&ref_id={j}")));   // the second is another person's turn
+        Assert.Equal(own, Id((await Get("staff/tasks?box=all")).GetProperty("items")[0])); Assert.Equal("1405/10/03", S(await Get("staff/tasks/" + own), "due_at_j"));   // the urgent one first
+        Assert.Equal("زنگ دوباره", S(await Post("staff/tasks", $$"""{"id":{{own}},"title":"زنگ دوباره"}"""), "title"));
+        _web.Down = false; Assert.Equal((3, 0, false), await _site.FlushAsync(None));
+        Assert.Equal(2, _web.Kept["tasks"].Count); Assert.Equal(Assert.Single(_web.Kept["jobs"]).Key.ToString(), _web.Kept["tasks"].Values.Single(t => t["flow_id"] is not null)["ref_id"]!.ToString());
+        Assert.Equal("زنگ دوباره", _web.Kept["tasks"].Values.Single(t => t["flow_id"] is null)["title"]!.ToString()); Assert.Equal(2, await Box("box=all"));
     }
 
     [Fact]
