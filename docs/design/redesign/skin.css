@@ -155,3 +155,6 @@ dialog.pal::backdrop { background:rgb(0 0 0 / .65); }
 /* the home page's own shortcuts: neutral keys, four to a row */
 .dash-page .status-card .quick button, .dash-page .quick button { --hue:var(--yellow) !important; }
 .dash-page > .quick, .dash-page .section .quick { grid-template-columns:repeat(4, minmax(0,1fr)); }
+
+.tw-grid:has(> .mz-off), .fan-cards:has(> .mz-off) { grid-template-columns:minmax(0,1fr) !important; }
+.page > .tw-grid, .page > .ai-models { margin-top:0; }

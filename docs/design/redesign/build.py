@@ -105,6 +105,10 @@ demo = patch(demo, 'case "tests.state": return tests();', """case "tests.state":
 # The whole-machine specification list (the system page) with the board in it: the demo only had the processor there.
 demo = patch(demo, 'DEMO_SPECS[p.kind || "Cpu"] || DEMO_SPECS.Cpu', """(p.kind ? DEMO_SPECS[p.kind] || DEMO_SPECS.Cpu : [{ title: strings.Web_Kind_Motherboard, rows: [R("سازنده", "ASUSTeK COMPUTER INC."), R("مدل", "ROG STRIX X570-E GAMING"), R("چیپست", "AMD X570"), R("نسخهٔ BIOS", "4602")] }, ...Object.values(DEMO_SPECS).flat(), ...demoDrives()])""")
 modules["js/demo.js"] = demo
+# The overlay page hides its settings while the overlay is off; the mockup opens with it on so they can be seen.
+# Same for lights: the mockup opens with them started, so the parts and effects are there.
+modules["js/demo.js"] = patch(modules["js/demo.js"], "let rgbOn = false", "let rgbOn = true")
+modules["js/demo-overlay.js"] = patch(modules["js/demo-overlay.js"], "visible = false", "visible = true")
 
 # 3D pictures for storage (M.2, hard disk or SATA SSD, by the drive's own name) and the network card.
 modules["js/model3d.js"] = patch(modules["js/model3d.js"], " }else{\n box(0,0,0,2.7,3.26,.1,0x18272b)", r""" }else if(kind==='drive'){

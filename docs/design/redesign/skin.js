@@ -128,6 +128,18 @@ function sections(page, id) {
       { name: "ابزارها و تست", ic: "wrench", els: [...all("[data-a=driveage]"), ...all("[data-a=bitlocker]"), ...all("[data-a=cable]"), ...all(".bl-panel:not([data-a])")] },
     ].filter((i) => i.els.length) };
   }
+  const q = (sel) => [...page.querySelectorAll(`:scope > ${sel}`)];
+  const tabs = (items) => ({ kind: "tabs", items: items.filter((i) => i.els.length) });
+  if (id === "tweaks") return tabs([...page.querySelectorAll(":scope > .tw-grid > .tw-col")].map((col, i) => ({ name: text(col.querySelector(".panel-title, h2, h3")), ic: i ? "doc" : "wrench", els: [col] })));
+  if (id === "ai") return tabs([{ name: "مدل‌های گفتگو", ic: "pulse", els: [...q(".ai-top"), ...q(".ai-models")] },
+    { name: "تولید عکس، ویدئو و صدا", ic: "chart", els: [...q(".ai-gen-head"), ...q(".ai-gen")] }]);
+  if (id === "monitoring") return tabs([{ name: "سنسورها و نمودارها", ic: "chart", els: [...q(".toolbar"), ...q(".split")] },
+    { name: "گزارش زندهٔ آزمون", ic: "pulse", els: q(".run-panel") }]);
+  if (id === "fans") {
+    const cards = [...page.querySelectorAll(".fan-cards > .fan-card")], common = [...q(".panel"), ...q(".btn-row")];
+    const item = (card) => ({ els: [card], name: text(card.querySelector(".panel-title")), sub: text(card.querySelector(".panel-sub")) || "منحنی و سرعت این فن", icon: card.querySelector(".panel-head .ico svg") });
+    return { kind: "list", items: cards.length > 1 ? [{ els: [...common, ...cards], name: "همهٔ فن‌ها", sub: "پروفایل یک‌جا و نمای کلی", ic: "fan" }, ...cards.map(item)] : [] };
+  }
   return null;
 }
 
@@ -156,7 +168,8 @@ function show(page, id, i, again) {
   const s = page.mz; chosen.set(id, i);
   if (!again) s.items[i].go?.();
   else if (s.items[i].go && s.items[i].els[0].classList.contains("tl-off")) s.items[i].go();
-  s.items.forEach((it, j) => { for (const el of it.els) el.classList.toggle("mz-off", j !== i); });
+  const on = new Set(s.items[i].els);   // a box may belong to more than one section (all fans, and its own)
+  for (const it of s.items) for (const el of it.els) el.classList.toggle("mz-off", !on.has(el));
   for (const b of page.querySelectorAll(":scope > .mz-nav button")) b.setAttribute("aria-current", String(+b.dataset.i === i));
 }
 // The search and the palette mark a box: the section holding it comes on screen first.
@@ -165,14 +178,16 @@ document.addEventListener("reveal", (e) => {
   if (i >= 0) show(page, pageId(), i);
 });
 
+document.addEventListener("click", (e) => { const page = e.target.closest?.(".btn.stop") && stage.querySelector(".page"); if (page) page.dataset.stopped = 1; }, true);
 // A run page says where the person is: choose, run, read the result.
 function steps(page) {
   const id = pageId(); if (id !== "tests" && id !== "benchmarks") return;
   const hy = page.querySelector(".hy"); if (!hy) return;
   let bar = page.querySelector(".mz-steps");
   if (!bar) { bar = h("ol", { class: "mz-steps" }, ["انتخاب کنید", "اجرا", "نتیجه"].map((x) => h("li", {}, x))); hy.before(bar); }
-  const run = hy.classList.contains("is-run"); if (run) page.dataset.ran = 1;
-  const at = run ? 1 : page.dataset.ran ? 2 : 0;
+  const run = hy.classList.contains("is-run"); if (run && !page.dataset.live) delete page.dataset.stopped;
+  if (run) page.dataset.live = page.dataset.ran = 1; else delete page.dataset.live;
+  const at = run ? 1 : page.dataset.ran && !page.dataset.stopped ? 2 : 0;   // a cancelled run is not a result
   [...bar.children].forEach((li, i) => li.setAttribute("aria-current", i === at ? "step" : "false"));
 }
 
