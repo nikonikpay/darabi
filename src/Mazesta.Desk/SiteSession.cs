@@ -98,12 +98,11 @@ internal sealed partial class SiteSession : IDisposable
     private JsonElement? WithPending(string path, JsonElement? data)
     {
         if (data is not { } d || OneRecord().Match(path) is not { Success: true } m || JsonNode.Parse(d.GetRawText()) is not JsonObject node) return data;
-        var mine = Queue.Waiting("staff/" + m.Groups[1].Value).Where(q => JsonNode.Parse(q.Body) is JsonObject b && b["id"]?.ToString() == m.Groups[2].Value).ToList();
+        var mine = Queue.Of(_user, Origin).Where(q => q.Error is null && q.Path == "staff/" + m.Groups[1].Value && JsonNode.Parse(q.Body) is JsonObject b && b["id"]?.ToString() == m.Groups[2].Value).ToList();
         if (mine.Count == 0) return data;
         var target = node["customer"] as JsonObject ?? node["product"] as JsonObject ?? node; bool any = false;
         foreach (var q in mine)
-            foreach (var (k, v) in (JsonObject)JsonNode.Parse(q.Body)!)
-                if (v is not null && k is not ("id" or "updated" or "offline_at" or "force") && target[k] is { } cur && (cur is JsonArray && v is JsonArray || cur is JsonObject && v is JsonObject || cur is JsonValue && v is JsonValue)) { target[k] = v.DeepClone(); any = true; }
+            any |= Replica.Overlay(target, (JsonObject)JsonNode.Parse(q.Body)!);
         if (!any) return data;
         node["pending"] = true; using var doc = JsonDocument.Parse(node.ToJsonString()); return doc.RootElement.Clone();
     }
@@ -119,12 +118,15 @@ internal sealed partial class SiteSession : IDisposable
         bool read = method == "GET";
         if (!DeskRules.MethodAllowed(method) || !DeskRules.PathAllowed(path)) return (0, null, "درخواست مجاز نیست.");
         if (SignedOut) return (401, null, "اول وارد شوید.");
+        // a record made here that the site has not booked yet has a number only this PC knows: such a call is never sent
+        path = Queue.Real(path, route: true); if (!read && body is not null) body = Queue.Real(body);
+        if (OfflineQueue.TempsIn(path, route: true).Count > 0 || (!read && OfflineQueue.TempsIn(body).Count > 0)) return Unbooked(method, path, body);
         // right after a save, what follows from it elsewhere (the invoice a payment was for) is still on its way: a record of another kind, which may be opened to be edited, waits for it.
         // Lists do not: they are drawn from what is here, and again when the changes land (Changed)
         if (read && !_after.IsCompleted && OneRecord().IsMatch(path) && !path.StartsWith(_afterKind, StringComparison.Ordinal)) await Task.WhenAny(_after, Task.Delay(TimeSpan.FromSeconds(5), ct));
         // who this is and the site's settings: the program opens with the last known ones and asks the site behind them
         if (read && path is "staff/me" or "staff/config" && _opened.TryAdd(path, true) && _cache.Get(path) is { } known && Parse(known.Json) is { } start) { _ = RefreshAsync(path, known.Json, ct); return (200, start, null); }
-        if (read && FromCopy(path) is { } copied) return (200, WithPending(path, copied), null);
+        if (read && FromCopy(path) is { } copied) return (200, copied, null);   // (with what waits in the queue)
         if (read && !VolatileRoute().IsMatch(path) && _cache.Get(path) is { } hit && DateTime.Now - hit.At < Fresh && _putEpoch.TryGetValue(path, out int ep) && ep == Volatile.Read(ref _epoch) && Parse(hit.Json) is { } cached) return (200, WithPending(path, cached), null);
         // a save that may wait carries its own id from the first try, so one the site did book before the answer was lost is not booked again from the queue
         string? op = !read && OfflineQueue.Queueable(method, path, body) ? Guid.NewGuid().ToString("N") : null;
@@ -154,13 +156,43 @@ internal sealed partial class SiteSession : IDisposable
                 catch (JsonException) { }
             }
         }
-        if (OfflineQueue.Queueable(method, path, body))
-        {
-            var q = Queue.Add(path, string.IsNullOrEmpty(body) ? "{}" : body, _user, Origin, op);
-            using var doc = JsonDocument.Parse(JsonSerializer.Serialize(new { queued = true, id = q.Id, pending = Queue.Pending }));
-            return (202, doc.RootElement.Clone(), null);
-        }
+        if (OfflineQueue.Queueable(method, path, body)) return Wait(path, string.IsNullOrEmpty(body) ? "{}" : body, op);
         return (0, null, method == "POST" ? "اتصال به سایت نیست و این کار بدون سایت انجام نمی‌شود (قطعی‌کردن، ابطال و حذف شماره و بررسی سایت را لازم دارند). ثبت و ویرایش پرونده‌ها، پرداخت و فاکتور پیش‌نویس در صف می‌ماند." : r.Error);
+    }
+
+    private static long IdOf(string body) => JsonNode.Parse(body) is JsonObject o && o["id"] is JsonValue v && long.TryParse(v.ToString(), out long n) ? n : 0;
+
+    /// <summary>Puts a save in the queue and answers with the record as it will be (marked "queued"). A new one has a number of its own from now on when the PC's copy can show it; else the answer has no id.</summary>
+    private (int Status, JsonElement? Data, string? Error) Wait(string path, string body, string? op)
+    {
+        long id = IdOf(body); string kind = path.Split('/') is { Length: 2 } seg ? seg[1] : ""; bool shown = CopyUsable && Replica.Shows(kind) && _replica.Holds(kind);
+        var q = Queue.Add(path, body, _user, Origin, op, temp: id <= 0 && shown);
+        return Queued(kind, id > 0 ? id : q.Temp, shown);
+    }
+
+    private (int Status, JsonElement? Data, string? Error) Queued(string kind, long id, bool shown)
+    {
+        var o = shown ? _replica.One(kind, id, Queue.Of(_user, Origin), Config) ?? [] : [];
+        o["queued"] = true; if (id > 0) o["id"] = id;
+        return (202, Parse(o.ToJsonString()), null);
+    }
+
+    /// <summary>A call about a record the site has not booked yet: read from here, changed in the queue, or refused with the reason.</summary>
+    private (int Status, JsonElement? Data, string? Error) Unbooked(string method, string path, string? body)
+    {
+        const string gone = "این پرونده دیگر در صف نیست.", notYet = "این پرونده هنوز به سایت نرسیده است؛ این کار بعد از وصل شدن و فرستادن صف انجام می‌شود.";
+        if (method == "GET")
+        {
+            if (FromCopy(path) is { } here) return (200, here, null);
+            return (404, null, OfflineQueue.TempsIn(path, route: true).Any(n => Queue.Making(n, _user, Origin) is null) ? gone : notYet);
+        }
+        if (path == "staff/lock") return (200, Parse("{}"), null);   // nobody else can have it open
+        if (string.IsNullOrEmpty(body) || OfflineQueue.TempsIn(path, route: true).Count > 0) return (422, null, notYet);
+        long id = IdOf(body); bool own = OfflineQueue.TempsIn("[" + id + "]").Count > 0;
+        if (OfflineQueue.TempsIn(body).Any(n => Queue.Making(n, _user, Origin) is null)) return (422, null, own && Queue.Making(id, _user, Origin) is null ? gone : "پرونده‌ای که انتخاب شده دیگر در صف نیست؛ دوباره انتخابش کنید.");
+        if (!OfflineQueue.Queueable(method, path, body)) return (422, null, notYet);
+        if (!own) return Wait(path, body, null);
+        return Queue.Merge(id, path, body, _user, Origin) is null ? (422, null, gone) : Queued(path.Split('/')[1], id, CopyUsable);
     }
 
     private readonly ConcurrentDictionary<string, bool> _opened = [];
@@ -192,10 +224,16 @@ internal sealed partial class SiteSession : IDisposable
     /// <summary>Sends what waited while the line was down, oldest first; each call carries its own id so the site books a repeat once, and a change made offline carries its time.</summary>
     public async Task<(int Sent, int Refused, bool Stopped)> FlushAsync(CancellationToken ct)
     {
-        var f = await SendQueueAsync(ct);
-        if (f.Sent > 0 && CopyUsable) await SyncAsync(ct);
-        return f;
+        await _flushGate.WaitAsync(ct);   // one at a time: a call taken twice could be booked and turned into a change at once
+        try
+        {
+            var f = await SendQueueAsync(ct);
+            if (f.Sent > 0 && CopyUsable) await SyncAsync(ct);
+            return f;
+        }
+        finally { _flushGate.Release(); }
     }
+    private readonly SemaphoreSlim _flushGate = new(1, 1);
 
     private Task<(int Sent, int Refused, bool Stopped)> SendQueueAsync(CancellationToken ct) => Queue.FlushAsync(async q =>
     {
@@ -203,6 +241,9 @@ internal sealed partial class SiteSession : IDisposable
         if (r.Status is >= 200 and < 300)
         {
             Interlocked.Increment(ref _epoch);
+            if (CopyUsable) _replica.Written(q.Path, r.Data);
+            if (r.Data is { } b && b.TryGetProperty("id", out var real) && real.TryGetInt64(out long n))
+                Queue.Booked(q, n, b.TryGetProperty("updated", out var up) ? up.ToString() : null, b.TryGetProperty("duplicate", out var dup) && dup.ValueKind == JsonValueKind.True);
             if (r.Conflict.Length > 0) lock (_gate) _conflicts.Add(r.Conflict == "side"
                 ? "تغییری که بدون اتصال ثبت کرده بودید قدیمی‌تر از تغییر یک نفر دیگر بود: در «تاریخچه» پرونده نگه داشته شد و حالت فعلی همان تغییر دیگران است؛ از «انتخاب فیلدها» می‌توانید برش دارید."
                 : "هم‌زمان با تغییر شما کس دیگری هم همین پرونده را عوض کرده بود؛ تغییر شما دیرتر بود و اعمال شد و نسخهٔ او در «تاریخچه» پرونده مانده است.");

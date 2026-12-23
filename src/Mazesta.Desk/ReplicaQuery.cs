@@ -47,12 +47,12 @@ internal sealed partial class Replica
     private JsonObject Named(JsonObject doc)
     {
         var o = (JsonObject)doc.DeepClone();
-        if (Num(o, "customer_id") is > 0 and var c && Load("customers").TryGetValue(c, out var cu))
+        if (Num(o, "customer_id") is > 0 and var c && View("customers").TryGetValue(c, out var cu))
         {
             o["customer_name"] = Str(cu.Doc, "name"); o["customer_mobile"] = Str(cu.Doc, "mobile");
             if (o.ContainsKey("customer_address")) { o["customer_address"] = Str(cu.Doc, "address"); o["customer_national_id"] = Str(cu.Doc, "national_id"); }
         }
-        if (Num(o, "vendor_id") is > 0 and var v && Load("vendors").TryGetValue(v, out var ve)) o["vendor_name"] = Str(ve.Doc, "name");
+        if (Num(o, "vendor_id") is > 0 and var v && View("vendors").TryGetValue(v, out var ve)) o["vendor_name"] = Str(ve.Doc, "name");
         if (o["parts"] is JsonArray parts && o.ContainsKey("title")) o["parts_count"] = parts.Count;
         if (o["items"] is JsonArray lines && (Str(o, "kind") == "template" || Str(o, "kind") == "proforma" && Str(o, "status") == "draft") && Holds("products")) o["short"] = Short(lines);
         return o;
@@ -61,7 +61,7 @@ internal sealed partial class Replica
     /// <summary>The parts of an offer the stock does not have enough of now (as the site's MZC_Acc::short_of): a count that changes with the stock, not with the invoice.</summary>
     private JsonArray Short(JsonArray lines)
     {
-        var products = Load("products"); var short_ = new JsonArray();
+        var products = View("products"); var short_ = new JsonArray();
         foreach (var g in lines.OfType<JsonObject>().Where(l => Num(l, "product_id") > 0).GroupBy(l => (Id: Num(l, "product_id"), Name: Str(l, "name"))))
         {
             if (!products.TryGetValue(g.Key.Id, out var p)) continue;
@@ -80,7 +80,7 @@ internal sealed partial class Replica
         foreach (var (kind, held) in new[] { ("job", "jobs"), ("build", "builds") })
         {
             if (!Holds(held)) continue;
-            foreach (var r in Load(held).Values)
+            foreach (var r in View(held).Values)
             {
                 if (r.Doc["calls"] is not JsonArray calls || calls.OfType<JsonObject>().OrderBy(c => Str(c, "at"), StringComparer.Ordinal).ThenBy(c => Num(c, "id")).LastOrDefault() is not { } last) continue;
                 string next = Str(last, "next_at"); if (next.Length == 0 || string.CompareOrdinal(next, today) > 0) continue;
@@ -110,7 +110,7 @@ internal sealed partial class Replica
     {
         var words = LocalStore.Norm(q ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
         if (words.Length == 0) return rows;
-        var customers = Load("customers"); var vendors = Load("vendors"); var fields = Searched.GetValueOrDefault(kind, []);
+        var customers = View("customers"); var vendors = View("vendors"); var fields = Searched.GetValueOrDefault(kind, []);
         bool byCustomer = fields.Contains("customer_name"), byVendor = fields.Contains("vendor_name");
         return rows.Where(r => words.All(w => Hay(kind, r).Contains(w)
             || (byCustomer && Num(r.Doc, "customer_id") is > 0 and var c && customers.TryGetValue(c, out var cu) && Hay("customers", cu).Contains(w))
@@ -126,8 +126,8 @@ internal sealed partial class Replica
     private static readonly string[] ShortageOrder = ["open", "looking", "bought", "arrived", "cancelled"];
 
     /// <summary>The answer to a read, or null when it is the site's to give. <paramref name="extras"/>: what a list's answer holds beside its rows (statuses, rights), from the site's last answer;
-    /// <paramref name="config"/>: the site's staff/config.</summary>
-    public JsonElement? Answer(string path, Func<string, JsonObject?> extras, Func<JsonObject?> config)
+    /// <paramref name="config"/>: the site's staff/config; <paramref name="waiting"/>: this person's calls in the queue, shown over the copy.</summary>
+    public JsonElement? Answer(string path, Func<string, JsonObject?> extras, Func<JsonObject?> config, IReadOnlyList<QueuedCall>? waiting = null)
     {
         int cut = path.IndexOf('?');
         var seg = (cut < 0 ? path : path[..cut]).Split('/');
@@ -136,34 +136,39 @@ internal sealed partial class Replica
         if (seg.Length == 2 && q.AllKeys.Any(k => q[k] is { Length: > 0 } && !(Asked.TryGetValue(seg[1], out var known) && known.Contains(k)))) return null;
         lock (_lock)
         {
-            JsonObject? o = seg.Length switch { 2 => List(seg[1], q, extras, config), 3 when seg[1] == "shortages" && seg[2] == "count" => ShortCount(extras), 3 when seg[1] == "products" && q["lite"] == "1" && Holds("products") && Load("products").GetValueOrDefault(long.TryParse(seg[2], out long p) ? p : 0) is { } product
-                    => new JsonObject { ["lite"] = true, ["product"] = product.Doc.DeepClone(), ["bought"] = new JsonArray(), ["used"] = new JsonArray(), ["totals"] = null },   // where it was bought and used is the site's to say
-                3 when long.TryParse(seg[2], out long id) => One(seg[1], id), _ => null };
-            if (o is null) return null;
-            using var d = JsonDocument.Parse(o.ToJsonString()); return d.RootElement.Clone();
+            Begin(waiting, config);
+            try
+            {
+                JsonObject? o = seg.Length switch { 2 => List(seg[1], q, extras, config), 3 when seg[1] == "shortages" && seg[2] == "count" => ShortCount(extras), 3 when seg[1] == "products" && (q["lite"] == "1" || OfflineQueue.TempsIn(seg[2], route: true).Count > 0) && Holds("products") && View("products").GetValueOrDefault(long.TryParse(seg[2], out long p) ? p : 0) is { } product
+                        => new JsonObject { ["lite"] = true, ["product"] = product.Doc.DeepClone(), ["bought"] = new JsonArray(), ["used"] = new JsonArray(), ["totals"] = null, ["pending"] = IsTrue(product.Doc, "pending") },   // where it was bought and used is the site's to say
+                    3 when long.TryParse(seg[2], out long id) => One(seg[1], id), _ => null };
+                if (o is null) return null;
+                using var d = JsonDocument.Parse(o.ToJsonString()); return d.RootElement.Clone();
+            }
+            finally { Begin(null, () => null); }
         }
     }
 
     private JsonObject? One(string kind, long id)
     {
-        if (kind is not ("customers" or "builds" or "jobs" or "invoices" or "purchases" or "ships" or "tasks" or "flows") || !Holds(kind) || !Load(kind).TryGetValue(id, out var r)) return null;
+        if (kind is not ("customers" or "builds" or "jobs" or "invoices" or "purchases" or "ships" or "tasks" or "flows") || !Holds(kind) || !View(kind).TryGetValue(id, out var r)) return null;
         if (kind != "customers") return Named(r.Doc);
-        JsonArray Of(string k) => new(Load(k).Values.Where(x => Num(x.Doc, "customer_id") == id).OrderByDescending(x => Num(x.Doc, "id")).Take(50).Select(x => (JsonNode)Named(x.Doc)).ToArray());
-        return new JsonObject { ["customer"] = r.Doc.DeepClone(), ["builds"] = Of("builds"), ["jobs"] = Of("jobs") };
+        JsonArray Of(string k) => new(View(k).Values.Where(x => Num(x.Doc, "customer_id") == id).OrderByDescending(x => Num(x.Doc, "id")).Take(50).Select(x => (JsonNode)Named(x.Doc)).ToArray());
+        return new JsonObject { ["customer"] = r.Doc.DeepClone(), ["builds"] = Of("builds"), ["jobs"] = Of("jobs"), ["pending"] = IsTrue(r.Doc, "pending") };
     }
 
     private JsonObject? ShortCount(Func<string, JsonObject?> extras)
     {
         if (!Holds("shortages") || extras("shortages")?["canAnswer"] is not JsonValue can) return null;
         bool buyer = can.GetValueKind() == JsonValueKind.True;
-        return new JsonObject { ["open"] = buyer ? Load("shortages").Values.Count(r => Str(r.Doc, "status") == "open") : 0, ["buyer"] = buyer };
+        return new JsonObject { ["open"] = buyer ? View("shortages").Values.Count(r => Str(r.Doc, "status") == "open") : 0, ["buyer"] = buyer };
     }
 
     private JsonObject? List(string what, System.Collections.Specialized.NameValueCollection q, Func<string, JsonObject?> extras, Func<JsonObject?> config)
     {
         if (what == "followups") return Followups();
         if (what == "tasks") return Tasks(q);
-        if (what == "flows") return Holds("flows") ? new JsonObject { ["items"] = new JsonArray(Load("flows").Values.OrderBy(r => Num(r.Doc, "id")).Select(r => (JsonNode)r.Doc.DeepClone()).ToArray()) } : null;
+        if (what == "flows") return Holds("flows") ? new JsonObject { ["items"] = new JsonArray(View("flows").Values.OrderBy(r => Num(r.Doc, "id")).Select(r => (JsonNode)r.Doc.DeepClone()).ToArray()) } : null;
         if (what == "counts") return Counts(config());
         if (what == "find") return Find(q["q"]);
         if (what == "suppliers") return Suppliers(q["role"] ?? "");
@@ -171,7 +176,7 @@ internal sealed partial class Replica
         string P(string k) => q[k] ?? "";
         // dates typed the Persian way are the site's to read
         foreach (var k in new[] { "from", "to" }) if (P(k) is { Length: > 0 } d && !(d.Length == 10 && d.StartsWith("20", StringComparison.Ordinal))) return null;
-        IEnumerable<Row> rows = Load(what).Values;
+        IEnumerable<Row> rows = View(what).Values;
         rows = Search(what, rows, q["q"]);
         IEnumerable<Row> Same(IEnumerable<Row> src, string param, string field) => P(param) is { Length: > 0 } want ? src.Where(r => Str(r.Doc, field) == want) : src;
         IEnumerable<Row> Dates(IEnumerable<Row> src, string field)
@@ -214,12 +219,12 @@ internal sealed partial class Replica
         Func<Row, JsonObject> shape = r => Named(r.Doc);
         if (what == "customers")
         {
-            var builds = Load("builds").Values.CountBy(r => Num(r.Doc, "customer_id")).ToDictionary(); var jobs = Load("jobs").Values.CountBy(r => Num(r.Doc, "customer_id")).ToDictionary();
+            var builds = View("builds").Values.CountBy(r => Num(r.Doc, "customer_id")).ToDictionary(); var jobs = View("jobs").Values.CountBy(r => Num(r.Doc, "customer_id")).ToDictionary();
             bool b = Holds("builds"), j = Holds("jobs");
             shape = r => { var c = (JsonObject)r.Doc.DeepClone(); if (b) c["builds"] = builds.GetValueOrDefault(Id(r)); if (j) c["jobs"] = jobs.GetValueOrDefault(Id(r)); return c; };
         }
         var page = Page(sorted, q, shape);
-        if (what == "ships") page["vendors"] = new JsonArray(Load("vendors").Values.OrderBy(r => Str(r.Doc, "kind"), StringComparer.Ordinal).ThenBy(r => Str(r.Doc, "name"), Names)
+        if (what == "ships") page["vendors"] = new JsonArray(View("vendors").Values.OrderBy(r => Str(r.Doc, "kind"), StringComparer.Ordinal).ThenBy(r => Str(r.Doc, "name"), Names)
             .Select(r => (JsonNode)new JsonObject { ["id"] = Id(r), ["name"] = Str(r.Doc, "name"), ["kind"] = Str(r.Doc, "kind") }).ToArray());
         if (what == "shortages") foreach (var (k, v) in extras("shortages")!) page[k] = v?.DeepClone();
         return page;
@@ -235,7 +240,7 @@ internal sealed partial class Replica
         if (!Holds("tasks")) return null;
         string box = q["box"] ?? "", kind = q["ref_kind"] ?? "", ref_ = q["ref_id"] ?? "";
         bool Closed(Row r) => Str(r.Doc, "status") is "done" or "cancelled";
-        IEnumerable<Row> rows = Load("tasks").Values;
+        IEnumerable<Row> rows = View("tasks").Values;
         if (kind.Length > 0) rows = rows.Where(r => Str(r.Doc, "ref_kind") == kind && Str(r.Doc, "ref_id") == ref_);
         else rows = box switch
         {
@@ -254,7 +259,7 @@ internal sealed partial class Replica
         foreach (var (kind, statuses) in new[] { ("builds", "buildStatuses"), ("jobs", "jobStatuses") })
         {
             if (!Holds(kind) || config?[statuses] is not JsonObject all) continue;
-            var n = Load(kind).Values.CountBy(r => Str(r.Doc, "status")).ToDictionary(); var per = new JsonObject();
+            var n = View(kind).Values.CountBy(r => Str(r.Doc, "status")).ToDictionary(); var per = new JsonObject();
             foreach (var (k, _) in all) per[k] = n.GetValueOrDefault(k);
             o[kind] = per;
         }
@@ -264,7 +269,7 @@ internal sealed partial class Replica
     private JsonObject? Find(string? q)
     {
         if ((q ?? "").Trim().Length < 2) return null;
-        JsonArray Of(string kind) => new(Holds(kind) ? Search(kind, Load(kind).Values, q).OrderByDescending(r => Num(r.Doc, "id")).Take(8).Select(r => (JsonNode)Named(r.Doc)).ToArray() : []);
+        JsonArray Of(string kind) => new(Holds(kind) ? Search(kind, View(kind).Values, q).OrderByDescending(r => Num(r.Doc, "id")).Take(8).Select(r => (JsonNode)Named(r.Doc)).ToArray() : []);
         return new JsonObject { ["customers"] = Of("customers"), ["builds"] = Of("builds"), ["jobs"] = Of("jobs") };
     }
 
@@ -272,9 +277,9 @@ internal sealed partial class Replica
     private JsonObject? Suppliers(string role)
     {
         if (!Holds("purchases") || !Holds("vendors")) return null;   // the route is the warehouse's
-        var by = Load("purchases").Values.GroupBy(r => Num(r.Doc, "vendor_id")).ToDictionary(g => g.Key, g => (Count: g.Count(), Last: g.OrderByDescending(r => Str(r.Doc, "bought_at"), StringComparer.Ordinal).First().Doc));
-        var customers = Load("customers"); if (Load("vendors").Values.Any(r => !r.Doc.ContainsKey("customer_id") || Num(r.Doc, "customer_id") is > 0 and var c && !customers.ContainsKey(c))) return null;
-        return new JsonObject { ["items"] = new JsonArray(Load("vendors").Values.OrderBy(r => Str(r.Doc, "name"), Names).Select(r =>
+        var by = View("purchases").Values.GroupBy(r => Num(r.Doc, "vendor_id")).ToDictionary(g => g.Key, g => (Count: g.Count(), Last: g.OrderByDescending(r => Str(r.Doc, "bought_at"), StringComparer.Ordinal).First().Doc));
+        var customers = View("customers"); if (View("vendors").Values.Any(r => !r.Doc.ContainsKey("customer_id") || Num(r.Doc, "customer_id") is > 0 and var c && !customers.ContainsKey(c))) return null;
+        return new JsonObject { ["items"] = new JsonArray(View("vendors").Values.OrderBy(r => Str(r.Doc, "name"), Names).Select(r =>
         {
             var v = (JsonObject)r.Doc.DeepClone(); bool has = by.TryGetValue(Num(v, "id"), out var b);
             v["purchases"] = has ? b.Count : 0; v["last_at"] = has ? Str(b.Last, "bought_at") : ""; v["last_at_j"] = has ? Str(b.Last, "bought_at_j") : "";

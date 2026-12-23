@@ -24,7 +24,7 @@ internal sealed partial class SiteSession
             bool mine = _replica.OwnedBy(_user, Origin);
             var last = mine ? _replica.LastSync : null;
             return new SyncState(!_noSync, mine && _replica.Known, mine && _replica.Ready, _syncing, _received, last?.ToString("yyyy-MM-dd HH:mm") ?? "",
-                last is { } l ? (int)Math.Max(0, (DateTime.Now - l).TotalMinutes) : -1, mine ? _replica.Revision : 0, _syncError);
+                last is { } l ? (int)Math.Max(0, (DateTime.Now - l).TotalMinutes) : -1, mine ? (long)_replica.Revision + Queue.Version : 0, _syncError);
         }
     }
 
@@ -104,10 +104,12 @@ internal sealed partial class SiteSession
         _cache.Put("x:shortages", o.ToJsonString());
     }
 
+    private JsonObject? Config() => _cache.Get("staff/config") is { } c ? JsonNode.Parse(c.Json) as JsonObject : null;
+
     private JsonElement? FromCopy(string path)
     {
         if (!CopyUsable) return null;
-        try { return _replica.Answer(path, Extras, () => _cache.Get("staff/config") is { } c ? JsonNode.Parse(c.Json) as JsonObject : null); }
+        try { return _replica.Answer(path, Extras, Config, Queue.Of(_user, Origin)); }
         catch (Exception e) when (e is SqliteException or JsonException or InvalidOperationException) { return null; }
     }
 
