@@ -1,4 +1,4 @@
-using System.Drawing.Drawing2D; using System.Drawing.Imaging; using System.Runtime.InteropServices; using Mazesta.Core.Pictures; using Mazesta.Desktop.Services; using Mazesta.Hardware.Pictures;
+using System.Drawing.Drawing2D; using System.Drawing.Imaging; using System.Runtime.InteropServices; using Mazesta.Core.Pictures; using Mazesta.Core.Windows; using Mazesta.Desktop.Services; using Mazesta.Hardware.Pictures;
 namespace Mazesta.Tray.Shell;
 
 /// <summary>
@@ -11,16 +11,17 @@ internal static class PictureConverter
     private const double PdfDpi = 200; private const long JpegQuality = 92, MostPixels = 200_000_000;
 
     /// <param name="to">".jpg", ".png" or ".pdf"</param>
+    /// <param name="longest">the longest side in pixels, never made larger; 0 keeps the picture's own size</param>
     /// <param name="page">told each page's number and how many there are</param>
-    public static Result Convert(string source, string to, Action<int, int> page, CancellationToken stop)
+    public static Result Convert(string source, string to, int longest, Action<int, int> page, CancellationToken stop)
     {
         string? made = null; bool folder = false;
         try
         {
-            if (ConvertFiles.Already(source, to)) return Failed("same");
+            bool same = ConvertFiles.Already(source, to); if (same && (longest == 0 || to == ".pdf")) return Failed("same");   // a PDF made again from pictures would lose its text
             using var pages = new Pages(source, keepAlpha: to == ".png"); if (pages.Count == 0) return Failed("format");
             int w = 0, h = 0; long bytes = 0; bool Taken(string p) => File.Exists(p) || Directory.Exists(p);
-            folder = to != ".pdf" && pages.Count > 1; string output = ConvertFiles.Beside(source, folder ? "" : to, Taken);
+            folder = to != ".pdf" && pages.Count > 1; string kind = folder ? "" : to, output = longest == 0 ? ConvertFiles.Beside(source, kind, Taken) : ImageFit.OutputPath(source, longest, kind, Taken);
             if (folder) { Directory.CreateDirectory(output); made = output; }
             using (var file = folder ? null : new FileStream(output, FileMode.CreateNew, FileAccess.ReadWrite))
             {
@@ -28,7 +29,7 @@ internal static class PictureConverter
                 for (int i = 0; i < pages.Count; i++)
                 {
                     stop.ThrowIfCancellationRequested(); page(i + 1, pages.Count);
-                    using var picture = pages.Read(i); (w, h) = (picture.Width, picture.Height);
+                    using var read = pages.Read(i); if (same && Math.Max(read.Width, read.Height) <= longest) return Failed("small"); using var picture = Smaller(read, longest); (w, h) = (picture.Width, picture.Height);
                     if (pdf is not null) { using var jpeg = new MemoryStream(); Jpeg(picture, jpeg); pdf.Page(jpeg.ToArray(), w, h, picture.HorizontalResolution); continue; }
                     using var one = folder ? new FileStream(Path.Combine(output, ConvertFiles.PageName(source, i + 1, pages.Count, to)), FileMode.CreateNew, FileAccess.ReadWrite) : null; var target = one ?? file!;
                     if (to == ".png") picture.Save(target, ImageFormat.Png); else Jpeg(picture, target);
@@ -48,6 +49,13 @@ internal static class PictureConverter
         {
             if (made is not null) try { if (folder) Directory.Delete(made, recursive: true); else File.Delete(made); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }   // only what this call made itself
         }
+    }
+
+    // the paper size a picture asks for stays: fewer dots, but as many fewer to the inch
+    private static Bitmap Smaller(Bitmap picture, int longest)
+    {
+        if (longest == 0 || Math.Max(picture.Width, picture.Height) <= longest) return picture;
+        var b = ImageResizer.Smaller(picture, longest, alpha: Image.IsAlphaPixelFormat(picture.PixelFormat)); b.SetResolution(picture.HorizontalResolution * b.Width / picture.Width, picture.VerticalResolution * b.Height / picture.Height); return b;
     }
 
     private static Result Failed(string why) => new(null, 0, 0, 0, 0, 0, why);

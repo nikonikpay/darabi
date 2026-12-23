@@ -301,7 +301,7 @@ internal static class Theme
             int want = Math.Max(80, lv.ClientSize.Width - others);
             if (want == lv.Columns[at].Width) return;
             busy = true; try { lv.Columns[at].Width = want; } finally { busy = false; }
-            if (lv.VirtualMode) lv.BeginInvoke(() => { if (lv.IsHandleCreated && at < lv.Columns.Count) { int now = lv.Columns[at].Width; busy = true; try { lv.Columns[at].Width = now - 1; lv.Columns[at].Width = now; } finally { busy = false; } } });   // a list told its row count works out the sideways bar before its columns have made room for the other bar, and keeps it until a width changes
+            Settle(lv, at, on => busy = on);
         }
         typeof(Control).GetProperty("DoubleBuffered", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.SetValue(lv, true);
         lv.ClientSizeChanged += (_, _) => Fill(); lv.HandleCreated += (_, _) => Fill(); lv.ColumnWidthChanged += (_, e) => { if (e.ColumnIndex != (flex < 0 ? lv.Columns.Count - 1 : flex)) Fill(); };
@@ -323,6 +323,13 @@ internal static class Theme
         };
     }
 
+    // a list works out its sideways bar before its columns have followed a new size (or made room for the other bar), and keeps it until a width changes once more
+    private static void Settle(ListView lv, int at, Action<bool>? busy = null) => lv.BeginInvoke(() =>
+    {
+        if (!lv.IsHandleCreated || at >= lv.Columns.Count) return;
+        int now = lv.Columns[at].Width; busy?.Invoke(true); try { lv.Columns[at].Width = now - 1; lv.Columns[at].Width = now; } finally { busy?.Invoke(false); }
+    });
+
     /// <summary>
     /// A list of things done or found, two lines a row as in the quick search: the first column's text (with the item's icon), the second column's under it in the item's own
     /// colour, and the third's and fourth's at the other end. The columns stay, unseen, for screen readers.
@@ -335,7 +342,8 @@ internal static class Theme
         {
             if (!lv.IsHandleCreated || lv.Columns.Count == 0) return;
             for (int i = 1; i < lv.Columns.Count; i++) if (lv.Columns[i].Width != 0) lv.Columns[i].Width = 0;
-            if (lv.Columns[0].Width != lv.ClientSize.Width) lv.Columns[0].Width = lv.ClientSize.Width;
+            if (lv.Columns[0].Width == lv.ClientSize.Width) return;
+            lv.Columns[0].Width = lv.ClientSize.Width; Settle(lv, 0);
         }
         lv.ClientSizeChanged += (_, _) => Fill(); lv.HandleCreated += (_, _) => Fill();
         lv.DrawItem += (_, _) => { };

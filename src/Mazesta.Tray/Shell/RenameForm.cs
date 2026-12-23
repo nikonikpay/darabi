@@ -42,7 +42,7 @@ internal sealed class RenameForm : Popup
         _order = Combo(TrayText.RenameOrders);
 
         _list = new ListView { Dock = DockStyle.Fill, View = View.Details, HideSelection = false }; Theme.List(_list); Theme.DarkScroll(_list); Theme.DarkScroll(_opts);
-        _list.Columns.Add(TrayText.RenameOld, 260); _list.Columns.Add(TrayText.RenameNew, 260); _list.Columns.Add(TrayText.RenameStatus, 90);
+        _list.Columns.Add(TrayText.RenameOld, 210); _list.Columns.Add(TrayText.RenameNew, 210); _list.Columns.Add(TrayText.RenameStatus, 90);
         _status = new Label { Dock = DockStyle.Top, Height = 28, Padding = new Padding(8, 0, 8, 0), RightToLeft = TrayText.Dir, TextAlign = ContentAlignment.MiddleLeft };
         _result = new Label { Dock = DockStyle.Top, Height = 28, Padding = new Padding(8, 0, 8, 0), RightToLeft = TrayText.Dir, TextAlign = ContentAlignment.MiddleLeft };
         var bar = Foot();
