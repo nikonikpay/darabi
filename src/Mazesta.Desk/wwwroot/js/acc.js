@@ -103,12 +103,13 @@ async function viewInvoice(id, q) {
     try {
       const r = await POST('staff/invoices', body());
       if (isNew) { location.hash = r.id ? '#/invoice/' + r.id : '#/invoices'; return null; }
-      if (!quiet) { if (!r.queued) toast('ذخیره شد.'); route(); } return quiet && r.queued ? null : r;
+      if (!quiet) { if (!r.queued) toast('ذخیره شد.'); route(); } return r;
     } catch (err) { if (err.status === 409) { toast(err.message, 'err'); if (await ask('فاکتور را دوباره بارگذاری کنم؟ (تغییرات این صفحه از بین می‌رود)', 'بارگذاری')) route(); } else fail(err); return null; }
   };
   const finalize = async () => {
     if (!sale || !draft || !can('accounting', 2)) return;
     const saved = await save(true); if (!saved) return;
+    if (saved.queued) { toast('فاکتور قطعی نشد: اتصال به سایت نیست. پیش‌نویس در صف ماند؛ بعد از وصل شدن دوباره «قطعی» را بزنید.', 'err'); return route(); }
     let makeBuild = false;
     const okd = await new Promise(res => modal('قطعی کردن ' + v.kindText, (b, close) => {
       const mb = check('make_build', false, 'سیستم نو است: به صف اسمبل برود (قطعات از همین فاکتور)');

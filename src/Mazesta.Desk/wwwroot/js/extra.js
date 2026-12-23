@@ -19,7 +19,7 @@ function shortageAsk(o) {
       kind: select('kind', { invoice: 'فاکتور', job: 'سرویس', build: 'سیستم نو', other: 'سایر' }, o.kind || 'other'), ref: text('ref', o.ref || '', { placeholder: 'شمارهٔ فاکتور، سرویس یا سیستم' }), note: text('note', '', { placeholder: 'مدل دقیق، رنگ، عجله …' }) };
     const save = async () => {
       if (!f.name.value.trim()) return toast('نام قطعه را بنویسید.', 'err');
-      try { await POST('staff/shortages', { name: f.name.value, qty: digits(f.qty.value), kind: f.kind.value, ref: f.ref.value, customer_id: o.customer_id || 0, note: f.note.value }); close(); toast('درخواست ثبت شد؛ انبار و حسابداری خبردار می‌شوند.'); if (/^#\/shortages/.test(location.hash)) route(); shortBadge(); } catch (e) { fail(e); }
+      try { const r = await POST('staff/shortages', { name: f.name.value, qty: digits(f.qty.value), kind: f.kind.value, ref: f.ref.value, customer_id: o.customer_id || 0, note: f.note.value }); close(); if (!r.queued) toast('درخواست ثبت شد؛ انبار و حسابداری خبردار می‌شوند.'); if (/^#\/shortages/.test(location.hash)) route(); shortBadge(); } catch (e) { fail(e); }
     };
     b.append(h('div', { class: 'grid' }, field('قطعه', f.name, '', 'wide'), field('تعداد', f.qty), field('برای', f.kind), field('شمارهٔ فاکتور / سرویس / سیستم', f.ref, 'تا خریدار بداند برای کدام کار است.'), field('یادداشت درخواست', f.note, '', 'wide')),
       h('div', { class: 'row end' }, h('button', { class: 'btn', onclick: close }, 'انصراف'), h('button', { class: 'btn primary', onclick: save }, 'ثبت درخواست')));
@@ -101,7 +101,7 @@ async function shipDialog(s) {
       const body = { id: isNew ? 0 : s.id, updated: s.updated, part_name: f.part.value, serial: f.serial.value, problem: f.problem.value, vendor_id: +f.vendor.value, vendor_new: f.vnew.value, sent_at: f.sent.value, tracking: f.tracking.value, vendor_reply: f.vreply.value,
         received_at: f.recv.value, fix_notes: f.fix.value, back_part: f.bpart.value, back_serial: f.bserial.value, shelf: f.shelf.value, picked_up: $('input', f.picked).checked, owner: f.owner.value, ref: f.ref.value, customer_reply: f.creply.value };
       if (f.owner.value === 'customer') Object.assign(body, { customer_id: cust.body().customer_id || 0 });
-      try { await POST('staff/ships', body); close(); toast('ثبت شد.'); route(); } catch (e) { if (e.status === 409) { close(); route(); } fail(e); }
+      try { const r = await POST('staff/ships', body); close(); if (!r.queued) toast('ثبت شد.'); route(); } catch (e) { if (e.status === 409) { close(); route(); } fail(e); }
     };
     b.append(h('div', { class: 'grid' }, h('h4', { class: 'wide' }, 'ارسال'), field('قطعه و مدل', f.part), field('سریال', f.serial), field('خرابی', f.problem, '', 'wide'), field('گارانتی / تعمیرگاه', f.vendor), field('یا شرکت تازه', f.vnew), field('تاریخ ارسال', f.sent), field('شمارهٔ ارسال / پیگیری', f.tracking),
       h('h4', { class: 'wide' }, 'جواب و بازگشت'), field('جواب شرکت', f.vreply, '', 'wide'), field('تاریخ رسیدن از گارانتی', f.recv), field('قطعهٔ برگشتی', f.bpart), field('سریال برگشتی', f.bserial), field('قفسه', f.shelf), field('کار انجام‌شده', f.fix, '', 'wide'),
