@@ -14,7 +14,7 @@ internal sealed class ColorForm : Popup
     private readonly TableLayoutPanel _codes = new() { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 3, Padding = new Padding(12, 0, 0, 0) };
     private readonly FlowLayoutPanel _shades = new() { Dock = DockStyle.Top, Height = 40, Padding = new Padding(0, 8, 0, 0), WrapContents = false };
     private readonly FlowLayoutPanel _recent = new() { Dock = DockStyle.Fill, Padding = new Padding(0, 4, 0, 0) };
-    private readonly ToolTip _tip = new(); private readonly System.Windows.Forms.Timer _settle = new() { Interval = 400 }; private long _shown; private List<Color> _history;
+    private readonly ToolTip _tip = new(); private List<Color> _history;
 
     public ColorForm(string file, Action again)
     {
@@ -29,9 +29,7 @@ internal sealed class ColorForm : Popup
         var inside = new Panel { Dock = DockStyle.Fill, Padding = new Padding(14, 12, 14, 6) };
         inside.Controls.Add(_recent); inside.Controls.Add(recentTitle); inside.Controls.Add(_shades); inside.Controls.Add(body);
         Controls.Add(inside); Controls.Add(new HairLine(DockStyle.Bottom)); Controls.Add(bar); Controls.Add(new HairLine(DockStyle.Top)); Controls.Add(Theme.Banner("\uEF3C", TrayText.Color));
-        // the picker's closing hands the front back to the window it took it from, a moment after this one is shown: that is not a click elsewhere
-        Deactivate += (_, _) => { if (Environment.TickCount64 - _shown > 700) Hide(); };
-        _settle.Tick += (_, _) => { _settle.Stop(); if (Visible && !ContainsFocus) Front(this); };
+        HideWhenLeft();
     }
 
     /// <summary>A new pick: kept first in the history, shown near the mouse, in front.</summary>
@@ -43,7 +41,7 @@ internal sealed class ColorForm : Popup
         ShowColor(c);
         var area = Screen.FromPoint(Cursor.Position).WorkingArea; var size = new Size(U(460), U(400));
         Bounds = new Rectangle(Math.Clamp(Cursor.Position.X - size.Width / 2, area.X, area.Right - size.Width), Math.Clamp(Cursor.Position.Y + 24, area.Y, area.Bottom - size.Height), size.Width, size.Height);
-        _shown = Environment.TickCount64; base.Show(); Front(this); _settle.Start();
+        base.Show(); Front(this);
     }
 
     private void ShowColor(Color c)
@@ -96,7 +94,7 @@ internal sealed class ColorForm : Popup
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return []; }
     }
 
-    protected override void Dispose(bool disposing) { if (disposing) { _tip.Dispose(); _settle.Dispose(); } base.Dispose(disposing); }
+    protected override void Dispose(bool disposing) { if (disposing) { _tip.Dispose(); } base.Dispose(disposing); }
 
     protected override bool ProcessCmdKey(ref Message msg, Keys keys) { if (keys == Keys.Escape) { Hide(); return true; } return base.ProcessCmdKey(ref msg, keys); }
 

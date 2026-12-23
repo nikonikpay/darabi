@@ -54,6 +54,22 @@ internal class Popup : Form
         f.TopMost = true; f.TopMost = top;
     }
 
+    /// <summary>
+    /// Hides the window when the user goes to another one. Asked of Windows while it is open, not the Deactivate event: on the way to the front Windows can take the focus back for a moment
+    /// and return it without a word, and the window then closed unseen, or never heard again that it was left.
+    /// </summary>
+    protected void HideWhenLeft(Func<bool>? stay = null)
+    {
+        var look = new System.Windows.Forms.Timer { Interval = 100 }; long shown = 0; bool came = false;
+        VisibleChanged += (_, _) => { shown = Environment.TickCount64; came = false; look.Enabled = Visible; }; Disposed += (_, _) => look.Dispose();
+        look.Tick += (_, _) =>
+        {
+            nint front = GetForegroundWindow(); if (front == Handle) { came = true; return; }
+            if (front == 0 || stay?.Invoke() == true) return;
+            if (Environment.TickCount64 - shown < 700) Front(this); else if (came) Hide();
+        };
+    }
+
     /// <summary>A question (or, without <paramref name="yes"/>, a message) in the same look; "no" is what Enter and Esc choose.</summary>
     /// <param name="owner">Null when no window of ours is open (the round menu has closed): in the middle of the screen, in front.</param>
     public static bool Ask(IWin32Window? owner, string glyph, string title, string text, string? yes, string no)
