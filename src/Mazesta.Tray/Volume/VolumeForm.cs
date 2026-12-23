@@ -13,6 +13,8 @@ internal sealed class VolumeForm : Popup
     private readonly Dictionary<string, Row> _byKey = []; private IReadOnlyList<AudioDevice> _devices = []; private string? _deviceId;
     private Row? _master;
 
+    private long _shown;   // the focus can be taken back for a moment on the way to the front: that hides nothing
+
     public VolumeForm()
     {
         Text = TrayText.Mixer; Sizable = false; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual; KeyPreview = true;
@@ -23,7 +25,7 @@ internal sealed class VolumeForm : Popup
         Controls.Add(inside); Controls.Add(top); Controls.Add(new HairLine(DockStyle.Top)); Controls.Add(Theme.Banner(Theme.Volume, TrayText.Mixer));
         _device.SelectedIndexChanged += (_, _) => { if (_device.SelectedIndex >= 0 && _device.SelectedIndex < _devices.Count && _devices[_device.SelectedIndex].Id != _deviceId) { _deviceId = _devices[_device.SelectedIndex].Id; Rebuild(); } };
         _poll.Tick += (_, _) => Poll();
-        Deactivate += (_, _) => { if (!_device.DroppedDown) Hide(); };
+        Deactivate += (_, _) => { if (!_device.DroppedDown && Environment.TickCount64 - _shown > 700) Hide(); };
         VisibleChanged += (_, _) => _poll.Enabled = Visible;
     }
 
@@ -34,7 +36,7 @@ internal sealed class VolumeForm : Popup
         var area = Screen.FromPoint(Cursor.Position).WorkingArea; int w = LogicalToDeviceUnits(380);
         int h = Math.Min(area.Height * 7 / 10, LogicalToDeviceUnits(124) + _rows.Controls.Count * LogicalToDeviceUnits(58));
         Bounds = new Rectangle(area.Right - w - LogicalToDeviceUnits(12), area.Bottom - h - LogicalToDeviceUnits(12), w, h);
-        Show(); Front(this);
+        _shown = Environment.TickCount64; Show(); Front(this);
     }
 
     private void Rebuild()

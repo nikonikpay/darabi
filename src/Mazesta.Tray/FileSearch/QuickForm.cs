@@ -27,7 +27,7 @@ internal sealed class QuickForm : Popup
     // the rows: headings (text) and items first, then the files' heading and the files
     private List<object> _top = []; private List<(FileIndex Index, int Entry)> _hits = []; private int _sel = -1, _total; private string _shown = ""; private int[] _tops = [0];   // where each of the first rows starts; the last one is where the files' heading does
     private readonly Dictionary<int, FileRow> _rows = []; private readonly Dictionary<string, Bitmap?> _icons = new(StringComparer.OrdinalIgnoreCase);
-    private CancellationTokenSource? _cts; private bool _pending, _dialog; private bool? _go;   // _go: Enter was pressed before the matches of the last letter came (true: the folder)
+    private CancellationTokenSource? _cts; private bool _pending, _dialog; private long _opened; private bool? _go;   // _go: Enter was pressed before the matches of the last letter came (true: the folder)
     private int _sortCol = -1; private bool _sortUp, _filtersShut;   // _filtersShut: put away by hand since the window opened
     private bool? _dirs; private HashSet<string>? _exts; private string? _scope; private (ScopeState State, string Path)? _problem; private readonly List<List<CheckBox>> _groups = [];
     private readonly CheckBox _whole, _pick; private readonly CheckBox[] _drive; private readonly string[] _roots;
@@ -145,7 +145,7 @@ internal sealed class QuickForm : Popup
             Bounds = new Rectangle(s.X + (s.Width - size.Width) / 2, s.Y + (s.Height - size.Height) / 3, size.Width, size.Height);
             _filtersShut = false; if (folder is not null) _box.Text = ""; ShowFilters(folder is not null || _box.TextLength > 0); ClearFilters(); if (folder is not null) SetScope(folder);
         }
-        Show(); Front(this); _box.Focus(); _box.SelectAll(); Find();
+        _opened = Environment.TickCount64; Show(); Front(this); _box.Focus(); _box.SelectAll(); Find();
         _apps.Refresh(); Task.Run(() => { _drives.Refresh(); _changed(); }); ReadUsed();
     }
 
@@ -414,7 +414,12 @@ internal sealed class QuickForm : Popup
 
     // the wheel over the box or the list: what a child leaves comes here
     protected override void OnMouseWheel(MouseEventArgs e) { base.OnMouseWheel(e); _list.At -= e.Delta * Math.Max(1, SystemInformation.MouseWheelScrollLines) * U(36) / 120; }
-    protected override void OnDeactivate(EventArgs e) { base.OnDeactivate(e); if (!_dialog) Hide(); }
+    // on the way to the front Windows can give the focus back to the program before for a moment, and the window closed unseen: it is then brought forward once more
+    protected override void OnDeactivate(EventArgs e)
+    {
+        base.OnDeactivate(e); if (_dialog) return;
+        if (Environment.TickCount64 - _opened < 700) { _opened = 0; BeginInvoke(() => { if (Visible) { Front(this); _box.Focus(); } }); } else Hide();
+    }
     protected override void OnFormClosing(FormClosingEventArgs e) { if (e.CloseReason is CloseReason.UserClosing or CloseReason.TaskManagerClosing) { e.Cancel = true; Hide(); } base.OnFormClosing(e); }
     protected override void Dispose(bool disposing)
     {
