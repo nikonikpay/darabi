@@ -1,10 +1,12 @@
-// The proposed design's moving parts, on top of the app: two-tone icons, the machine on the home page (fans turning, each part
-// showing its live temperature and opening its page), a search over every page and box (Ctrl+K), and the inner pages' layouts.
+// The proposed design's moving parts, on top of the app: two-tone icons, the 3D machine on the home page (its parts
+// wired to their live readouts, each opening its page), a search over every page and box (Ctrl+K), and the inner pages' layouts.
 import { h, icon } from "mz/js/ui.js";
 import { t } from "mz/js/i18n.js";
 import { go, PAGES, FAMILIES, TAB_ICON } from "mz/js/app.js";
+import { call } from "mz/js/bridge.js";
 import { topNodes, pick, value, subscribe } from "mz/js/store.js";
 import { mark, norm, BOXES } from "mz/js/search.js";
+import { model3d } from "mz/js/model3d.js";
 
 const stage = document.getElementById("stage");
 const S = (tag, a = {}, ...kids) => {
@@ -23,52 +25,47 @@ function duotone(root) {
   }
 }
 
-// ——— The machine: a tower drawn open, its parts where they sit. ———
-function fan(x, y, r, cls) {
-  const g = S("g", { class: `pc-fan ${cls}`, transform: `translate(${x} ${y})` }, S("circle", { r, class: "pc-ring" }));
-  const rotor = S("g", { class: "pc-rotor" });
-  for (let i = 0; i < 7; i++) rotor.append(S("path", { d: `M0 0Q${r * 0.55} ${-r * 0.15} ${r * 0.78} ${-r * 0.55}Q${r * 0.45} ${-r * 0.82} 0 0`, transform: `rotate(${(i * 360) / 7})` }));
-  g.append(rotor, S("circle", { r: r * 0.2, class: "pc-hub" }));
-  return g;
-}
-function machine() {
-  const svg = S("svg", { viewBox: "0 0 420 300", class: "pc", role: "group", "aria-label": "نمای سیستم" });
-  const reads = [];
-  // Anything that can be clicked: a part, or a fan inside one (the fan wins over its part).
-  const link = (g, label, act) => {
-    g.setAttribute("tabindex", "0"); g.setAttribute("role", "link"); g.setAttribute("aria-label", label);
-    g.addEventListener("click", (e) => { e.stopPropagation(); act(); });
-    g.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.stopPropagation(); act(); } });
-    g.prepend(S("title", {}, label));
-    return g;
+// ——— The machine: the open tower in 3D, the page's own live readouts wired to the parts they measure. ———
+function machine(tiles) {
+  const wires = S("svg", { class: "mz-wires", "aria-hidden": "true" }), host = h("div", { class: "mz-3d" }), left = h("div", { class: "mz-col" }), right = h("div", { class: "mz-col end" });
+  const board = t("Web_Kind_Motherboard"), nodes = [];
+  // a readout the page does not have as a tile of its own, in the same shape
+  const node = (cls, label, ic, body, foot) => h("button", { type: "button", class: `tile ${cls}` }, h("div", { class: "tile-head" }, h("span", {}, label), icon(ic)), body, foot ? h("div", { class: "tile-foot" }, foot) : null);
+  const drive = topNodes("Storage")[0], heat = drive && pick(drive, "StorageTemp"), num = h("span", {}, "—"), unit = h("small", {}, "°C"), boardName = h("span", { class: "lat" });
+  // the board by its own name: the sensor tree only knows its monitoring chip
+  call("specs.get").then((r) => { boardName.textContent = r.cards.find((c) => c.title === board)?.rows[1]?.value || ""; }).catch(() => {});
+  const add = (col, part, el, act) => { if (!el) return; const g = S("g", {}, S("path"), S("circle", { r: 4 })); wires.append(g); nodes.push({ part, el, g, act, end: col === right }); col.append(el);
+    el.addEventListener("pointerenter", () => lit(part)); el.addEventListener("pointerleave", () => lit(null)); el.addEventListener("focus", () => lit(part)); el.addEventListener("blur", () => lit(null)); if (el.tagName === "A") return; el.addEventListener("click", act);
+    if (el.tagName !== "BUTTON") { el.tabIndex = 0; el.setAttribute("role", "link"); el.addEventListener("keydown", (e) => { if (e.key === "Enter") act(); }); } };   // the app's RAM tile leads nowhere by itself
+  const of = (cls) => tiles.find((x) => x.classList.contains(cls));
+  // each readout stands on the side of the case its part is on, so no wire crosses another
+  add(right, "cpu", of("p-cpu"), () => go("cpu")); add(right, "storage", drive && node("p-storage", t("Nav_Storage"), "drive", h("div", { class: "tile-main" }, h("span", { class: "tile-val" }, num, unit)), drive.name), () => go("storage"));
+  add(right, "gpu", of("p-gpu"), () => go("gpu")); add(right, "gpu", node("p-gpufan", t("Tuning_Tab_Fan"), "fan", h("div", { class: "tile-word" }, "منحنی فن کارت")), () => open("tuning", "fancurve"));
+  add(left, "ram", of("p-ram"), () => go("ram")); add(left, "fans", node("p-fans", t("Nav_Fans"), "fan", h("div", { class: "tile-word" }, "سرعت و پروفایل فن‌ها")), () => go("fans"));
+  add(left, "board", node("p-board", board, "board", h("div", { class: "tile-word" }, "مشخصات مادربرد"), boardName), () => toSystem(board)); add(left, "net", of("p-net"), () => go("network"));
+  const stageEl = h("section", { class: "mz-stage" }, host, wires, left, right, h("p", { class: "mz-hint gl" }, "روی هر قطعه یا فن بزنید؛ برای چرخش بکشید"));
+  const show = (part) => { for (const n of nodes) { const on = !!part && n.part === part; n.el.classList.toggle("on", on); n.g.classList.toggle("on", on); } };
+  const lit = (part) => { show(part); host.light?.(part === "net" ? null : part); };
+  // each wire: from its readout's edge to the part's place on the picture, as it stands in this frame
+  const frame = (project) => {
+    const box = stageEl.getBoundingClientRect(), pic = host.getBoundingClientRect(); if (!box.width) return;
+    for (const n of nodes) { const at = project(n.part); if (at && n.part === "board") at[0] += .13;   // its middle is behind the M.2 drive
+      n.g.style.display = at ? "" : "none"; if (!at) continue; const r = n.el.getBoundingClientRect(), onRight = !n.end;   // the stage keeps one direction: the case does not turn with the language
+      const x0 = (onRight ? r.left : r.right) - box.left, y0 = r.top + r.height / 2 - box.top, x1 = pic.left - box.left + at[0] * pic.width, y1 = pic.top - box.top + at[1] * pic.height, m = x0 + (onRight ? -1 : 1) * 34;
+      n.g.firstChild.setAttribute("d", `M${x0} ${y0}H${m}L${x1} ${y1}`); n.g.lastChild.setAttribute("cx", x1); n.g.lastChild.setAttribute("cy", y1); }
   };
-  const part = (cls, kind, roles, label, box, at, act) => {
-    const num = S("text", { x: at[0], y: at[1] + 16, class: "pc-temp" }, "");
-    const g = link(S("g", { class: `pc-part ${cls}` }, ...box, S("text", { x: at[0], y: at[1], class: "pc-name" }, label), num), label, act);
-    if (roles.length) reads.push(() => { const s = topNodes(kind).map((n) => pick(n, ...roles)).find(Boolean), v = s ? value(s.id) : null; num.textContent = v === null || v === undefined ? t("Value_NotAvailable") : `${Math.round(v)}°`; });
-    svg.append(g);
-  };
-  const fanLink = (label, act, ...fans) => link(S("g", { class: "pc-fanlink" }, ...fans), label, act);
-  svg.append(S("rect", { x: 8, y: 8, width: 404, height: 284, rx: 18, class: "pc-case" }));
-  const board = t("Web_Kind_Motherboard");
-  part("p-board", "Motherboard", [], board, [S("rect", { x: 36, y: 36, width: 264, height: 192, rx: 6, class: "pc-board" }),
-    S("path", { d: "M160 92H214V70H250M160 118H196V196H252M96 140V176H62M128 140V204", class: "pc-trace" }), S("path", { d: "M160 92H214V70H250M160 118H196V196H252", class: "pc-pulse" })], [191, 142],
-    () => toSystem(board));
-  part("p-cpu", "Cpu", ["CpuPackageTemp", "CpuTctlTdie"], "CPU", [S("rect", { x: 66, y: 46, width: 94, height: 112, rx: 8 }), fanLink(t("Nav_Fans"), () => go("fans"), fan(113, 120, 28, "p-cpu"))], [113, 64], () => go("cpu"));
-  part("p-ram", "Memory", [], "RAM", [0, 1, 2, 3].map((i) => S("rect", { x: 222 + i * 16, y: 68, width: 9, height: 96, rx: 3 })), [252, 56], () => go("ram"));
-  part("p-gpu", "Gpu", ["GpuCoreTemp"], "GPU", [S("rect", { x: 52, y: 176, width: 214, height: 46, rx: 8 }), fanLink(t("Tuning_Tab_Fan"), () => open("tuning", "fancurve"), fan(82, 199, 18, "p-gpu"), fan(126, 199, 18, "p-gpu"), fan(170, 199, 18, "p-gpu"))], [232, 196], () => go("gpu"));
-  part("p-storage", "Storage", ["StorageTemp"], "SSD", [S("rect", { x: 52, y: 236, width: 130, height: 42, rx: 6 })], [117, 253], () => go("storage"));
-  svg.append(fanLink(t("Nav_Fans"), () => go("fans"), S("rect", { x: 316, y: 26, width: 80, height: 248, rx: 12, class: "pc-fanbay" }), fan(356, 66, 32, "p-board"), fan(356, 142, 32, "p-board"), fan(356, 218, 32, "p-board"), S("text", { x: 356, y: 268, class: "pc-name" }, t("Nav_Fans"))));
-  const tick = () => { if (!svg.isConnected) return off(); for (const r of reads) r(); };
+  model3d(host, "pc", { onPick: (part) => nodes.find((n) => n.part === part)?.act(), onHover: show, onFrame: frame });
+  const tick = () => { if (!stageEl.isConnected) return off(); const v = heat ? value(heat.id) : null; const none = v === null || v === undefined; num.textContent = none ? t("Value_NotAvailable") : (+v).toFixed(1); unit.hidden = none; };
   const off = subscribe(tick);
   queueMicrotask(tick);
-  return svg;
+  return stageEl;
 }
 // The system page, scrolled to the board's own card.
 function toSystem(title, tries = 0) {
   if (!tries) go("system");
   const card = [...stage.querySelectorAll(".spec-card")].find((c) => c.querySelector(".h3")?.textContent === title);
   if (!card) { if (tries < 40) setTimeout(() => toSystem(title, tries + 1), 100); return; }
+  const page = stage.querySelector(".page"), i = page.mz?.items.findIndex((it, k) => k && it.els.includes(card)); if (i > 0) show(page, "system", i);
   setTimeout(() => { card.scrollIntoView({ block: "center" }); card.classList.add("flash"); setTimeout(() => card.classList.remove("flash"), 3200); }, 250);
 }
 
@@ -77,13 +74,20 @@ const PROBLEMS = [["fan", "سیستم داغ یا پرصداست", "fans"], ["ga
 const open = (page, box) => { go(page); if (box) mark(box); };
 
 function home(page) {
-  if (page.querySelector(".home-hero") || !page.querySelector(".status-card")) return;
-  const hero = h("section", { class: "home-hero" }, h("div", { class: "hh-art" }, machine(), h("p", { class: "hh-hint" }, "روی هر قطعه یا فن بزنید")),
-    h("div", { class: "hh-side" }, h("h2", {}, "چه مشکلی دارید؟"),
-      h("div", { class: "hh-list" }, PROBLEMS.map(([ic, text, p, box], i) => h("button", { type: "button", style: { "--i": i }, onclick: () => open(p, box) }, h("span", { class: "hh-ico" }, icon(ic)), text, icon("chevronend")))),
-      h("button", { type: "button", class: "btn primary hh-cta", onclick: () => go("checkup") }, icon("pulse"), "عیب‌یابی کامل سیستم")));
-  page.querySelector(".hero-row").after(hero);
+  if (page.querySelector(".mz-stage") || !page.querySelector(".status-card")) return;
+  const tiles = page.querySelector(".hero-row .tiles"), row = ([ic, text, act], cls = "") => h("button", { type: "button", class: cls, onclick: act }, h("span", { class: "hh-ico" }, icon(ic)), text, icon("chevronend"));
+  const list = [...tiles.children]; tiles.remove();
+  page.querySelector(".hero-row").after(machine(list), h("section", { class: "mz-help" }, h("h2", {}, "چه مشکلی دارید؟"),
+    h("div", { class: "hh-list" }, PROBLEMS.map(([ic, text, p, box]) => row([ic, text, () => open(p, box)])), row(["pulse", "عیب‌یابی کامل سیستم", () => go("checkup")], "hh-cta"))));
 }
+
+// ——— A question of the app, in the design's own dialog in place of the browser's box: true for yes. ———
+window.mzAsk = (say) => new Promise((done) => {
+  const [title, ...rest] = String(say).split(/\n+/), end = (v) => { box.close(); box.remove(); done(v); };
+  const box = h("dialog", { class: "sheet mz-ask", oncancel: (e) => { e.preventDefault(); end(false); } }, h("span", { class: "ask-ico" }, icon("alert")), h("h2", {}, rest.length ? title : "مطمئنید؟"), h("p", {}, rest.length ? rest.join("\n") : title),
+    h("div", { class: "ask-acts" }, h("button", { type: "button", class: "btn", onclick: () => end(false) }, "انصراف"), h("button", { type: "button", class: "btn primary", onclick: () => end(true) }, "ادامه")));
+  document.body.append(box); box.showModal();
+});
 
 // ——— Ctrl+K: every page and every box, with its icon. ———
 function palette() {
@@ -118,6 +122,7 @@ function sections(page, id) {
   if (id === "tools") return { kind: "list", items: [...page.querySelectorAll(".tool-tile")].map((tile) => { const p = tile.__panel, sec = p.closest(".tools-sec");
     return { els: [p], name: text(tile), sub: text(p.querySelector(".panel-sub")), icon: tile.querySelector("svg"), group: text(sec.querySelector(".tools-sec-title")),
       go: () => { [...page.querySelectorAll(".tl-chips .chip")].find((c) => c.__sec === sec)?.click(); tile.click(); } }; }) };
+  if (id === "system") { const cards = [...page.querySelectorAll(".masonry > .spec-card")]; return { kind: "list", items: [{ els: cards, name: "همهٔ مشخصات", ic: "board" }, ...cards.map((c) => ({ els: [c], name: text(c.querySelector(".h3")), sub: text(c.querySelector("dd")), ic: "doc" }))] }; }
   if (PARTS.includes(id)) {
     const all = (sel) => [...page.querySelectorAll(`:scope > ${sel}`)];
     const [spec, sensors] = all(".section:not([data-a])");
@@ -192,7 +197,7 @@ function steps(page) {
 }
 
 // ——— Cards arriving, and everything above kept up to date as a page draws itself. ———
-const CARDS = ".panel, .tile, .plane, .hy-card, .apps-card, .fan-card, .set-group, .auto-card, .ov-card, .home-hero";
+const CARDS = ".panel, .tile, .plane, .hy-card, .apps-card, .fan-card, .set-group, .auto-card, .ov-card, .mz-stage";
 let risen = {};
 function dress() {
   duotone(document);

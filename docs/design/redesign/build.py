@@ -110,39 +110,29 @@ modules["js/demo.js"] = demo
 modules["js/demo.js"] = patch(modules["js/demo.js"], "let rgbOn = false", "let rgbOn = true")
 modules["js/demo-overlay.js"] = patch(modules["js/demo-overlay.js"], "visible = false", "visible = true")
 
-# 3D pictures for storage (M.2, hard disk or SATA SSD, by the drive's own name) and the network card.
-modules["js/model3d.js"] = patch(modules["js/model3d.js"], " }else{\n box(0,0,0,2.7,3.26,.1,0x18272b)", r""" }else if(kind==='drive'){
- if(/nvme|9[6-9]0 (pro|evo)|990|m\.2|sn[0-9]{3}/i.test(partName)){
- box(0,0,0,3.7,1.15,.08,0x14503a)
- for(let i=0;i<14;i++)if(i!==3)box(-1.93,-.46+i*.07,0,.2,.045,.07,gold)
- box(-1.2,0,.12,.62,.72,.14,black);box(-1.2,0,.2,.4,.45,.02,metal)
- for(let x of [-.2,.85]){box(x,0,.11,.9,.86,.12,black);box(x,0,.18,.7,.6,.01,0x303743)}
- for(let i=0;i<12;i++){light(i,12,-1.3+i*.24,-.6,.06,.22,.035,.05);box(-1.55+i*.26,.49,.07,.09,.05,.04,metal)}
- disc(1.7,0,.05,.14,edge,.06)
- }else if(/wd[0-9]{2}|wdc|^st[0-9]|toshiba|barracuda|hdd|ironwolf/i.test(partName)){
- box(0,0,0,2.4,3.4,.42,metal);box(0,0,.22,2.24,3.24,.02,0x2f3a45)
- disc(0,.45,.25,1.04,edge,0,64);disc(0,.45,.256,.98,0xc0c7ca,.3,64);disc(0,.45,.262,.3,metal,0,32);disc(0,.45,.268,.11,black)
- meta=[0,.45,1];for(let k of [-1,1]){box(k*.62,.45,.27,.34,.016,.002,0xffffff);box(0,.45+k*.62,.27,.016,.34,.002,0xffffff)}meta=[0,0,0]
- quad([.78,-1.2,.34],[.56,-1.34,.34],[.06,-.28,.34],[.18,-.22,.34],0x10161d);disc(.67,-1.27,.35,.26,black);disc(.67,-1.27,.36,.08,edge)
- for(let x of [-1.03,1.03])for(let y of [-1.52,1.52])bolt(x,y,.24)
- }else{
- box(0,0,0,2.5,3.3,.26,0x2a313c);box(0,.2,.14,2.2,2.5,.01,0x3a4452);box(0,.2,.155,1.4,.2,.01,edge)
- for(let i=0;i<22;i++)box(-.8+i*.07,-1.72,0,.045,.16,.07,gold)
- for(let x of [-1.08,1.08])for(let y of [-1.45,1.48])bolt(x,y,.14)
- }
- }else if(kind==='nic'){
- box(0,0,0,3.4,1.9,.08,0x14503a);box(-1.78,.05,.16,.08,2.35,.75,0xb5c3cc)
- box(-1.48,.3,.34,.55,.72,.55,metal);box(-1.78,.3,.34,.05,.46,.36,black);for(let j=0;j<8;j++)box(-1.81,.14+j*.046,.22,.02,.02,.1,gold)
- light(0,2,-1.83,.78,.34,.04,.1,.12);light(1,2,-1.83,-.2,.34,.04,.1,.12)
- for(let j=0;j<26;j++)box(-.75+j*.072,-1.04,0,.05,.2,.06,gold)
- box(.35,.12,.14,.95,.95,.18,dark);for(let j=0;j<9;j++)box(-.07+j*.105,.12,.34,.05,.95,.22,metal)
- for(let j=0;j<5;j++){box(1.25,-.55+j*.27,.1,.22,.14,.12,black);disc(-.7,-.55+j*.24,.1,.075,edge)}
- if(/wi-?fi|wireless|802\.11/i.test(partName))for(let y of [-.55,.85]){box(-2.05,y,.3,.5,.16,.16,black);box(-2.32,y+.42,.3,.11,.95,.11,black)}
- for(let x of [-1.5,1.55])for(let y of [-.75,.75])bolt(x,y,.09)
- }else{
- box(0,0,0,2.7,3.26,.1,0x18272b)""")
-modules["js/ribbon.js"] = patch(patch(modules["js/ribbon.js"], 'network: [null, null, "net"], storage: [null, null, "drive"]', 'network: ["nic", "Network", "net"], storage: ["drive", "Storage", "drive"]'), 'model3d(orbit, k[0], {', 'model3d(orbit, k[0], {')
-modules["js/hybrid.js"] = patch(modules["js/hybrid.js"], 'Memory: "ram" };', 'Memory: "ram", Storage: "drive", Network: "nic" };')
+# The new 3D engine: better models, and one of its own for storage (hard disk beside an M.2), the network (a router) and the whole tower.
+modules["js/model3d.js"] = read(here / "model3d.js")
+# replaceChildren writes a missing piece as the word "null": the app's own slip, to be fixed there too
+modules["js/pages/benchmarks.js"] = patch(modules["js/pages/benchmarks.js"], 'r.best ? h("div", { class: "spread" }, h("span", {}, t("Hy_Record"))', '...[r.best ? h("div", { class: "spread" }, h("span", {}, t("Hy_Record"))')
+modules["js/pages/benchmarks.js"] = patch(modules["js/pages/benchmarks.js"], 'icon("chart"), t("Hy_Details")), stand);', 'icon("chart"), t("Hy_Details")), stand].filter(Boolean));')
+modules["js/ribbon.js"] = patch(modules["js/ribbon.js"], 'network: [null, null, "net"], storage: [null, null, "drive"]', 'network: ["modem", "Network", "net"], storage: ["drive", "Storage", "drive"]')
+modules["js/hybrid.js"] = patch(modules["js/hybrid.js"], 'Memory: "ram" };', 'Memory: "ram", Storage: "drive", Network: "modem" };')
+
+# The browser's own yes/no box cannot be styled: the app's questions wait for the design's dialog instead (mzAsk in skin.js).
+for name, code in modules.items():
+    if name.startswith("js/pages/") or name == "js/assistant.js":
+        lines = code.split("\n")
+        for i, l in enumerate(lines):
+            if re.search(r"(?<![.\w])confirm\(", l):
+                head, tail = re.split(r"(?<![.\w])confirm\(", l, maxsplit=1)
+                lines[i] = f"{head}await window.mzAsk({tail}"
+                for k in range(i, max(-1, i - 4), -1):   # the function around it must be able to wait
+                    x = head if k == i else lines[k]
+                    m = list(re.finditer(r"(async )?(\(\) => \{|function \w+\()", x))
+                    if m:
+                        if not m[-1][1]: lines[k] = lines[k][:m[-1].start()] + "async " + lines[k][m[-1].start():]
+                        break
+        modules[name] = "\n".join(lines)
 
 def spec(frm, rel):
     parts = frm.split("/")[:-1]
