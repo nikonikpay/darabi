@@ -31,7 +31,7 @@ if ($ready) {
             . (empty($imp['done']) ? '<p><button type="button" class="mzc-btn primary" id="mzc-imp-go">شروع واردسازی</button></p>' : '') . '</div>';
     }
     echo '</div></div>';
-    echo '<div class="mzc-panel"><header><h3>پاک کردن اطلاعات CRM</h3></header><div class="body"><p class="muted mzc-prose">در دورهٔ آزمایش: همهٔ مشتریان، سیستم‌ها، سرویس‌ها، فرم‌ها، عکس‌ها و ارسال‌های گارانتی پاک می‌شود تا واردسازی از نو انجام شود. تنظیمات و اتصال پایگاه داده می‌ماند. این کار برگشت‌پذیر نیست.</p>'
+    echo '<div class="mzc-panel"><header><h3>پاک کردن اطلاعات CRM</h3></header><div class="body"><p class="muted mzc-prose">در دورهٔ آزمایش: همهٔ مشتریان، سیستم‌ها، سرویس‌ها، فرم‌ها، عکس‌ها، ارسال‌های گارانتی، کالاها، فاکتورها، پرداخت‌ها، بدهی‌های دستی، کسری‌ها، کارها و تاریخچهٔ تغییرات پاک می‌شود تا واردسازی از نو انجام شود. تنظیمات، اتصال پایگاه داده و اطلاعات نرم‌افزار تست (سیستم‌های کاربران، بنچمارک‌ها، پیام‌ها و حساب‌ها) می‌ماند. این کار برگشت‌پذیر نیست.</p>'
         . MZC_Admin::form_open('db_wipe', 'class="mzc-filter" onsubmit="return confirm(\'همهٔ اطلاعات CRM پاک شود؟\')"') . '<input type="text" name="confirm" placeholder="کلمهٔ «پاک‌کن» را بنویسید" autocomplete="off"><button class="mzc-btn danger">پاک کردن همه</button></form></div></div>';
 }
 
