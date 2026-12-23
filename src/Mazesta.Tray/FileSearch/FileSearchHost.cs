@@ -13,7 +13,7 @@ internal sealed class FileSearchHost : IDisposable
     private readonly EventWaitHandle _show = new(false, EventResetMode.AutoReset, FileSearchSignals.Show), _settings = new(false, EventResetMode.AutoReset, FileSearchSignals.Settings), _quickShow = new(false, EventResetMode.AutoReset, FileSearchSignals.Quick);
     private readonly RegisteredWaitHandle _onShow, _onSettings, _onQuick; private readonly System.Windows.Forms.Timer _retry = new() { Interval = 10_000 }, _later = new();
     private DriveSet? _drives; private SearchForm? _form; private Hotkey? _key, _quickKey; private bool _held, _quickHeld, _told;
-    private ShellApps? _apps; private QuickForm? _quick; private QuickUses? _uses; private readonly IReadOnlyList<(QuickItem Item, Action Run)> _tools; private readonly string? _log;
+    private ShellApps? _apps; private QuickForm? _quick; private QuickUses? _uses; private readonly IReadOnlyList<(QuickItem Item, Action Run)> _tools; private readonly string? _log; private readonly GameGate _games;
 
     /// <summary>The settings were read again (the app says so with one event for all the tray's shortcuts).</summary>
     public event Action? SettingsRead;
@@ -24,15 +24,15 @@ internal sealed class FileSearchHost : IDisposable
 
     /// <param name="startAfter">The drives are read this long after the tray starts (not during sign-in), or at once when the window is asked for.</param>
     /// <param name="tools">The tray's own tools, which the search for everything opens too.</param>
-    public FileSearchHost(string configFile, TimeSpan startAfter, string? log, IReadOnlyList<(QuickItem Item, Action Run)> tools)
+    public FileSearchHost(string configFile, GameGate games, TimeSpan startAfter, string? log, IReadOnlyList<(QuickItem Item, Action Run)> tools)
     {
-        _configFile = configFile; _log = log; _tools = tools; _ui.CreateControl(); _keys = new KeyWindow(id => { if (id == QuickId) OpenQuick(); else Open(); });
+        _configFile = configFile; _games = games; _log = log; _tools = tools; _ui.CreateControl(); _keys = new KeyWindow(id => { if (_games.Check()) return; if (id == QuickId) OpenQuick(); else Open(); });
         _retry.Tick += (_, _) => Register();
         _later.Interval = (int)Math.Max(1000, startAfter.TotalMilliseconds); _later.Tick += (_, _) => { _later.Stop(); _drives?.Start(); };
         _onShow = ThreadPool.RegisterWaitForSingleObject(_show, (_, _) => Ui(() => Open()), null, Timeout.Infinite, false);
         _onSettings = ThreadPool.RegisterWaitForSingleObject(_settings, (_, _) => Ui(() => { Apply(); SettingsRead?.Invoke(); }), null, Timeout.Infinite, false);
         _onQuick = ThreadPool.RegisterWaitForSingleObject(_quickShow, (_, _) => Ui(OpenQuick), null, Timeout.Infinite, false);
-        Apply();
+        _games.Changed += Register; Apply();
     }
 
     /// <summary>The window, opened from the tray menu, the shortcut or the app; with the search off it is turned on first.</summary>
@@ -80,6 +80,7 @@ internal sealed class FileSearchHost : IDisposable
 
     private void Register()
     {
+        if (_games.Closed) { Unregister(); return; }
         if (_key is not { } k || _quickKey is not { } q) { _retry.Enabled = false; return; }
         _held = _held || RegisterHotKey(_keys.Handle, Id, k.Modifiers | ModNoRepeat, k.VirtualKey);
         _quickHeld = _quickHeld || RegisterHotKey(_keys.Handle, QuickId, q.Modifiers | ModNoRepeat, q.VirtualKey);

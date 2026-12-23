@@ -28,6 +28,13 @@ public sealed record TrayIntervals(int FirstCheckSeconds, int IdleMinutes, int W
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException) { return defaults; }
     }
 
+    /// <summary>Whether the searches' and the round menu's shortcuts are off while a game is in front (missing or damaged: they are).</summary>
+    public static bool MenusOffInGames(string configFile)
+    {
+        try { using var doc = JsonDocument.Parse(File.ReadAllText(configFile)); return !doc.RootElement.TryGetProperty("menusOffInGames", out var v) || v.ValueKind != JsonValueKind.False; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { return true; }
+    }
+
     /// <summary>The switch read afresh at each check, so turning it on or off in the settings needs no restart of the tray.</summary>
     public static bool SkipInGames(string configFile)
     {

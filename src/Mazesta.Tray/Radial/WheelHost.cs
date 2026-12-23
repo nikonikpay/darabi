@@ -10,7 +10,7 @@ internal sealed class WheelHost : IDisposable
     private const int WmHotkey = 0x0312, ModNoRepeat = 0x4000, Id = 0x4D72;
     private readonly string _configFile; private readonly Func<IReadOnlyList<WheelItem>> _items; private readonly Func<(string, string?)> _temps; private readonly Action _fresh; private readonly KeyWindow _window; private readonly Control _ui = new();
     private readonly EventWaitHandle _signal = new(false, EventResetMode.AutoReset, FileSearchSignals.Wheel); private readonly RegisteredWaitHandle _wait; private readonly System.Windows.Forms.Timer _retry = new() { Interval = 10_000 };
-    private WheelForm? _form; private Hotkey? _key; private bool _held;
+    private readonly GameGate _games; private WheelForm? _form; private Hotkey? _key; private bool _held;
 
     /// <summary>For the tray's menu: null while it is off, otherwise its shortcut and whether it is held here.</summary>
     public (string Key, bool Held)? Shortcut => _key is { } k ? (k.ToString(), _held) : null;
@@ -18,11 +18,11 @@ internal sealed class WheelHost : IDisposable
     /// <param name="items">Asked at each opening, so the names follow the language.</param>
     /// <param name="temps">The last temperatures and, when they are not of now, the time they were read.</param>
     /// <param name="fresh">Asks for a new reading; <see cref="Temps"/> is called when it is there.</param>
-    public WheelHost(string configFile, Func<IReadOnlyList<WheelItem>> items, Func<(string, string?)> temps, Action fresh)
+    public WheelHost(string configFile, GameGate games, Func<IReadOnlyList<WheelItem>> items, Func<(string, string?)> temps, Action fresh)
     {
-        _configFile = configFile; _items = items; _temps = temps; _fresh = fresh; _ui.CreateControl(); _window = new KeyWindow(() => Open(_key?.VirtualKey ?? 0)); _retry.Tick += (_, _) => Register();
+        _configFile = configFile; _games = games; _items = items; _temps = temps; _fresh = fresh; _ui.CreateControl(); _window = new KeyWindow(() => { if (!_games.Check()) Open(_key?.VirtualKey ?? 0); }); _retry.Tick += (_, _) => Register();
         _wait = ThreadPool.RegisterWaitForSingleObject(_signal, (_, _) => { try { _ui.BeginInvoke(() => Open(0)); } catch (InvalidOperationException) { } }, null, Timeout.Infinite, false);
-        Apply();
+        _games.Changed += Register; Apply();
     }
 
     public void Open(int key) { (_form ??= new WheelForm()).Open(_items(), key, _temps()); if (_form.Visible) _fresh(); }
@@ -30,7 +30,11 @@ internal sealed class WheelHost : IDisposable
 
     /// <summary>The switch and the shortcut read again from the settings file.</summary>
     public void Apply() { var (on, key) = WheelFile.Read(_configFile); if (_held) UnregisterHotKey(_window.Handle, Id); _held = false; _key = on ? key : null; Register(); }
-    private void Register() { if (_key is { } k && !_held) _held = RegisterHotKey(_window.Handle, Id, k.Modifiers | ModNoRepeat, k.VirtualKey); _retry.Enabled = _key is not null && !_held; }
+    private void Register()
+    {
+        if (_games.Closed) { if (_held) UnregisterHotKey(_window.Handle, Id); _held = _retry.Enabled = false; return; }
+        if (_key is { } k && !_held) _held = RegisterHotKey(_window.Handle, Id, k.Modifiers | ModNoRepeat, k.VirtualKey); _retry.Enabled = _key is not null && !_held;
+    }
 
     private sealed class KeyWindow : NativeWindow
     {

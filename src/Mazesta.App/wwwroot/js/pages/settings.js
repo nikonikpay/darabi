@@ -35,6 +35,7 @@ export function mount(el) {
   const usage = h("input", { type: "checkbox", class: "switch", "aria-label": t("Settings_Usage_Switch"), onchange: (e) => set("usageReport", e.target.checked) });
   const skipGames = h("input", { type: "checkbox", class: "switch", "aria-label": t("Settings_Tray_SkipGames"), onchange: (e) => set("traySkipInGames", e.target.checked) });
   const radial = h("input", { type: "checkbox", class: "switch", "aria-label": t("Settings_Tray_Radial"), onchange: (e) => set("radialMenu", e.target.checked) });
+  const menusGames = h("input", { type: "checkbox", class: "switch", "aria-label": t("Settings_Tray_MenusGames"), onchange: (e) => set("menusOffInGames", e.target.checked) });
   const fileSearch = h("input", { type: "checkbox", class: "switch", "aria-label": t("Settings_Tray_FileSearch"), onchange: (e) => set("fileSearch", e.target.checked) });
   const usageLog = h("span", { class: "lat caption" });
   const folder = h("span", { class: "lat caption" }), version = h("span", { class: "lat caption" });
@@ -68,6 +69,7 @@ export function mount(el) {
           h("label", { class: "ov-show" }, skipGames, h("span", {}, h("b", {}, t("Settings_Tray_SkipGames")))),
           h("label", { class: "ov-show" }, fileSearch, h("span", {}, h("b", {}, t("Settings_Tray_FileSearch")), h("small", {}, t("Settings_Tray_FileSearch_Sub")))),
           h("label", { class: "ov-show" }, radial, h("span", {}, h("b", {}, t("Settings_Tray_Radial")), h("small", {}, t("Settings_Tray_Radial_Sub")))),
+          h("label", { class: "ov-show" }, menusGames, h("span", {}, h("b", {}, t("Settings_Tray_MenusGames")), h("small", {}, t("Settings_Tray_MenusGames_Sub")))),
           h("h3", { class: "h3 set-group" }, t("Settings_Tray_GroupTemp")), h("p", { class: "caption set-note" }, t("Settings_Tray_TempNote")),
           h("dl", { class: "kv" }, row(t("Settings_Tray_CpuAlert"), input("trayCpuAlert")), row(t("Settings_Tray_GpuAlert"), input("trayGpuAlert")), row(t("Settings_Tray_GpuHotSpot"), input("trayGpuHotSpot")), row(t("Settings_Tray_SsdAlert"), input("traySsd")), row(t("Settings_Tray_Hold"), input("trayHold"))),
           h("h3", { class: "h3 set-group" }, t("Settings_Tray_GroupRam")), h("p", { class: "caption set-note" }, t("Settings_Tray_RamNote")),
@@ -107,7 +109,7 @@ export function mount(el) {
     for (const k of ["interval", "storageInterval", "displayName", "trayFirst", "trayIdle", "trayWatch", "trayHealth", "trayCpuAlert", "trayGpuAlert", "trayGpuHotSpot", "traySsd", "trayHold", "trayRamAlert", "trayRamHold", "trayRamCheck"]) if (f[k]) setField(f[k], s[k]);
     message.textContent = s.message || ""; trayMessage.textContent = s.message || ""; trayStatus.textContent = s.trayStatus || "";
     enableTray.disabled = !s.canEnableTray; disableTray.disabled = !s.canDisableTray;
-    skipGames.checked = !!s.traySkipInGames; fileSearch.checked = s.fileSearch !== false; radial.checked = s.radialMenu !== false; usage.checked = !!s.usageReport; usageLog.textContent = s.usageLog || "";
+    skipGames.checked = !!s.traySkipInGames; fileSearch.checked = s.fileSearch !== false; radial.checked = s.radialMenu !== false; menusGames.checked = s.menusOffInGames !== false; usage.checked = !!s.usageReport; usageLog.textContent = s.usageLog || "";
     folder.textContent = s.dataFolder; version.textContent = `${s.mode} · v${s.version}`;
   }
   call("settings.state").then(update); call("overlay.state").then(showKeys);

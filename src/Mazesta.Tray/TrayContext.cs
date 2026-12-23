@@ -24,7 +24,7 @@ internal sealed class TrayContext : ApplicationContext
     private SummaryForm? _summary; private bool _checking; private FileSearch.FileSearchHost? _files; private readonly ToolStripMenuItem _search, _quick;
     // each program's volume: the panel is made on first use; the app opens it through a named event Windows waits on (nothing polls)
     private readonly Shell.ShellInbox _shell; private readonly Colors.ColorHost _colors; private readonly ToolStripMenuItem _color;
-    private readonly Radial.WheelHost _wheel; private readonly ToolStripMenuItem _wheelItem; private (DateTimeOffset Time, HealthSample Sample)? _wheelRead; private bool _wheelAsking;
+    private readonly GameGate _games; private readonly Radial.WheelHost _wheel; private readonly ToolStripMenuItem _wheelItem; private (DateTimeOffset Time, HealthSample Sample)? _wheelRead; private bool _wheelAsking;
     private Space.SpaceForm? _space; private readonly EventWaitHandle _spaceSignal = new(false, EventResetMode.AutoReset, FileSearchSignals.Space); private readonly RegisteredWaitHandle _spaceWait;
     private readonly EventWaitHandle _convertSignal = new(false, EventResetMode.AutoReset, FileSearchSignals.Convert); private readonly RegisteredWaitHandle _convertWait;
     private Volume.VolumeForm? _mixer; private readonly EventWaitHandle _mixerSignal = new(false, EventResetMode.AutoReset, FileSearchSignals.Mixer); private readonly RegisteredWaitHandle _mixerWait; private readonly Control _ui = new();
@@ -68,7 +68,8 @@ internal sealed class TrayContext : ApplicationContext
         _color = new ToolStripMenuItem(TrayText.Color, null, (_, _) => _colors.Pick());
         _mixerWait = ThreadPool.RegisterWaitForSingleObject(_mixerSignal, (_, _) => { try { _ui.BeginInvoke(ShowMixer); } catch (InvalidOperationException) { } }, null, Timeout.Infinite, false);
         _convertWait = ThreadPool.RegisterWaitForSingleObject(_convertSignal, (_, _) => { try { _ui.BeginInvoke(() => Shell.ConvertForm.Open([])); } catch (InvalidOperationException) { } }, null, Timeout.Infinite, false);
-        _wheel = new Radial.WheelHost(paths.ConfigFile, () =>
+        _games = new GameGate(paths.ConfigFile);
+        _wheel = new Radial.WheelHost(paths.ConfigFile, _games, () =>
         [
             new("\uE721", TrayText.WheelSearch, () => { if (_files?.On == true) _files.OpenQuick(); else Notify(TrayText.SearchIsOff); }), new("\uE9D2", TrayText.WheelOverlay, ToggleOverlay), new("\uE767", TrayText.WheelMixer, ShowMixer), new("\uEF3C", TrayText.WheelColor, () => _colors.Pick()),
             new("\uEDA2", TrayText.WheelSpace, ShowSpace), new("\uE7E8", TrayText.WheelPower, Menu: _power.Alone), new("\uE9CA", TrayText.WheelFans, Menu: _fans.Alone), new("\uE7F4", TrayText.WheelGpu, Menu: _gpu.Alone),
@@ -92,14 +93,14 @@ internal sealed class TrayContext : ApplicationContext
         _gpuAtStart.Tick += async (_, _) => { _gpuAtStart.Stop(); StartResident(); _gpu.ApplyAtStart(); _fans.ApplyAtStart(); await _rgb.ApplyAtStartAsync(); Memory.Release(); };
         _gpuAtStart.Start();
         // the quick file search: its index read a minute after the first checks, unless the shortcut asks for it sooner
-        _files = new FileSearch.FileSearchHost(paths.ConfigFile, TimeSpan.FromSeconds(intervals.FirstCheckSeconds + 60), Path.Combine(Path.GetDirectoryName(logFile) ?? "", "file-search.txt"),
+        _files = new FileSearch.FileSearchHost(paths.ConfigFile, _games, TimeSpan.FromSeconds(intervals.FirstCheckSeconds + 60), Path.Combine(Path.GetDirectoryName(logFile) ?? "", "file-search.txt"),
         [
             (Tool(TrayText.OpenApp, "برنامه تست بنچمارک open app test benchmark", "\uE80F"), OpenApp), (Tool(TrayText.Summary, "دما سلامت temperature health status", "\uE9D9"), ShowSummary), (Tool(TrayText.CheckNow, "دما سلامت check temperature", "\uE73E"), () => _checkNow.PerformClick()),
             (Tool(TrayText.Search, "فایل پوشه file folder search", "\uE721"), () => _files?.Open()), (Tool(TrayText.Space, "حجم درایو پر شده فضای خالی disk space full size", "\uEDA2"), ShowSpace), (Tool(TrayText.Mixer, "ولوم میکسر volume mixer mute", "\uE767"), ShowMixer),
             (Tool(TrayText.ConvertTitle, "تغییر فرمت پی دی اف فتوشاپ جی پی جی convert image pdf psd jpg png webp heic format", "\uE8AB"), () => Shell.ConvertForm.Open([])),
             (Tool(TrayText.Color, "کالر پیکر color picker hex", "\uEF3C"), () => _colors.Pick()), (Tool(TrayText.Overlay, "اورلی فریم overlay fps", "\uE9D2"), ToggleOverlay),
         ]);
-        _files.SettingsRead += _wheel.Apply;
+        _files.SettingsRead += () => { _games.Check(); _wheel.Apply(); };
         static Mazesta.Core.Search.QuickItem Tool(string title, string words, string glyph) => new(Mazesta.Core.Search.QuickKind.Tool, title, words + " مازستا mazesta", title, Glyph: glyph);
         _keys = new OverlayKeys(OverlayKeysFile.Read(paths.ConfigFile), ToggleOverlay, MoveOverlay, () => SignalApp(OverlaySignals.Layout), () => SignalApp(OverlaySignals.Preset), () => SignalApp(OverlaySignals.Menu));
     }
@@ -420,7 +421,7 @@ internal sealed class TrayContext : ApplicationContext
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing) { _power.Dispose(); _keys?.Dispose(); _files?.Dispose(); _mixerWait.Unregister(null); _mixerSignal.Dispose(); _mixer?.Dispose(); _spaceWait.Unregister(null); _spaceSignal.Dispose(); _space?.Dispose(); _shell.Dispose(); _wheel.Dispose(); _convertWait.Unregister(null); _convertSignal.Dispose(); _colors.Dispose(); _ui.Dispose(); _auto.Dispose(); _rgb.Dispose(); _temps.Dispose(); _health.Dispose(); _ram.Dispose(); _gpuAtStart.Dispose(); _summary?.Dispose(); lock (_sensorLock) CloseSensors(); _icon.Visible = false; _icon.Dispose(); }
+        if (disposing) { _power.Dispose(); _keys?.Dispose(); _files?.Dispose(); _mixerWait.Unregister(null); _mixerSignal.Dispose(); _mixer?.Dispose(); _spaceWait.Unregister(null); _spaceSignal.Dispose(); _space?.Dispose(); _shell.Dispose(); _wheel.Dispose(); _games.Dispose(); _convertWait.Unregister(null); _convertSignal.Dispose(); _colors.Dispose(); _ui.Dispose(); _auto.Dispose(); _rgb.Dispose(); _temps.Dispose(); _health.Dispose(); _ram.Dispose(); _gpuAtStart.Dispose(); _summary?.Dispose(); lock (_sensorLock) CloseSensors(); _icon.Visible = false; _icon.Dispose(); }
         base.Dispose(disposing);
     }
 }

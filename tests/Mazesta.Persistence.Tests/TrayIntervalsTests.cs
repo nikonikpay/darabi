@@ -19,4 +19,6 @@ public class TrayIntervalsTests : IDisposable
     { const string v2 = """{"schemaVersion":2,"language":"fa"}"""; File.WriteAllText(File_, v2); TrayIntervals.Read(File_); Assert.Equal(v2, File.ReadAllText(File_)); }
     [Fact] public void An_unmigrated_file_still_holding_the_old_defaults_follows_the_new_schedule_but_keeps_what_a_person_chose()
     { File.WriteAllText(File_, """{"schemaVersion":3,"trayIdleIntervalMinutes":10,"trayWatchIntervalSeconds":45,"trayHealthIntervalMinutes":30,"trayCpuAlertC":100}"""); var t = TrayIntervals.Read(File_); Assert.Equal((10, 45, 1440, 98), (t.IdleMinutes, t.WatchSeconds, t.HealthMinutes, t.CpuAlertC)); }
+    [Theory] [InlineData("{}", true)] [InlineData("{ not json", true)] [InlineData("""{"menusOffInGames":true}""", true)] [InlineData("""{"menusOffInGames":false}""", false)]
+    public void The_menus_stay_out_of_games_unless_the_person_switched_that_off(string json, bool off) { File.WriteAllText(File_, json); Assert.Equal(off, TrayIntervals.MenusOffInGames(File_)); }
 }
