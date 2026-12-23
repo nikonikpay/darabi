@@ -87,7 +87,7 @@ internal sealed class VolumeForm : Popup
     private static void Try(Action a) { try { a(); } catch (Exception e) when (e is COMException or InvalidOperationException) { } }   // a program that ended between reading and setting
 
     protected override bool ProcessCmdKey(ref Message msg, Keys keys) { if (keys == Keys.Escape) { Hide(); return true; } return base.ProcessCmdKey(ref msg, keys); }
-    protected override void OnFormClosing(FormClosingEventArgs e) { if (e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; Hide(); } base.OnFormClosing(e); }
+    protected override void OnFormClosing(FormClosingEventArgs e) { if (e.CloseReason is CloseReason.UserClosing or CloseReason.TaskManagerClosing) { e.Cancel = true; Hide(); } base.OnFormClosing(e); }
     protected override void Dispose(bool disposing) { if (disposing) _poll.Dispose(); base.Dispose(disposing); }
 
     /// <summary>One program (or the device): its icon and name, then the slider, the percentage and the mute button.</summary>

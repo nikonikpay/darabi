@@ -415,7 +415,7 @@ internal sealed class QuickForm : Popup
     // the wheel over the box or the list: what a child leaves comes here
     protected override void OnMouseWheel(MouseEventArgs e) { base.OnMouseWheel(e); _list.At -= e.Delta * Math.Max(1, SystemInformation.MouseWheelScrollLines) * U(36) / 120; }
     protected override void OnDeactivate(EventArgs e) { base.OnDeactivate(e); if (!_dialog) Hide(); }
-    protected override void OnFormClosing(FormClosingEventArgs e) { if (e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; Hide(); } base.OnFormClosing(e); }
+    protected override void OnFormClosing(FormClosingEventArgs e) { if (e.CloseReason is CloseReason.UserClosing or CloseReason.TaskManagerClosing) { e.Cancel = true; Hide(); } base.OnFormClosing(e); }
     protected override void Dispose(bool disposing)
     {
         if (disposing) { _cts?.Cancel(); _drives.Changed -= _changed; _apps.Changed -= _changed; _hits = []; _top = []; _rows.Clear(); _icons.Clear(); }
