@@ -28,10 +28,10 @@ public class QuickItemsTests
 
     [Fact] public void Uses_fade_are_kept_and_survive_a_damaged_file()
     {
-        var now = new DateTime(2026, 12, 23); var uses = new QuickUses { Preview = true }; string old = @"D:\old.txt", late = @"D:\new.txt";
+        var now = new DateTime(2026, 12, 23); var uses = new QuickUses { Preview = false }; string old = @"D:\old.txt", late = @"D:\new.txt";
         uses.Add(old, now.AddDays(-90)); uses.Add(old, now.AddDays(-90)); uses.Add(late, now);
         Assert.Equal([late, old], uses.Ranked(now)); Assert.Equal(0.25, uses.Score(old, now), 3); Assert.True(QuickUses.IsFile(old)); Assert.False(QuickUses.IsFile("App:x"));
-        var read = QuickUses.Parse(uses.ToJson()); Assert.True(read.Preview); Assert.Equal([late, old], read.Ranked(now));
+        var read = QuickUses.Parse(uses.ToJson()); Assert.False(read.Preview); Assert.True(QuickUses.Parse(null).Preview); Assert.Equal([late, old], read.Ranked(now));
         read.Forget(late); Assert.Equal([old], read.Ranked(now)); Assert.Empty(QuickUses.Parse("{broken").Ranked(now)); Assert.Empty(QuickUses.Parse(null).Ranked(now));
         for (int i = 0; i < QuickUses.Most + 20; i++) read.Add($"App:{i}", now); Assert.Equal(QuickUses.Most, read.Ranked(now).Count()); Assert.DoesNotContain(old, read.Ranked(now));
     }

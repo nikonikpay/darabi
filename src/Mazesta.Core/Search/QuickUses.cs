@@ -9,11 +9,11 @@ public sealed class QuickUses
 {
     public const int Most = 300; private const double HalfDays = 30;
     public sealed record Use(double Score, DateTime At);
-    private sealed record Doc(bool Preview, Dictionary<string, Use>? Uses);
+    private sealed record Doc(bool? Preview, Dictionary<string, Use>? Uses);
     private readonly Dictionary<string, Use> _uses = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>Whether the preview beside the list was left open.</summary>
-    public bool Preview { get; set; }
+    /// <summary>Whether the preview beside the list is open; it is until the user closes it.</summary>
+    public bool Preview { get; set; } = true;
 
     public static string KeyOf(QuickItem i) => $"{i.Kind}:{i.Target} {i.Args}".TrimEnd();
     public static bool IsFile(string key) => key.Length > 2 && (key[1] == ':' && key[2] == '\\' || key.StartsWith(@"\\", StringComparison.Ordinal));
@@ -38,7 +38,7 @@ public sealed class QuickUses
     {
         var made = new QuickUses(); Doc? doc = null;
         try { if (!string.IsNullOrWhiteSpace(json)) doc = JsonSerializer.Deserialize<Doc>(json); } catch (JsonException) { }
-        made.Preview = doc?.Preview ?? false;
+        made.Preview = doc?.Preview ?? true;
         foreach (var (k, u) in doc?.Uses ?? []) if (u is { Score: > 0 and < 1e6 }) made._uses[k] = u;
         return made;
     }

@@ -54,4 +54,27 @@ public class PicturesTests
         Assert.Equal(@"C:\a\x (2).jpg", ConvertFiles.Beside(@"C:\a\x.psd", ".jpg", p => p == @"C:\a\x.jpg")); Assert.Equal(@"C:\a\x", ConvertFiles.Beside(@"C:\a\x.pdf", "", _ => false));
         Assert.Equal("x - 07.png", ConvertFiles.PageName(@"C:\a\x.pdf", 7, 12, ".png")); Assert.True(ConvertFiles.Already("a.JPEG", ".jpg")); Assert.True(ConvertFiles.Takes("A.PSD")); Assert.False(ConvertFiles.Takes("a.docx"));
     }
+
+    [Fact] public void The_picture_a_design_program_keeps_in_its_file_is_found()
+    {
+        static byte[] Le(int v) => BitConverter.GetBytes(v); static byte[]? Find(byte[] f, string ext) => FileThumbs.Read(new MemoryStream(f), ext);
+        byte[] dib = [.. Le(40), .. Le(1), .. Le(1), 1, 0, 24, 0, .. new byte[24], 1, 2, 3, 0], mark = [0x1F, 0x25, 0x6D, 0x07, 0xD4, 0x36, 0x28, 0x28, 0x9D, 0x57, 0xCA, 0x3F, 0x9D, 0x44, 0x10, 0x2B];
+        byte[] dwg = [.. "AC1015"u8, .. new byte[7], .. Le(32), .. new byte[15], .. mark, .. Le(0), 1, 2, .. Le(62), .. Le(dib.Length), .. dib];
+        var bmp = Find(dwg, ".DWG")!; Assert.Equal("BM"u8.ToArray(), bmp[..2]); Assert.Equal(54, BitConverter.ToInt32(bmp, 10)); Assert.Equal(dib, bmp[14..]);
+        byte[] blend = [.. "BLENDER-v405"u8, .. "TEST"u8, .. Le(12), .. new byte[16], .. Le(1), .. Le(1), 10, 20, 30, 255, .. new byte[40]]; Assert.Equal([30, 20, 10, 255], Find(blend, ".blend")![54..]);
+        Assert.Equal([1, 2, 3], Find("%PDF <xmpGImg:image>AQ&#xA;ID</xmpGImg:image>"u8.ToArray(), ".ai"));
+        var hex = "%" + new string('0', 1530) + "0A0B0C" + "\r\n%FD03FFFF"; var old = Find(Encoding.ASCII.GetBytes($"%AI7_Thumbnail: 2 2 8\r\n%%BeginData: 9 Hex Bytes\r\n{hex}\r\n%%EndData"), ".ai")!; Assert.Equal([12, 11, 10, 255], old[54..58]); Assert.Equal(70, old.Length);
+        Assert.Null(Find(dwg[..70], ".dwg")); Assert.Null(Find([1, 2, 3], ".blend")); Assert.Null(Find(dwg, ".xyz")); Assert.Null(Find([.. "PK"u8, 1, 2, 3], ".cdr")); Assert.Null(FileThumbs.Summary(new byte[50]));
+    }
+
+    [Fact] public void A_video_project_tells_its_sequences_and_files()
+    {
+        var xml = Encoding.UTF8.GetBytes("""<PremiereData Version="3"><Project><Name>not this</Name></Project><Sequence ObjectUID="1"><Node><Name>nor this</Name></Node><Name>Cut 1</Name></Sequence><Media><ActualMediaFilePath>D:\a\one.mp4</ActualMediaFilePath></Media><Media><ActualMediaFilePath>D:\a\one.mp4</ActualMediaFilePath></Media></PremiereData>""");
+        var ms = new MemoryStream(); using (var z = new System.IO.Compression.GZipStream(ms, System.IO.Compression.CompressionMode.Compress, true)) z.Write(xml); ms.Position = 0;
+        var p = ProjectList.Read(ms, ".prproj")!; Assert.Equal(["Cut 1"], p.Scenes); Assert.Equal(["one.mp4"], p.Files);
+        static byte[] C(string id, byte[] d) => [.. Encoding.ASCII.GetBytes(id), 0, 0, (byte)(d.Length >> 8), (byte)d.Length, .. d, .. new byte[d.Length & 1]];
+        byte[] body = [.. "Egg!"u8, .. C("LIST", [.. "Item"u8, .. C("idta", [0, 4]), .. C("Utf8", "Intro"u8.ToArray())]), .. C("LIST", [.. "Item"u8, .. C("idta", [0, 7]), .. C("Utf8", "x"u8.ToArray()), .. C("alas", """{"fullpath":"C:\\v\\b.mov"}"""u8.ToArray())])];
+        var a = ProjectList.Read(new MemoryStream(C("RIFX", body)), ".aep")!; Assert.Equal(["Intro"], a.Scenes); Assert.Equal(["b.mov"], a.Files);
+        Assert.Null(ProjectList.Read(new MemoryStream([1, 2, 3]), ".aep")); Assert.Null(ProjectList.Read(new MemoryStream([1, 2, 3]), ".prproj"));
+    }
 }

@@ -2,7 +2,7 @@ using System.Text; using Mazesta.Core.Search;
 namespace Mazesta.Tray.FileSearch;
 
 /// <summary>
-/// What is in the file chosen in the quick search, without opening it: Windows' own thumbnail (pictures, video, PDF and whatever else a program on this PC gives one for),
+/// What is in the file chosen in the quick search, without opening it: a picture (<see cref="FilePicture"/>: pictures, video, PDF, Photoshop, design and Office files, and whatever else Explorer shows),
 /// the first lines of a text, or only its sign, name, size and date. Made on one background thread, the newest choice only, so arrowing down the list never waits.
 /// Nothing is read from a file whose content is not on this PC (OneDrive would download it).
 /// </summary>
@@ -34,11 +34,21 @@ internal sealed class QuickPreview : Control
             Bitmap? picture = null; string[]? text = null; int w = LogicalToDeviceUnits(480);
             try
             {
-                if ((System.IO.File.GetAttributes(f.Path) & Away) == 0) { if (Texts.Contains(Path.GetExtension(f.Path))) text = Read(f.Path); else picture = ShellApps.Picture(f.Path, w, w, 0x8 /* SIIGBF_THUMBNAILONLY */); }
+                if ((System.IO.File.GetAttributes(f.Path) & Away) == 0) { if (Texts.Contains(Path.GetExtension(f.Path))) text = Read(f.Path); else if (Project(f.Path) is { Length: > 0 } made) text = made; else picture = FilePicture.Of(f.Path, w, () => { lock (_gate) return _asked is not null || _file != f; }); }
+                if (picture is null && text is null) picture = ShellApps.Picture(f.Path, w / 4, w / 4, 0x4 /* SIIGBF_ICONONLY */);   // the sign its own program gives it
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or InvalidCastException or System.Runtime.InteropServices.ExternalException) { }   // the name, size and date still show
             try { BeginInvoke(() => { if (_file == f) { _picture = picture; _text = text; _making = false; Invalidate(); } else picture?.Dispose(); }); } catch (InvalidOperationException) { picture?.Dispose(); }
         }
+    }
+
+    // Premiere and After Effects keep no picture in their projects: what the project is made of is shown instead
+    private static string[]? Project(string path)
+    {
+        string ext = Path.GetExtension(path).ToLowerInvariant(); if (ext is not (".prproj" or ".aep" or ".aet")) return null;
+        using var s = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1 << 16); if (Mazesta.Core.Pictures.ProjectList.Read(s, ext) is not { } p) return null;
+        string[] Part(string title, IReadOnlyList<string> names) => names.Count == 0 ? [] : [$"{title} ({names.Count})", .. names.Select(n => "   " + n), ""];
+        return [.. Part(ext == ".prproj" ? TrayText.ProjectSequences : TrayText.ProjectComps, p.Scenes), .. Part(TrayText.ProjectFiles, p.Files)];
     }
 
     private static string[]? Read(string path)

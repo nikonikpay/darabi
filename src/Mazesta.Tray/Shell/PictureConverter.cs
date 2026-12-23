@@ -61,6 +61,16 @@ internal static class PictureConverter
         flat.Save(to, ImageCodecInfo.GetImageEncoders().First(c => c.FormatID == ImageFormat.Jpeg.Guid), p);
     }
 
+    /// <summary>A Photoshop file's merged picture in screen colours.</summary>
+    public static Bitmap Photoshop(string path, bool keepAlpha, long mostPixels)
+    {
+        using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1 << 20); var p = PsdPicture.Read(file, keepAlpha, mostPixels);
+        bool turned = p.Profile is { } icc && WindowsPicture.ToSrgb(p.Pixels, p.Width, p.Height, icc, p.Cmyk);
+        if (p.Cmyk && !turned)   // no profile inside: the plain ink sum, as programs without colour management show it
+            for (int o = 0; o < p.Pixels.Length; o += 4) { int c = p.Pixels[o], m = p.Pixels[o + 1], y = p.Pixels[o + 2], k = 255 - p.Pixels[o + 3]; p.Pixels[o] = (byte)((255 - y) * k / 255); p.Pixels[o + 1] = (byte)((255 - m) * k / 255); p.Pixels[o + 2] = (byte)((255 - c) * k / 255); p.Pixels[o + 3] = 255; }
+        return Pages.Of(p.Width, p.Height, p.Pixels, p.Dpi, p.Alpha);
+    }
+
     /// <summary>The source's pages, read one at a time: a PDF's, a scanned TIFF's, or the one picture of anything else.</summary>
     private sealed class Pages : IDisposable
     {
@@ -88,14 +98,7 @@ internal static class PictureConverter
             {
                 var (picture, dpi) = _pdf.Render(i, PdfDpi); using var drawn = new Bitmap(new MemoryStream(picture)); var page = Copy(drawn, alpha: false); page.SetResolution((float)dpi, (float)dpi); return page;
             }
-            if (_photoshop)
-            {
-                using var file = new FileStream(_path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1 << 20); var p = PsdPicture.Read(file, _keepAlpha, MostPixels);
-                bool turned = p.Profile is { } icc && WindowsPicture.ToSrgb(p.Pixels, p.Width, p.Height, icc, p.Cmyk);
-                if (p.Cmyk && !turned)   // no profile inside: the plain ink sum, as programs without colour management show it
-                    for (int o = 0; o < p.Pixels.Length; o += 4) { int c = p.Pixels[o], m = p.Pixels[o + 1], y = p.Pixels[o + 2], k = 255 - p.Pixels[o + 3]; p.Pixels[o] = (byte)((255 - y) * k / 255); p.Pixels[o + 1] = (byte)((255 - m) * k / 255); p.Pixels[o + 2] = (byte)((255 - c) * k / 255); p.Pixels[o + 3] = 255; }
-                return Of(p.Width, p.Height, p.Pixels, p.Dpi, p.Alpha);
-            }
+            if (_photoshop) return Photoshop(_path, _keepAlpha, MostPixels);
             if (_image is null) return WindowsPicture.Read(_path, MostPixels) is { } w ? Of(w.Width, w.Height, w.Bgra, w.Dpi, alpha: true) : throw new NotSupportedException("format");
             if (Count > 1) _image.SelectActiveFrame(FrameDimension.Page, i);
             ImageResizer.Turn(_image); return Copy(_image, alpha: (_image.Flags & (int)ImageFlags.HasAlpha) != 0);
@@ -108,7 +111,7 @@ internal static class PictureConverter
             g.DrawImage(from, new Rectangle(0, 0, b.Width, b.Height), 0, 0, b.Width, b.Height, GraphicsUnit.Pixel); return b;
         }
 
-        private static Bitmap Of(int w, int h, byte[] bgra, double dpi, bool alpha)
+        public static Bitmap Of(int w, int h, byte[] bgra, double dpi, bool alpha)
         {
             var b = new Bitmap(w, h, alpha ? PixelFormat.Format32bppArgb : PixelFormat.Format32bppRgb); b.SetResolution((float)dpi, (float)dpi);
             var d = b.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.WriteOnly, b.PixelFormat); try { Marshal.Copy(bgra, 0, d.Scan0, bgra.Length); } finally { b.UnlockBits(d); }

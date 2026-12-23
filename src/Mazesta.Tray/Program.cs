@@ -11,6 +11,8 @@ internal static class Program
         if (args.Length == 3 && args[0] == Mazesta.Core.Tray.ShellFiles.Argument) { Shell.ShellInbox.Send(args[1], args[2]); return; }
         // The live wallpaper: a process of its own, without administrator rights (see Wallpaper/WallpaperHost)
         if (args.Length == 1 && args[0] == Mazesta.Core.Wallpaper.WallpaperSignals.Argument) { Wallpaper.WallpaperHost.Run(); return; }
+        // The search's preview of a file, made without administrator rights (see FileSearch/FilePicture)
+        if (args.Length == 4 && args[0] == FileSearch.FilePicture.Argument) { FileSearch.FilePicture.Run(args[1], args[2], int.TryParse(args[3], out int size) ? Math.Clamp(size, 32, 2048) : 480); return; }
         // Every other start needs the rights for the sensors and the drives' tables: the logon task and the app start it elevated; a plain double-click asks once.
         if (!new System.Security.Principal.WindowsPrincipal(System.Security.Principal.WindowsIdentity.GetCurrent()).IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator))
         {

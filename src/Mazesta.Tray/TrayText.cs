@@ -245,6 +245,9 @@ internal static class TrayText
     public static string QuickUsed => T("پرکاربردها", "Most used");
     public static string QuickForget => T("حذف از پرکاربردها", "Remove from most used");
     public static string QuickPreview => T("پیش‌نمایش", "Preview");
+    public static string ProjectSequences => T("سکانس‌های پروژه", "Sequences in this project");
+    public static string ProjectComps => T("کامپوزیشن‌های پروژه", "Compositions in this project");
+    public static string ProjectFiles => T("فایل‌های استفاده‌شده", "Files it uses");
     public static string QuickPreviewNone => T("یک فایل را انتخاب کنید تا محتوای آن اینجا دیده شود.", "Choose a file to see what is in it here.");
     public static string QuickFolder => T("باز کردن پوشه", "Open folder");
 
