@@ -37,8 +37,10 @@ svg .duo { fill:currentColor !important; fill-opacity:.24; stroke:none !importan
   animation:sub-in .4s var(--ease) both; animation-delay:calc(var(--i) * 35ms); }
 .index .tabs a:hover { background:var(--ink-3); transform:translateX(-4px); }
 .index .tabs a[aria-current="page"] { background:color-mix(in oklab, var(--hue) 18%, var(--ink-2)); border-color:color-mix(in oklab, var(--hue) 45%, transparent); color:var(--paper); font-weight:700; box-shadow:none; }
-.index .tabs a[aria-current="page"] .t-ico { background:var(--hue); color:var(--on-yellow); }
-.index .tabs .t-ico { width:24px; height:24px; border-radius:7px; }
+.index .tabs a .t-ico { width:26px; height:26px; border-radius:8px; color:var(--hue); background:color-mix(in oklab, var(--hue) 20%, transparent); }
+.index .tabs a .t-ico svg { width:16px; height:16px; }
+.index .tabs a[aria-current="page"] .t-ico { color:var(--on-yellow); background:var(--hue); }
+:root[data-theme="light"] .index .tabs a:not([aria-current="page"]) .t-ico, :root[data-theme="light"] .hh-ico { color:color-mix(in oklab, var(--hue, var(--c-cpu)) 55%, #000); }
 @keyframes sub-in { from { opacity:0; transform:translateX(14px) } }
 .app[data-nav="mini"] .index .tabs { display:none; }
 
@@ -98,7 +100,7 @@ svg .duo { fill:currentColor !important; fill-opacity:.24; stroke:none !importan
   transition:transform .2s var(--ease), border-color .2s; }
 .hh-list button { animation:sub-in .5s var(--ease) both; animation-delay:calc(var(--i) * 70ms); }
 .hh-list button:hover, .pal-list button:hover, .pal-list button:focus-visible { transform:translateX(-4px); border-color:var(--yellow); }
-.hh-ico { width:34px; height:34px; display:grid; place-items:center; border-radius:10px; background:color-mix(in oklab, var(--c-cpu) 18%, transparent); color:var(--c-cpu); }
+.hh-ico { width:34px; height:34px; display:grid; place-items:center; border-radius:10px; background:color-mix(in oklab, var(--hue, var(--c-cpu)) 20%, transparent); color:var(--hue, var(--c-cpu)); }
 .hh-ico svg, .hh-list button > svg, .hh-cta svg, .pal-open svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.8; }
 .hh-cta { justify-content:center; height:46px; font-size:15px; margin-top:4px; }
 
@@ -115,6 +117,7 @@ dialog.pal::backdrop { background:rgb(0 0 0 / .65); }
 
 @media (max-width:1150px) { .home-hero { grid-template-columns:minmax(0,1fr); } }
 /* the app's own narrow rail: the pages of the open group as icons, named on hover */
+@media (max-width:1199px) { .index-list li > a { height:auto; min-height:52px; padding-block:4px; flex:none; } .index-list li > a .nm { white-space:normal; text-align:center; line-height:1.35; overflow:visible; } }
 @media (max-width:1199px) { .index .tabs { margin-inline-start:0; border:0; align-items:center; }
   .index .tabs a { justify-content:center; width:44px; margin:0; padding:0; font-size:0; gap:0; } .index .tabs .t-ico { display:grid; } .index .tabs .lock-mark { display:none; } }
 .app[data-visible="false"] ~ .backdrop i, .app[data-visible="false"] .pc * { animation-play-state:paused; }

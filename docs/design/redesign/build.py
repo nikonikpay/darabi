@@ -51,6 +51,7 @@ def app_js(s):
     s = patch(s, '`${stage.querySelector(".tabs")?.offsetHeight || 0}px`', '"0px"')
     s = patch(s, "i === 2 || i === 6 ?", "i === 7 ?")
     s = patch(s, 'data-family="${FAMILIES.length - 1}"', 'data-family="${FAMILIES.findIndex((f) => f.pages.includes("appupdate"))}"')
+    s = patch(s, "const TAB_HUE", "export const TAB_HUE")
     return s
 
 # The app's own pictures, inlined wherever a page names them.
@@ -60,12 +61,23 @@ modules = {p.relative_to(www).as_posix(): read(p) for p in sorted((www / "js").r
 modules["js/skin.js"] = read(here / "skin.js")
 modules["js/app.js"] = app_js(modules["js/app.js"])
 # a fresh key: the assistant starts closed even where the app's own preview left it open
+# ...nor any game: sample games with the app's own covers, so the games page shows its cards.
+modules["js/demo.js"] = patch(modules["js/demo.js"], 'case "apps.state": return demoApps();', """case "apps.state": { const d = demoApps();
+      const tier = (kind, ram, vram, gpu, met) => ({ kind, name: strings[`Soft_Level_${kind}`], ram, vram, cores: null, rt: false, gpu, cpu: null, met, target: null });
+      d.categories.push({ id: "Game", name: strings.Nav_Games });
+      for (const [id, name, vendor, level] of [["cs2", "Counter-Strike 2", "Valve", "HighEnd"], ["cyberpunk", "Cyberpunk 2077", "CD PROJEKT RED", "HighEnd"], ["eldenring", "Elden Ring", "FromSoftware", "Recommended"], ["bg3", "Baldur's Gate 3", "Larian", "Recommended"], ["bf6", "Battlefield 6", "EA", "Minimum"], ["apex", "Apex Legends", "Respawn", "HighEnd"], ["dota2", "Dota 2", "Valve", "HighEnd"]])
+        d.apps.push({ id, name, vendor, category: "Game", icon: `${id}.jpg`, mono: name[0], color: "#333", level, label: level, next: null, missing: [], note: null, source: "sample", purpose: "", suits: null,
+          tiers: [tier("Minimum", 8, 4, "GTX 1060", true), tier("Recommended", 16, 8, "RTX 3060", level !== "Minimum")] });
+      return d; }""")
 modules["js/assistant.js"] = modules["js/assistant.js"].replace('"mazesta.asst"', '"mazesta.r2.asst"')
+modules["js/search.js"] = patch(modules["js/search.js"], "const BOXES = [", "export const BOXES = [")
 modules["js/demo.js"] = patch(modules["js/demo.js"], 'await (await fetch("js/demo-strings.json")).json()', "window.MZ_STRINGS")
 modules["js/pages/apps.js"] = modules["js/pages/apps.js"].replace("`img/apps/${a.icon}`, document.baseURI", "window.MZ_IMG[`img/apps/${a.icon}`]").replace("src: `img/apps/${a.icon}`", "src: window.MZ_IMG[`img/apps/${a.icon}`]")
 
 # The app's own demo host has no answer for these, so their boxes stayed empty. Sample values, mockup only (the band says demo data).
-DEMO = """case "lan.state": return { listening: false, port: 5201, sessions: 0, addresses: ["192.168.1.20"], error: null };
+DEMO = """case "wake.state": return { readError: null, errors: [], devices: [{ name: "HID Keyboard Device", kind: "input", armed: true }, { name: "HID-compliant mouse", kind: "input", armed: true }, { name: "Intel Ethernet I211", kind: "network", armed: false }],
+      timers: { ac: 1, dc: 1 }, tasks: [{ name: "Reboot", path: "\\\\Microsoft\\\\Windows\\\\UpdateOrchestrator\\\\" }], maintenance: 1, active: [], nics: [{ name: "Ethernet", description: "Intel I211 Gigabit", magic: true, pattern: false }], last: [], canUndo: false };
+    case "lan.state": return { listening: false, port: 5201, sessions: 0, addresses: ["192.168.1.20"], error: null };
     case "rename.last": return { count: 0 };
     case "search.state": return { key: "Ctrl+Alt+Shift+F", quick: "Ctrl+Alt+F", on: true, tray: true };
     case "drivers.state": return { checking: false, checkedAt: "1405/10/02 11:20", busy: null, job: { state: "idle" },
@@ -77,7 +89,7 @@ DEMO = """case "lan.state": return { listening: false, port: 5201, sessions: 0, 
       wu: { state: "idle", updates: [{ id: "a", title: "Intel - net - 14.1.1.3", cls: "Net", date: "1405/06/01", mb: 4 }], searchedAt: "1405/10/02" }, problems: [] };
     default: return null;"""
 modules["js/demo.js"] = patch(modules["js/demo.js"], "default: return null;", DEMO)
-modules["js/assistant.js"] = modules["js/assistant.js"].replace("setOpen(true);", "/* mockup: stays closed until asked */")
+modules["js/assistant.js"] = modules["js/assistant.js"].replace("setOpen(true);", "/* mockup: the demo's waiting question does not open it */", 1)
 
 def spec(frm, rel):
     parts = frm.split("/")[:-1]

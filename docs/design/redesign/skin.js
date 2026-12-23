@@ -3,9 +3,9 @@
 // and rise in as their page opens.
 import { h, icon } from "mz/js/ui.js";
 import { t } from "mz/js/i18n.js";
-import { go, PAGES, TAB_ICON } from "mz/js/app.js";
+import { go, PAGES, FAMILIES, TAB_ICON, TAB_HUE } from "mz/js/app.js";
 import { topNodes, pick, value, subscribe } from "mz/js/store.js";
-import { mark, norm } from "mz/js/search.js";
+import { mark, norm, BOXES } from "mz/js/search.js";
 
 const stage = document.getElementById("stage");
 const S = (tag, a = {}, ...kids) => {
@@ -47,7 +47,7 @@ function machine() {
     S("path", { d: "M160 92H214V70H250M160 118H196V196H252M96 140V176H62M128 140V204", class: "pc-trace" }),
     S("path", { d: "M160 92H214V70H250M160 118H196V196H252M96 140V176H62M128 140V204", class: "pc-pulse" }));
   part("p-cpu", "cpu", "Cpu", ["CpuPackageTemp", "CpuTctlTdie"], "CPU", [S("rect", { x: 66, y: 46, width: 94, height: 112, rx: 8 }), fan(113, 120, 28, "p-cpu")], [113, 64]);
-  part("p-ram", "ram", "Memory", [], "RAM", [0, 1, 2, 3].map((i) => S("rect", { x: 222 + i * 16, y: 56, width: 9, height: 102, rx: 3 })), [252, 176]);
+  part("p-ram", "ram", "Memory", [], "RAM", [0, 1, 2, 3].map((i) => S("rect", { x: 222 + i * 16, y: 68, width: 9, height: 96, rx: 3 })), [252, 56]);
   part("p-gpu", "gpu", "Gpu", ["GpuCoreTemp"], "GPU", [S("rect", { x: 52, y: 176, width: 214, height: 46, rx: 8 }), fan(82, 199, 18, "p-gpu"), fan(126, 199, 18, "p-gpu"), fan(170, 199, 18, "p-gpu")], [232, 196]);
   part("p-storage", "storage", "Storage", ["StorageTemp"], "SSD", [S("rect", { x: 52, y: 236, width: 130, height: 42, rx: 6 })], [117, 253]);
   svg.append(fan(356, 66, 34, "p-board"), fan(356, 150, 34, "p-board"), fan(356, 234, 34, "p-board"));
@@ -65,7 +65,7 @@ function home(page) {
   if (page.querySelector(".home-hero") || !page.querySelector(".status-card")) return;
   const hero = h("section", { class: "home-hero" }, h("div", { class: "hh-art" }, machine()),
     h("div", { class: "hh-side" }, h("h2", {}, "چه مشکلی دارید؟"),
-      h("div", { class: "hh-list" }, PROBLEMS.map(([ic, text, p, box], i) => h("button", { type: "button", style: { "--i": i }, onclick: () => open(p, box) }, h("span", { class: "hh-ico" }, icon(ic)), text, icon("chevronend")))),
+      h("div", { class: "hh-list" }, PROBLEMS.map(([ic, text, p, box], i) => h("button", { type: "button", style: { "--i": i, "--hue": TAB_HUE[p] || "var(--yellow)" }, onclick: () => open(p, box) }, h("span", { class: "hh-ico" }, icon(ic)), text, icon("chevronend")))),
       h("button", { type: "button", class: "btn primary hh-cta", onclick: () => go("checkup") }, icon("pulse"), "عیب‌یابی کامل سیستم")));
   page.querySelector(".hero-row").after(hero);
 }
@@ -75,12 +75,10 @@ function palette() {
   const input = h("input", { class: "field", type: "search", placeholder: "نام صفحه یا ابزار را بنویسید", "aria-label": "جستجو", autocomplete: "off" });
   const list = h("div", { class: "pal-list" });
   const box = h("dialog", { class: "pal" }, input, list);
-  const BOXES = [["tests", "exit", "Exit_Title"], ["storage", "driveage", "DriveAge_Title"], ["storage", "bitlocker", "BitLocker_Title"], ["play", "gameboost", "GameBoost_Title"],
-    ...["dns:Dns_Title", "netfix:NetFix_Title", "crashes:Bsod_Title", "repair:Tools_Repair", "cleanup:Tools_Windows", "hibernate:Tools_Hib_Title", "vm:Tools_Vm_Title", "hosts:Tools_Hosts_Title", "search:Files_Search_Title", "space:Files_Space_Title", "locks:Files_Lock_Title", "images:Files_Img_Title", "rename:Files_Ren_Title", "color:Files_Color_Title", "mixer:Files_Mixer_Title", "wheel:Files_Wheel_Title", "convert:Files_Convert_Title"].map((x) => ["tools", ...x.split(":")])];
   const draw = () => {
     const q = norm(input.value);
     const all = [...PAGES.map((p) => [p.id, null, t(p.key)]), ...BOXES.map(([p, b, k]) => [p, b, t(k)])].filter((e) => !q || norm(e[2]).includes(q));
-    list.replaceChildren(...all.map(([p, b, name]) => h("button", { type: "button", onclick: () => { box.close(); open(p, b); } }, h("span", { class: "hh-ico" }, icon(TAB_ICON[p] || (p === "dashboard" ? "home" : "doc"))), h("span", {}, name), b ? h("small", {}, t(PAGES.find((x) => x.id === p).key)) : null)));
+    list.replaceChildren(...all.map(([p, b, name]) => h("button", { type: "button", style: { "--hue": TAB_HUE[p] || "var(--yellow)" }, onclick: () => { box.close(); open(p, b); } }, h("span", { class: "hh-ico" }, icon(TAB_ICON[p] || (p === "dashboard" ? "home" : "doc"))), h("span", {}, name), b ? h("small", {}, t(PAGES.find((x) => x.id === p).key)) : null)));
   };
   input.addEventListener("input", draw);
   input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); list.firstChild?.click(); } });
@@ -88,16 +86,20 @@ function palette() {
   document.body.append(box);
   const show = () => { input.value = ""; draw(); box.showModal(); input.focus(); };
   addEventListener("keydown", (e) => { if (e.ctrlKey && e.code === "KeyK") { e.preventDefault(); box.open ? box.close() : show(); } });
-  document.addEventListener("focusin", (e) => { if (e.target.closest(".index-search") && !box.open) { e.target.blur(); show(); } });
+  for (const ev of ["focusin", "click"]) document.addEventListener(ev, (e) => { if (e.target.closest(".index-search") && !box.open) { e.target.blur(); show(); } });
 }
 
 // ——— The pointer's light on cards, and cards rising in. ———
 const CARDS = ".panel, .tile, .plane, .hy-card, .apps-card, .fan-card, .tool-tile, .set-group, .auto-card, .ov-card, .home-hero";
+let risen = {};
 function dress() {
   duotone(document);
+  for (const a of document.querySelectorAll(".index a[data-family]")) if (FAMILIES[a.dataset.family].pages.length < 2) a.querySelector(".no")?.style.setProperty("visibility", "hidden");
   for (const a of document.querySelectorAll(".index .tabs a:not([title])")) a.title = a.textContent.trim();
   const page = stage.querySelector(".page"); if (!page) return;
   home(page);
+  if (page !== risen.page) risen = { page, until: performance.now() + 1500 };
+  if (performance.now() > risen.until) return;
   let i = 0;
   for (const el of page.querySelectorAll(CARDS)) if (!el.dataset.fx) { el.dataset.fx = ""; el.style.setProperty("--d", `${Math.min(i++, 8) * 55}ms`); el.classList.add("rise"); }
 }
