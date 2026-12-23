@@ -62,9 +62,10 @@ internal static class TrayText
     public static string LockSub => T("برنامه‌هایی که این فایل را در دست دارند و راه بستن آن‌ها", "The programs that hold this file, and a way to close them");
     public static string RenameSub => T("پیش‌نمایش نام‌های تازه؛ تا چیزی تکراری یا نامعتبر نباشد تغییری داده نمی‌شود", "A preview of the new names; nothing is renamed while a name is duplicated or invalid");
     public static string ConvertTitle => T("تبدیل عکس، PDF و PSD", "Convert pictures, PDF and PSD");
-    public static string ConvertSub => T("به JPG، PNG یا PDF: فایل تازه کنار فایل اصلی ساخته می‌شود و اصل دست نمی‌خورد", "To JPG, PNG or PDF: the new file is made beside the original, which is left alone");
+    public static string ConvertSub => T("به JPG، PNG یا PDF، با اندازهٔ اصلی یا کوچک‌تر: فایل تازه کنار فایل اصلی ساخته می‌شود و اصل دست نمی‌خورد", "To JPG, PNG or PDF, in the original size or smaller: the new file is made beside the original, which is left alone");
     public static string ConvertMenu => T("تبدیل به JPG، PNG یا PDF…", "Convert to JPG, PNG or PDF…");
     public static string ConvertTo => T("تبدیل به", "Convert to");
+    public static string ConvertOriginal => T("اندازهٔ اصلی", "Original size");
     public static string ConvertRun => T("تبدیل کن", "Convert");
     public static string ConvertStop => T("توقف", "Stop");
     public static string ConvertAdd => T("افزودن فایل…", "Add files…");
@@ -77,6 +78,7 @@ internal static class TrayText
     public static string ConvertError(string code) => code switch
     {
         "same" => T("همین حالا هم در همین قالب است.", "It already is in this format."),
+        "small" => T("همین حالا هم از این اندازه بزرگ‌تر نیست.", "It already is no larger than this size."),
         "format" => T("این قالب روی این ویندوز خوانده نمی‌شود (کدک آن نصب نیست یا فایل خراب است).", "This Windows cannot read this format (its codec is not installed, or the file is damaged)."),
         "damaged" => T("فایل خراب یا ناقص است و خوانده نشد.", "The file is damaged or incomplete and could not be read."),
         "password" => T("این PDF رمز دارد و باز نشد.", "This PDF needs a password."),
@@ -264,6 +266,7 @@ internal static class TrayText
     public static string WheelFans => T("فن‌ها", "Fans");
     public static string WheelGpu => T("پروفایل گرافیک", "GPU profile");
     public static string WheelConvert => T("تبدیل فرمت", "Convert");
+    public static string WheelSize => T("تغییر اندازه", "Resize");
     public static string WheelMore => T("بیشتر…", "More…");
     public static string WheelResize => T("کوچک کردن", "Shrink");
     public static string WheelRename => T("تغییر نام", "Rename");

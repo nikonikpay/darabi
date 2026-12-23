@@ -19,18 +19,11 @@ public static class ImageResizer
             catch (Exception ex) when (ex is OutOfMemoryException or System.Runtime.InteropServices.ExternalException) { return new(source, null, 0, 0, 0, 0, 0, 0, "format"); }   // GDI+'s answers to a file it cannot read
             using var _ = img;
             Turn(img);
-            var (w, h) = ImageFit.Fit(img.Width, img.Height, longest);
             string ext = ImageFit.OutputExtension(source), output = ImageFit.OutputPath(source, longest, ext, File.Exists);
-            using (var bmp = new Bitmap(w, h, ext == ".png" ? PixelFormat.Format32bppArgb : PixelFormat.Format24bppRgb))
+            int w, h;
+            using (var bmp = Smaller(img, longest, alpha: ext == ".png"))
             {
-                bmp.SetResolution(img.HorizontalResolution, img.VerticalResolution);
-                using (var g = Graphics.FromImage(bmp))
-                {
-                    if (ext != ".png") g.Clear(Color.White);   // a transparent GIF/PNG pixel has no colour in a JPEG
-                    g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.PixelOffsetMode = PixelOffsetMode.HighQuality; g.CompositingQuality = CompositingQuality.HighQuality; g.SmoothingMode = SmoothingMode.HighQuality;
-                    using var wrap = new ImageAttributes(); wrap.SetWrapMode(WrapMode.TileFlipXY);   // no grey seam at the edges
-                    g.DrawImage(img, new Rectangle(0, 0, w, h), 0, 0, img.Width, img.Height, GraphicsUnit.Pixel, wrap);
-                }
+                (w, h) = (bmp.Width, bmp.Height);
                 if (ext == ".png") bmp.Save(output, ImageFormat.Png);
                 else
                 {
@@ -41,6 +34,17 @@ public static class ImageResizer
             return new(source, output, img.Width, img.Height, w, h, new FileInfo(source).Length, new FileInfo(output).Length, null);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or System.Runtime.InteropServices.ExternalException) { return new(source, null, 0, 0, 0, 0, 0, 0, ex.Message); }
+    }
+
+    /// <summary>The picture drawn again with its longest side brought down to the limit (never up); without alpha it is laid over white.</summary>
+    public static Bitmap Smaller(Image img, int longest, bool alpha)
+    {
+        var (w, h) = ImageFit.Fit(img.Width, img.Height, longest); var bmp = new Bitmap(w, h, alpha ? PixelFormat.Format32bppArgb : PixelFormat.Format24bppRgb);
+        bmp.SetResolution(img.HorizontalResolution, img.VerticalResolution);
+        using var g = Graphics.FromImage(bmp); if (!alpha) g.Clear(Color.White);   // a transparent GIF/PNG pixel has no colour in a JPEG
+        g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.PixelOffsetMode = PixelOffsetMode.HighQuality; g.CompositingQuality = CompositingQuality.HighQuality; g.SmoothingMode = SmoothingMode.HighQuality;
+        using var wrap = new ImageAttributes(); wrap.SetWrapMode(WrapMode.TileFlipXY);   // no grey seam at the edges
+        g.DrawImage(img, new Rectangle(0, 0, w, h), 0, 0, img.Width, img.Height, GraphicsUnit.Pixel, wrap); return bmp;
     }
 
     // EXIF 0x0112: how the camera was held; the pixels are turned so that every viewer shows the picture upright without the tag.

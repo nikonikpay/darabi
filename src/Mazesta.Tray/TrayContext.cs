@@ -97,7 +97,7 @@ internal sealed class TrayContext : ApplicationContext
         [
             (Tool(TrayText.OpenApp, "برنامه تست بنچمارک open app test benchmark", "\uE80F"), OpenApp), (Tool(TrayText.Summary, "دما سلامت temperature health status", "\uE9D9"), ShowSummary), (Tool(TrayText.CheckNow, "دما سلامت check temperature", "\uE73E"), () => _checkNow.PerformClick()),
             (Tool(TrayText.Search, "فایل پوشه file folder search", "\uE721"), () => _files?.Open()), (Tool(TrayText.Space, "حجم درایو پر شده فضای خالی disk space full size", "\uEDA2"), ShowSpace), (Tool(TrayText.Mixer, "ولوم میکسر volume mixer mute", "\uE767"), ShowMixer),
-            (Tool(TrayText.ConvertTitle, "تغییر فرمت پی دی اف فتوشاپ جی پی جی convert image pdf psd jpg png webp heic format", "\uE8AB"), () => Shell.ConvertForm.Open([])),
+            (Tool(TrayText.ConvertTitle, "تغییر فرمت پی دی اف فتوشاپ جی پی جی تغییر اندازه سایز عکس resize size convert image pdf psd jpg png webp heic format", "\uE8AB"), () => Shell.ConvertForm.Open([])),
             (Tool(TrayText.Color, "کالر پیکر color picker hex", "\uEF3C"), () => _colors.Pick()), (Tool(TrayText.Overlay, "اورلی فریم overlay fps", "\uE9D2"), ToggleOverlay),
         ]);
         _files.SettingsRead += () => { if (Renew()) return; _games.Check(); _wheel.Apply(); };
@@ -405,7 +405,7 @@ internal sealed class TrayContext : ApplicationContext
         if (files.Any(ConvertFiles.Takes))
         {
             WheelItem To(string glyph, string to) => new(glyph, to, () => Shell.ConvertForm.Open(files, to));
-            items.Add(new("\uE8AB", TrayText.WheelConvert, Row: [To("\uE91B", "JPG"), To("\uE8B9", "PNG"), To("\uEA90", "PDF"), new("\uE712", TrayText.WheelMore, () => Shell.ConvertForm.Open(files))]));
+            items.Add(new("\uE8AB", TrayText.WheelConvert, Row: [To("\uE91B", "JPG"), To("\uE8B9", "PNG"), To("\uEA90", "PDF"), new("\uE740", TrayText.WheelSize, () => Shell.ConvertForm.Open(files, smaller: true)), new("\uE712", TrayText.WheelMore, () => Shell.ConvertForm.Open(files))]));
         }
         if (files.Where(f => Path.GetExtension(f).ToLowerInvariant() is ".jpg" or ".jpeg" or ".png" or ".bmp" or ".gif" or ".tif" or ".tiff").ToList() is { Count: > 0 } pictures) items.Add(new("\uE73F", TrayText.WheelResize, () => OpenTool(ShellFiles.Resize, pictures)));
         if (files.All(File.Exists)) items.Add(new("\uE8AC", TrayText.WheelRename, () => OpenTool(ShellFiles.Rename, all)));

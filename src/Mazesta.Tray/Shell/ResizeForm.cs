@@ -1,4 +1,4 @@
-using System.Globalization; using Mazesta.Desktop.Services;
+using Mazesta.Desktop.Services;
 namespace Mazesta.Tray.Shell;
 
 /// <summary>
@@ -8,20 +8,16 @@ namespace Mazesta.Tray.Shell;
 /// </summary>
 internal sealed class ResizeForm : Popup
 {
-    private readonly List<string> _paths; private readonly ComboBox _size, _quality; private readonly TextBox _custom; private readonly ListView _list; private readonly Label _status; private readonly Button _run;
+    private readonly List<string> _paths; private readonly SizePick _size = new(original: false); private readonly ComboBox _quality; private readonly ListView _list; private readonly Label _status; private readonly Button _run;
 
     public ResizeForm(List<string> paths)
     {
         _paths = paths;
         Text = TrayText.ResizeTitle; StartPosition = FormStartPosition.CenterScreen; MinimumSize = new Size(760, 480); Size = new Size(940, 580);
         var opts = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 66, Padding = new Padding(12, 12, 12, 0), RightToLeft = TrayText.Dir };
-        _size = new ComboBox { Width = 150, Margin = new Padding(4, 4, 12, 0) }; Theme.Combo(_size);
-        foreach (int n in new[] { 800, 1280, 1920, 2560 }) _size.Items.Add($"{n} px"); _size.Items.Add(TrayText.ResizeCustom); _size.SelectedIndex = 1;
-        _custom = new TextBox { PlaceholderText = "1600", AccessibleName = TrayText.ResizeSize }; var custom = Theme.Boxed(_custom, 90, 32); custom.Visible = false; custom.Margin = new Padding(0, 4, 12, 0);
-        _size.SelectedIndexChanged += (_, _) => custom.Visible = _size.SelectedIndex == _size.Items.Count - 1;
         _quality = new ComboBox { Width = 170, Margin = new Padding(4, 4, 12, 0) }; Theme.Combo(_quality); _quality.Items.AddRange(TrayText.ResizeQualities); _quality.SelectedIndex = 1;
         _run = Theme.Button(TrayText.ResizeRun, true, ""); _run.Click += (_, _) => Run();
-        opts.Controls.AddRange([Label(TrayText.ResizeSize), _size, custom, Label(TrayText.ResizeQuality), _quality, _run]);
+        opts.Controls.AddRange([Label(TrayText.ResizeSize), _size.List, _size.Other, Label(TrayText.ResizeQuality), _quality, _run]);
         _list = new ListView { Dock = DockStyle.Fill, View = View.Details, HideSelection = false };
         _list.Columns.Add(TrayText.ResizeFile, 300); _list.Columns.Add(TrayText.ResizeResult, 560); Theme.Cards(_list); Theme.DarkScroll(_list);
         _status = new Label { Dock = DockStyle.Bottom, Height = 36, Padding = new Padding(14, 0, 14, 0), RightToLeft = TrayText.Dir, TextAlign = ContentAlignment.MiddleLeft, ForeColor = Theme.Paper2, Text = TrayText.Many(paths.Count) };
@@ -33,9 +29,7 @@ internal sealed class ResizeForm : Popup
 
     private async void Run()
     {
-        int longest = 0;
-        bool ok = _size.SelectedIndex < _size.Items.Count - 1 ? int.TryParse(_size.Text.Replace(" px", ""), out longest) : int.TryParse(_custom.Text.Trim(), out longest);
-        if (!ok || longest is < 16 or > 20000) { _status.ForeColor = Theme.Fail; _status.Text = TrayText.ResizeBadSize; return; }
+        if (_size.Longest is not { } longest) { _status.ForeColor = Theme.Fail; _status.Text = TrayText.ResizeBadSize; return; }
         int quality = _quality.SelectedIndex switch { 0 => 95, 2 => 70, _ => 85 }, done = 0;
         _run.Enabled = false; _status.ForeColor = Theme.Paper2;
         for (int i = 0; i < _paths.Count; i++)

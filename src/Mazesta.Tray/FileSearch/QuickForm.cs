@@ -12,7 +12,7 @@ internal sealed class QuickForm : Popup
 {
     private const int Max = 5000;
     internal static readonly Color Back = Theme.Ink, Text1 = Theme.Paper, Text2 = Theme.Paper2; private static readonly Color Chosen = Theme.Select, CapEdge = Theme.Rule;
-    private const int ListWidth = 720, PreviewWidth = 320;
+    private const int ListWidth = 920, PreviewWidth = 320;
     private static readonly Font Glyphs = new("Segoe MDL2 Assets", 14f), Name1 = Theme.Reg(10.5f), Small = Theme.Reg(9f);
     private static readonly string[] KindGlyphs = ["\uE8A5", "\uEB9F", "\uE714", "\uE8D6", "\uF012", "\uECAA", "\uE943"];   // as SearchForm.Kinds
     private const TextFormatFlags OneLine = TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis;
