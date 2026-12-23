@@ -70,6 +70,16 @@ public class OfflineStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task A_record_a_colleague_has_open_waits_with_all_its_changes_in_order_and_the_rest_goes_on()
+    {
+        var q = new OfflineQueue(Path.Combine(_dir, "q.json")); q.Add("staff/jobs", "{\"id\":5,\"notes\":\"a\"}"); q.Add("staff/jobs/status", "{\"id\":5}"); q.Add("staff/builds", "{\"id\":5}"); q.Add("staff/payments", "{\"id\":0}");
+        var seen = new List<string>(); bool open = true;
+        Task<(int, string?)> Send(QueuedCall c) { seen.Add(c.Path); return Task.FromResult(open && c.Path == "staff/jobs" ? (423, (string?)"باز است") : (200, null)); }
+        Assert.Equal((2, 0, false), await q.FlushAsync(Send)); Assert.Equal(["staff/jobs", "staff/builds", "staff/payments"], seen); Assert.Equal(2, q.Pending); Assert.Empty(q.Refused); Assert.Equal("باز است", q.Held);
+        open = false; seen.Clear(); Assert.Equal((2, 0, false), await q.FlushAsync(Send)); Assert.Equal(["staff/jobs", "staff/jobs/status"], seen); Assert.Equal(0, q.Pending); Assert.Null(q.Held);
+    }
+
+    [Fact]
     public void The_local_store_keeps_the_last_answer_and_forgets_on_clear()
     {
         string file = Path.Combine(_dir, "c.db");

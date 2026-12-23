@@ -160,18 +160,19 @@ public sealed partial class OfflineQueue
     }
 
     /// <summary>Sends the waiting calls oldest first with <paramref name="send"/> (status, error). A call that got through leaves the queue; one the site refused (4xx) stays, marked, for the
-    /// person to see; the run stops at the first call that could not reach the site (status 0), whose sign-in ran out (401) or that failed on the site's side (5xx): the rest wait, in order.</summary>
+    /// person to see; one whose record a colleague has open (423) waits for the next run, and so does what follows it for that record; the run stops at the first call that could not reach the site (status 0), whose sign-in ran out (401) or that failed on the site's side (5xx): the rest wait, in order.</summary>
     public async Task<(int Sent, int Refused, bool Stopped)> FlushAsync(Func<QueuedCall, Task<(int Status, string? Error)>> send, string owner = "", string server = "")
     {
-        int sent = 0, refused = 0;
+        int sent = 0, refused = 0; var held = new HashSet<string>(); Held = null;
         while (true)
         {
             // a call goes out only under the person who made it (the site checks the roles of whoever is signed in) and only to the site it was made for (a test site and the
             // real one may share a user name); an old call with no name or site goes under anyone. One that points at a record not booked yet waits for it
-            QueuedCall? next; lock (_lock) next = _items.FirstOrDefault(x => x.Error is null && Mine(x, owner, server) && TempsIn(x.Body).Count == 0);
+            QueuedCall? next; lock (_lock) next = _items.FirstOrDefault(x => x.Error is null && Mine(x, owner, server) && TempsIn(x.Body).Count == 0 && !held.Contains(Record(x)));
             if (next is null) return (sent, refused, false);
             var (status, error) = await send(next);
             if (status is 0 or 401 || status >= 500) return (sent, refused, true);
+            if (status == 423) { held.Add(Record(next)); Held = error; continue; }
             lock (_lock)
             {
                 int at = _items.FindIndex(x => x.Id == next.Id);   // (gone already when Booked took it)
@@ -181,6 +182,11 @@ public sealed partial class OfflineQueue
             }
         }
     }
+
+    /// <summary>What the site said of a call that waits because a colleague has its record open; null when none does.</summary>
+    public string? Held { get; private set; }
+    /// <summary>The record a call changes ("jobs:12"; "staff/jobs/status" is about the same one); a new record is only itself.</summary>
+    private static string Record(QueuedCall q) => JsonNode.Parse(q.Body) is JsonObject o && o["id"]?.ToString() is { Length: > 0 } id and not "0" ? q.Path.Split('/').ElementAtOrDefault(1) + ":" + id : q.Id;
 
     private void Save()
     {

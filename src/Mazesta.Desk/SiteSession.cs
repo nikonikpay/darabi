@@ -247,9 +247,12 @@ internal sealed partial class SiteSession : IDisposable
             if (CopyUsable) _replica.Written(q.Path, r.Data);
             if (r.Data is { } b && b.TryGetProperty("id", out var real) && real.TryGetInt64(out long n))
                 Queue.Booked(q, n, b.TryGetProperty("updated", out var up) ? up.ToString() : null, b.TryGetProperty("duplicate", out var dup) && dup.ValueKind == JsonValueKind.True);
-            if (r.Conflict.Length > 0) lock (_gate) _conflicts.Add(r.Conflict == "side"
-                ? "تغییری که بدون اتصال ثبت کرده بودید قدیمی‌تر از تغییر یک نفر دیگر بود: در «تاریخچه» پرونده نگه داشته شد و حالت فعلی همان تغییر دیگران است؛ از «انتخاب فیلدها» می‌توانید برش دارید."
-                : "هم‌زمان با تغییر شما کس دیگری هم همین پرونده را عوض کرده بود؛ تغییر شما دیرتر بود و اعمال شد و نسخهٔ او در «تاریخچه» پرونده مانده است.");
+            if (r.Conflict.Length > 0) lock (_gate) _conflicts.Add(r.Conflict switch
+            {
+                "merge" => "کس دیگری هم همین پرونده را عوض کرده بود؛ تغییر هر دو نفر در پرونده نگه داشته شد.",
+                "side" => "شما و یک نفر دیگر یک فیلد را عوض کرده بودید و تغییر شما قدیمی‌تر بود: در آن فیلد نوشتهٔ او ماند و نوشتهٔ شما در «تاریخچه» و «تداخل‌ها» هست؛ می‌شود جایگزینش کرد یا هر دو متن را پشت هم گذاشت.",
+                _ => "شما و یک نفر دیگر یک فیلد را عوض کرده بودید؛ تغییر شما دیرتر بود و در آن فیلد نشست و نوشتهٔ او در «تاریخچه» و «تداخل‌ها» مانده است.",
+            });
         }
         string? err = r.Data is { } d && d.TryGetProperty("error", out var e) && e.ValueKind == JsonValueKind.String ? e.GetString() : r.Error;
         return (r.Status, err);

@@ -49,7 +49,7 @@ async function shortageDialog(x, r) {
     b.append(h('p', {}, h('b', {}, x.qty + ' × ' + x.name), ' — برای ', h('b', {}, (x.kindText || '') + (x.ref ? ' ' + x.ref : '')), x.customer_name ? ' (' + x.customer_name + ')' : '', h('br'), h('small', { class: 'muted' }, 'درخواست ' + x.who + ' در ' + x.created_j)),
       h('div', { class: 'grid' }, field('قطعه', f.name), field('تعداد', f.qty), field('یادداشت درخواست‌دهنده', f.note, '', 'wide'), field('وضعیت', st), field('خرید از', vend), field('یادداشت خریدار / تأییدکننده', ans, 'جدا از یادداشت درخواست‌دهنده است.', 'wide')),
       h('h4', {}, 'تاریخچهٔ وضعیت'), table(['تاریخ', 'ساعت', 'وضعیت', 'توسط', 'یادداشت'], hist.map(e => h('tr', {}, h('td', { class: 'lat' }, e.at_j), h('td', { class: 'lat' }, e.time), h('td', {}, pill(e.statusText, SHORT_TONE[e.status])), h('td', {}, e.who), h('td', {}, e.note))), 'هنوز تاریخچه‌ای نیست.'),
-      h('div', { class: 'row end' }, h('button', { class: 'btn', onclick: close }, 'بستن'), recv ? h('button', { class: 'btn', onclick: () => save('arrived') }, 'رسید') : null, edit || Object.keys(opts).length > 1 ? h('button', { class: 'btn primary', onclick: () => save() }, 'ثبت') : null));
+      h('div', { class: 'row end' }, buyer && !isTemp(x.id) ? h('button', { class: 'btn', onclick: () => { close(); historyDialog('shortage', x.id, 'stock'); } }, 'تاریخچهٔ تغییرات') : null, h('button', { class: 'btn', onclick: close }, 'بستن'), recv ? h('button', { class: 'btn', onclick: () => save('arrived') }, 'رسید') : null, edit || Object.keys(opts).length > 1 ? h('button', { class: 'btn primary', onclick: () => save() }, 'ثبت') : null));
   });
 }
 
@@ -106,7 +106,7 @@ async function shipDialog(s) {
     b.append(h('div', { class: 'grid' }, h('h4', { class: 'wide' }, 'ارسال'), field('قطعه و مدل', f.part), field('سریال', f.serial), field('خرابی', f.problem, '', 'wide'), field('گارانتی / تعمیرگاه', f.vendor), field('یا شرکت تازه', f.vnew), field('تاریخ ارسال', f.sent), field('شمارهٔ ارسال / پیگیری', f.tracking),
       h('h4', { class: 'wide' }, 'جواب و بازگشت'), field('جواب شرکت', f.vreply, '', 'wide'), field('تاریخ رسیدن از گارانتی', f.recv), field('قطعهٔ برگشتی', f.bpart), field('سریال برگشتی', f.bserial), field('قفسه', f.shelf), field('کار انجام‌شده', f.fix, '', 'wide'),
       h('div', { class: 'wide' }, f.picked), h('h4', { class: 'wide' }, 'مال چه کسی'), field('مالکیت', f.owner), field('شمارهٔ سرویس / فاکتور', f.ref), custBox, field('جواب به مشتری', f.creply, '', 'wide')),
-      h('div', { class: 'row end' }, h('button', { class: 'btn', onclick: close }, 'بستن'), ro ? null : h('button', { class: 'btn primary', onclick: save }, 'ثبت')));
+      h('div', { class: 'row end' }, isNew || isTemp(s.id) ? null : h('button', { class: 'btn', onclick: () => { close(); historyDialog('ship', s.id, 'ships'); } }, 'تاریخچه'), h('button', { class: 'btn', onclick: close }, 'بستن'), ro ? null : h('button', { class: 'btn primary', onclick: save }, 'ثبت')));
   }, true);
 }
 

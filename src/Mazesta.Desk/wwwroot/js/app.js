@@ -241,9 +241,12 @@ function historyDialog(entity, id, area) {
     let r; try { r = await GET('staff/revisions' + qs({ entity, id })); } catch (e) { close(); return fail(e); }
     clear(body);
     if (!r.items.length) return body.append(h('p', { class: 'muted' }, 'هنوز نسخه‌ای ثبت نشده است.'));
+    const names = [...new Set(r.items.flatMap(v => v.changes.map(c => c[0])))].sort((x, y) => x.localeCompare(y, 'fa')), only = select('only', Object.assign({ '': 'همهٔ فیلدها' }, Object.fromEntries(names.map(n => [n, n]))), ''); let tb;
+    only.addEventListener('change', () => tb.querySelectorAll('tbody tr').forEach((tr, i) => { tr.hidden = !!only.value && !r.items[i].changes.some(c => c[0] === only.value); }));
     // newest by the time each was saved; a save made offline carries its own time. "current" is the version the record is in now; an older offline save that lost is kept here, never applied
-    body.append(h('p', { class: 'muted' }, 'هر ثبت با زمان خودش اینجا می‌ماند، حتی اگر کس دیگری همزمان (یا آفلاین) همان پرونده را عوض کرده باشد. آخرین زمان، حالت فعلی است؛ از «انتخاب فیلدها» می‌توانید از هر نسخه فقط فیلد دلخواه را بردارید.'),
-      table(['زمان', 'کاربر', 'کار', 'تغییرات', ''], r.items.map(v => h('tr', { class: v.applied ? '' : 'muted' }, h('td', { class: 'lat' }, v.at), h('td', {}, v.who, ' ', v.offline ? pill('آفلاین') : null), h('td', {}, ACTS[v.action] || v.action, !v.applied ? [' ', pill('اعمال نشد: تغییر جدیدتری بود', 'bad')] : null),
+    body.append(h('p', { class: 'muted' }, 'هر ثبت با زمان خودش اینجا می‌ماند، حتی اگر کس دیگری همزمان (یا آفلاین) همان پرونده را عوض کرده باشد. اگر دو نفر دو فیلد مختلف را عوض کنند هر دو می‌ماند. از «انتخاب فیلدها» می‌توانید متن کامل هر فیلد را در آن نسخه بخوانید و همان را برگردانید یا به متن فعلی اضافه کنید.'),
+      names.length > 1 ? field('فقط تغییرات این فیلد', only) : null,
+      tb = table(['زمان', 'کاربر', 'کار', 'تغییرات', ''], r.items.map(v => h('tr', { class: v.applied ? '' : 'muted' }, h('td', { class: 'lat' }, v.at), h('td', {}, v.who, ' ', v.offline ? pill('آفلاین') : null), h('td', {}, ACTS[v.action] || v.action, !v.applied ? [' ', pill('در فیلد مشترک، نوشتهٔ دیگری ماند', 'bad')] : null),
         h('td', {}, v.changes.length ? v.changes.map(c => h('div', {}, h('b', {}, c[0]), ': ', c[1], ' ← ', c[2])) : '—'),
         h('td', {}, v.current ? pill('نسخهٔ فعلی', 'ok') : can(area, 2) ? h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => { close(); pickDialog(v, entity, id, area); } }, 'انتخاب فیلدها'), h('button', { class: 'btn', onclick: async () => {
           if (!await ask('پرونده به این نسخه برگردد؟ حالت فعلی هم به‌عنوان یک نسخه می‌ماند.', 'برگردان')) return;
@@ -252,18 +255,28 @@ function historyDialog(entity, id, area) {
   }, true);
 }
 
-/** Field by field: for each field that differs between a version and the record now, which one to keep; the chosen ones of that version are written over the record (kept as a new version). */
+/** The table in which a person chooses, field by field, between what the record has and what another version has: leave it, take the other, or (free text) keep both, one after the other. */
+function fieldChooser(fields, nowHead, otherHead) {
+  const how = fields.map(f => select(f.key, Object.assign({ '': 'همان که الان هست', take: 'این جایگزین شود' }, f.text ? { after: 'هر دو: این بعد از متن فعلی', before: 'هر دو: این پیش از متن فعلی' } : {}), '', { 'aria-label': f.label }));
+  return {
+    el: table(['فیلد', nowHead, otherHead, 'کدام بماند'], fields.map((f, i) => h('tr', {}, h('td', {}, h('b', {}, f.label)), h('td', { class: 'long' }, f.now), h('td', { class: 'long other' }, f.theirs), h('td', {}, how[i])))),
+    body() {   // null: nothing chosen
+      const on = fields.map((f, i) => [f.key, how[i].value]).filter(x => x[1]); if (!on.length) { toast('دست‌کم برای یک فیلد انتخاب کنید.', 'err'); return null; }
+      return { fields: on.map(x => x[0]), join: Object.fromEntries(on.filter(x => x[1] !== 'take')) };
+    },
+  };
+}
+
 async function pickDialog(v, entity, id, area) {
   let c; try { c = await GET('staff/revisions/compare' + qs({ rev: v.id })); } catch (e) { return fail(e); }
-  modal('مقایسهٔ نسخه ' + v.who + ' با حالت فعلی', (b, close) => {
-    if (!c.fields.length) return b.append(h('p', { class: 'muted' }, 'تفاوتی بین این نسخه و حالت فعلی نیست.'), h('div', { class: 'row end' }, h('button', { class: 'btn', onclick: () => { close(); historyDialog(entity, id, area); } }, 'بازگشت')));
-    const picks = c.fields.map(f => ({ key: f.key, box: h('input', { type: 'checkbox' }) }));
-    b.append(h('p', { class: 'muted' }, 'برای هر فیلد، تیک بزنید تا مقدار این نسخه (ستون «در آن نسخه») جایگزین مقدار فعلی شود. فیلد بدون تیک همان‌طور که هست می‌ماند.'),
-      table(['فیلد', 'الان در پرونده', 'در آن نسخه', 'برداشته شود'], c.fields.map((f, i) => h('tr', {}, h('td', {}, h('b', {}, f.label)), h('td', {}, f.now), h('td', {}, f.theirs), h('td', { class: 'c' }, picks[i].box)))),
-      h('div', { class: 'row end' }, h('button', { class: 'btn', onclick: () => { close(); historyDialog(entity, id, area); } }, 'بازگشت به تاریخچه'), h('button', { class: 'btn primary', onclick: async () => {
-        const keys = picks.filter(p => p.box.checked).map(p => p.key); if (!keys.length) return toast('حداقل یک فیلد را تیک بزنید.', 'err');
-        try { await POST('staff/revisions/pick', { rev: v.id, fields: keys }); toast('فیلدهای انتخاب‌شده اعمال شد.'); close(); route(); } catch (e) { fail(e); }
-      } }, 'اعمال فیلدهای تیک‌خورده')));
+  modal('نسخهٔ ' + v.who + ' (' + v.at + ') در برابر حالت فعلی', (b, close) => {
+    const back = h('button', { class: 'btn', onclick: () => { close(); historyDialog(entity, id, area); } }, 'بازگشت به تاریخچه');
+    if (!c.fields.length) return b.append(h('p', { class: 'muted' }, 'تفاوتی بین این نسخه و حالت فعلی نیست.'), h('div', { class: 'row end' }, back));
+    const ch = fieldChooser(c.fields, 'الان در پرونده', 'در آن نسخه');
+    b.append(ch.el, h('div', { class: 'row end' }, back, h('button', { class: 'btn primary', onclick: async () => {
+      const p = ch.body(); if (!p) return;
+      try { await POST('staff/revisions/pick', { rev: v.id, ...p }); toast('فیلدهای انتخاب‌شده در پرونده نشست.'); close(); route(); } catch (e) { fail(e); }
+    } }, 'ثبت انتخاب‌ها')));
   }, true);
 }
 

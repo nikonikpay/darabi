@@ -79,18 +79,18 @@ public class LiveSyncTests : IDisposable
         await Task.Delay(1500);
         Assert.Equal(200, (await a.CallAsync("POST", "staff/customers", JsonSerializer.Serialize(new { id = long.Parse(id), updated = u0, name = "مشتری همگام زنده", mobile, address = "نشانی A (آنلاین، جدیدتر)", notes = "اولیه" }), ct)).Status);
 
-        // the line comes back: B's older change is not refused, not applied, and B is told
+        // the line comes back: B's older address does not replace A's, B's note (which A did not touch) goes in, and B is told
         pb.Up = true; var f = await b.FlushAsync(ct); Assert.Equal((1, 0, false), f); Assert.Equal(0, b.Queue.Pending);
         var told = b.TakeConflicts(); Assert.Single(told); Assert.Contains("قدیمی‌تر", told[0]);
         var now = await a.CallAsync("GET", "staff/customers/" + id, null, ct); Assert.Equal("نشانی A (آنلاین، جدیدتر)", S(now.Data, "customer", "address"));
         var hist = (await a.CallAsync("GET", $"staff/revisions?entity=customer&id={id}", null, ct)).Data!.Value.GetProperty("items").EnumerateArray().ToList();
-        var theirs = Assert.Single(hist, v => v.GetProperty("offline").GetBoolean()); Assert.False(theirs.GetProperty("applied").GetBoolean());
+        var theirs = Assert.Single(hist, v => !v.GetProperty("applied").GetBoolean()); Assert.True(theirs.GetProperty("offline").GetBoolean()); Assert.Equal("یادداشت B", S(now.Data, "customer", "notes"));
 
-        // A takes only B's note from the history; the address stays A's
+        // A puts B's address after their own, from the history
         int rev = theirs.GetProperty("id").GetInt32();
-        var cmp = (await a.CallAsync("GET", "staff/revisions/compare?rev=" + rev, null, ct)).Data!.Value.GetProperty("fields").EnumerateArray().Select(x => x.GetProperty("key").GetString()).ToList(); Assert.Contains("notes", cmp); Assert.Contains("address", cmp);
-        Assert.Equal(200, (await a.CallAsync("POST", "staff/revisions/pick", JsonSerializer.Serialize(new { rev, fields = new[] { "notes" } }), ct)).Status);
-        var picked = await a.CallAsync("GET", "staff/customers/" + id, null, ct); Assert.Equal("نشانی A (آنلاین، جدیدتر)", S(picked.Data, "customer", "address")); Assert.Equal("یادداشت B", S(picked.Data, "customer", "notes"));
+        var cmp = (await a.CallAsync("GET", "staff/revisions/compare?rev=" + rev, null, ct)).Data!.Value.GetProperty("fields").EnumerateArray().Select(x => x.GetProperty("key").GetString()).ToList(); Assert.Equal(["address"], cmp);
+        Assert.Equal(200, (await a.CallAsync("POST", "staff/revisions/pick", JsonSerializer.Serialize(new { rev, fields = new[] { "address" }, join = new { address = "after" } }), ct)).Status);
+        var picked = await a.CallAsync("GET", "staff/customers/" + id, null, ct); Assert.Equal("نشانی A (آنلاین، جدیدتر)\nنشانی B (آفلاین)", S(picked.Data, "customer", "address")); Assert.Equal("یادداشت B", S(picked.Data, "customer", "notes"));
 
         // the other way round: B presses save offline, A saves online BEFORE that moment's later... B's change is the later one and becomes the record, A's stays in the history
         string u1 = S(picked.Data, "customer", "updated");

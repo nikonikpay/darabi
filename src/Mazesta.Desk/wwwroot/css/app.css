@@ -84,7 +84,7 @@ tr.muted td { color: var(--muted); text-decoration: line-through; }
 .syncchip { font: inherit; font-size: 12.5px; white-space: nowrap; border: 1px solid #b7d9c8; background: #e9f6ef; color: #13533a; border-radius: 99px; padding: 3px 12px; cursor: pointer; } .syncchip.old { border-color: #e8a29c; background: #fbe0de; color: #7c140e; }
 .login progress { width: 100%; }
 .badge { margin-inline-start: auto; min-width: 20px; padding: 0 6px; border-radius: 99px; background: #e5484d; color: #fff; font-size: 11.5px; font-weight: 700; text-align: center; line-height: 20px; }
-.conflict header { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; } .conflict header h3 { margin: 0; } .conflict td.other { background: #fff8e6; }
+.conflict header { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; } .conflict header h3 { margin: 0; } td.other { background: #fff8e6; } td.long { white-space: pre-wrap; overflow-wrap: anywhere; } td.other + td select { min-width: 15em; }
 .panel.empty { text-align: center; color: var(--muted); padding: 26px; }
 .panel.accent-bad { border-color: #e8a29c; border-inline-start: 4px solid #c4352b; } .panel.accent-warn { border-color: #e9cf8e; border-inline-start: 4px solid #c98a04; }
 .pill.warn { background: #fdefc9; color: #7a5300; }

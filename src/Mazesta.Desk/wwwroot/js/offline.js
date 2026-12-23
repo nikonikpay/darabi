@@ -18,7 +18,7 @@
     if (bar) { bar.remove(); bar = null; }
     if (!d || (!d.pending && !(d.refused && d.refused.length))) return;
     bar = h('div', { class: 'offbar' },
-      d.pending ? h('span', {}, d.pending + ' مورد در صف فرستادن به سایت است (اتصال برقرار نیست).') : null,
+      d.pending ? h('span', {}, d.pending + ' مورد در صف فرستادن به سایت است (' + (d.held ? 'منتظر بسته شدن پرونده: ' + d.held : 'اتصال برقرار نیست') + ').') : null,
       (d.refused || []).map(x => h('span', { class: 'bad' }, 'سایت نپذیرفت: ' + x.error + ' (' + x.at + ') ', PAGE[x.path] && x.record ? h('a', { class: 'btn', href: PAGE[x.path] + x.record }, 'باز کردن و اصلاح') : null, ' ', h('button', { class: 'btn', onclick: async () => { await bridge.discard(x.id); tick(); } }, 'حذف از صف'))));
     document.body.prepend(bar);
   }
