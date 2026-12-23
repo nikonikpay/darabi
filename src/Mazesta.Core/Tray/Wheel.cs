@@ -14,6 +14,17 @@ public static class Wheel
         double turn = Math.Atan2(x, -y) / (2 * Math.PI); return (int)Math.Floor((turn + 1) * count + 0.5) % count;
     }
 
+    /// <summary>How much of the circle the second row of an option takes: a quarter, with the option in its middle.</summary>
+    public const double Arc = 90;
+
+    /// <summary>The option of the second row (past <paramref name="outer"/>, around option <paramref name="parent"/> of <paramref name="count"/>) under a point, clockwise; null beside it or inside the wheel.</summary>
+    public static int? ArcAt(double x, double y, double outer, int parent, int count, int options)
+    {
+        if (options < 1 || x * x + y * y < outer * outer) return null;
+        double off = Math.IEEERemainder(Math.Atan2(x, -y) * 180 / Math.PI - parent * 360.0 / count, 360) + Arc / 2;
+        return off < 0 || off >= Arc ? null : (int)(off / Arc * options);
+    }
+
     /// <summary>What letting go of the shortcut does: run the option pointed at, close, or stay open after a tap.</summary>
     public static WheelEnd LetGo(int? chosen, double heldMs) => chosen is not null ? WheelEnd.Run : heldMs < TapMs ? WheelEnd.Stay : WheelEnd.Close;
 }

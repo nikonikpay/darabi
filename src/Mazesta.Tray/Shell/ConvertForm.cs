@@ -9,7 +9,8 @@ internal sealed class ConvertForm : Popup
 {
     private readonly List<string> _paths = []; private readonly ComboBox _to; private readonly ListView _list; private readonly Label _status; private readonly Button _run, _add; private CancellationTokenSource? _stop;
 
-    public static void Open(IEnumerable<string> paths) { var f = new ConvertForm(paths); f.FormClosed += (_, _) => f.Dispose(); f.Show(); Front(f); }
+    /// <param name="to">JPG, PNG or PDF, chosen already (the round menu): it starts at once.</param>
+    public static void Open(IEnumerable<string> paths, string? to = null) { var f = new ConvertForm(paths); f.FormClosed += (_, _) => f.Dispose(); f.Show(); Front(f); if (to is not null && f._paths.Count > 0) { f._to.SelectedItem = to; f.Run(); } }
 
     private ConvertForm(IEnumerable<string> paths)
     {

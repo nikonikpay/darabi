@@ -1,5 +1,5 @@
 using System.Diagnostics;
-using Mazesta.Core.Health; using Mazesta.Diagnostics.Storage; using Mazesta.Core.Tray; using Mazesta.Core.Providers; using Mazesta.Core.Time; using Mazesta.Hardware.Lhm; using Mazesta.Hardware.Wmi; using Mazesta.Persistence;
+using Mazesta.Core.Pictures; using Mazesta.Tray.Radial; using Mazesta.Core.Health; using Mazesta.Diagnostics.Storage; using Mazesta.Core.Tray; using Mazesta.Core.Providers; using Mazesta.Core.Time; using Mazesta.Hardware.Lhm; using Mazesta.Hardware.Wmi; using Mazesta.Persistence;
 using Microsoft.Extensions.Logging.Abstractions;
 namespace Mazesta.Tray;
 
@@ -24,7 +24,7 @@ internal sealed class TrayContext : ApplicationContext
     private SummaryForm? _summary; private bool _checking; private FileSearch.FileSearchHost? _files; private readonly ToolStripMenuItem _search, _quick;
     // each program's volume: the panel is made on first use; the app opens it through a named event Windows waits on (nothing polls)
     private readonly Shell.ShellInbox _shell; private readonly Colors.ColorHost _colors; private readonly ToolStripMenuItem _color;
-    private readonly GameGate _games; private readonly Radial.WheelHost _wheel; private readonly ToolStripMenuItem _wheelItem; private (DateTimeOffset Time, HealthSample Sample)? _wheelRead; private bool _wheelAsking;
+    private readonly string _renameLog; private readonly GameGate _games; private readonly Radial.WheelHost _wheel; private readonly ToolStripMenuItem _wheelItem; private (DateTimeOffset Time, HealthSample Sample)? _wheelRead; private bool _wheelAsking;
     private Space.SpaceForm? _space; private readonly EventWaitHandle _spaceSignal = new(false, EventResetMode.AutoReset, FileSearchSignals.Space); private readonly RegisteredWaitHandle _spaceWait;
     private readonly EventWaitHandle _convertSignal = new(false, EventResetMode.AutoReset, FileSearchSignals.Convert); private readonly RegisteredWaitHandle _convertWait;
     private Volume.VolumeForm? _mixer; private readonly EventWaitHandle _mixerSignal = new(false, EventResetMode.AutoReset, FileSearchSignals.Mixer); private readonly RegisteredWaitHandle _mixerWait; private readonly Control _ui = new();
@@ -64,19 +64,16 @@ internal sealed class TrayContext : ApplicationContext
         _quick = new ToolStripMenuItem(TrayText.Quick, null, (_, _) => _files?.OpenQuick());
         _ui.CreateControl();
         _spaceWait = ThreadPool.RegisterWaitForSingleObject(_spaceSignal, (_, _) => { try { _ui.BeginInvoke(ShowSpace); } catch (InvalidOperationException) { } }, null, Timeout.Infinite, false);
+        _renameLog = Path.Combine(paths.DataRoot, "rename", "last.json");
         // Explorer's right-click entries for the file tools: a selection gathered here, then the app wakes (or starts) and opens that box with it
         _shell = new Shell.ShellInbox(Path.Combine(paths.DataRoot, "tray", ShellFiles.FileName), () => { if (EventWaitHandle.TryOpenExisting(ShellFiles.Event, out var e)) using (e) e.Set(); else StartApp(""); },
-            (tool, files) => { if (tool == ShellFiles.Convert) { Shell.ConvertForm.Open(files); return; } Form f = tool == ShellFiles.Lock ? new Shell.LockForm(files) : tool == ShellFiles.Resize ? new Shell.ResizeForm(files) : new Shell.RenameForm(files, Path.Combine(paths.DataRoot, "rename", "last.json")); f.FormClosed += (_, _) => f.Dispose(); f.Show(); Popup.Front(f); });
+            (tool, files) => OpenTool(tool, files));
         _colors = new Colors.ColorHost(Path.Combine(Path.GetDirectoryName(logFile) ?? "", "colors.txt"));
         _color = new ToolStripMenuItem(TrayText.Color, null, (_, _) => _colors.Pick());
         _mixerWait = ThreadPool.RegisterWaitForSingleObject(_mixerSignal, (_, _) => { try { _ui.BeginInvoke(ShowMixer); } catch (InvalidOperationException) { } }, null, Timeout.Infinite, false);
         _convertWait = ThreadPool.RegisterWaitForSingleObject(_convertSignal, (_, _) => { try { _ui.BeginInvoke(() => Shell.ConvertForm.Open([])); } catch (InvalidOperationException) { } }, null, Timeout.Infinite, false);
         _games = new GameGate(paths.ConfigFile);
-        _wheel = new Radial.WheelHost(paths.ConfigFile, _games, () =>
-        [
-            new("\uE721", TrayText.WheelSearch, () => { if (_files?.On == true) _files.OpenQuick(); else Notify(TrayText.SearchIsOff); }), new("\uE9D2", TrayText.WheelOverlay, ToggleOverlay), new("\uE767", TrayText.WheelMixer, ShowMixer), new("\uEF3C", TrayText.WheelColor, () => _colors.Pick()),
-            new("\uEDA2", TrayText.WheelSpace, ShowSpace), new("\uE7E8", TrayText.WheelPower, Menu: _power.Alone), new("\uE9CA", TrayText.WheelFans, Menu: _fans.Alone), new("\uE7F4", TrayText.WheelGpu, Menu: _gpu.Alone),
-        ], WheelTemps, FreshTemps);
+        _wheel = new Radial.WheelHost(paths.ConfigFile, _games, files => files.Length > 0 ? FileWheel(files) : ToolWheel(), WheelTemps, FreshTemps);
         _wheelItem = new ToolStripMenuItem(TrayText.Wheel, null, (_, _) => _wheel.Open(0));
         menu.Items.AddRange([open, new ToolStripMenuItem(TrayText.Summary, null, (_, _) => ShowSummary()), _checkNow, _cableFixed, _quick, _search, new ToolStripMenuItem(TrayText.Space, null, (_, _) => ShowSpace()), new ToolStripMenuItem(TrayText.Mixer, null, (_, _) => ShowMixer()), new ToolStripMenuItem(TrayText.ConvertTitle, null, (_, _) => Shell.ConvertForm.Open([])), _color, _wheelItem, new ToolStripSeparator(), _overlay, _gpu.Menu, _fans.Menu, _rgb.Menu, _power.Menu, ProtectionMenu(), new ToolStripSeparator(),
             _status, new ToolStripSeparator(), new ToolStripMenuItem(TrayText.Exit, null, (_, _) => ExitThread())]);
@@ -386,6 +383,42 @@ internal sealed class TrayContext : ApplicationContext
         if (AppExe() is not { } exe) { _icon.ShowBalloonTip(8000, TrayText.Title, TrayText.NoApp, ToolTipIcon.Error); return; }
         try { Process.Start(new ProcessStartInfo(exe, arguments) { UseShellExecute = true, WorkingDirectory = AppContext.BaseDirectory })?.Dispose(); }
         catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException) { _icon.ShowBalloonTip(8000, TrayText.Title, e.Message, ToolTipIcon.Error); }
+    }
+
+    private void OpenTool(string tool, List<string> files)
+    {
+        if (tool == ShellFiles.Convert) { Shell.ConvertForm.Open(files); return; }
+        Form f = tool == ShellFiles.Lock ? new Shell.LockForm(files) : tool == ShellFiles.Resize ? new Shell.ResizeForm(files) : new Shell.RenameForm(files, _renameLog); f.FormClosed += (_, _) => f.Dispose(); f.Show(); Popup.Front(f);
+    }
+
+    private WheelItem SearchItem(string[] files) => new("\uE721", TrayText.WheelSearch, () => { if (_files?.On == true) _files.OpenQuick(files); else Notify(TrayText.SearchIsOff); });
+    private IReadOnlyList<WheelItem> ToolWheel() =>
+    [
+        SearchItem([]), new("\uE9D2", TrayText.WheelOverlay, ToggleOverlay), new("\uE767", TrayText.WheelMixer, ShowMixer), new("\uEF3C", TrayText.WheelColor, () => _colors.Pick()),
+        new("\uEDA2", TrayText.WheelSpace, ShowSpace), new("\uE7E8", TrayText.WheelPower, Menu: _power.Alone), new("\uE9CA", TrayText.WheelFans, Menu: _fans.Alone), new("\uE7F4", TrayText.WheelGpu, Menu: _gpu.Alone),
+    ];
+
+    /// <summary>The round menu while files are chosen in Explorer: only what can be done with them, what the right-click menu offers included, and the tools one step away.</summary>
+    private IReadOnlyList<WheelItem> FileWheel(string[] files)
+    {
+        var all = files.ToList(); var items = new List<WheelItem>(); string? one = files.Length == 1 ? files[0] : null; string name = one is null ? "" : Path.GetFileName(one) is { Length: > 0 } n ? n : one;
+        if (files.Any(ConvertFiles.Takes))
+        {
+            WheelItem To(string glyph, string to) => new(glyph, to, () => Shell.ConvertForm.Open(files, to));
+            items.Add(new("\uE8AB", TrayText.WheelConvert, Row: [To("\uE91B", "JPG"), To("\uE8B9", "PNG"), To("\uEA90", "PDF"), new("\uE712", TrayText.WheelMore, () => Shell.ConvertForm.Open(files))]));
+        }
+        if (files.Where(f => Path.GetExtension(f).ToLowerInvariant() is ".jpg" or ".jpeg" or ".png" or ".bmp" or ".gif" or ".tif" or ".tiff").ToList() is { Count: > 0 } pictures) items.Add(new("\uE73F", TrayText.WheelResize, () => OpenTool(ShellFiles.Resize, pictures)));
+        if (files.All(File.Exists)) items.Add(new("\uE8AC", TrayText.WheelRename, () => OpenTool(ShellFiles.Rename, all)));
+        items.Add(new(Theme.Lock, TrayText.WheelLock, () => OpenTool(ShellFiles.Lock, all)));
+        // the app does these two; it takes one path, and this tray is elevated, so no question of Windows comes in between: asked here
+        if (one is not null)
+        {
+            void Ask(string title, string text, string yes, string argument) { if (Popup.Ask(null, "\uE83D", title, text, yes, TrayText.PowerNo)) StartApp($"{argument} \"{(one.EndsWith('\\') ? one + '\\' : one)}\""); }
+            items.Add(new("\uE83D", TrayText.WheelAntivirus, () => Ask(TrayText.WheelAntivirus, TrayText.AskAntivirus(name), TrayText.WheelAntivirusYes, "--av-exclude")));
+            if (Path.GetExtension(one).ToLowerInvariant() is ".exe" or ".lnk" && File.Exists(one)) items.Add(new("\uE8F8", TrayText.WheelFirewall, () => Ask(TrayText.WheelFirewall, TrayText.AskFirewall(name), TrayText.WheelFirewallYes, "--fw-block")));
+        }
+        items.Add(SearchItem(files)); items.Add(new("\uE713", TrayText.WheelTools, Next: ToolWheel));
+        return items;
     }
 
     /// <summary>The app's reading, so there is one reader of the hardware and not two. When it has none to give (it could not be started, its sensors failed, the user paused it) the

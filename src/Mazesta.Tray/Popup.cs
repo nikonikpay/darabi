@@ -55,15 +55,16 @@ internal class Popup : Form
     }
 
     /// <summary>A question (or, without <paramref name="yes"/>, a message) in the same look; "no" is what Enter and Esc choose.</summary>
-    public static bool Ask(IWin32Window owner, string glyph, string title, string text, string? yes, string no)
+    /// <param name="owner">Null when no window of ours is open (the round menu has closed): in the middle of the screen, in front.</param>
+    public static bool Ask(IWin32Window? owner, string glyph, string title, string text, string? yes, string no)
     {
-        using var f = new Popup { Sizable = false, Text = title, ShowInTaskbar = false, StartPosition = FormStartPosition.CenterParent, ClientSize = new Size(440, 200) };
+        using var f = new Popup { Sizable = false, Text = title, ShowInTaskbar = false, StartPosition = owner is null ? FormStartPosition.CenterScreen : FormStartPosition.CenterParent, ClientSize = new Size(440, 200) };
         var refuse = Theme.Button(no); refuse.DialogResult = DialogResult.Cancel; var bar = Foot(); bar.Controls.Add(refuse); f.AcceptButton = f.CancelButton = refuse;
         if (yes is not null) { var go = Theme.Button(yes, true); go.DialogResult = DialogResult.OK; bar.Controls.Add(go); }
         var body = new Label { Dock = DockStyle.Fill, Text = text, RightToLeft = TrayText.Dir, Padding = new Padding(f.U(16), f.U(14), f.U(16), f.U(8)) };
         f.Controls.Add(body); f.Controls.Add(new HairLine(DockStyle.Bottom)); f.Controls.Add(bar); f.Controls.Add(new HairLine(DockStyle.Top)); f.Controls.Add(Theme.Banner(glyph, title));
         int wide = f.ClientSize.Width - f.U(40), high = TextRenderer.MeasureText(text, f.Font, new Size(wide, 0), TextFormatFlags.WordBreak | (TrayText.Rtl ? TextFormatFlags.RightToLeft : 0)).Height;
-        f.ClientSize = new Size(f.ClientSize.Width, high + f.U(28 + 44 + 52 + 10)); f.Shown += (_, _) => refuse.Focus();
+        f.ClientSize = new Size(f.ClientSize.Width, high + f.U(28 + 44 + 52 + 10)); f.Shown += (_, _) => { if (owner is null) Front(f); refuse.Focus(); };
         return f.ShowDialog(owner) == DialogResult.OK;
     }
 

@@ -263,6 +263,18 @@ internal static class TrayText
     public static string WheelPower => T("خاموشی زمان‌دار", "Timed shutdown");
     public static string WheelFans => T("فن‌ها", "Fans");
     public static string WheelGpu => T("پروفایل گرافیک", "GPU profile");
+    public static string WheelConvert => T("تبدیل فرمت", "Convert");
+    public static string WheelMore => T("بیشتر…", "More…");
+    public static string WheelResize => T("کوچک کردن", "Shrink");
+    public static string WheelRename => T("تغییر نام", "Rename");
+    public static string WheelLock => T("چه چیزی باز نگهش داشته؟", "What holds it open?");
+    public static string WheelAntivirus => T("استثنای آنتی‌ویروس", "Antivirus exclusion");
+    public static string WheelAntivirusYes => T("استثنا کن", "Exclude it");
+    public static string AskAntivirus(string name) => T($"«\u2068{name}\u2069» از آنتی‌ویروس ویندوز استثنا شود؟ ویندوز دیگر آن را بررسی نمی‌کند؛ فقط برای چیزی که به آن اطمینان دارید.", $"Exclude “{name}” from the Windows antivirus? Windows will no longer check it; do this only for something you trust.");
+    public static string WheelFirewall => T("بستن در فایروال", "Block in firewall");
+    public static string WheelFirewallYes => T("ببند", "Block it");
+    public static string AskFirewall(string name) => T($"دسترسی «\u2068{name}\u2069» به شبکه و اینترنت در فایروال بسته شود؟", $"Block “{name}” from the network and the internet in the firewall?");
+    public static string WheelTools => T("ابزارها", "Tools");
     public static string WheelRead(DateTimeOffset t) => T($"ساعت {Time(t)}", $"at {Time(t)}");
 
     // the quick file search (FileSearch/SearchForm)
