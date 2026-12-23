@@ -174,9 +174,15 @@ final class MZC_Rev
             $err = self::write($e, $id, $m['snap'], false); $now = self::snap($e, $id);
             if ($err !== '') { MZC_Log::error('rev', 'merge failed', array('entity' => $e, 'id' => (int) $id, 'error' => $err)); }
         }
-        if ($ctx) { $db->query($db->prepare('DO RELEASE_LOCK(%s)', self::gate($e, $id))); }
         $prev = self::last($e, $id); $ch = self::diff($prev, $now, $e);
-        return $prev && !$ch ? 0 : self::keep($e, $id, $uid, $action, $at, $prev ? $ch : array(), $now, $off);
+        $moved = $action === 'base' && $prev ? self::diff(array('row' => $prev['row'] + $now['row']), array('row' => $now['row']), $e) : $ch;   // (a column the plugin has since added is no change by a person)
+        // the stamp counts whole seconds: a second change within one gets the next, so whoever holds the first is seen to be behind
+        if ($prev && ($least = gmdate('Y-m-d H:i:s', strtotime($prev['row']['updated'] . ' UTC') + ($moved ? 1 : 0))) > $now['row']['updated']) {
+            $db->update(self::t(self::$kinds[$e][0]), array('updated' => $least), array('id' => (int) $id)); $now['row']['updated'] = $least;
+        }
+        $rev = $prev && !$ch ? 0 : self::keep($e, $id, $uid, $action, $at, $prev ? $ch : array(), $now, $off);
+        if ($action !== 'base') { self::free($e, $id); }   // only now: the next in line looks at the versions
+        return $rev;
     }
 
     /**
@@ -186,19 +192,20 @@ final class MZC_Rev
      */
     public static function stale($e, $id, $p, $cur_updated)
     {
-        $off = !empty($p['offline_at']) && isset(self::$kinds[$e]);
-        if ($off) {   // every PC of the shop sends its queue in the same second the line is back: one at a time for one record
+        $known = isset(self::$kinds[$e]); $off = !empty($p['offline_at']) && $known;
+        if ($known) {   // every PC of the shop sends its queue in the same second the line is back: one at a time for one record, until record() (or the end of the request)
             $db = MZC_Crm_Db::db(); $db->get_var($db->prepare('SELECT GET_LOCK(%s, 10)', self::gate($e, $id)));
+            self::record($e, $id, 0, 'base');   // before the stamps are compared: a change that left no version gets its own
             $cur = self::snap($e, $id); if ($cur) { $cur_updated = $cur['row']['updated']; }
         }
         $same = !isset($p['updated']) || (string) $p['updated'] === (string) $cur_updated;
-        if (!$off && !$same) { return true; }
-        if (isset(self::$kinds[$e])) { self::record($e, $id, 0, 'base'); }
+        if (!$off && !$same) { if ($known) { self::free($e, $id); } return true; }
         if (!$off) { return false; }
         $at = strtotime((string) $p['offline_at']);
         self::$ctx[$e . ':' . $id] = array('at' => $at ? min($at, time()) : time(), 'seen' => $same ? '' : (string) $p['updated'], 'cur' => $same ? null : $cur);
         return false;
     }
+    private static function free($e, $id) { $db = MZC_Crm_Db::db(); $db->query($db->prepare('DO RELEASE_LOCK(%s)', self::gate($e, $id))); }
     private static function gate($e, $id) { return self::t('rev') . ':' . $e . ':' . (int) $id; }
 
     /** The fields an offline save sends back just as the person got them, taken out of $p: for a save whose rules look at what changed (a shortage's status and its history). */
@@ -320,7 +327,7 @@ final class MZC_Rev
     {
         $db = MZC_Crm_Db::db(); if (!$db || !isset(self::$kinds[$e]) || !is_array($snap)) { return 'پرونده پیدا نشد.'; }
         list($tb, $lines) = self::$kinds[$e]; $cur = self::snap($e, $id); if (!$cur) { return 'این پرونده دیگر وجود ندارد.'; }
-        $row = array_diff_key($snap['row'], array_flip(array_diff(self::$fixed, $formed && isset(self::$formed[$e]) ? self::$formed[$e] : array()))); $row['updated'] = $stamp ? self::now() : $snap['row']['updated'];
+        $row = array_diff_key($snap['row'], array_flip(array_diff(self::$fixed, $formed && isset(self::$formed[$e]) ? self::$formed[$e] : array()))); $row['updated'] = $stamp ? max(self::now(), gmdate('Y-m-d H:i:s', strtotime($cur['row']['updated'] . ' UTC') + 1)) : $snap['row']['updated'];
         $row = array_intersect_key($row, $cur['row']);   // a column dropped since is not written
         if (isset($row['status']) && ($e === 'build' || $e === 'job')) { $row['delivered'] = $row['status'] === 'delivered' ? 1 : 0; $row['service_done'] = in_array($row['status'], array('ready', 'delivered'), true) ? 1 : 0; $row = array_intersect_key($row, $cur['row']); }   // these two only repeat the status
         $db->query('START TRANSACTION');

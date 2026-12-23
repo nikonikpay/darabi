@@ -18,7 +18,7 @@ function call($who, $m, $path, $body = null, $want = 0)
 /** An offline save: the whole form as the person had it, with their changes, pressed $ago seconds back. */
 function off($who, $path, $form, $change, $ago) { return call($who, 'POST', $path, array_merge($form, $change, array('offline_at' => gmdate('Y-m-d\TH:i:s\Z', time() - $ago)))); }
 function open_clashes($e, $id) { return array_values(array_filter(MZC_Rev::clashes(1000), function ($c) use ($e, $id) { return $c['entity'] === $e && $c['id'] === (int) $id; })); }
-function later() { sleep(1); }   // the records' stamps count whole seconds
+function later() { }   // no pause on purpose: the records' stamps count whole seconds, and changes within one must be told apart
 $n = (string) random_int(1000000, 9999999); $mob = '0913' . $n;
 $cust = function ($k) use ($mob) { $c = call('A', 'POST', 'staff/customers', array('name' => 'ادغام ' . $k, 'mobile' => substr($mob, 0, 9) . sprintf('%02d', $k), 'address' => 'نشانی', 'notes' => '')); later(); return array('id' => $c['id'], 'updated' => $c['updated'], 'name' => $c['name'], 'mobile' => $c['mobile'], 'phone' => '', 'address' => 'نشانی', 'notes' => ''); };
 
@@ -45,6 +45,10 @@ $f = $cust(7); off('A', 'staff/customers', $f, array('notes' => 'یک'), 60); $x
 $f = $cust(8); off('A', 'staff/customers', $f, array('notes' => 'یک'), 60); $x = off('A', 'staff/customers', $f, array('notes' => ''), 30); ok('own change taken back', $x['notes'] === '', $x);
 // a record changed by a page that keeps no version
 $f = $cust(9); $db->update('mz_customers', array('phone' => '777', 'updated' => gmdate('Y-m-d H:i:s')), array('id' => $f['id'])); $x = off('B', 'staff/customers', $f, array('notes' => 'n'), 5); ok('a change that left no version is not lost', $x['phone'] === '777' && $x['notes'] === 'n', $x);
+// the one who read it between two changes of the same second is seen to be behind (three in a row: at least two fall in one second)
+$f = $cust(11); $x = call('A', 'POST', 'staff/customers', array('phone' => '1') + $f); $g = array('updated' => $x['updated'], 'phone' => '1') + $f; $x = call('B', 'POST', 'staff/customers', array('address' => 'تازه') + $g);
+ok('each save has its own stamp', $x['updated'] > $g['updated'] && $g['updated'] > $f['updated'], array($f['updated'], $g['updated'], $x['updated'])); $x = off('A', 'staff/customers', $g, array('notes' => 'z'), 5); ok('same second: nothing is written over', $x['address'] === 'تازه' && $x['phone'] === '1' && $x['notes'] === 'z', $x);
+call('A', 'POST', 'staff/customers', array('phone' => '2') + $g, 409);
 // online it is still refused
 call('A', 'POST', 'staff/customers', array('phone' => '1') + $f, 409);
 
