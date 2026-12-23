@@ -8,7 +8,8 @@ import { h, icon, toast } from "./ui.js";
 const OPEN = ["dashboard", "messages", "settings", "appupdate", "help"];
 export const access = { enforce: false, login: false, plan: "free", locks: [], message: "", signedIn: false, account: null };
 
-export const isLocked = (pageId, menuKey) => access.enforce && !OPEN.includes(pageId) && (access.locks.includes(`page:${pageId}`) || access.locks.includes(`menu:${menuKey}`));
+export const isLocked = (pageId, menuKey) => access.enforce && !OPEN.includes(pageId) && (access.locks.includes(`page:${pageId}`) || access.locks.includes(`menu:${menuKey}`)
+  || (pageId === "tuning" && access.locks.includes("menu:Nav_Tuning")));   // tuning was a menu of its own: the shop's lock on it still holds
 
 export async function startAccess(onChange) {
   Object.assign(access, await call("access.state").catch(() => ({})));

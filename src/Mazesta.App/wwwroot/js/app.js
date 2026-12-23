@@ -47,31 +47,25 @@ export const PAGES = [
   { id: "appupdate", key: "Nav_AppUpdate", load: () => import("./pages/appupdate.js") },
 ];
 
-// The side bar has one entry per family; a family of several pages shows them as tabs at the top of each. Ctrl+1 … Ctrl+9 open the families.
+// The side bar has one entry per family; the pages of the open family stand under it. Ctrl+1 … Ctrl+9 open the first nine.
+// Grouped by what a person comes to do: see this computer, find a fault, play (GPU tuning with it), fans and lights, look after Windows.
 // Which programs and AI models this computer runs is a family of its own (it is a question about the machine, not a test).
-// The overlay and GPU tuning have entries of their own; Windows' tools (gaming and DNS among them), its tweaks and Windows Update share one.
-// Monitoring and the parts are one family: every sensor with its charts first, then each part with its specifications and its own sensors.
 export const FAMILIES = [
   { key: "Nav_Dashboard", icon: "home", pages: ["dashboard"] },
-  { key: "Nav_Group_Hardware", icon: "pulse", pages: ["monitoring", "system", "cpu", "gpu", "ram", "storage", "network"] },
-  { key: "Nav_Group_Tests", icon: "flask", pages: ["tests", "benchmarks", "checkup", "checks"] },
+  { key: "Nav_Group_Hardware", icon: "cpu", pages: ["monitoring", "system", "cpu", "gpu", "ram", "storage", "network"] },
+  { key: "Nav_Group_Tests", icon: "flask", pages: ["checkup", "tests", "benchmarks", "checks"] },
+  { key: "Nav_Group_Gaming", icon: "gamepad", pages: ["play", "games", "overlay", "tuning"] },
+  { key: "Nav_Group_Lights", icon: "fan", pages: ["fans", "lights"] },
+  { key: "Nav_Group_Windows", icon: "win", pages: ["tools", "tweaks", "updates", "drivers", "autorun", "wake", "shield", "wallpaper"] },
   { key: "Nav_Group_Apps", icon: "apps", pages: ["apps", "ai"] },
-  { key: "Nav_Group_Gaming", icon: "gamepad", pages: ["play", "games", "overlay"] },
-  { key: "Nav_Tuning", icon: "sliders", pages: ["tuning"] },
-  { key: "Nav_Group_Lights", icon: "bolt", pages: ["lights", "fans"] },
-  { key: "Nav_Group_Windows", icon: "win", pages: ["tools", "tweaks", "wallpaper", "wake", "autorun", "shield", "updates", "drivers"] },
   { key: "Nav_Reports", icon: "doc", pages: ["reports"] },
   { key: "Nav_Messages", icon: "mail", pages: ["messages"], badge: "messages" },
   { key: "Nav_Settings", icon: "gear", pages: ["settings", "appupdate"] },
-  { key: "Nav_Help", icon: "doc", pages: ["help"] },
+  { key: "Nav_Help", icon: "bulb", pages: ["help"] },
 ];
-// each tab in a colour of its own (neighbours in a family never share one), so the tabs read as buttons, not a grey line
-const TAB_HUE = { monitoring: "#4fd68a", system: "#d9ccb0", cpu: "#5ba8ff", gpu: "#ff7f6b", ram: "#35d0e0", storage: "#ff9a4d", network: "#ff78b9",
-  tests: "#4fd68a", benchmarks: "#fdd400", checkup: "#5ba8ff", checks: "#35d0e0", apps: "#5ba8ff", ai: "#ff7f6b", play: "#fdd400", games: "#ff78b9", overlay: "#ff7f6b",
-  lights: "#fdd400", fans: "#35d0e0", tools: "#5ba8ff", tweaks: "#ff7f6b", wallpaper: "#ff78b9", wake: "#fdd400", autorun: "#ff9a4d", shield: "#4fd68a", updates: "#35d0e0", drivers: "#ff78b9",
-  settings: "#9fb6cf", appupdate: "#4fd68a" };
 export const TAB_ICON = { autorun: "play",  monitoring: "pulse", ram: "ram", tests: "flask", benchmarks: "trophy", checkup: "check", ai: "chat", apps: "apps", games: "gamepad", play: "bolt", checks: "eye", system: "board", cpu: "cpu", gpu: "gpu", storage: "drive", network: "net", overlay: "overlay", tuning: "sliders", lights: "bulb", fans: "fan", tools: "wrench", tweaks: "layers", wallpaper: "play", wake: "bolt", shield: "shield", updates: "update", drivers: "board", settings: "gear", appupdate: "update" };
 const familyOf = (id) => FAMILIES.find((f) => f.pages.includes(id)) || FAMILIES[0];
+const entryOf = (page) => index.querySelector(`a[data-family="${FAMILIES.findIndex((f) => f.pages.includes(page))}"]`);
 const lastInFamily = new Map();   // the page last open in each family, so its entry returns there
 
 export const boot = {};
@@ -99,13 +93,13 @@ async function show(id) {
   const swap = () => {
     unmount?.(); unmount = null;
     clear(stage); stage.scrollTop = 0;
-    if (family.pages.length > 1) stage.append(h("nav", { class: "tabs", "aria-label": t(family.key) }, family.pages.map((id, i) => {
+    index.querySelector(".tabs")?.remove();
+    if (family.pages.length > 1) entryOf(page.id).parentElement.append(h("nav", { class: "tabs", "aria-label": t(family.key) }, family.pages.map((id, i) => {
       const p = PAGES.find((x) => x.id === id);
-      return h("a", { href: `#/${id}`, "aria-current": id === page.id ? "page" : null, style: { "--hue": TAB_HUE[id] || "var(--yellow)", "--i": i } },
-        h("span", { class: "t-ico" }, icon(TAB_ICON[id] || "doc")), t(p.key), isLocked(id, family.key) ? h("span", { class: "lock-mark", title: t("Access_Locked") }, icon("lock")) : null);
+      return h("a", { href: `#/${id}`, title: t(p.key), "aria-current": id === page.id ? "page" : null, style: { "--i": i } },
+        h("span", { class: "t-ico" }, icon(TAB_ICON[id] || "doc")), h("span", { class: "nm" }, t(p.key)), isLocked(id, family.key) ? h("span", { class: "lock-mark", title: t("Access_Locked") }, icon("lock")) : null);
     })));
     const el = h("div", { class: "page" }); stage.append(el);
-    stage.style.setProperty("--tabs-h", `${stage.querySelector(".tabs")?.offsetHeight || 0}px`);
     shownLocked = locked;
     if (locked) el.append(lockedPage(boot)); else { unmount = mod.mount(el, page.arg) || null; ribbon(el, page.id, t(page.key)); }
     document.title = `${t(page.key)} — Mazesta`;
@@ -126,9 +120,6 @@ export function logo() {
 // The narrow bar (icons only) is a per-viewer convenience kept in the browser profile.
 function setNav(mini) { app.dataset.nav = mini ? "mini" : ""; try { localStorage.setItem("mazesta.nav", mini ? "mini" : ""); } catch { /* not kept */ } }
 
-// the side menu's entries each in a colour of their own, in the order of FAMILIES (neighbours never share one)
-const MENU_HUE = ["#fdd400", "#4fd68a", "#5ba8ff", "#ff7f6b", "#ff78b9", "#ff9a4d", "#35d0e0", "#5ba8ff", "#d9ccb0", "#ff6b8a", "#9fb6cf", "#4fd68a"];
-
 function renderIndex(info) {
   clear(index);
   // Until the viewer picks, the bar is open (the search and the page names show); only their own choice narrows it.
@@ -139,10 +130,10 @@ function renderIndex(info) {
     h("div", { class: "brand" }, h("img", { src: "img/logo.png", alt: "" }), h("div", {}, h("div", { class: "brand-word" }, logo()), h("div", { class: "brand-sub" }, "TEST SUITE")), toggle),
     searchBox(PAGES, go),
     h("ul", { class: "index-list" }, FAMILIES.map((f, i) => [
-      i === 2 || i === 6 ? h("li", { class: "sep", role: "presentation" }) : null,
-      h("li", {}, h("a", { href: `#/${lastInFamily.get(f) || f.pages[0]}`, "data-family": i, title: `${t(f.key)} · Ctrl+${i + 1}`, style: { "--hue": MENU_HUE[i % MENU_HUE.length], "--i": i },
+      f.key === "Nav_Reports" ? h("li", { class: "sep", role: "presentation" }) : null,
+      h("li", {}, h("a", { href: `#/${lastInFamily.get(f) || f.pages[0]}`, "data-family": i, title: i < 9 ? `${t(f.key)} · Ctrl+${i + 1}` : t(f.key), style: { "--i": i },
         onclick: (e) => { e.preventDefault(); go(lastInFamily.get(f) || f.pages[0]); } },
-        h("span", { class: "n-ico" }, icon(f.icon)), h("span", { class: "nm" }, t(f.key)), h("span", { class: "no", "aria-hidden": "true" }, icon("chevronend")))),
+        h("span", { class: "n-ico" }, icon(f.icon)), h("span", { class: "nm" }, t(f.key)), f.pages.length > 1 ? h("span", { class: "no", "aria-hidden": "true" }, icon("chevronend")) : null)),
     ])),
     // The assistant lives in its own column at the other edge; this entry, right under the pages, opens and folds it from any page.
     h("button", { class: "index-asst", type: "button", title: `${t("Nav_Assistant")} · Ctrl+J`, onclick: () => window.dispatchEvent(new Event("assistant:toggle")) },
@@ -237,10 +228,10 @@ async function start() {
   };
   on("shellfiles", shell); shell();
   // A new release on the site marks the settings entry (the app update page is there); the host checks once, a while after start-up.
-  const mark = (u) => index.querySelector(`a[data-family="${FAMILIES.length - 1}"]`)?.classList.toggle("has-update", ["Available", "Ready"].includes(u?.state));
+  const mark = (u) => entryOf("appupdate")?.classList.toggle("has-update", ["Available", "Ready"].includes(u?.state));
   on("upd", mark); call("upd.state").then(mark).catch(() => {});
   // The shop's messages: the entry is marked while one is unread (the dashboard's button shows the count).
-  const unread = (s) => { boot.unread = s.unread; index.querySelector(`a[data-family="${FAMILIES.findIndex((f) => f.pages.includes("messages"))}"]`)?.classList.toggle("has-update", s.unread > 0); };
+  const unread = (s) => { boot.unread = s.unread; entryOf("messages")?.classList.toggle("has-update", s.unread > 0); };
   on("messages", unread); call("messages.state").then(unread).catch(() => {});
   if (info.updated) toast(t("AppUpd_Done", info.version));
   if (info.welcome) welcome();

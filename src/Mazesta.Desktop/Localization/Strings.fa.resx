@@ -62,7 +62,7 @@
     <value>Mazesta Test</value>
   </data>
   <data name="Nav_Dashboard" xml:space="preserve">
-    <value>داشبورد</value>
+    <value>خانه</value>
   </data>
   <data name="Nav_Monitoring" xml:space="preserve">
     <value>مانیتورینگ</value>
@@ -1269,9 +1269,9 @@
   <data name="Web_Boot_Sensors" xml:space="preserve"><value>در حال شناسایی سخت‌افزار و خواندن سنسورها. روی سیستم‌های قدیمی ممکن است تا یک دقیقه طول بکشد؛ برنامه هنگ نکرده است.</value></data>
   <data name="Web_Boot_Elapsed" xml:space="preserve"><value>{0} ثانیه</value></data>
   <data name="Web_Boot_Window" xml:space="preserve"><value>در حال باز کردن پنجره…</value></data>
-  <data name="Nav_Group_Tests" xml:space="preserve"><value>تست و بنچمارک</value></data>
-  <data name="Nav_Group_Hardware" xml:space="preserve"><value>مانیتورینگ و سیستم</value></data>
-  <data name="Nav_Group_Gaming" xml:space="preserve"><value>بازی و اورلی</value></data>
+  <data name="Nav_Group_Tests" xml:space="preserve"><value>تست و عیب‌یابی</value></data>
+  <data name="Nav_Group_Hardware" xml:space="preserve"><value>سیستم من</value></data>
+  <data name="Nav_Group_Gaming" xml:space="preserve"><value>بازی و کارایی</value></data>
   <data name="Nav_Group_Optimize" xml:space="preserve"><value>بهینه‌سازی</value></data>
   <data name="Nav_Collapse" xml:space="preserve"><value>جمع یا باز کردن منو</value></data>
   <data name="Web_Dash_Live" xml:space="preserve"><value>وضعیت زنده‌ی سیستم</value></data>
@@ -3527,7 +3527,7 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Rgb_Kind_Storage" xml:space="preserve"><value>درایو</value></data>
   <data name="Rgb_Kind_Case" xml:space="preserve"><value>کیس</value></data>
   <data name="Rgb_Kind_Other" xml:space="preserve"><value>قطعهٔ دیگر</value></data>
-  <data name="Nav_Group_Lights" xml:space="preserve"><value>نور و فن</value></data>
+  <data name="Nav_Group_Lights" xml:space="preserve"><value>فن و نور</value></data>
   <data name="Nav_Lights" xml:space="preserve"><value>نور RGB</value></data>
   <data name="Nav_Fans" xml:space="preserve"><value>کنترل فن</value></data>
   <data name="Rgb_Page_Lede" xml:space="preserve"><value>رنگ و افکت نور رم، کارت گرافیک، مادربرد، فن و نوار LED.</value></data>
@@ -4214,12 +4214,12 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Help_How" xml:space="preserve"><value>روش استفاده</value></data>
   <data name="Help_Sections" xml:space="preserve"><value>بخش‌ها</value></data>
   <data name="HelpFam_Nav_Dashboard" xml:space="preserve"><value>صفحه‌ی اول: یک نگاه به کل سیستم، به‌صورت زنده، با هر چیزی که نیاز به توجه دارد.</value></data>
-  <data name="HelpFam_Nav_Group_Hardware" xml:space="preserve"><value>داخل کامپیوتر چه چیزی هست و همین الان در چه وضعی است: همه‌ی سنسورها، مشخصات، و یک صفحه برای هر قطعه.</value></data>
-  <data name="HelpFam_Nav_Group_Tests" xml:space="preserve"><value>سخت‌افزار را زیر بار واقعی ببرید و ببینید سالم می‌ماند یا نه، چقدر سریع است، و چیزهایی که فقط آدم می‌تواند بررسی کند.</value></data>
+  <data name="HelpFam_Nav_Group_Hardware" xml:space="preserve"><value>سنسورها، مشخصات و هر قطعه جداگانه.</value></data>
+  <data name="HelpFam_Nav_Group_Tests" xml:space="preserve"><value>عیب‌یابی هوشمند، تست زیر بار واقعی، بنچمارک و بررسی‌هایی که فقط آدم می‌تواند انجام دهد.</value></data>
   <data name="HelpFam_Nav_Group_Apps" xml:space="preserve"><value>اینکه این سیستم نیاز برنامه‌های تخصصی و مدل‌های هوش مصنوعی محلی را دارد یا نه، بر اساس اعلام خود سازنده‌ها.</value></data>
-  <data name="HelpFam_Nav_Group_Gaming" xml:space="preserve"><value>همه‌چیز برای بازی: تنظیماتی از ویندوز که در بازی مهم‌اند، اینکه کدام بازی‌ها روی این سیستم اجرا می‌شوند، و عددهای زنده روی صفحه.</value></data>
+  <data name="HelpFam_Nav_Group_Gaming" xml:space="preserve"><value>تنظیم‌های ویندوز برای بازی، بازی‌هایی که روی این سیستم اجرا می‌شوند، نمایش عددها روی صفحه، و اورکلاک و آندرولت کارت گرافیک. تغییرهای کارت موقت‌اند و با ری‌استارت به کارخانه برمی‌گردند.</value></data>
   <data name="HelpFam_Nav_Tuning" xml:space="preserve"><value>اورکلاک، آندرولت و محدودیت توان کارت گرافیک. همه‌ی تغییرات موقت‌اند و امتحانشان بی‌خطر است: با ری‌استارت تنظیمات کارخانه برمی‌گردد.</value></data>
-  <data name="HelpFam_Nav_Group_Lights" xml:space="preserve"><value>نورهای RGB و فن‌های مادربرد، برای همه‌ی برندها از یک جا.</value></data>
+  <data name="HelpFam_Nav_Group_Lights" xml:space="preserve"><value>فن‌های مادربرد و نورهای RGB، برای همهٔ برندها از یک جا.</value></data>
   <data name="HelpFam_Nav_Group_Windows" xml:space="preserve"><value>ابزارهای خود ویندوز: اتصال اینترنت، تعمیر، تنظیمات، امنیت، آپدیت و درایورها.</value></data>
   <data name="HelpFam_Nav_Reports" xml:space="preserve"><value>هر بار اجرای تست به‌صورت گزارش نگه داشته می‌شود تا باز کنید، مقایسه کنید و بفرستید.</value></data>
   <data name="HelpFam_Nav_Messages" xml:space="preserve"><value>پیام‌های مازستا که اینجا برای خواندن دوباره می‌مانند.</value></data>

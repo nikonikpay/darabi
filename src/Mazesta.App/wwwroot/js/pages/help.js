@@ -29,7 +29,7 @@ const TOPICS = [
 const BOX_ICON = { power: "bolt", gamemode: "gamepad", gameboost: "sparkle", curve: "chart", profiles: "layers", rules: "clock", scene: "play", memory: "ram", "bench.gpu.fur": "gpu", "bench.cpu.render.multi": "cpu", "bench.cpu.blast": "cpu", "bench.cpu.water": "cpu",
   cooler: "fan", dns: "net", netfix: "net", crashes: "alert", repair: "wrench", cleanup: "win", hibernate: "hourglass", vm: "drive", hosts: "doc", bitlocker: "lock", driveage: "drive", locks: "lock", space: "drive", images: "camera", rename: "doc", checksum: "check", color: "drop" };
 const LOOSE_ICON = { Nav_Assistant: "chat", Help_Tray_Title: "pin", Help_Keys_Title: "keyboard", Nav_Dashboard: "home", Nav_Messages: "mail", Nav_Reports: "doc" };
-const HUE = { Nav_Group_Hardware: "--c-cpu", Nav_Group_Tests: "--pass", Nav_Group_Apps: "--c-ram", Nav_Group_Gaming: "--c-gpu", Nav_Tuning: "--c-power",
+const HUE = { Nav_Group_Hardware: "--c-cpu", Nav_Group_Tests: "--pass", Nav_Group_Apps: "--c-ram", Nav_Group_Gaming: "--c-gpu",
   Nav_Group_Lights: "--c-board", Nav_Group_Windows: "--c-net", Nav_Reports: "--c-storage" };
 
 export function mount(el) {

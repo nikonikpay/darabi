@@ -62,7 +62,7 @@
     <value>Mazesta Test</value>
   </data>
   <data name="Nav_Dashboard" xml:space="preserve">
-    <value>Dashboard</value>
+    <value>Home</value>
   </data>
   <data name="Nav_Monitoring" xml:space="preserve">
     <value>Monitoring</value>
@@ -1269,9 +1269,9 @@ The reason was saved in this file; send it to Mazesta:
   <data name="Web_Boot_Sensors" xml:space="preserve"><value>Reading the hardware and its sensors. On an older machine this can take a minute; the app has not stopped.</value></data>
   <data name="Web_Boot_Elapsed" xml:space="preserve"><value>{0} s</value></data>
   <data name="Web_Boot_Window" xml:space="preserve"><value>Opening the window…</value></data>
-  <data name="Nav_Group_Tests" xml:space="preserve"><value>Tests &amp; benchmarks</value></data>
-  <data name="Nav_Group_Hardware" xml:space="preserve"><value>Monitoring &amp; system</value></data>
-  <data name="Nav_Group_Gaming" xml:space="preserve"><value>Gaming and overlay</value></data>
+  <data name="Nav_Group_Tests" xml:space="preserve"><value>Tests &amp; diagnosis</value></data>
+  <data name="Nav_Group_Hardware" xml:space="preserve"><value>My computer</value></data>
+  <data name="Nav_Group_Gaming" xml:space="preserve"><value>Gaming &amp; performance</value></data>
   <data name="Nav_Group_Optimize" xml:space="preserve"><value>Optimization</value></data>
   <data name="Nav_Collapse" xml:space="preserve"><value>Narrow or widen the menu</value></data>
   <data name="Web_Dash_Live" xml:space="preserve"><value>Live system status</value></data>
@@ -3527,7 +3527,7 @@ Cancel: stop.</value></data>
   <data name="Rgb_Kind_Storage" xml:space="preserve"><value>Drive</value></data>
   <data name="Rgb_Kind_Case" xml:space="preserve"><value>Case</value></data>
   <data name="Rgb_Kind_Other" xml:space="preserve"><value>Other device</value></data>
-  <data name="Nav_Group_Lights" xml:space="preserve"><value>Lights &amp; fans</value></data>
+  <data name="Nav_Group_Lights" xml:space="preserve"><value>Fans &amp; lights</value></data>
   <data name="Nav_Lights" xml:space="preserve"><value>Lighting (RGB)</value></data>
   <data name="Nav_Fans" xml:space="preserve"><value>Fan control</value></data>
   <data name="Rgb_Page_Lede" xml:space="preserve"><value>Colour and effect of the memory, graphics card, board, fans and LED strips.</value></data>
@@ -4214,12 +4214,12 @@ Cancel: stop.</value></data>
   <data name="Help_How" xml:space="preserve"><value>How to use it</value></data>
   <data name="Help_Sections" xml:space="preserve"><value>Sections</value></data>
   <data name="HelpFam_Nav_Dashboard" xml:space="preserve"><value>The first page: one look at the whole system, live, and anything that needs attention.</value></data>
-  <data name="HelpFam_Nav_Group_Hardware" xml:space="preserve"><value>What is inside the computer and how it is doing right now: every sensor, the specifications, and a page for each part.</value></data>
-  <data name="HelpFam_Nav_Group_Tests" xml:space="preserve"><value>Put the hardware under real load and see whether it holds up, how fast it is, and what only a person can check.</value></data>
+  <data name="HelpFam_Nav_Group_Hardware" xml:space="preserve"><value>Sensors, specifications and a page for each part.</value></data>
+  <data name="HelpFam_Nav_Group_Tests" xml:space="preserve"><value>The guided checkup, tests under real load, benchmarks and the checks only a person can do.</value></data>
   <data name="HelpFam_Nav_Group_Apps" xml:space="preserve"><value>Whether this system meets what professional software and local AI models need, by the makers' own figures.</value></data>
-  <data name="HelpFam_Nav_Group_Gaming" xml:space="preserve"><value>Everything for playing: Windows settings that matter in games, which games this system runs, and live numbers on screen.</value></data>
+  <data name="HelpFam_Nav_Group_Gaming" xml:space="preserve"><value>Windows' settings for games, the games this system runs, live numbers on screen, and overclock and undervolt of the graphics card. Card changes are temporary: a restart brings the factory settings back.</value></data>
   <data name="HelpFam_Nav_Tuning" xml:space="preserve"><value>Overclock, undervolt and power limits for the graphics card. Every change is temporary and safe to try: a restart brings the factory settings back.</value></data>
-  <data name="HelpFam_Nav_Group_Lights" xml:space="preserve"><value>RGB lighting and the motherboard's fans, from one place for every brand.</value></data>
+  <data name="HelpFam_Nav_Group_Lights" xml:space="preserve"><value>The motherboard's fans and RGB lighting, from one place for every brand.</value></data>
   <data name="HelpFam_Nav_Group_Windows" xml:space="preserve"><value>Tools for Windows itself: the internet connection, repairs, settings, security, updates and drivers.</value></data>
   <data name="HelpFam_Nav_Reports" xml:space="preserve"><value>Every test run is kept as a report you can open, compare and send.</value></data>
   <data name="HelpFam_Nav_Messages" xml:space="preserve"><value>Messages from Mazesta, kept here to read again.</value></data>

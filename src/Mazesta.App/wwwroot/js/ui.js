@@ -98,7 +98,11 @@ export function icon(name) {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("fill", "none"); svg.setAttribute("stroke-width", "2");
   svg.setAttribute("stroke-linecap", "round"); svg.setAttribute("stroke-linejoin", "round"); svg.setAttribute("aria-hidden", "true");
-  const p = document.createElementNS("http://www.w3.org/2000/svg", "path"); p.setAttribute("d", ICONS[name] || ""); svg.append(p);
+  const path = (d) => { const p = document.createElementNS("http://www.w3.org/2000/svg", "path"); p.setAttribute("d", d); svg.append(p); return p; };
+  // two-tone: the closed shapes of the line drawing get a soft fill of the same colour under it
+  const d = ICONS[name] || "", fill = d.split(/(?=M)/).filter((s) => /z|a[\d. ]+0 1 [01] /i.test(s)).join("");
+  if (fill) path(fill).setAttribute("class", "duo");
+  path(d);
   return svg;
 }
 
