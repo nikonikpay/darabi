@@ -226,10 +226,10 @@ export function benchList(component = null) {
     else draw(null);
     const stand = p && p.total ? (p.mineIndex !== null ? h("div", { class: "hy-stand" }, h("div", { class: "spread" }, h("b", {}, t("Hy_Standing")), h("button", { class: "btn tint", type: "button", onclick: () => details(r, 1) }, t("Hy_Compare"))),
       h("div", { class: "progress" }, h("i", { style: { "--p": p.beaten / p.total } })), h("small", { class: "caption" }, t("Web_Peers_Ahead", fa(p.beaten), fa(p.total)))) : null) : null;
-    focusBox.replaceChildren(h("div", { class: "hy-focus-head" }, h("span", { class: "hy-pict" }, icon(part(r.component).icon)), h("b", {}, r.name)),
+    focusBox.replaceChildren(...[h("div", { class: "hy-focus-head" }, h("span", { class: "hy-pict" }, icon(part(r.component).icon)), h("b", {}, r.name)),
       h("div", { class: "spread" }, h("small", {}, t("Hy_LastRun")), m ? h("span", { class: "num hy-big" }, m.value, " ", h("small", {}, m.name)) : h("span", { class: "faint" }, "–")), spark,
       r.best ? h("div", { class: "spread" }, h("span", {}, t("Hy_Record")), h("span", { class: "num" }, r.best.value, " ", h("small", {}, r.best.name))) : null,
-      h("button", { class: "btn wide", type: "button", onclick: () => details(r, 0) }, icon("chart"), t("Hy_Details")), stand);
+      h("button", { class: "btn wide", type: "button", onclick: () => details(r, 0) }, icon("chart"), t("Hy_Details")), stand].filter(Boolean));   // replaceChildren writes a null as the word
   }
   call("bench.state").then(update);
   const offBench = on("bench", update);
@@ -416,7 +416,7 @@ function compare(mine, theirs, two, more = []) {
 // A native modal dialog: Esc and the close button end it, and it leaves nothing behind.
 let into = null;   // while the details dialog switches tabs, the sheets below fill its holder instead of opening a dialog of their own
 function sheet(title, sub, body) {
-  if (into) { into.replaceChildren(sub ? h("p", { class: "caption" }, sub) : null, ...[].concat(body).filter(Boolean)); return null; }
+  if (into) { into.replaceChildren(...[sub ? h("p", { class: "caption" }, sub) : null, ...[].concat(body)].filter(Boolean)); return null; }
   const d = h("dialog", { class: "sheet" },
     h("header", { class: "sheet-head" }, h("div", { class: "ttl" }, h("h2", { class: "panel-title" }, title), sub ? h("div", { class: "caption" }, sub) : null),
       h("button", { class: "icon-btn", type: "button", "aria-label": t("Web_Peers_Close"), title: t("Web_Peers_Close"), onclick: () => d.close() }, icon("x"))),
