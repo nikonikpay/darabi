@@ -135,14 +135,15 @@ internal sealed class QuickForm : Popup
     }
 
     /// <summary>The shortcut: opened in the middle of the screen the mouse is on, with the last text chosen (typing replaces it) and no filter; hidden again when it is already in front.</summary>
-    public void Toggle()
+    /// <param name="folder">The folder chosen in Explorer: the search opens in it, empty, with what is in it listed.</param>
+    public void Toggle(string? folder = null)
     {
         if (Visible && ActiveForm == this) { Hide(); return; }
         if (!Visible)
         {
             var s = Screen.FromPoint(Cursor.Position).WorkingArea; Side(); var size = new Size(Math.Min(s.Width - U(40), Math.Max(Width, U(ListWidth) + (_side.Visible ? _side.Width : 0))), Math.Min(s.Height - U(40), Math.Max(Height, U(640))));
             Bounds = new Rectangle(s.X + (s.Width - size.Width) / 2, s.Y + (s.Height - size.Height) / 3, size.Width, size.Height);
-            _filtersShut = false; ShowFilters(_box.TextLength > 0); ClearFilters();
+            _filtersShut = false; if (folder is not null) _box.Text = ""; ShowFilters(folder is not null || _box.TextLength > 0); ClearFilters(); if (folder is not null) SetScope(folder);
         }
         Show(); Front(this); _box.Focus(); _box.SelectAll(); Find();
         _apps.Refresh(); Task.Run(() => { _drives.Refresh(); _changed(); }); ReadUsed();

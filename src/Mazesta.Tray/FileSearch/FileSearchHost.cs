@@ -31,7 +31,7 @@ internal sealed class FileSearchHost : IDisposable
         _later.Interval = (int)Math.Max(1000, startAfter.TotalMilliseconds); _later.Tick += (_, _) => { _later.Stop(); _drives?.Start(); };
         _onShow = ThreadPool.RegisterWaitForSingleObject(_show, (_, _) => Ui(() => Open()), null, Timeout.Infinite, false);
         _onSettings = ThreadPool.RegisterWaitForSingleObject(_settings, (_, _) => Ui(() => { Apply(); SettingsRead?.Invoke(); }), null, Timeout.Infinite, false);
-        _onQuick = ThreadPool.RegisterWaitForSingleObject(_quickShow, (_, _) => Ui(OpenQuick), null, Timeout.Infinite, false);
+        _onQuick = ThreadPool.RegisterWaitForSingleObject(_quickShow, (_, _) => Ui(() => OpenQuick()), null, Timeout.Infinite, false);
         _games.Changed += Register; Apply();
     }
 
@@ -45,12 +45,15 @@ internal sealed class FileSearchHost : IDisposable
     }
 
     /// <summary>The search for everything, or hidden again when it is in front.</summary>
-    public void OpenQuick()
+    /// <param name="chosen">What is chosen in Explorer, when it was read already (the round menu is in front by now); one folder makes the search open in it.</param>
+    public void OpenQuick(string[]? chosen = null)
     {
         if (_drives is null) return;
         _later.Stop(); _drives.Start();
         _quick ??= new QuickForm(_drives, _apps ??= new ShellApps(Log), _tools, _uses ??= ReadUses(), KeepUses);
-        _quick.Toggle();
+        // a folder on a drive the index does not hold (the network, a camera's card) would find nothing: the search then opens for everything
+        string? folder = _quick.Visible || (chosen ?? Shell.ExplorerPick.Read()) is not [var one] || !Directory.Exists(one) || _drives.Locate(one).State is not (ScopeState.Ready or ScopeState.Reading) ? null : one;
+        _quick.Toggle(folder);
     }
 
     // what was opened before, in a small file beside the log; it only orders the results, so one that cannot be read or written changes nothing else
