@@ -19,7 +19,7 @@ public static class FileThumbs
         {
             return ext.ToLowerInvariant() switch
             {
-                ".dwg" or ".dwt" => Dwg(file), ".skp" => Skp(Head(file, 4 << 20)), ".blend" => Blend(Head(file, 2 << 20)), ".psd" or ".psb" => Psd(Head(file, 4 << 20)), ".ai" or ".ait" or ".eps" or ".indd" or ".indt" => Adobe(Head(file, 32 << 20)), var e when Zips.Contains(e) => Zip(file), _ => null,
+                ".dwg" or ".dwt" => Dwg(file), ".skp" => Skp(Head(file, 4 << 20)), ".blend" => Blend(Unzipped(file)), ".psd" or ".psb" => Psd(Head(file, 4 << 20)), ".ai" or ".ait" or ".eps" or ".indd" or ".indt" => Adobe(Head(file, 32 << 20)), var e when Zips.Contains(e) => Zip(file), _ => null,
             };
         }
         catch (Exception e) when (e is ArgumentOutOfRangeException or IndexOutOfRangeException or OverflowException or InvalidDataException or EndOfStreamException) { return null; }
@@ -56,7 +56,13 @@ public static class FileThumbs
         int end = b.AsSpan(from).IndexOf("IEND"u8); return end < 0 ? null : b[from..(from + end + 8)];
     }
 
-    // Blender: the block "TEST" holds width, height and the points from the bottom row up, R G B A. A file saved compressed (zstd) is left alone.
+    // Blender: the block "TEST" holds width, height and the points from the bottom row up, R G B A. Files of before version 3 may be packed (gzip); the later packing (zstd) is undone by the caller.
+    private static byte[] Unzipped(Stream s)
+    {
+        var b = Head(s, 2 << 20); if (!b.AsSpan().StartsWith((byte[])[0x1F, 0x8B])) return b;
+        s.Position = 0; using var open = new System.IO.Compression.GZipStream(s, System.IO.Compression.CompressionMode.Decompress, true); var plain = new byte[2 << 20]; return plain[..open.ReadAtLeast(plain, plain.Length, false)];
+    }
+
     private static byte[]? Blend(byte[] b)
     {
         if (!b.AsSpan().StartsWith("BLENDER"u8)) return null;

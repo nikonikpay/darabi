@@ -23,6 +23,7 @@ internal static class FilePicture
             if (Alike(page, kept)) { kept.Dispose(); return page; }
             page.Dispose(); return kept;
         }
+        if (ext == ".stl") return Try(() => Model(path, size, stale));
         if (ext is ".psd" or ".psb" && Try(() => Photoshop(path, size)) is { } merged) return merged;
         if (Try(() => ShellApps.Picture(path, size, size, 0x8 /* SIIGBF_THUMBNAILONLY */)) is { } known) return known;
         if (Try(() => Inside(path, ext, size)) is { } inside) return inside;
@@ -55,8 +56,35 @@ internal static class FilePicture
 
     private static Bitmap? Inside(string path, string ext, int size)
     {
-        byte[]? found; if (ext == ".max") found = Summary(path) is { } s ? FileThumbs.Summary(s) : null; else using (var file = Open(path)) found = FileThumbs.Read(file, ext);
+        byte[]? found; if (ext == ".max") found = Summary(path) is { } s ? FileThumbs.Summary(s) : null; else using (var file = Open(path)) using (var plain = ext == ".blend" ? Unpacked(file) : null) found = FileThumbs.Read(plain is null ? file : plain, ext);
         return found is null ? null : Fit(new MemoryStream(found), size);
+    }
+
+    // drawn twice as large and made smaller, for smooth edges
+    private static Bitmap? Model(string path, int size, Func<bool> stale)
+    {
+        using var file = Open(path); if (StlPicture.Draw(file, 2 * size, stale) is not { } points) return null;
+        var held = GCHandle.Alloc(points, GCHandleType.Pinned);
+        try { using var big = new Bitmap(2 * size, 2 * size, 8 * size, PixelFormat.Format32bppArgb, held.AddrOfPinnedObject()); return Fit(big, size); }
+        finally { held.Free(); }
+    }
+
+    // the first 2 MB of a Blender file packed with zstd (what version 3 and later save), by the unpacker Windows has for its own archives; an older Windows, whose copy lacks zstd, gives nothing
+    private static MemoryStream? Unpacked(FileStream file)
+    {
+        var b = new byte[(int)Math.Min(4 << 20, file.Length)]; file.ReadExactly(b); file.Position = 0; if (!b.AsSpan().StartsWith((byte[])[0x28, 0xB5, 0x2F, 0xFD])) return null;
+        try
+        {
+            nint a = archive_read_new(); if (a == 0) return null;
+            try
+            {
+                if (archive_read_support_filter_zstd(a) != 0 || archive_read_support_format_raw(a) != 0 || archive_read_open_memory(a, b, b.Length) != 0 || archive_read_next_header(a, out _) != 0) return null;
+                var plain = new byte[2 << 20]; int have = 0; while (have < plain.Length && archive_read_data(a, ref plain[have], plain.Length - have) is > 0 and var n) have += (int)n;   // the piece ends inside a packed part: what came before that is good
+                return new(plain, 0, have);
+            }
+            finally { _ = archive_read_free(a); }
+        }
+        catch (Exception e) when (e is DllNotFoundException or EntryPointNotFoundException) { return null; }
     }
 
     private static FileStream Open(string path) => new(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
@@ -116,5 +144,12 @@ internal static class FilePicture
 
     [ComImport, Guid("0000000b-0000-0000-C000-000000000046"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     private interface IStorage { void CreateStream(); [PreserveSig] int OpenStream([MarshalAs(UnmanagedType.LPWStr)] string name, nint reserved, int mode, int reserved2, out ComTypes.IStream stream); }
+    [DllImport("archiveint.dll"), DefaultDllImportSearchPaths(DllImportSearchPath.System32)] private static extern nint archive_read_new();
+    [DllImport("archiveint.dll"), DefaultDllImportSearchPaths(DllImportSearchPath.System32)] private static extern int archive_read_free(nint a);
+    [DllImport("archiveint.dll"), DefaultDllImportSearchPaths(DllImportSearchPath.System32)] private static extern int archive_read_support_filter_zstd(nint a);
+    [DllImport("archiveint.dll"), DefaultDllImportSearchPaths(DllImportSearchPath.System32)] private static extern int archive_read_support_format_raw(nint a);
+    [DllImport("archiveint.dll"), DefaultDllImportSearchPaths(DllImportSearchPath.System32)] private static extern int archive_read_open_memory(nint a, byte[] from, nint size);
+    [DllImport("archiveint.dll"), DefaultDllImportSearchPaths(DllImportSearchPath.System32)] private static extern int archive_read_next_header(nint a, out nint entry);
+    [DllImport("archiveint.dll"), DefaultDllImportSearchPaths(DllImportSearchPath.System32)] private static extern nint archive_read_data(nint a, ref byte to, nint size);
     [DllImport("ole32.dll", CharSet = CharSet.Unicode)] private static extern int StgOpenStorageEx(string path, int mode, int format, int attributes, nint options, nint security, ref Guid iid, out IStorage? storage);
 }
