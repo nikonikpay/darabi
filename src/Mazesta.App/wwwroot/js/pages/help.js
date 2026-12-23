@@ -9,7 +9,7 @@ import { FAMILIES, TAB_ICON, go, boot } from "../app.js";
 import { norm, mark } from "../search.js";
 
 const TOPICS = [
-  ["dashboard", null, "Nav_Dashboard"],
+  ["dashboard", null, "Nav_Dashboard"], ["dashboard", "machine", "Home_Machine_Title"], ["dashboard", "problems", "Home_Help_Title"],
   ["monitoring", null, "Nav_Monitoring"], ["system", null, "Nav_SystemInfo"], ["cpu", null, "Nav_Cpu"], ["gpu", null, "Nav_Gpu"], ["ram", null, "Dashboard_Ram"],
   ["storage", null, "Nav_Storage"], ["storage", "driveage", "DriveAge_Title"], ["storage", "cable", "Web_Storage_CableFixed"], ["storage", "bitlocker", "BitLocker_Title"], ["network", null, "Nav_Network"],
   ["tests", null, "Nav_Tests"], ["tests", "exit", "Exit_Title"], ["benchmarks", null, "Nav_Benchmarks"], ["benchmarks", "bench.cpu.render.multi", "Bench_Render_Multi"], ["benchmarks", "bench.cpu.blast", "Bench_Blast"], ["benchmarks", "bench.cpu.water", "Bench_Water"], ["benchmarks", "bench.gpu.fur", "Bench_Gpu_Fur"], ["checkup", null, "Nav_Checkup"], ["checks", null, "Nav_Checks"], ["checks", "send", "Checks_Send_Title"], ["checks", "usb", "Checks_Usb"],
@@ -26,7 +26,7 @@ const TOPICS = [
   ["help", null, "Nav_Help"], [null, null, "Nav_Assistant"], [null, null, "Help_Tray_Title"], [null, null, "Help_Keys_Title"],
 ];
 // The boxes' own icons and each section's colour (the part colours of the rest of the app).
-const BOX_ICON = { power: "bolt", gamemode: "gamepad", gameboost: "sparkle", curve: "chart", profiles: "layers", rules: "clock", scene: "play", memory: "ram", "bench.gpu.fur": "gpu", "bench.cpu.render.multi": "cpu", "bench.cpu.blast": "cpu", "bench.cpu.water": "cpu",
+const BOX_ICON = { machine: "board", problems: "pulse", power: "bolt", gamemode: "gamepad", gameboost: "sparkle", curve: "chart", profiles: "layers", rules: "clock", scene: "play", memory: "ram", "bench.gpu.fur": "gpu", "bench.cpu.render.multi": "cpu", "bench.cpu.blast": "cpu", "bench.cpu.water": "cpu",
   cooler: "fan", dns: "net", netfix: "net", crashes: "alert", repair: "wrench", cleanup: "win", hibernate: "hourglass", vm: "drive", hosts: "doc", bitlocker: "lock", driveage: "drive", locks: "lock", space: "drive", images: "camera", rename: "doc", checksum: "check", color: "drop" };
 const LOOSE_ICON = { Nav_Assistant: "chat", Help_Tray_Title: "pin", Help_Keys_Title: "keyboard", Nav_Dashboard: "home", Nav_Messages: "mail", Nav_Reports: "doc" };
 const HUE = { Nav_Group_Hardware: "--c-cpu", Nav_Group_Tests: "--pass", Nav_Group_Apps: "--c-ram", Nav_Group_Gaming: "--c-gpu",

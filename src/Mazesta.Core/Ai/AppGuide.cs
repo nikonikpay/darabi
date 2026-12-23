@@ -54,6 +54,8 @@ public static class AppGuide
     public static IReadOnlyList<AppPlace> Places { get; } =
     [
         P("dashboard", "Nav_Dashboard", "summary of the computer and its live state"),
+        T("dashboard", "machine", "Home_Machine_Title", "the computer in 3D with the live readings around it: a click on a part opens its page, on a fan the fan settings, on the board its specification", null),
+        T("dashboard", "problems", "Home_Help_Title", "a list of common problems (heat or noise, lag in games, internet, blue screen, slow start, a used computer, a drive's age), each leading to the page that answers it", null),
         P("monitoring", "Nav_Monitoring", "every sensor with live charts: temperatures, loads, clocks, fans, power"),
         P("system", "Nav_SystemInfo", "the whole specification of the computer, with export to PDF"),
         T("system", "export", "System_Export", "export the specification as PDF, HTML or JSON", null),

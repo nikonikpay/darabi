@@ -7,7 +7,8 @@ import { setUnits } from "./format.js";
 import { loadHardware } from "./store.js";
 import { h, clear, icon, toast } from "./ui.js";
 import { LOGO_VIEWBOX, LOGO_PATHS } from "./logo.js";
-import { searchBox, mark as markBox } from "./search.js";
+import { searchBox, toggleSearch, mark as markBox } from "./search.js";
+import { dress } from "./sections.js";
 import { isLocked, lockedPage, startAccess } from "./access.js";
 import { isLight, setTheme } from "./theme.js";
 
@@ -90,24 +91,19 @@ async function show(id) {
   }
   const locked = isLocked(page.id, family.key);   // a menu or tab the shop has locked for accounts without Pro (never, today)
   const mod = locked ? null : await page.load();
-  const swap = () => {
-    unmount?.(); unmount = null;
-    clear(stage); stage.scrollTop = 0;
-    index.querySelector(".tabs")?.remove();
-    if (family.pages.length > 1) entryOf(page.id).parentElement.append(h("nav", { class: "tabs", "aria-label": t(family.key) }, family.pages.map((id, i) => {
-      const p = PAGES.find((x) => x.id === id);
-      return h("a", { href: `#/${id}`, title: t(p.key), "aria-current": id === page.id ? "page" : null, style: { "--i": i } },
-        h("span", { class: "t-ico" }, icon(TAB_ICON[id] || "doc")), h("span", { class: "nm" }, t(p.key)), isLocked(id, family.key) ? h("span", { class: "lock-mark", title: t("Access_Locked") }, icon("lock")) : null);
-    })));
-    const el = h("div", { class: "page" }); stage.append(el);
-    shownLocked = locked;
-    if (locked) el.append(lockedPage(boot)); else { unmount = mod.mount(el, page.arg) || null; ribbon(el, page.id, t(page.key)); }
-    document.title = `${t(page.key)} — Mazesta`;
-  };
-  if (document.startViewTransition && !still && !document.hidden && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    const vt = document.startViewTransition(swap);
-    vt.ready.catch(() => {}); vt.finished.catch(() => {});   // a transition the browser skips still runs the swap; its promises just reject
-  } else swap();
+  if (current !== page) return;   // another page was opened while this one was loading
+  unmount?.(); unmount = null;
+  clear(stage); stage.scrollTop = 0;
+  index.querySelector(".tabs")?.remove();
+  if (family.pages.length > 1) entryOf(page.id).parentElement.append(h("nav", { class: "tabs", "aria-label": t(family.key) }, family.pages.map((id, i) => {
+    const p = PAGES.find((x) => x.id === id);
+    return h("a", { href: `#/${id}`, title: t(p.key), "aria-current": id === page.id ? "page" : null, style: { "--i": i } },
+      h("span", { class: "t-ico" }, icon(TAB_ICON[id] || "doc")), h("span", { class: "nm" }, t(p.key)), isLocked(id, family.key) ? h("span", { class: "lock-mark", title: t("Access_Locked") }, icon("lock")) : null);
+  })));
+  const el = h("div", { class: "page" }); stage.append(el);
+  shownLocked = locked;
+  if (locked) el.append(lockedPage(boot)); else { const off = mod.mount(el, page.arg); ribbon(el, page.id, t(page.key)); const undress = dress(el, page.id); unmount = () => { undress(); off?.(); }; }
+  document.title = `${t(page.key)} — Mazesta`;
 }
 
 export function logo() {
@@ -294,7 +290,8 @@ async function whenReady() {
 window.addEventListener("hashchange", () => show((location.hash.match(/^#\/(\w+)/) || [])[1]));
 window.addEventListener("keydown", (e) => {
   if (!e.ctrlKey || e.altKey || e.shiftKey) return;
-  if (e.key.toLowerCase() === "j") { e.preventDefault(); window.dispatchEvent(new Event("assistant:toggle")); return; }
+  if (e.code === "KeyK") { e.preventDefault(); toggleSearch(); return; }   // by the key, not the letter: a Persian layout types another one
+  if (e.code === "KeyJ") { e.preventDefault(); window.dispatchEvent(new Event("assistant:toggle")); return; }
   const n = "123456789".indexOf(e.key);
   if (n >= 0 && FAMILIES[n]) { e.preventDefault(); go(lastInFamily.get(FAMILIES[n]) || FAMILIES[n].pages[0]); }
 });

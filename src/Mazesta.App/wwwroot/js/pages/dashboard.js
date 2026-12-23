@@ -1,5 +1,5 @@
-// The dashboard: the machine's standing and a live tile per part (processor, graphics, memory, network; each opens its page), then the board
-// and the drives, which the tiles do not hold, the drives side by side. Then the shop's own product, one of its ready systems and its people.
+// The dashboard: the machine's standing, the 3D machine with a live tile per part around it (each opens its page), the questions people come with,
+// then the board and the drives, the drives side by side. Then the shop's own product, one of its ready systems and its people.
 // The panels sit on a grid read from the page's own width (not the window's, the assistant's column takes part of it). Every number is a live
 // reading or says it is not available.
 import { call, on } from "../bridge.js";
@@ -11,6 +11,7 @@ import { liveTile, percentOf, ratioOf } from "../tiles.js";
 import { go, boot } from "../app.js";
 import { contactLines } from "../contact.js";
 import { part, sensorsUnder } from "../parts.js";
+import { machine as machine3d, problems } from "../machine.js";
 
 export function mount(el) {
   const cpu = topNodes("Cpu")[0], gpus = topNodes("Gpu"), gpu = gpus.find((g) => pick(g, "GpuCoreTemp")) || gpus[0];
@@ -40,7 +41,7 @@ export function mount(el) {
   const showUnread = (n) => { unread.hidden = !n; unread.textContent = fa(n || 0); };
   showUnread(boot.unread);
   const offMessages = on("messages", (s) => showUnread(s.unread));
-  const status = h("section", { class: "plane status-card enter" },
+  const status = h("section", { class: "plane status-card" },
     h("div", { class: "status-text" }, h("span", { class: "status-kicker" }, t("Web_Dash_Live"), h("span", { class: "status-date" }, date)), verdict, machine),
     h("div", { class: "quick" },
       action("", "check", "Web_Dash_Checkup", () => go("checkup")), action("p-gpu", "trophy", "Web_Dash_Bench", () => go("benchmarks")),
@@ -50,25 +51,20 @@ export function mount(el) {
   const net = [...nets].sort((a, b) => netRank(a) - netRank(b))[0];
   const ramUsed = ram && pick(ram, "RamUsed"), ramTotal = ram && pick(ram, "RamTotal"), ramLoad = ram && pick(ram, "RamLoad");
   const cpuLoad = cpu && pick(cpu, "CpuTotalLoad"), gpuLoad = gpu && pick(gpu, "GpuLoad3D", "GpuLoadD3D3D");
-  const tiles = [
-    cpu && liveTile({ kind: "Cpu", label: t("Web_Dash_CpuTemp"), main: cpuTemp, side: cpuLoad, share: percentOf(cpuLoad), foot: cpu.name, page: "cpu", i: 0 }),
-    gpu && liveTile({ kind: "Gpu", label: t("Web_Dash_GpuTemp"), main: gpuTemp, side: gpuLoad, share: percentOf(gpuLoad), foot: gpu.name, page: "gpu", i: 1 }),
-    ram && liveTile({ kind: "Memory", label: t("Dashboard_Ram"), main: ramUsed, side: ramLoad, share: ramLoad ? percentOf(ramLoad) : ratioOf(ramUsed, ramTotal),
-      foot: ramTotal ? h("span", {}, t("Dashboard_Ram_Total"), " ", h("span", { class: "lat" }, fmt(value(ramTotal.id), ramTotal.unit) ?? "—")) : null, i: 2 }),
-    net && liveTile({ kind: "Network", label: t("Nav_Network"), main: pick(net, "NetDownload"), side: () => { const s = pick(net, "NetUpload"), v = s && fmt(value(s.id), s.unit); return v && `↑ ${v}`; },
+  const tiles = {
+    Cpu: cpu && liveTile({ kind: "Cpu", label: t("Web_Dash_CpuTemp"), main: cpuTemp, side: cpuLoad, share: percentOf(cpuLoad), foot: cpu.name, page: "cpu", i: 0 }),
+    Gpu: gpu && liveTile({ kind: "Gpu", label: t("Web_Dash_GpuTemp"), main: gpuTemp, side: gpuLoad, share: percentOf(gpuLoad), foot: gpu.name, page: "gpu", i: 1 }),
+    Memory: ram && liveTile({ kind: "Memory", label: t("Dashboard_Ram"), main: ramUsed, side: ramLoad, share: ramLoad ? percentOf(ramLoad) : ratioOf(ramUsed, ramTotal),
+      foot: ramTotal ? h("span", {}, t("Dashboard_Ram_Total"), " ", h("span", { class: "lat" }, fmt(value(ramTotal.id), ramTotal.unit) ?? "—")) : null, page: "ram", i: 2 }),
+    Network: net && liveTile({ kind: "Network", label: t("Nav_Network"), main: pick(net, "NetDownload"), side: () => { const s = pick(net, "NetUpload"), v = s && fmt(value(s.id), s.unit); return v && `↑ ${v}`; },
       share: percentOf(pick(net, "NetUtilization")), foot: net.name, page: "network", i: 3 }),
-  ].filter(Boolean);
-  for (const x of tiles) updates.push(x.update);
-  // The load of the graphics card, the processor and the memory as three rings, from the readings the tiles use; a part with no reading leaves its ring empty.
-  const RINGS = [["Gpu", percentOf(gpuLoad), 70], ["Cpu", percentOf(cpuLoad), 55], ["Memory", ramLoad ? percentOf(ramLoad) : ratioOf(ramUsed, ramTotal), 40]];
-  const ringEls = RINGS.map(([k, , r]) => { const c = document.createElementNS("http://www.w3.org/2000/svg", "circle"); for (const [a, v] of Object.entries({ cx: 85, cy: 85, r, pathLength: 100, class: `ring-fill ${part(k).cls}` })) c.setAttribute(a, v); return c; });
-  const ringNums = RINGS.map(([k]) => h("b", { class: "num" }, "—"));
-  const rings = h("div", { class: "dash-rings", role: "img", "aria-label": t("Web_Dash_Rings") },
-    (() => { const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); svg.setAttribute("viewBox", "0 0 170 170"); for (const [, , r] of RINGS) { const c = document.createElementNS("http://www.w3.org/2000/svg", "circle"); for (const [a, v] of Object.entries({ cx: 85, cy: 85, r, class: "ring-track" })) c.setAttribute(a, v); svg.append(c); } svg.append(...ringEls); return svg; })(),
-    h("div", { class: "ring-legend" }, RINGS.map(([k], i) => h("span", { class: part(k).cls }, h("i", {}), t(part(k).key), ringNums[i]))));
-  updates.push(() => RINGS.forEach(([, get], i) => { const v = get(); ringEls[i].style.strokeDashoffset = v === null ? 100 : 100 - Math.max(0, Math.min(100, v * 100)); ringNums[i].textContent = v === null ? "—" : `${fa(Math.round(v * 100))}%`; }));
-  status.append(rings);
-  const plane = h("div", { class: "hero-row" }, status, h("div", { class: "tiles compact" }, tiles.map((x) => x.el)));
+  };
+  for (const x of Object.values(tiles)) if (x) updates.push(x.update);
+  // The parts' readouts stand around the 3D machine (machine.js); the first drive joins them, every drive has its row further down.
+  const drive = drives[0] && liveTile({ kind: "Storage", label: t("Nav_Storage"), main: pick(drives[0], "StorageTemp"), share: percentOf(pick(drives[0], "StorageUsedSpace")), foot: drives[0].name, page: "storage" });
+  if (drive) updates.push(drive.update);
+  const boardName = h("span", { class: "lat" });
+  const rig = machine3d({ cpu: tiles.Cpu?.el, gpu: tiles.Gpu?.el, ram: tiles.Memory?.el, net: tiles.Network?.el, storage: drive?.el }, boardName);
   // Quick access: the tools people reach for most, one click away.
   const dock = h("div", { class: "dash-dock" }, [["drivers", "Nav_Drivers", "board"], ["fans", "Nav_Fans", "fan"], ["tools", "Nav_WindowsTools", "wrench"], ["play", "Nav_Gaming", "gamepad"], ["overlay", "Nav_Overlay", "overlay"],
     ["ai", "Nav_Ai", "sparkle"], ["lights", "Nav_Lights", "bulb"], ["tuning", "Nav_Tuning", "sliders"]].map(([id, key, ic]) => h("button", { type: "button", class: "btn", onclick: () => go(id) }, icon(ic), t(key))));
@@ -190,7 +186,7 @@ export function mount(el) {
   }
   // ——— The shop and its people ———
   const company = h("div", { class: "panels company" }, shopPanel("product"), shopPanel("system"), contactPanel());
-  el.append(plane, h("h2", { class: "section-title" }, t("Hy_Quick")), dock, panels, h("h2", { class: "section-title" }, t("Web_Company_Title")), company);
+  el.append(status, rig, problems(), h("h2", { class: "section-title" }, t("Hy_Quick")), dock, panels, h("h2", { class: "section-title" }, t("Web_Company_Title")), company);
 
   const tick = () => { for (const fn of updates) fn(); };
   tick();
@@ -204,7 +200,7 @@ export function mount(el) {
   let cached = false;
   const load = () => call("inventory.get").then((i) => {
     cached = i.cached;
-    inv.board.replaceChildren(i.board || "");
+    inv.board.replaceChildren(i.board || ""); boardName.replaceChildren(i.board || "");
     inv.bios.replaceChildren(val(i.bios, "lat")); inv.os.replaceChildren(val(i.os, "lat"));
     for (const d of i.drives || []) {
       const e = d.name && driveHealth.get(d.name.trim().toLowerCase());

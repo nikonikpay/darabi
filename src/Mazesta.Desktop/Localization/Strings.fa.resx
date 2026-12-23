@@ -4225,7 +4225,7 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="HelpFam_Nav_Messages" xml:space="preserve"><value>پیام‌های مازستا که اینجا برای خواندن دوباره می‌مانند.</value></data>
   <data name="HelpFam_Nav_Settings" xml:space="preserve"><value>ظاهر و رفتار برنامه، و به‌روز نگه داشتنش.</value></data>
   <data name="HelpFam_Nav_Help" xml:space="preserve"><value>همین راهنما، و بخش‌هایی از برنامه که صفحه نیستند: دستیار، پایشگر کنار ساعت و میان‌برها.</value></data>
-  <data name="HelpHow_Nav_Dashboard" xml:space="preserve"><value>برنامه را باز کنید؛ داشبورد صفحه‌ی اول است.|کارت هر قطعه را بخوانید: دما، بار و فرکانس زنده‌اند.|هر چیز زرد یا قرمز نیاز به توجه دارد؛ رویش کلیک کنید تا علتش را ببینید.|روی هر قطعه کلیک کنید تا صفحه‌ی خودش باز شود.</value></data>
+  <data name="HelpHow_Nav_Dashboard" xml:space="preserve"><value>برنامه را باز کنید؛ خانه صفحه‌ی اول است.|عددهای دور کامپیوتر را بخوانید: دما و بار زنده‌اند.|هر چیز زرد یا قرمز نیاز به توجه دارد؛ رویش کلیک کنید تا علتش را ببینید.|روی هر قطعه کلیک کنید تا صفحه‌ی خودش باز شود.</value></data>
   <data name="HelpHow_Nav_Monitoring" xml:space="preserve"><value>مانیتورینگ را باز کنید؛ هر قطعه یک کادر سنسور دارد.|ستون‌های کمترین، میانگین و بیشترین را هنگام کار با سیستم نگاه کنید.|روی هر سنسور دوبار کلیک کنید تا نمودارش اضافه شود.|با دکمه‌ی پنجره روی نمودار، آن را در پنجره‌ی جدا باز کنید.</value></data>
   <data name="HelpHow_Nav_SystemInfo" xml:space="preserve"><value>مشخصات سیستم را باز کنید.|هر بخش را بخوانید: پردازنده، مادربرد، بایوس، رم، درایوها، گرافیک و ویندوز.|موقع خرید، فروش یا سرویس کامپیوتر از آن استفاده کنید تا دقیقاً ببینید داخلش چیست.</value></data>
   <data name="HelpHow_Nav_Cpu" xml:space="preserve"><value>صفحه‌ی پردازنده را باز کنید.|دما و فرکانس هر هسته را در حالت بیکار ببینید.|یک کار سنگین یا تست اجرا کنید و بالا رفتن دما و توان را ببینید.</value></data>
@@ -4271,7 +4271,7 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="HelpHow_Nav_Help" xml:space="preserve"><value>یک بخش را از کنار انتخاب کنید یا در کادر جستجو تایپ کنید.|یک موضوع را باز کنید تا روش استفاده‌اش را بخوانید.|«باز کردن» را بزنید تا مستقیم به همان صفحه بروید.</value></data>
   <data name="HelpHow_Nav_Assistant" xml:space="preserve"><value>دستیار را از منوی کنار صفحه باز کنید.|ساده بپرسید، درباره‌ی همین سیستم یا اینکه چیزی کجاست.|جواب را بخوانید یا بگذارید صفحه را باز کند.</value></data>
   <data name="HelpHow_Help_Tray_Title" xml:space="preserve"><value>پایشگر کنار ساعت را در تنظیمات روشن کنید.|با ویندوز کنار ساعت شروع می‌شود.|روی آیکونش راست‌کلیک کنید تا اورلی و گزینه‌ها را ببینید.</value></data>
-  <data name="HelpHow_Help_Keys_Title" xml:space="preserve"><value>با Ctrl+1 تا Ctrl+9 بین بخش‌ها جابه‌جا شوید.|در بازی از میان‌برهای اورلی استفاده کنید.|در تنظیمات تغییرشان دهید.</value></data>
+  <data name="HelpHow_Help_Keys_Title" xml:space="preserve"><value>Ctrl+K را بزنید و نام را بنویسید تا مستقیم به هر صفحه یا ابزار بروید.|با Ctrl+1 تا Ctrl+9 بین بخش‌ها جابه‌جا شوید.|در بازی از میان‌برهای اورلی استفاده کنید.|در تنظیمات تغییرشان دهید.</value></data>
   <data name="Rgb_ColorKind" xml:space="preserve"><value>نوع رنگ</value></data>
   <data name="Rgb_Look_solid" xml:space="preserve"><value>تک‌رنگ</value></data>
   <data name="Rgb_Look_gradient" xml:space="preserve"><value>رنگ انتخابی</value></data>
@@ -5186,4 +5186,38 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="HelpHow_Files_Convert_Title" xml:space="preserve"><value>در Explorer یک یا چند فایل را انتخاب کنید، راست‌کلیک کنید و «تبدیل به JPG، PNG یا PDF» را بزنید؛ یا از این بخش، منوی آیکون Tray یا جستجوی سریع بازش کنید و فایل اضافه کنید.|قالب را انتخاب کنید و «تبدیل کن» را بزنید؛ نتیجهٔ هر فایل جلوی همان نوشته می‌شود.|برای تغییر اندازه، «بلندترین ضلع» را انتخاب کنید: ۸۰۰، ۱۲۸۰، ۱۹۲۰ یا ۲۵۶۰ پیکسل، یا «اندازهٔ دیگر…» برای عدد دلخواه. تناسب عکس حفظ می‌شود و هیچ عکسی بزرگ‌تر نمی‌شود؛ اندازه در نام فایل تازه می‌آید، مثل photo (1280).jpg. به این شکل JPG می‌تواند JPG هم بماند.|JPG برای عکس و فرستادن، PNG برای نگه داشتن پس‌زمینهٔ شفاف، PDF برای چاپ.|صفحه‌های PDF با ۲۰۰ نقطه در اینچ عکس می‌شوند. PDF یا TIFF چندصفحه‌ای یک پوشه می‌شود.|از PSD تصویر نهایی ذخیره‌شده خوانده می‌شود، نه لایه‌ها؛ اگر برنامه گفت در فایل نیست، آن را در فتوشاپ با Maximize Compatibility ذخیره کنید.</value></data>
   <data name="Settings_Tray_MenusGames" xml:space="preserve"><value>جستجو و منوی دایره‌ای وسط بازی باز نشوند</value></data>
   <data name="Settings_Tray_MenusGames_Sub" xml:space="preserve"><value>تا وقتی یک برنامهٔ تمام‌صفحه جلو است، کلیدهای Ctrl+Space و Ctrl+Alt+F و Ctrl+Alt+Shift+F به خود آن می‌رسند. کلیدهای نمایش روی بازی مثل قبل کار می‌کنند.</value></data>
+  <data name="Home_Hint" xml:space="preserve"><value>روی هر قطعه یا فن بزنید؛ برای چرخش بکشید</value></data>
+  <data name="Home_GpuCurve" xml:space="preserve"><value>منحنی فن کارت</value></data>
+  <data name="Home_Fans" xml:space="preserve"><value>سرعت و پروفایل فن‌ها</value></data>
+  <data name="Home_Board" xml:space="preserve"><value>مشخصات مادربرد</value></data>
+  <data name="Home_Help_Title" xml:space="preserve"><value>چه مشکلی دارید؟</value></data>
+  <data name="Home_P_Heat" xml:space="preserve"><value>سیستم داغ یا پرصداست</value></data>
+  <data name="Home_P_Lag" xml:space="preserve"><value>بازی لگ دارد</value></data>
+  <data name="Home_P_Net" xml:space="preserve"><value>اینترنت قطع یا کند است</value></data>
+  <data name="Home_P_Blue" xml:space="preserve"><value>صفحهٔ آبی یا خاموشی ناگهانی</value></data>
+  <data name="Home_P_Boot" xml:space="preserve"><value>ویندوز دیر بالا می‌آید</value></data>
+  <data name="Home_P_Used" xml:space="preserve"><value>سیستم دست‌دوم خریده‌ام</value></data>
+  <data name="Home_P_Drive" xml:space="preserve"><value>تست نو بودن هارد یا SSD</value></data>
+  <data name="Home_P_Full" xml:space="preserve"><value>عیب‌یابی کامل سیستم</value></data>
+  <data name="Sec_Nav" xml:space="preserve"><value>بخش‌های این صفحه</value></data>
+  <data name="Sec_AllSpecs" xml:space="preserve"><value>همهٔ مشخصات</value></data>
+  <data name="Sec_Overview" xml:space="preserve"><value>نمای کلی</value></data>
+  <data name="Sec_Sensors" xml:space="preserve"><value>سنسورها</value></data>
+  <data name="Sec_Tools" xml:space="preserve"><value>ابزارها و تست</value></data>
+  <data name="Sec_AiChat" xml:space="preserve"><value>مدل‌های گفتگو</value></data>
+  <data name="Sec_AiGen" xml:space="preserve"><value>تولید عکس، ویدئو و صدا</value></data>
+  <data name="Sec_Charts" xml:space="preserve"><value>سنسورها و نمودارها</value></data>
+  <data name="Sec_Run" xml:space="preserve"><value>گزارش زندهٔ آزمون</value></data>
+  <data name="Sec_FansAll" xml:space="preserve"><value>همهٔ فن‌ها</value></data>
+  <data name="Sec_FansAll_Sub" xml:space="preserve"><value>پروفایل یک‌جا و نمای کلی</value></data>
+  <data name="Sec_Fan_Sub" xml:space="preserve"><value>منحنی و سرعت این فن</value></data>
+  <data name="Step_Choose" xml:space="preserve"><value>انتخاب کنید</value></data>
+  <data name="Step_Run" xml:space="preserve"><value>اجرا</value></data>
+  <data name="Step_Result" xml:space="preserve"><value>نتیجه</value></data>
+  <data name="Pal_Hint" xml:space="preserve"><value>نام صفحه یا ابزار را بنویسید</value></data>
+  <data name="Home_Machine_Title" xml:space="preserve"><value>کامپیوتر سه‌بعدی</value></data>
+  <data name="Help_Home_Machine_Title" xml:space="preserve"><value>کامپیوتر شما به‌صورت سه‌بعدی در صفحهٔ اول، با عددهای زندهٔ قطعه‌ها دور آن. هر عدد با یک خط به قطعهٔ خودش وصل است.</value></data>
+  <data name="HelpHow_Home_Machine_Title" xml:space="preserve"><value>تصویر را بکشید تا بچرخد.|روی هر قطعه یا عددش کلیک کنید تا صفحه‌اش باز شود.|روی فن کلیک کنید تا تنظیمات فن‌ها باز شود و روی مادربرد تا مشخصاتش را ببینید.</value></data>
+  <data name="Help_Home_Help_Title" xml:space="preserve"><value>مشکل‌های رایج به زبان ساده، در صفحهٔ اول. هر کدام شما را به صفحه‌ای می‌برد که آن را بررسی یا درست می‌کند.</value></data>
+  <data name="HelpHow_Home_Help_Title" xml:space="preserve"><value>صفحهٔ اول را باز کنید و نزدیک‌ترین مشکل به مشکل خودتان را پیدا کنید.|رویش کلیک کنید تا صفحهٔ درست باز شود.|اگر مطمئن نیستید، عیب‌یابی کامل سیستم را اجرا کنید.</value></data>
 </root>

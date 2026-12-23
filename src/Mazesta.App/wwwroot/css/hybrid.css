@@ -160,12 +160,8 @@
   /* the side search is an icon until it is used, then opens over the page */
   .index-search { margin: 0 2px 6px; }
   .index-search .field { height: 36px; padding-inline: 0; text-align: center; font-size: 11px; cursor: pointer; }
-  .index-search .field::placeholder { color: transparent; }
+  .index-search .field > * { display: none; }
   .index-search > svg { inset-inline-start: calc(50% - 8px); top: 10px; }
-  .index-search:focus-within .field { position: fixed; inset-block-start: 10px; inset-inline-start: calc(var(--index-w) + 10px); width: min(340px, calc(100vw - var(--index-w) - 20px)); height: 38px; padding-inline-start: 36px; text-align: start; font-size: 13px; z-index: 40; cursor: text; box-shadow: 0 10px 30px rgb(0 0 0 / .35); }
-  .index-search:focus-within .field::placeholder { color: var(--paper-3); }
-  .index-search:focus-within > svg { position: fixed; inset-inline-start: calc(var(--index-w) + 22px); top: 21px; z-index: 41; }
-  .index-search:focus-within .search-list { position: fixed; inset-block-start: 54px; inset-inline-start: calc(var(--index-w) + 10px); inset-inline-end: auto; width: min(340px, calc(100vw - var(--index-w) - 20px)); }
   .index-list { gap: 2px; }
   .index-list a { display: flex; flex-direction: column; justify-content: center; gap: 3px; height: 56px; padding: 0 2px; border-radius: 9px; text-align: center; }
   .index-list a:hover, [dir="ltr"] .index-list a:hover { transform: none; background: rgb(var(--w) / .06); }
@@ -430,19 +426,9 @@ button.tip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px
 
 /* The dashboard's rings (three loads) and its dock of tools. */
 .status-card { position: relative; }
-.dash-rings { display: flex; align-items: center; gap: 16px; flex: none; padding-inline-start: 6px; }
-.dash-rings svg { width: 130px; height: 130px; transform: rotate(-90deg); }
-.dash-rings circle { fill: none; stroke-width: 9; }
-.dash-rings .ring-track { stroke: var(--rule); }
-.dash-rings .ring-fill { stroke: var(--hue, var(--accent)); stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; transition: stroke-dashoffset .6s ease; }
-.ring-legend { display: grid; gap: 6px; font-size: 12.5px; color: var(--paper-2); }
-.ring-legend span { display: flex; align-items: center; gap: 8px; }
-.ring-legend i { width: 9px; height: 9px; border-radius: 50%; background: var(--hue, var(--accent)); }
-.ring-legend b { margin-inline-start: auto; color: var(--paper); font-weight: 800; }
 .dash-dock { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-bottom: 14px; }
 .dash-dock .btn { justify-content: flex-start; gap: 10px; padding: 12px 14px; border-radius: 12px; }
 .dash-dock .btn svg { width: 18px; height: 18px; stroke: var(--accent); fill: none; }
-@media (prefers-reduced-motion: reduce) { .dash-rings .ring-fill { transition: none; } }
 /* The row of lights parts: a part with a model is that model, its name and a bar of its colours. */
 .rgb-part.has-model { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 112px auto auto; gap: 4px; align-items: stretch; padding: 8px 10px; min-width: 170px; text-align: start; }
 .msg.busy { display: flex; align-items: center; gap: 10px; }

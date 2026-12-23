@@ -20,7 +20,7 @@ function rows(list) {
 export function card(c, i) {
   const main = c.rows.filter((r) => !r.more), more = c.rows.filter((r) => r.more);
   const worst = c.alerts?.some((a) => a.level === "Fail") ? "fail" : "warn";
-  return h("div", { class: "col spec-card", style: { "--i": i } }, h("div", { class: "col-head" }, h("span", { class: "h3" }, c.title)),
+  return h("div", { class: "col spec-card", "data-a": c.title === t("SystemInfo_Motherboard") ? "board" : null, style: { "--i": i } }, h("div", { class: "col-head" }, h("span", { class: "h3" }, c.title)),
     c.alerts?.length ? h("ul", { class: `spec-alert ${worst}`, role: worst === "fail" ? "alert" : null }, c.alerts.map((a) => h("li", { class: `lv-${a.level}` }, a.text))) : null,
     main.length ? rows(main) : null,
     c.table ? h("div", { class: "spec-table-wrap" }, h("table", { class: "table spec-table" },

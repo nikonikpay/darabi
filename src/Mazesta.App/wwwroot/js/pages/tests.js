@@ -8,7 +8,7 @@ import { partOfId, part } from "../parts.js";
 import { groupPanel, byPart } from "../groups.js";
 import { liveView } from "../testlive.js";
 import { durationField, lengthText } from "../duration.js";
-import { frame, deck, filters, applyFilter, popup, queueLine, progressGauge } from "../hybrid.js";
+import { frame, deck, filters, applyFilter, popup, queueLine, progressGauge, stepBar } from "../hybrid.js";
 import { findingCard, bySeverity } from "./checkup.js";
 import { supportNote } from "../support.js";
 
@@ -47,7 +47,8 @@ export function mount(el) {
   // A running queue stays on this page: the side column keeps the time left and the queue, the charts and the log take the list's place (testlive.js).
   const start = h("button", { class: "btn go", "data-a": "start", onclick: () => call("tests.exec", { cmd: "start" }) }, icon("play"), t("Test_Start"));
   const live = liveView();
-  const cancel = h("button", { class: "btn stop", onclick: () => call("tests.exec", { cmd: "cancel" }) }, icon("stop"), t("Test_Cancel"));
+  const steps = stepBar();
+  const cancel = h("button", { class: "btn stop", onclick: () => { steps.stop(); call("tests.exec", { cmd: "cancel" }); } }, icon("stop"), t("Test_Cancel"));
   // Side by side: the processor's, the memory's and the graphics card's tests load the machine together, as real work does.
   const togetherBox = h("input", { type: "checkbox", class: "switch", "aria-label": t("Test_Together"), onchange: (e) => call("tests.exec", { cmd: "together", value: e.target.checked }) });
   const together = h("label", { class: "run-follow", title: t("Test_Together_Hint") }, togetherBox, t("Test_Together"));
@@ -59,7 +60,7 @@ export function mount(el) {
   hy.slots.side.append(hero, queueBox, h("div", { class: "hy-notes" }, profileNote, exitBox, h("p", { class: "caption" }, t("Web_Tests_Lede"))));
   hy.el.querySelector(".hy-work").prepend(live.el);
   el.append(
-    notice, blocked, hy.el,
+    notice, blocked, steps.el, hy.el,
     h("div", { class: "dock" }, h("span", { class: "dock-set" }, start, cancel), h("span", { class: "dock-set" }, together, thermal), h("span", { class: "grow" }),
       // One length for every test at once (each can still be changed after); the box goes back to its title so it can be picked again.
       h("select", { class: "field dock-len", "aria-label": t("Test_DurationAll"), title: t("Test_DurationAll"), onchange: (e) => { if (e.target.value) call("tests.exec", { cmd: "durationAll", value: e.target.value }); e.target.value = ""; } },
@@ -130,6 +131,7 @@ export function mount(el) {
     profileNote.hidden = !s.profileNote; profileNote.textContent = s.profileNote || "";
     exitGo.disabled = s.running;
     start.disabled = !s.canStart; cancel.disabled = !s.running;
+    steps.update(!!s.running);
     hy.el.classList.toggle("is-run", !!s.running); live.update(s);
     togetherBox.checked = !!s.together; togetherBox.disabled = s.running;
     thermalBox.checked = !!s.thermalStop; thermalBox.disabled = s.running;

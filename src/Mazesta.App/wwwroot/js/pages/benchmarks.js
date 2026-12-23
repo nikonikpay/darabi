@@ -10,7 +10,7 @@ import { groupPanel, byPart } from "../groups.js";
 import { findingCard, bySeverity } from "./checkup.js";
 import { boot } from "../app.js";
 import { part } from "../parts.js";
-import { frame, deck, filters, applyFilter, openable as openRow, queueLine, progressGauge } from "../hybrid.js";
+import { frame, deck, filters, applyFilter, openable as openRow, queueLine, progressGauge, stepBar } from "../hybrid.js";
 
 // A run's length is one of a few fixed ones (the benchmark's own, 3 and 10 minutes), so results of the same length stay comparable; each has its colour.
 // The garden is counted in walks (its own length is one) and the simulations in rounds, the rest in minutes or seconds.
@@ -36,7 +36,8 @@ export function benchList(component = null) {
   const hy = frame({ title: t("Nav_Benchmarks"), tools: [] }), wrap = h("div", { class: "hy-host" });
   hy.el.classList.add("hy-bench");
   const runSel = h("button", { class: "btn go", onclick: () => call("bench.exec", { cmd: "runSelected" }) }, icon("play"), t("Bench_RunSelected"));
-  const cancel = h("button", { class: "btn stop", onclick: () => call("bench.exec", { cmd: "cancel" }) }, icon("stop"), t("Bench_Cancel"));
+  const steps = stepBar();
+  const cancel = h("button", { class: "btn stop", onclick: () => { steps.stop(); call("bench.exec", { cmd: "cancel" }); } }, icon("stop"), t("Bench_Cancel"));
   const queue = h("span", { class: "pill run", hidden: true });
   // The nickname the comparison lists and the shared page show this system by; optional, and the users' edition only (Mazesta's copy measures customers' machines).
   const alias = boot.staff ? null : h("input", { class: "field", maxlength: "40", dir: "auto", placeholder: t("Bench_Alias_Placeholder"), onchange: (e) => call("bench.alias", { value: e.target.value }) });
@@ -80,7 +81,7 @@ export function benchList(component = null) {
   const offSite = on("site", keyed);
   // Three kinds of control, each with its own colour and a rule between: what runs (white go, red stop), what goes to the site (the nickname, blue share, green send), and what is ticked.
   const bar = (...c) => h("span", { class: "dock-set" }, ...c.filter(Boolean));
-  wrap.append(hy.el, h("div", { class: "dock" }, bar(runSel, cancel, queue), h("span", { class: "grow" }),
+  wrap.append(steps.el, hy.el, h("div", { class: "dock" }, bar(runSel, cancel, queue), h("span", { class: "grow" }),
     bar(alias && h("label", { class: "bench-alias", title: t("Settings_DisplayName_Hint"), "data-a": "nickname" }, t("Settings_DisplayName"), alias), share && (share.classList.remove("quiet"), share.classList.add("tint", "t-share"), share), upload && (upload.classList.remove("quiet"), upload.classList.add("tint", "t-send"), upload)),
     bar(h("button", { class: "btn quiet pick", onclick: () => call("bench.exec", { cmd: "selectAll" }) }, t("Test_SelectAll")),
       h("button", { class: "btn quiet pick", onclick: () => call("bench.exec", { cmd: "clear" }) }, t("Test_ClearSelection")))));
@@ -142,6 +143,7 @@ export function benchList(component = null) {
   }
   function update(s) {
     if (!rows.size) build(s);
+    steps.update(!!s.running);
     lastState = s; runSel.disabled = !s.canRunSelected; cancel.disabled = !s.running;
     queue.hidden = !s.queue; queue.textContent = s.queue || "";
     if (alias && document.activeElement !== alias) alias.value = s.alias || "";

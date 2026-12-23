@@ -4225,7 +4225,7 @@ Cancel: stop.</value></data>
   <data name="HelpFam_Nav_Messages" xml:space="preserve"><value>Messages from Mazesta, kept here to read again.</value></data>
   <data name="HelpFam_Nav_Settings" xml:space="preserve"><value>How the app looks and behaves, and keeping it up to date.</value></data>
   <data name="HelpFam_Nav_Help" xml:space="preserve"><value>This guide, and the parts of the app that are not pages: the assistant, the tray monitor and the shortcuts.</value></data>
-  <data name="HelpHow_Nav_Dashboard" xml:space="preserve"><value>Open the app; the dashboard is the first page.|Read the cards for each part: temperature, load and clock are live.|Anything in yellow or red needs attention; click it to see why.|Click a part to open its own page.</value></data>
+  <data name="HelpHow_Nav_Dashboard" xml:space="preserve"><value>Open the app; home is the first page.|Read the numbers around the computer: temperature and load are live.|Anything in yellow or red needs attention; click it to see why.|Click a part to open its own page.</value></data>
   <data name="HelpHow_Nav_Monitoring" xml:space="preserve"><value>Open Monitoring; each part has its own box of sensors.|Watch the minimum, average and maximum columns while you use the system.|Double-click a sensor to add its chart.|Use the window button on a chart to open it in its own window.</value></data>
   <data name="HelpHow_Nav_SystemInfo" xml:space="preserve"><value>Open System info.|Read each section: processor, motherboard, BIOS, memory, drives, graphics and Windows.|Use it when you buy, sell or service a PC to see exactly what is inside.</value></data>
   <data name="HelpHow_Nav_Cpu" xml:space="preserve"><value>Open the processor page.|Check the temperature and per-core clocks at idle.|Run a heavy task or a test and watch the temperature and power climb.</value></data>
@@ -4271,7 +4271,7 @@ Cancel: stop.</value></data>
   <data name="HelpHow_Nav_Help" xml:space="preserve"><value>Pick a section on the side or type in the search box.|Open a topic to read how to use it.|Press Open to go straight to that page.</value></data>
   <data name="HelpHow_Nav_Assistant" xml:space="preserve"><value>Open the assistant from the side menu.|Ask in plain words, about this system or where something is.|Read the answer, or let it open the page.</value></data>
   <data name="HelpHow_Help_Tray_Title" xml:space="preserve"><value>Turn the tray monitor on in Settings.|It starts with Windows next to the clock.|Right-click its icon for the overlay and options.</value></data>
-  <data name="HelpHow_Help_Keys_Title" xml:space="preserve"><value>Press Ctrl+1 to Ctrl+9 to jump between sections.|Use the overlay shortcuts in a game.|Change them in Settings.</value></data>
+  <data name="HelpHow_Help_Keys_Title" xml:space="preserve"><value>Press Ctrl+K and type a name to go straight to any page or tool.|Press Ctrl+1 to Ctrl+9 to jump between sections.|Use the overlay shortcuts in a game.|Change them in Settings.</value></data>
   <data name="Rgb_ColorKind" xml:space="preserve"><value>How the colour is made</value></data>
   <data name="Rgb_Look_solid" xml:space="preserve"><value>Single colour</value></data>
   <data name="Rgb_Look_gradient" xml:space="preserve"><value>Chosen colours</value></data>
@@ -5186,4 +5186,38 @@ Cancel: stop.</value></data>
   <data name="HelpHow_Files_Convert_Title" xml:space="preserve"><value>In Explorer, select one or more files, right-click and choose Convert to JPG, PNG or PDF; or open it from this box, the tray icon's menu or the quick search, and add files.|Choose the format and press Convert; each file's result is written beside it.|To resize, choose the longest side: 800, 1280, 1920 or 2560 pixels, or “Other size…” for your own number. The shape is kept and nothing is made larger; the new name carries the size, as in photo (1280).jpg. A JPG can stay a JPG this way.|JPG for photos and sending, PNG to keep a see-through background, PDF for printing.|PDF pages become pictures at 200 dots per inch. A PDF or TIFF of several pages becomes a folder.|From a PSD the finished picture saved in it is read, not the layers; if the app says it is not there, save the file in Photoshop with Maximize Compatibility on.</value></data>
   <data name="Settings_Tray_MenusGames" xml:space="preserve"><value>No search or round menu during a game</value></data>
   <data name="Settings_Tray_MenusGames_Sub" xml:space="preserve"><value>While a full-screen program is in front, Ctrl+Space, Ctrl+Alt+F and Ctrl+Alt+Shift+F are left to it. The game overlay's own shortcuts keep working.</value></data>
+  <data name="Home_Hint" xml:space="preserve"><value>Click a part or a fan; drag to turn</value></data>
+  <data name="Home_GpuCurve" xml:space="preserve"><value>Card fan curve</value></data>
+  <data name="Home_Fans" xml:space="preserve"><value>Fan speed and profiles</value></data>
+  <data name="Home_Board" xml:space="preserve"><value>Motherboard specification</value></data>
+  <data name="Home_Help_Title" xml:space="preserve"><value>What is the problem?</value></data>
+  <data name="Home_P_Heat" xml:space="preserve"><value>The computer runs hot or loud</value></data>
+  <data name="Home_P_Lag" xml:space="preserve"><value>Games stutter</value></data>
+  <data name="Home_P_Net" xml:space="preserve"><value>Internet is down or slow</value></data>
+  <data name="Home_P_Blue" xml:space="preserve"><value>Blue screen or sudden shutdown</value></data>
+  <data name="Home_P_Boot" xml:space="preserve"><value>Windows starts slowly</value></data>
+  <data name="Home_P_Used" xml:space="preserve"><value>I bought a used computer</value></data>
+  <data name="Home_P_Drive" xml:space="preserve"><value>Is this hard disk or SSD new?</value></data>
+  <data name="Home_P_Full" xml:space="preserve"><value>Full check of the computer</value></data>
+  <data name="Sec_Nav" xml:space="preserve"><value>Sections of this page</value></data>
+  <data name="Sec_AllSpecs" xml:space="preserve"><value>All specifications</value></data>
+  <data name="Sec_Overview" xml:space="preserve"><value>Overview</value></data>
+  <data name="Sec_Sensors" xml:space="preserve"><value>Sensors</value></data>
+  <data name="Sec_Tools" xml:space="preserve"><value>Tools and tests</value></data>
+  <data name="Sec_AiChat" xml:space="preserve"><value>Chat models</value></data>
+  <data name="Sec_AiGen" xml:space="preserve"><value>Images, video and sound</value></data>
+  <data name="Sec_Charts" xml:space="preserve"><value>Sensors and charts</value></data>
+  <data name="Sec_Run" xml:space="preserve"><value>Live test report</value></data>
+  <data name="Sec_FansAll" xml:space="preserve"><value>All fans</value></data>
+  <data name="Sec_FansAll_Sub" xml:space="preserve"><value>One profile for all, and the overview</value></data>
+  <data name="Sec_Fan_Sub" xml:space="preserve"><value>This fan's curve and speed</value></data>
+  <data name="Step_Choose" xml:space="preserve"><value>Choose</value></data>
+  <data name="Step_Run" xml:space="preserve"><value>Run</value></data>
+  <data name="Step_Result" xml:space="preserve"><value>Result</value></data>
+  <data name="Pal_Hint" xml:space="preserve"><value>Type the name of a page or tool</value></data>
+  <data name="Home_Machine_Title" xml:space="preserve"><value>The computer in 3D</value></data>
+  <data name="Help_Home_Machine_Title" xml:space="preserve"><value>Your computer in 3D on the first page, with the live readings of its parts around it. Each reading is joined to its part by a line.</value></data>
+  <data name="HelpHow_Home_Machine_Title" xml:space="preserve"><value>Drag the picture to turn it.|Click a part, or its reading, to open its page.|Click a fan for the fan settings, and the motherboard for its specification.</value></data>
+  <data name="Help_Home_Help_Title" xml:space="preserve"><value>The usual problems in plain words, on the first page. Each one takes you to the page that checks or fixes it.</value></data>
+  <data name="HelpHow_Home_Help_Title" xml:space="preserve"><value>Open the home page and find the problem that is closest to yours.|Click it; the right page opens.|Not sure? Run the full check of the computer.</value></data>
 </root>

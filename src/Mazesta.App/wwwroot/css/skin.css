@@ -78,7 +78,6 @@ svg .duo { fill:currentColor !important; fill-opacity:.2; stroke:none !important
 .tile-main { background:none; box-shadow:none; padding-inline:0; }
 .banner { border-radius:16px; }
 .rise { animation:rise .45s var(--ease) var(--d) backwards; }
-@keyframes rise { from { opacity:0; transform:translateY(12px) } }
 
 /* ——— side bar: a floating card; the open group is a solid key ——— */
 .index { margin:12px; margin-inline-end:0; height:calc(100vh - 24px); padding:16px 12px; border:1px solid var(--rule); border-radius:26px; background:var(--side); box-shadow:var(--shadow); }
@@ -144,7 +143,6 @@ svg .duo { fill:currentColor !important; fill-opacity:.2; stroke:none !important
 .dash-page .status-card, .dash-page .status-card:hover { display:grid; grid-template-columns:minmax(0,1fr); gap:14px; padding:10px 4px 4px; border:0; background:none; box-shadow:none; }
 .status-card::before, .status-card::after { display:none !important; }
 .status-card .verdict { font-size:30px; font-weight:600; line-height:1.4; margin-top:2px; } .status-card .machine { font-size:13px; color:var(--paper-2); }
-.dash-rings { display:none !important; }   /* the same three loads stand on the machine's own readouts */
 .dash-page .status-card .quick { display:flex; flex-wrap:wrap; gap:8px; margin:0; flex:none; justify-content:flex-start; }
 .dash-page .quick button, .dash-page .quick button:hover { --hue:var(--yellow) !important; flex-direction:row; min-height:40px; gap:8px; padding:0; padding-inline:5px 16px; border-radius:999px; border:1px solid var(--rule-2); background:var(--ink-2); box-shadow:var(--shadow); transform:none; font-size:13px; }
 .dash-page .quick button:hover { background:var(--ink-3); border-color:var(--paper-3); }
@@ -313,3 +311,5 @@ input[type="checkbox"]:not(.switch):not(.check) { accent-color:var(--yellow); }
 
 /* below 950 px the bar lies along the top: the open group's pages stand beside it, as icons */
 @media (max-width:950px) { .index-list li { display:flex; align-items:center; } .index .tabs { flex-direction:row; padding:0; } }
+.pal-list button[aria-selected="true"] { background:var(--glass-2); }
+.index-search button.field { display:flex; align-items:center; justify-content:space-between; gap:8px; color:var(--paper-3); font:500 13px var(--fa); text-align:start; cursor:pointer; } .index-search kbd { font:600 11px var(--lat, Archivo); direction:ltr; padding:2px 7px; border-radius:7px; background:var(--ink-4); color:var(--paper-2); }

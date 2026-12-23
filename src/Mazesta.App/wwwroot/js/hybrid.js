@@ -117,3 +117,14 @@ export function queueLine({ kind, name, length, state, remove }) {
   return h("div", { class: `hy-q ${p.cls}` }, h("span", { class: "hy-pict" }, icon(p.icon)), h("span", { class: "hy-q-name" }, name), length ? h("span", { class: "num hy-q-len" }, length) : null,
     state ? h("span", { class: `pill ${state.cls}` }, state.cls === "pass" ? icon("check") : null, state.text) : remove ? h("button", { type: "button", class: "icon-btn", title: t("Hy_Remove"), "aria-label": t("Hy_Remove"), onclick: remove }, icon("x")) : null);
 }
+
+// A run page says where the person is: choose, run, read the result. A cancelled run has no result.
+export function stepBar() {
+  let was = false, ran = false, stopped = false;
+  const el = h("ol", { class: "mz-steps" }, [t("Step_Choose"), t("Step_Run"), t("Step_Result")].map((x) => h("li", {}, x)));
+  return { el, stop() { stopped = true; }, update(running) {
+    if (running && !was) { ran = true; stopped = false; }
+    was = running; const at = running ? 1 : ran && !stopped ? 2 : 0;
+    [...el.children].forEach((li, i) => li.setAttribute("aria-current", i === at ? "step" : "false"));
+  } };
+}

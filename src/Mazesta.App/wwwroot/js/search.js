@@ -1,12 +1,13 @@
-// The side bar's search: a word finds a page, or a box on a page (the same [data-a] marks the assistant points at), and a click or Enter goes there
+// The search: a word finds a page, or a box on a page (the same [data-a] marks the assistant points at), and a click or Enter goes there
 // and marks it. It searches the names the page itself shows (the string table), so it follows the language; nothing is typed in twice.
 import { t } from "./i18n.js";
 import { h, icon } from "./ui.js";
-import { boot } from "./app.js";
+import { boot, TAB_ICON } from "./app.js";
 import { call } from "./bridge.js";
 
 // [page, box mark, name key] - a box on a page; the pages themselves are added from the page list.
 const BOXES = [
+  ["dashboard", "machine", "Home_Machine_Title"], ["dashboard", "problems", "Home_Help_Title"],
   ["tests", "exit", "Exit_Title"],
   ["storage", "driveage", "DriveAge_Title"], ["storage", "cable", "Web_Storage_CableFixed"], ["storage", "bitlocker", "BitLocker_Title"], ["tools", "dns", "Dns_Title"], ["tools", "netfix", "NetFix_Title"], ["play", "gameboost", "GameBoost_Title"], ["play", "power", "Gaming_PowerPlan"], ["play", "gamemode", "Gaming_GameMode"],
   ["tools", "crashes", "Bsod_Title"], ["tools", "repair", "Tools_Repair"], ["tools", "cleanup", "Tools_Windows"], ["tools", "hibernate", "Tools_Hib_Title"], ["tools", "vm", "Tools_Vm_Title"], ["tools", "hosts", "Tools_Hosts_Title"], ["tools", "search", "Files_Search_Title"], ["tools", "space", "Files_Space_Title"], ["tools", "locks", "Files_Lock_Title"], ["tools", "images", "Files_Img_Title"], ["tools", "rename", "Files_Ren_Title"], ["tools", "color", "Files_Color_Title"], ["tools", "mixer", "Files_Mixer_Title"], ["tools", "wheel", "Files_Wheel_Title"], ["tools", "convert", "Files_Convert_Title"],
@@ -28,28 +29,31 @@ export function mark(target, tries = 0) {
   el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 3200);
 }
 
+// The search is one box over the page, opened from the side bar or with Ctrl+K: every page and box at first, fewer with each letter.
+let box = null, draw = null;
+export function toggleSearch() { if (!box) return; if (box.open) { box.close(); return; } box.firstChild.value = ""; draw(); box.showModal(); box.firstChild.focus(); }
+
 export function searchBox(pages, go) {
-  const input = h("input", { class: "field", type: "search", placeholder: t("Nav_Search"), "aria-label": t("Nav_Search"), autocomplete: "off", spellcheck: false });
-  const list = h("ul", { class: "search-list", role: "listbox", hidden: true });
-  let found = [], at = 0, coolerThere = false;
+  const input = h("input", { class: "field", type: "search", role: "combobox", "aria-expanded": "true", "aria-controls": "pal-list", placeholder: t("Pal_Hint"), "aria-label": t("Nav_Search"), autocomplete: "off", spellcheck: false });
+  const list = h("div", { class: "pal-list", id: "pal-list", role: "listbox", "aria-label": t("Nav_Search") });
+  let at = 0, coolerThere = false;
   call("cooler.state").then((s) => { coolerThere = s.found; }).catch(() => {});   // the cooler's box is there only with such a cooler
   const entries = () => [...pages.map((p) => ({ page: p.id, target: null, name: t(p.key) })),
     ...BOXES.filter(([page, target]) => pages.some((p) => p.id === page) && (target !== "send" || boot.staff) && (target !== "cooler" || coolerThere)).map(([page, target, key]) => ({ page, target, name: t(key), where: t(pages.find((p) => p.id === page).key) }))];
-  function render() {
-    const q = norm(input.value); list.replaceChildren();
-    found = q ? entries().filter((e) => norm(e.name).includes(q)).slice(0, 9) : [];
-    at = 0; list.hidden = !found.length && !q;
-    if (q && !found.length) list.append(h("li", { class: "none" }, t("Nav_Search_None")));
-    found.forEach((e, i) => list.append(h("li", { role: "option", "aria-selected": i === 0 ? "true" : "false", onmousedown: (ev) => { ev.preventDefault(); pick(e); } }, h("span", {}, e.name), e.where ? h("small", {}, e.where) : null)));
-  }
-  function pick(e) { input.value = ""; list.hidden = true; found = []; go(e.page); if (e.target) mark(e.target); input.blur(); }
-  function move(d) { if (!found.length) return; at = (at + d + found.length) % found.length; [...list.children].forEach((li, i) => li.setAttribute("aria-selected", i === at ? "true" : "false")); }
-  input.addEventListener("input", render);
-  input.addEventListener("blur", () => { list.hidden = true; });
-  input.addEventListener("focus", render);
+  const point = (i) => { const all = list.querySelectorAll("button"); if (!all.length) return; at = (i + all.length) % all.length; all.forEach((b, k) => b.setAttribute("aria-selected", String(k === at))); input.setAttribute("aria-activedescendant", all[at].id); all[at].scrollIntoView({ block: "nearest" }); };
+  draw = () => {
+    const q = norm(input.value), found = entries().filter((e) => norm(e.name).includes(q));
+    list.replaceChildren(...found.map((e, i) => h("button", { type: "button", role: "option", id: `pal-${i}`, tabindex: "-1", onclick: () => { box.close(); go(e.page); if (e.target) mark(e.target); } },
+      h("span", { class: "hh-ico" }, icon(TAB_ICON[e.page] || (e.page === "dashboard" ? "home" : "doc"))), h("span", {}, e.name), e.where ? h("small", {}, e.where) : null)));
+    if (!found.length) { list.append(h("p", { class: "caption" }, t("Nav_Search_None"))); input.removeAttribute("aria-activedescendant"); }
+    point(0);
+  };
+  input.addEventListener("input", draw);
   input.addEventListener("keydown", (e) => {
-    if (e.key === "ArrowDown") { e.preventDefault(); move(1); } else if (e.key === "ArrowUp") { e.preventDefault(); move(-1); }
-    else if (e.key === "Enter" && found[at]) pick(found[at]); else if (e.key === "Escape") { input.value = ""; input.blur(); }
+    if (e.key === "ArrowDown") { e.preventDefault(); point(at + 1); } else if (e.key === "ArrowUp") { e.preventDefault(); point(at - 1); }
+    else if (e.key === "Enter") { e.preventDefault(); list.querySelectorAll("button")[at]?.click(); }
   });
-  return h("div", { class: "index-search" }, icon("search"), input, list);
+  box?.remove(); box = h("dialog", { class: "pal", "aria-label": t("Nav_Search"), onclick: (e) => { if (e.target === box) box.close(); } }, input, list);
+  document.body.append(box);
+  return h("div", { class: "index-search" }, icon("search"), h("button", { class: "field", type: "button", title: `${t("Nav_Search")} · Ctrl+K`, "aria-label": t("Nav_Search"), onclick: toggleSearch }, h("span", {}, t("Nav_Search")), h("kbd", {}, "Ctrl K")));
 }

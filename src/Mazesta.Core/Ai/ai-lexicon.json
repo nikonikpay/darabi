@@ -83,6 +83,8 @@
   },
   "places": {
     "dashboard": ["داشبورد", "صفحه اصلی", "خانه", "dashboard", "home"],
+    "dashboard/machine": ["کامپیوتر سه بعدی", "مدل سه بعدی کامپیوتر", "3d computer", "computer in 3d"],
+    "dashboard/problems": ["چه مشکلی دارید", "فهرست مشکل", "لیست مشکل", "problem list"],
     "monitoring": ["مانیتورینگ", "سنسور", "سنسورها", "دماها", "دما ها", "نمودار", "monitoring", "sensors", "تاریخچه دما", "تاریخچه", "history", "نمودار دما"],
     "system": ["اطلاعات سیستم", "مشخصات سیستم", "مشخصات", "سخت افزار", "system info", "specs", "specification"],
     "system/export": ["خروجی مشخصات", "pdf مشخصات", "export specs", "خروجی pdf", "pdf از مشخصات", "مشخصات رو pdf", "مشخصات سیستم رو pdf", "مشخصات pdf", "خروجی از مشخصات"],
