@@ -17,8 +17,8 @@ const DRAW = {
   Storage: `<g transform="translate(12 30) skewY(-10)"><path d="M10 6h124l6 8v40H10Z" fill="#1a1c2b"/><path d="M4 0h124l6 8v40H4Z" fill="#2c2a40"/><rect x="14" y="10" width="34" height="28" rx="3" fill="currentColor" fill-opacity=".2"/><rect x="56" y="10" width="26" height="28" rx="3" fill="#161826"/><rect x="88" y="10" width="26" height="28" rx="3" fill="#161826"/><path d="M118 8v32M18 44h20" fill="none"/></g>`,
   Network: `<g transform="translate(77 66)" fill="none"><path d="M-52 -14q52 -50 104 0M-36 2q36 -36 72 0M-20 18q20 -20 40 0" stroke-width="2.2"/><circle cx="0" cy="32" r="5" fill="currentColor" stroke="none"/><path d="M-70 40h140" stroke-opacity=".4"/></g>`,
 };
-// The processor, graphics card and memory are 3D models (model3d.js) that turn when dragged; the other parts keep their drawn picture.
-const MODEL = { Cpu: "cpu", Gpu: "gpu", Memory: "ram" };
+// Each part is a 3D model (model3d.js) that turns when dragged; a kind without one keeps its drawn picture.
+const MODEL = { Cpu: "cpu", Gpu: "gpu", Memory: "ram", Storage: "drive", Network: "modem" };
 // the shape only (picked from the processor's own name); no socket is written on the part
 export const socketOf = (n) => /threadripper|epyc|xeon/i.test(n) ? "TR" : /core\s*ultra|ultra\s*\d/i.test(n) ? "Ultra" : /intel|core\s*i|pentium|celeron/i.test(n) ? "Intel" : /ryzen\s*(?:[3579]\s*)?[789]\d{3}/i.test(n) ? "AM5" : "AM4";
 export const drawing = (kind) => {
