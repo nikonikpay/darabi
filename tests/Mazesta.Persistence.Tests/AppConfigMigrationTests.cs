@@ -38,4 +38,11 @@ public class AppConfigMigrationTests
         var o = new SchemaMigrator(AppConfig.Migrations).Migrate(doc, 4, out var steps);
         Assert.Equal(1, steps); Assert.Equal((60, 60, 15, 98, 88), ((int)o["trayIdleIntervalMinutes"]!, (int)o["trayWatchIntervalSeconds"]!, (int)o["trayHealthIntervalMinutes"]!, (int)o["trayCpuAlertC"]!, (int)o["trayGpuAlertC"]!));
     }
+    [Fact] public void Old_default_shortcuts_move_and_a_chosen_one_stays()
+    {
+        var o = new Migration6To7().Apply(JsonNode.Parse("""{"fileSearchKey":"Ctrl+Alt+F","quickSearchKey":"Ctrl+Space","radialMenuKey":"Ctrl+Alt+W"}""")!.AsObject());
+        Assert.Equal(["Ctrl+Alt+Shift+F", "Ctrl+Alt+F", "Ctrl+Space"], new[] { "fileSearchKey", "quickSearchKey", "radialMenuKey" }.Select(k => o[k]!.ToString()));
+        var d = new AppConfig(); Assert.Equal((d.FileSearchKey, d.QuickSearchKey, d.RadialMenuKey), (o["fileSearchKey"]!.ToString(), o["quickSearchKey"]!.ToString(), o["radialMenuKey"]!.ToString()));
+        Assert.Equal("Win+F8", new Migration6To7().Apply(JsonNode.Parse("""{"radialMenuKey":"Win+F8"}""")!.AsObject())["radialMenuKey"]!.ToString());
+    }
 }

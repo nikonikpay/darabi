@@ -2,7 +2,7 @@ using System.Diagnostics; using System.Drawing.Drawing2D; using System.Globaliza
 namespace Mazesta.Tray.FileSearch;
 
 /// <summary>
-/// The search for everything (Ctrl+Space): one box in the middle of the screen; the best match, programs, pages of Windows and Mazesta's own tools first, then
+/// The search for everything (Ctrl+Alt+F): one box in the middle of the screen; the best match, programs, pages of Windows and Mazesta's own tools first, then
 /// every matching file with its folder, size and date (the index is <see cref="SearchForm"/>'s). It hides when another
 /// window is clicked. The keyboard stays in the box; the list is only moved and drawn, its headings are rows no key or click can choose. The filters show while something is typed (Tab goes to them):
 /// with one set, only files are listed, also with nothing typed. What was opened before comes first among what fits.
@@ -307,9 +307,9 @@ internal sealed class QuickForm : Popup
 
     private FileRow RowOf(string path, string name, string folder, bool dir, long size, long ticks)
     {
-        string ext = dir ? "" : Path.GetExtension(name).ToLowerInvariant(); Bitmap? icon = null;
+        string ext = dir ? "" : Path.GetExtension(name).ToLowerInvariant(); bool own = ext is ".exe" or ".lnk" or ".ico" or ".scr"; string kindKey = dir ? @"\dir" : own ? path : ext;
         if (_icons.Count > 3000) _icons.Clear();
-        if (ext is ".exe" or ".lnk" or ".ico" or ".scr" && !_icons.TryGetValue(path, out icon)) _icons[path] = icon = SearchForm.ShellIcon(path, ext, false, true);   // a program's own picture; the rest get a sign of their kind
+        if (!_icons.TryGetValue(kindKey, out var icon)) _icons[kindKey] = icon = SearchForm.ShellIcon(path, ext, dir, own, true);   // Windows' colour picture: a program's own, the rest by their kind; the yellow sign only when there is none
         int kind = Array.FindIndex(SearchForm.Kinds, k => k.Contains(ext)); string glyph = dir ? "\uF12B" : kind >= 0 ? KindGlyphs[kind] : "\uE7C3";
         return new(path, name, folder, size < 0 ? "" : SearchForm.Bytes(size), ticks == 0 ? "" : new DateTime(ticks, DateTimeKind.Utc).ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture), glyph, icon, dir);
     }

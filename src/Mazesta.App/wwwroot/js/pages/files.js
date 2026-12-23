@@ -146,7 +146,7 @@ export function colorBox(i) {
 export function searchBox(i) {
   const msg = h("p", { class: "msg", "aria-live": "polite" }), how = h("p", { class: "note" }, t("Files_Search_How"));
   const label = h("span", {}, t("Files_Search_Open"));
-  const quickLabel = h("span", {}, t("Files_Search_Quick", "Ctrl+Space"));
+  const quickLabel = h("span", {}, t("Files_Search_Quick", "Ctrl+Alt+F"));
   const button = (method, cls, text) => h("button", { class: cls, onclick: async () => {
     const r = await call(method);
     msg.className = r.open ? "msg" : "msg fail";

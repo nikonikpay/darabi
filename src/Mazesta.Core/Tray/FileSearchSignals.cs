@@ -8,17 +8,17 @@ public static class FileSearchSignals
 {
     public const string Show = @"Local\Mazesta.FileSearch.Show";
     public const string Settings = @"Local\Mazesta.FileSearch.Settings";
-    public const string DefaultKey = "Ctrl+Alt+F";
+    public const string DefaultKey = "Ctrl+Alt+Shift+F";
     /// <summary>Opens the search for everything (programs, Windows' pages, tools and files), beside the file search's own window.</summary>
     public const string Quick = @"Local\Mazesta.Quick.Show";
-    public const string DefaultQuickKey = "Ctrl+Space";
+    public const string DefaultQuickKey = "Ctrl+Alt+F";
     /// <summary>Opens the tray's per-program volume panel.</summary>
     public const string Mixer = @"Local\Mazesta.Mixer.Show";
     /// <summary>Starts the tray's screen colour picker.</summary>
     public const string ColorPick = @"Local\Mazesta.Color.Pick";
     /// <summary>Opens the tray's round menu at the pointer.</summary>
     public const string Wheel = @"Local\Mazesta.Wheel.Show";
-    public const string DefaultWheelKey = "Ctrl+Alt+W";
+    public const string DefaultWheelKey = "Ctrl+Space";
     /// <summary>Opens the tray's converter (pictures, PDF, Photoshop files) with nothing chosen yet.</summary>
     public const string Convert = @"Local\Mazesta.Convert.Show";
     /// <summary>Opens the tray's disk-space window.</summary>

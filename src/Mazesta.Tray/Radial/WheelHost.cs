@@ -2,7 +2,7 @@ using System.Runtime.InteropServices; using Mazesta.Core.Tray; using Mazesta.Per
 namespace Mazesta.Tray.Radial;
 
 /// <summary>
-/// The round menu's shortcut (Ctrl+Alt+W by default), its switch in the settings and the app's button (a named event Windows waits on). Off, the shortcut is given back.
+/// The round menu's shortcut (Ctrl+Space by default), its switch in the settings and the app's button (a named event Windows waits on). Off, the shortcut is given back.
 /// A shortcut another program holds is asked for again every 10 s, as the search's is, and the tray's menu says so. Nothing runs while the menu is closed.
 /// </summary>
 internal sealed class WheelHost : IDisposable

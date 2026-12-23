@@ -5,8 +5,8 @@ public sealed record OverlaySetLook(string Layout, double Scale, double Opacity,
 public sealed record ChartWindowConfig(string SensorId, WindowPlacement? Placement, int WindowMinutes);
 public sealed class AppConfig : IVersionedDocument
 {
-    public const int CurrentSchemaVersion = 6;
-    public static IReadOnlyList<IMigration> Migrations { get; } = [new Migration0To1(), new Migration1To2(), new Migration2To3(), new Migration3To4(), new Migration4To5(), new Migration5To6()];
+    public const int CurrentSchemaVersion = 7;
+    public static IReadOnlyList<IMigration> Migrations { get; } = [new Migration0To1(), new Migration1To2(), new Migration2To3(), new Migration3To4(), new Migration4To5(), new Migration5To6(), new Migration6To7()];
     public int SchemaVersion { get; set; } = CurrentSchemaVersion;
     public string Language { get; set; } = "fa";
     /// <summary>Which install's language choice this user's settings have already taken over (see <see cref="SetupChoice"/>); empty for none.</summary>
@@ -180,6 +180,18 @@ public sealed class Migration5To6 : IMigration
         if (o["overlayLayout"] is JsonValue l && l.TryGetValue<string>(out var look) && look is "list" or "load") o["overlayLayout"] = "orbit";   // "load" (System load) went: Orbit + shows the same
         // The game set, never hand-picked, takes the new one with its charts and rings.
         if (o["overlayPreset"]?.ToString() is null or "game") o.Remove("overlayItems");
+        return o;
+    }
+}
+/// <summary>The round menu takes Ctrl+Space, the search for everything Ctrl+Alt+F and the file search Ctrl+Alt+Shift+F. A shortcut still on its old default moves; a chosen one stays.</summary>
+public sealed class Migration6To7 : IMigration
+{
+    public int From => 6;
+    public JsonObject Apply(JsonObject d)
+    {
+        var o = (JsonObject)d.DeepClone();
+        void Move(string key, string old, string now) { if (o[key]?.ToString() == old) o[key] = now; }
+        Move("fileSearchKey", "Ctrl+Alt+F", "Ctrl+Alt+Shift+F"); Move("quickSearchKey", "Ctrl+Space", "Ctrl+Alt+F"); Move("radialMenuKey", "Ctrl+Alt+W", "Ctrl+Space");
         return o;
     }
 }

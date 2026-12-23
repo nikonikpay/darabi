@@ -224,10 +224,10 @@ internal sealed class SearchForm : Popup
         _iconOf[key] = i; return i;
     }
 
-    /// <summary>Windows' small picture of a folder, of a kind of file (by its extension), or (<paramref name="own"/>) of the file itself.</summary>
-    internal static Bitmap? ShellIcon(string path, string ext, bool dir, bool own)
+    /// <summary>Windows' picture (16 pixels, or 32 when <paramref name="large"/>) of a folder, of a kind of file (by its extension), or (<paramref name="own"/>) of the file itself.</summary>
+    internal static Bitmap? ShellIcon(string path, string ext, bool dir, bool own, bool large = false)
     {
-        var info = new ShFileInfo(); uint flags = 0x100 | 0x1 | (own ? 0u : 0x10u) /* ICON | SMALLICON | USEFILEATTRIBUTES (the kind, not the file) */;
+        var info = new ShFileInfo(); uint flags = 0x100 | (large ? 0u : 0x1u) | (own ? 0u : 0x10u) /* ICON | SMALLICON | USEFILEATTRIBUTES (the kind, not the file) */;
         if (SHGetFileInfo(own ? path : dir ? "folder" : "file" + ext, dir ? 0x10u : 0x80u, ref info, (uint)Marshal.SizeOf<ShFileInfo>(), flags) == 0 || info.Icon == 0) return null;
         try { using var icon = Icon.FromHandle(info.Icon); return icon.ToBitmap(); } finally { DestroyIcon(info.Icon); }
     }

@@ -2,7 +2,7 @@ using System.Runtime.InteropServices; using Mazesta.Core.Search; using Mazesta.C
 namespace Mazesta.Tray.FileSearch;
 
 /// <summary>
-/// The quick searches in the tray, the file search (Ctrl+Alt+F) and the search for everything (Ctrl+Space): their shortcuts, the app's signals (<see cref="FileSearchSignals"/>) and,
+/// The quick searches in the tray, the file search (Ctrl+Alt+Shift+F) and the search for everything (Ctrl+Alt+F): their shortcuts, the app's signals (<see cref="FileSearchSignals"/>) and,
 /// while they are on, the drives' index both read and the two windows. Turned off in the settings, the index is dropped and its memory returned; turned on,
 /// the drives are read again. Waiting for the signals costs nothing: Windows calls back when one is set.
 /// </summary>
@@ -18,7 +18,7 @@ internal sealed class FileSearchHost : IDisposable
     /// <summary>The settings were read again (the app says so with one event for all the tray's shortcuts).</summary>
     public event Action? SettingsRead;
     public bool On => _drives is not null;
-    /// <summary>The shortcut's text for the menu ("Ctrl+Alt+F"), or null while the search is off.</summary>
+    /// <summary>The shortcut's text for the menu ("Ctrl+Alt+Shift+F"), or null while the search is off.</summary>
     public string? Shortcut => On ? _key?.ToString() : null;
     public string? QuickShortcut => On ? _quickKey?.ToString() : null;
 

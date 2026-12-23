@@ -43,7 +43,7 @@ public sealed record TrayIntervals(int FirstCheckSeconds, int IdleMinutes, int W
     }
 }
 
-/// <summary>The quick searches' switch and their two shortcuts, read straight from appconfig.json for the tray (missing or damaged: on, Ctrl+Alt+F and Ctrl+Space).</summary>
+/// <summary>The quick searches' switch and their two shortcuts, read straight from appconfig.json for the tray (missing or damaged: on, Ctrl+Alt+Shift+F and Ctrl+Alt+F).</summary>
 public static class FileSearchFile
 {
     public static (bool On, Mazesta.Core.Tray.Hotkey Key, Mazesta.Core.Tray.Hotkey Quick) Read(string configFile)
@@ -60,7 +60,7 @@ public static class FileSearchFile
     }
 }
 
-/// <summary>The round menu's switch and shortcut, read as the searches' are (missing or damaged: on, Ctrl+Alt+W).</summary>
+/// <summary>The round menu's switch and shortcut, read as the searches' are (missing or damaged: on, Ctrl+Space).</summary>
 public static class WheelFile
 {
     public static (bool On, Mazesta.Core.Tray.Hotkey Key) Read(string configFile)
