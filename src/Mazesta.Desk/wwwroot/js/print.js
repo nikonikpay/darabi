@@ -193,10 +193,12 @@ function printBuildSheet(b) {
 }
 
 function printReceipt(j) {
+  if (isTemp(j.id)) return toast('این پرونده هنوز شماره ندارد؛ بعد از رسیدن به سایت این کار شدنی است.', 'err');
   printWindow('رسید ' + j.service_no, { kind: 'receipt', keys: ['receipt'], build: (key, o, more) => receiptSheet(j, o, more) });
 }
 
 async function printLabel(kind, id) {
+  if (isTemp(id)) return toast('این پرونده هنوز شماره ندارد؛ بعد از رسیدن به سایت این کار شدنی است.', 'err');
   try {
     const d = await GET(`staff/label/${kind}/${id}`);
     printWindow('برچسب ' + d.number, { kind: 'label', keys: ['label'], build: () => h('div', { class: 'label' }, h('div', { class: 'lhead' }, h('div', { class: 'lnum lat' }, d.number), h('div', { class: 'lqr', html: qrSvg(d.qr) })),

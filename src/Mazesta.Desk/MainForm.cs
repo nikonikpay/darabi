@@ -69,8 +69,9 @@ internal sealed class MainForm : Form
             switch (Str("op"))
             {
                 case "api": { string method = Str("method"), path = Str("path"), body = Str("body"); reply = Pack(await Task.Run(() => _site.CallAsync(method, path, body, _closing.Token))); break; }   // off the window's thread: reading the copy must not hold the screen
-                case "queue": reply = new { status = 200, data = new { pending = _site.Queue.Pending, conflicts = _site.TakeConflicts(), refused = _site.Queue.Refused.Select(q => new { q.Id, q.Path, q.Error, at = q.At.ToString("yyyy-MM-dd HH:mm") }) } }; break;
+                case "queue": reply = new { status = 200, data = new { pending = _site.Queue.Pending, conflicts = _site.TakeConflicts(), refused = _site.Queue.Refused.Select(q => new { q.Id, q.Path, q.Error, at = q.At.ToString("yyyy-MM-dd HH:mm"), record = q.Temp > 0 ? q.Temp : SiteSession.IdOf(q.Body) }) } }; break;
                 case "flush": { var f = await _site.FlushAsync(_closing.Token); reply = new { status = 200, data = new { f.Sent, f.Refused, f.Stopped, pending = _site.Queue.Pending } }; break; }
+                case "waiting": { var w = long.TryParse(Str("record"), out long temp) ? _site.Making(temp) : null; reply = new { status = 200, data = new { id = w?.Id, error = w?.Error } }; break; }   // the call that makes this record, while the site has not booked it
                 case "discard": _site.Queue.Discard(Str("queueId")); reply = new { status = 200 }; break;
                 case "login": reply = Pack(await _site.LoginAsync(Str("username"), Str("password"), _closing.Token)); break;
                 // the page asks for the copy to be brought up to date before it opens (and from its button); off the window's thread, so the progress it asks for meanwhile is answered

@@ -139,8 +139,8 @@ function liveFind(input) {
     try {
       const r = await GET('staff/find' + qs({ q: qv })); if (my !== seq) return; clear(res);
       r.customers.forEach(c => res.append(h('button', { type: 'button', class: 'opt', onclick: () => go('#/customer/' + c.id) }, h('b', {}, c.name), ' ', h('span', { class: 'lat muted' }, c.mobile || ''))));
-      r.jobs.forEach(j => res.append(h('button', { type: 'button', class: 'opt', onclick: () => go('#/job/' + j.id) }, 'سرویس ', h('b', { class: 'lat' }, j.service_no || j.number), ' ', j.customer_name || '', ' ', h('span', { class: 'muted' }, j.device || ''))));
-      r.builds.forEach(b => res.append(h('button', { type: 'button', class: 'opt', onclick: () => go('#/build/' + b.id) }, 'سیستم ', h('b', { class: 'lat' }, b.number || ''), ' ', b.customer_name || '', ' ', h('span', { class: 'muted' }, b.title || ''))));
+      r.jobs.forEach(j => res.append(h('button', { type: 'button', class: 'opt', onclick: () => go('#/job/' + j.id) }, 'سرویس ', h('b', { class: 'lat' }, numOf(j)), ' ', j.customer_name || '', ' ', h('span', { class: 'muted' }, j.device || ''))));
+      r.builds.forEach(b => res.append(h('button', { type: 'button', class: 'opt', onclick: () => go('#/build/' + b.id) }, 'سیستم ', h('b', { class: 'lat' }, numOf(b)), ' ', b.customer_name || '', ' ', h('span', { class: 'muted' }, b.title || ''))));
       if (!res.children.length) res.append(h('div', { class: 'opt muted' }, 'چیزی پیدا نشد.'));
       res.hidden = false;
     } catch (e) { }
@@ -190,7 +190,7 @@ async function route(ev) {
   // the page being left stays until the new one is ready: with the records on this PC that is a moment, and nothing blinks
   const slow = soft ? 0 : setTimeout(() => { if (my === routeSeq) clear(main).append(h('div', { class: 'loading', role: 'status' }, 'در حال بارگذاری…')); }, 150);
   try {
-    const m = path.match(r ? r[0] : /^$/); const el = r ? await r[1](m, q) : h('p', {}, 'صفحه پیدا نشد.'); clearTimeout(slow); if (my !== routeSeq) return;
+    const m = path.match(r ? r[0] : /^$/); const el = r ? await r[1](m, q) : h('p', {}, 'صفحه پیدا نشد.'), note = await waitingNote(path); clearTimeout(slow); if (my !== routeSeq) return; if (note) el.prepend(note);
     // a list's own search: only the rows change; the box being typed in stays (with what was typed meanwhile, the caret and the focus)
     const old = soft && $('.filters input[type=search]', main), nw = old && $('.filters input[type=search]', el);
     if (nw) { const f = document.activeElement === old, a = old.selectionStart, b = old.selectionEnd; nw.replaceWith(old); clear(main).append(el); if (f) { old.focus(); old.setSelectionRange(a, b); } }
@@ -270,6 +270,15 @@ async function pickDialog(v, entity, id, area) {
 /* ---------- small shared pieces ---------- */
 // several customers or products entered in a row: saved, and an empty form is ready again with the caret in it
 const nextBtn = () => h('button', { class: 'btn', name: 'again', value: '1' }, 'ذخیره و بعدی'), again = e => { const y = !!(e.submitter && e.submitter.name === 'again'); if (y) S.hash = ''; return y; };
+// a record saved without the site: a number of this PC's until the site gives it one (OfflineQueue)
+const isTemp = id => +id >= 8e15, WAITS = 'در صف ارسال', waits = x => x.pending ? h('span', { class: 'pill warn', title: 'هنوز به سایت نرسیده؛ با وصل شدن خودکار فرستاده می‌شود.' }, WAITS) : null;
+const numOf = x => x.number || x.service_no || (x.pending ? WAITS : '');
+async function waitingNote(path) {
+  const m = /\/(\d{16})$/.exec(path); if (!m || !isTemp(m[1])) return null;
+  const r = await bridge.waiting(m[1]); if (r.status !== 200 || !r.data || !r.data.id) return null;   // booked meanwhile: the page is the site's record
+  return h('div', { class: 'panel row waitnote' + (r.data.error ? ' err' : ''), role: 'status' }, h('span', {}, r.data.error ? 'سایت این پرونده را نپذیرفت: ' + r.data.error + ' — اصلاح و دوباره ذخیره کنید.' : 'این پرونده هنوز به سایت نرسیده است؛ با وصل شدن خودکار فرستاده می‌شود و شماره می‌گیرد. می‌توانید ویرایشش کنید.'),
+    h('button', { type: 'button', class: 'btn sm', onclick: async () => { if (!await ask('این پرونده فقط روی همین کامپیوتر است و هنوز به سایت نرسیده. از صف حذف شود؟', 'حذف')) return; await bridge.discard(r.data.id); S.dirty = false; history.back(); } }, 'حذف از صف'));
+}
 const pill = (t, kind) => h('span', { class: 'pill ' + (kind || '') }, t);
 const statusKind = s => ({ delivered: 'ok', tested: 'ok', ready: 'ok', cancelled: 'bad' }[s] || '');
 const title = (t, ...actions) => h('div', { class: 'title' }, h('h2', {}, t), h('div', { class: 'row' }, actions));
@@ -325,8 +334,8 @@ async function viewFind(q) {
   if (sq.length >= 3) out.append(later(GET('staff/serial' + qs({ q: sq })), traced)); else if (!found) out.append(none());
   return out;
 }
-const buildsTable = rows => table(['فاکتور', 'مشتری', 'سیستم', 'وضعیت', 'تاریخ'], rows.map(b => clickRow('#/build/' + b.id, [h('b', { class: 'lat' }, b.number), b.customer_name || '', b.title, pill(b.statusText, statusKind(b.status)), h('span', { class: 'lat' }, b.sold_at_j)])));
-const jobsTable = rows => table(['شماره', 'مشتری', 'دستگاه', 'وضعیت', 'پذیرش', 'مبلغ'], rows.map(j => clickRow('#/job/' + j.id, [h('b', { class: 'lat' }, j.service_no), j.customer_name || '', j.device, pill(j.statusText, statusKind(j.status)), h('span', { class: 'lat' }, j.received_at_j), j.total != null ? money(j.total) : ''])));
+const buildsTable = rows => table(['فاکتور', 'مشتری', 'سیستم', 'وضعیت', 'تاریخ'], rows.map(b => clickRow('#/build/' + b.id, [h('b', { class: 'lat' }, b.number || (b.pending ? '—' : '')), b.customer_name || '', b.title, [pill(b.statusText, statusKind(b.status)), waits(b)], h('span', { class: 'lat' }, b.sold_at_j)])));
+const jobsTable = rows => table(['شماره', 'مشتری', 'دستگاه', 'وضعیت', 'پذیرش', 'مبلغ'], rows.map(j => clickRow('#/job/' + j.id, [h('b', { class: 'lat' }, j.service_no || (j.pending ? '—' : '')), j.customer_name || '', j.device, [pill(j.statusText, statusKind(j.status)), waits(j)], h('span', { class: 'lat' }, j.received_at_j), j.total != null ? money(j.total) : ''])));
 
 async function viewList(kind, q) {
   const page = Math.max(1, +q.get('page') || 1), isJob = kind === 'job', base = isJob ? '#/jobs' : '#/builds';
@@ -341,7 +350,7 @@ async function viewCustomers(q) {
   const roleChips = h('div', { class: 'chips' }, h('button', { class: 'chip' + (role ? '' : ' on'), onclick: () => { location.hash = '#/customers' + qs({ q: q.get('q') }); } }, 'همه'), Object.entries(PARTY_ROLES).map(([k, t]) => h('button', { class: 'chip' + (role === k ? ' on' : ''), onclick: () => { location.hash = '#/customers' + qs({ q: q.get('q'), role: k }); } }, t.split(' (')[0])));
   const hrefOf = p => { const x = new URLSearchParams(q); x.set('page', p); return '#/customers?' + x; };
   return h('div', {}, title('مشتری‌ها', can('customers', 2) ? h('a', { class: 'btn primary', href: '#/customer/new' }, '+ مشتری تازه') : null), h('div', { class: 'row' }, filterBar(q, '#/customers', null, 'نام، موبایل، کد ملی…'), roleChips),
-    table(['نام', 'موبایل', 'گروه', 'فهرست‌ها', 'سیستم', 'سرویس'], r.items.map(c => clickRow('#/customer/' + c.id, [c.name, h('span', { class: 'lat' }, c.mobile), c.groupText, (c.roles || []).filter(k => k !== 'customer').map(k => pill(PARTY_ROLES[k].split(' (')[0])), c.builds, c.jobs]))), pager(r.total, r.per, page, hrefOf));
+    table(['نام', 'موبایل', 'گروه', 'فهرست‌ها', 'سیستم', 'سرویس'], r.items.map(c => clickRow('#/customer/' + c.id, [[c.name, ' ', waits(c)], h('span', { class: 'lat' }, c.mobile), c.groupText, (c.roles || []).filter(k => k !== 'customer').map(k => pill(PARTY_ROLES[k].split(' (')[0])), c.builds, c.jobs]))), pager(r.total, r.per, page, hrefOf));
 }
 
 /* ---------- customer ---------- */
@@ -359,7 +368,7 @@ async function viewCustomer(id, q) {
   const form = h('form', { class: 'panel grid', onsubmit: async e => {
     e.preventDefault();
     const body = { id: isNew ? 0 : c.id, updated: c.updated, mobiles: mobs.get().map(r => digits(r.number).trim()).filter(Boolean), roles: Object.keys(PARTY_ROLES).filter((k, i) => $('input', roleBoxes[i]).checked), accounts: accs.get().filter(r => r.no.trim()).map(r => Object.assign(r, { no: digits(r.no).trim() })) }; if (!body.roles.length) body.roles = ['customer']; for (const k of ['name', 'phone', 'national_id', 'email', 'address', 'notes', 'group']) body[k] = f[k].value;
-    try { const s = await POST('staff/customers', body); toast('ذخیره شد.'); if (again(e)) return route(); location.hash = '#/customer/' + s.id; if (!isNew) route(); } catch (err) { fail(err); }
+    try { const s = await POST('staff/customers', body); if (!s.queued) toast('ذخیره شد.'); if (again(e)) return route(); location.hash = s.id ? '#/customer/' + s.id : '#/customers'; if (!isNew) route(); } catch (err) { fail(err); }
   } },
     field('نام', mk('name', '', { required: true })), h('div', { class: 'field' }, h('span', {}, 'موبایل‌ها'), mobs.el, h('small', {}, 'اولی شمارهٔ اصلی و پیامک است؛ مشتری با هر کدام وارد صفحه‌اش می‌شود')), field('تلفن', mk('phone', '', { dir: 'ltr' })), field('کد ملی', mk('national_id', '', { dir: 'ltr' })),
     field('ایمیل', mk('email', '', { dir: 'ltr' })), field('گروه', f.group), h('div', { class: 'field wide' }, h('span', {}, 'در کدام فهرست‌ها بیاید'), h('div', { class: 'ticks' }, roleBoxes), h('small', {}, 'فروشنده و گارانتی در فاکتور خرید و ارسال به گارانتی پیشنهاد می‌شود؛ «صاحب حساب» در «به حساب چه کسی ریخت» دریافت‌ها. هر مشتری چند فهرست را با هم می‌تواند داشته باشد.')),
@@ -500,8 +509,8 @@ async function viewBuild(id, q) {
     const body = Object.assign({ id: isNew ? 0 : b.id, updated: b.updated, invoice_no: digits(f.invoice.value), sold_at: f.sold.value, status: f.status.value, notes: f.notes.value, force }, picker.body(), ro ? {} : Object.assign({ device_type: f.dtype.value }, soft.body(), checks.body()));
     if (isNew || can('builds', 2)) body.parts = parts.get().map(priceNum);
     try {
-      const r = await POST('staff/builds', body); toast(isNew ? 'ثبت شد: فاکتور ' + r.number : 'ذخیره شد.'); (r.warnings || []).forEach(w => toast(w, 'err'));
-      if (isNew) location.hash = '#/build/' + r.id; else route();
+      const r = await POST('staff/builds', body); if (!r.queued) toast(isNew ? 'ثبت شد: فاکتور ' + r.number : 'ذخیره شد.'); (r.warnings || []).forEach(w => toast(w, 'err'));
+      if (isNew) location.hash = r.id ? '#/build/' + r.id : '#/builds'; else route();
     } catch (err) {
       if (err.status === 409 && err.data && err.data.duplicate) { if (await ask(err.message + ' با همین شماره ثبت شود؟', 'ثبت کن')) { force = true; save(e); } } else if (err.status === 409) { toast(err.message, 'err'); if (await ask('رکورد را دوباره بارگذاری کنم؟ (تغییرات این صفحه از بین می‌رود)', 'بارگذاری')) route(); } else fail(err);
     }
@@ -510,7 +519,7 @@ async function viewBuild(id, q) {
     h('button', { type: 'button', class: 'btn', onclick: () => printBuildSheet(b) }, 'برگهٔ اسمبل'),
     can('tests') ? h('button', { type: 'button', class: 'btn', onclick: () => reportDialog('build', b) }, b.report_id ? 'گزارش تست ✓' : 'گزارش تست') : null,
     can('accounting', 2) ? h('button', { type: 'button', class: 'btn', onclick: async () => { try { const v = await POST('staff/invoices/from-build', { build_id: b.id }); location.hash = '#/invoice/' + v.id; } catch (e) { fail(e); } } }, 'فاکتور فروش') : null);
-  const page = h('div', {}, title(isNew ? 'سیستم نو' : `سیستم ${b.number}`, actions),
+  const page = h('div', {}, title(isNew ? 'سیستم نو' : `سیستم ${numOf(b)}`, actions),
     h('form', { class: 'panel grid', onsubmit: save }, h('div', { class: 'wide' }, h('label', { class: 'lbl' }, 'مشتری'), picker.el), field('شمارهٔ فاکتور حسابداری', f.invoice, 'سیستم نو با شمارهٔ فاکتور و نام خریدار شناخته می‌شود'), field('تاریخ فروش', f.sold), field('وضعیت', f.status), field('نوع دستگاه', f.dtype),
       h('div', { class: 'wide' }, h('label', { class: 'lbl' }, 'قطعات'), parts.el), checks.el,
       soft.el, mediaLinks(b.media), field('یادداشت', f.notes, '', 'wide'), ro && !(can('tests', 2) && can('builds')) ? null : h('div', { class: 'row wide' }, h('button', { class: 'btn primary' }, 'ذخیره'))));
@@ -555,7 +564,7 @@ async function viewJob(id, q) {
     const body = Object.assign({ id: isNew ? 0 : j.id, updated: j.updated, device: f.device.value, device_serial: f.serial.value, device_type: f.dtype.value, media: mediaOf(f.media), complaint: f.complaint.value, work_done: f.work.value, status: f.status.value, received_at: f.recv.value, due_at: f.due.value,
       invoice_no: digits(f.invoice.value), notes: f.notes.value, is_mazesta: $('input', f.maz).checked, has_warranty: $('input', f.war).checked, parts: parts.get().map(priceNum), recv: recv.get() }, picker.body(), ro ? {} : Object.assign(soft.body(), checks.body()));
     if (money2) { Object.assign(body, { labor_price: digits(f.labor.value), discount: digits(f.discount.value), paid: digits(f.paid.value), paid_note: f.paidNote.value, pays: pays.get().map(p => Object.assign(p, { amount: digits(p.amount) })) }); }
-    try { const r = await POST('staff/jobs', body); toast(isNew ? 'ثبت شد: ' + r.service_no : 'ذخیره شد.'); if (isNew) { S.after = () => offerPrint(r); location.hash = '#/job/' + r.id; } else route(); }
+    try { const r = await POST('staff/jobs', body); if (!r.queued) toast(isNew ? 'ثبت شد: ' + r.service_no : 'ذخیره شد.'); if (isNew) { if (!r.queued) S.after = () => offerPrint(r); location.hash = r.id ? '#/job/' + r.id : '#/jobs'; } else route(); }
     catch (err) { if (err.status === 409) { toast(err.message, 'err'); if (await ask('رکورد را دوباره بارگذاری کنم؟ (تغییرات این صفحه از بین می‌رود)', 'بارگذاری')) route(); } else fail(err); }
   };
   const actions = isNew ? null : h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn', onclick: () => historyDialog('job', j.id, 'jobs') }, 'تاریخچه'), h('button', { type: 'button', class: 'btn', onclick: () => printLabel('job', j.id) }, 'چاپ برچسب'), h('button', { type: 'button', class: 'btn', onclick: () => printReceipt(j) }, 'چاپ رسید'),
@@ -564,7 +573,7 @@ async function viewJob(id, q) {
     h('div', { class: 'sum' }, h('span', {}, 'هزینهٔ قطعات'), out.parts), h('div', { class: 'sum big' }, h('span', {}, 'هزینهٔ نهایی (از مشتری)'), out.total), h('div', { class: 'sum' }, h('span', {}, 'سود خدمات'), out.svc),
     S.cfg.costSeen ? h('div', { class: 'sum' }, h('span', {}, 'سود قطعات'), out.profit) : null, field('شمارهٔ فاکتور', f.invoice),
     pays ? h('div', { class: 'wide' }, h('label', { class: 'lbl' }, 'دریافت‌های مشتری'), pays.el) : null) : field('شمارهٔ فاکتور', f.invoice);
-  const el = h('div', {}, title(isNew ? 'پذیرش سرویس' : `سرویس ${j.service_no}`, actions),
+  const el = h('div', {}, title(isNew ? 'پذیرش سرویس' : `سرویس ${numOf(j)}`, actions),
     h('form', { class: 'panel grid', onsubmit: save }, h('div', { class: 'wide' }, h('label', { class: 'lbl' }, 'مشتری'), picker.el), field('نوع دستگاه', f.dtype), field('وضعیت', f.status), field('تاریخ پذیرش', f.recv), field('تاریخ قول تحویل', f.due), devBox,
       h('div', { class: 'checks' }, f.maz, f.war), field('مشکل اعلام‌شده', f.complaint, '', 'wide'), field('کار انجام‌شده', f.work, '', 'wide'),
       checks.el, h('div', { class: 'wide' }, h('label', { class: 'lbl' }, 'قطعات دیگری که مشتری تحویل داده'), recv.el), h('div', { class: 'wide' }, h('label', { class: 'lbl' }, 'قطعات اضافه‌شده'), parts.el),
@@ -581,6 +590,7 @@ function offerPrint(job) {
 
 /* ---------- SMS receipt (printing is in print.js) ---------- */
 async function sendReceipt(kind, id) {
+  if (isTemp(id)) return toast('این پرونده هنوز شماره ندارد؛ بعد از رسیدن به سایت این کار شدنی است.', 'err');
   if (!S.cfg.receiptReady) return toast('پیامک روی سایت فعال نیست یا اجازهٔ فرستادن ندارید.', 'err');
   if (!await ask('پیامک رسید برای مشتری فرستاده شود؟', 'بفرست')) return;
   try { const r = await POST('staff/sms/receipt', { kind, id }); toast('پیامک به ' + r.to + ' فرستاده شد.'); } catch (e) { fail(e); }
@@ -651,7 +661,7 @@ function priceCell(p, key, fallback) {
   const inp = h('input', { class: 'lat price', dir: 'ltr', inputmode: 'numeric', value: p[key] == null ? '' : Number(p[key]).toLocaleString('en-US'), placeholder: fallback == null ? '' : Number(fallback).toLocaleString('en-US') });
   inp.onchange = async () => {
     const v = digits(inp.value).replace(/[^\d]/g, ''), was = p[key] == null ? '' : String(p[key]); if (v === was) return;
-    try { const s = await POST('staff/products', { id: p.id, updated: p.updated, [key]: v }); p.updated = s.updated; p[key] = s[key]; inp.value = s[key] == null ? '' : Number(s[key]).toLocaleString('en-US'); toast('قیمت ذخیره شد.'); }
+    try { const s = Object.assign({ updated: p.updated, [key]: v }, await POST('staff/products', { id: p.id, updated: p.updated, [key]: v })); p.updated = s.updated; p[key] = s[key]; inp.value = s[key] == null ? '' : Number(s[key]).toLocaleString('en-US'); if (!s.queued) toast('قیمت ذخیره شد.'); }
     catch (e) { inp.value = was === '' ? '' : Number(was).toLocaleString('en-US'); fail(e); }
   };
   return inp;
@@ -681,7 +691,7 @@ async function viewProduct(id) {
     e.preventDefault();
     const body = { id: isNew ? 0 : p.id, updated: p.updated, name: f.name.value, category: f.category.value, brand: f.brand.value, sku: f.sku.value, sell_price: digits(f.sell.value), warranty_months: digits(f.w.value), warranty_type: f.wt.value, shop_on: f.shopOn.checked ? 1 : 0, shop_price: digits(f.shopPrice.value), shop_sale_price: digits(f.sale.value), notes: f.notes.value };
     if (f.buy && S.cfg.costEdit) body.buy_price = digits(f.buy.value);
-    try { const s = await POST('staff/products', body); toast('ذخیره شد.'); if (again(e)) route(); else if (isNew) location.hash = '#/product/' + s.id; else route(); } catch (err) { fail(err); }
+    try { const s = await POST('staff/products', body); if (!s.queued) toast('ذخیره شد.'); if (again(e)) route(); else if (isNew) location.hash = s.id ? '#/product/' + s.id : '#/stock'; else route(); } catch (err) { fail(err); }
   };
   const regular = () => +digits(f.shopPrice.value).replace(/\D/g, '') || +digits(f.sell.value).replace(/\D/g, '') || 0;   // the discount is taken off the shop price, else the selling price
   f.pct.oninput = () => { const x = +digits(f.pct.value), r = regular(); if (x > 0 && x < 100 && r) f.sale.value = String(Math.round(r * (100 - x) / 100)); };

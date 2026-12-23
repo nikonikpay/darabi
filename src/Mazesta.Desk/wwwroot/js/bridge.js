@@ -32,6 +32,7 @@
     setServer: async server => wv ? send({ op: 'server', server }) : { status: 200, data: { server: dev || server } },
     queue: async () => wv ? send({ op: 'queue' }) : { status: 200, data: { pending: 0, refused: [] } },
     flush: async () => wv ? send({ op: 'flush' }) : { status: 200, data: { sent: 0, refused: 0, stopped: false, pending: 0 } },
+    waiting: async record => wv ? send({ op: 'waiting', record: String(record) }) : { status: 200, data: {} },   // the call that makes a record the site has not booked yet
     discard: async queueId => wv ? send({ op: 'discard', queueId }) : { status: 200 },
     // this PC's copy of the records (the program only): `sync` brings it up to date and answers when done; `syncState` says how far it is
     sync: async () => wv ? send({ op: 'sync' }) : { status: 200, data: { supported: false } },

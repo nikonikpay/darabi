@@ -160,7 +160,7 @@ internal sealed partial class SiteSession : IDisposable
         return (0, null, method == "POST" ? "اتصال به سایت نیست و این کار بدون سایت انجام نمی‌شود (قطعی‌کردن، ابطال و حذف شماره و بررسی سایت را لازم دارند). ثبت و ویرایش پرونده‌ها، پرداخت و فاکتور پیش‌نویس در صف می‌ماند." : r.Error);
     }
 
-    private static long IdOf(string body) => JsonNode.Parse(body) is JsonObject o && o["id"] is JsonValue v && long.TryParse(v.ToString(), out long n) ? n : 0;
+    internal static long IdOf(string body) => JsonNode.Parse(body) is JsonObject o && o["id"] is JsonValue v && long.TryParse(v.ToString(), out long n) ? n : 0;
 
     /// <summary>Puts a save in the queue and answers with the record as it will be (marked "queued"). A new one has a number of its own from now on when the PC's copy can show it; else the answer has no id.</summary>
     private (int Status, JsonElement? Data, string? Error) Wait(string path, string body, string? op)
@@ -169,6 +169,9 @@ internal sealed partial class SiteSession : IDisposable
         var q = Queue.Add(path, body, _user, Origin, op, temp: id <= 0 && shown);
         return Queued(kind, id > 0 ? id : q.Temp, shown);
     }
+
+    /// <summary>The waiting call that makes this record, or null.</summary>
+    public QueuedCall? Making(long temp) => Queue.Making(temp, _user, Origin);
 
     private (int Status, JsonElement? Data, string? Error) Queued(string kind, long id, bool shown)
     {

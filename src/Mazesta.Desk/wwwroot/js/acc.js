@@ -36,7 +36,7 @@ async function viewInvoices(q) {
   const kinds = h('div', { class: 'chips' }, h('button', { class: 'chip' + (kind ? '' : ' on'), onclick: () => go({ kind: '' }) }, 'همه'), Object.entries(A().kinds).map(([k, t]) => h('button', { class: 'chip' + (kind === k ? ' on' : ''), onclick: () => go({ kind: k }) }, t)));
   const add = can('accounting', 2) ? [keyBtn('+ فاکتور فروش', 'F2', () => { location.hash = '#/invoice/new'; }, 'primary'), keyBtn('+ پیش‌فاکتور', 'F11', () => { location.hash = '#/invoice/new?kind=proforma'; }), keyBtn('از پیش‌فاکتور آماده', 'F4', () => pickTemplate()), h('a', { class: 'btn', href: '#/invoice/new?kind=template' }, '+ پیش‌فاکتور آماده')] : [];
   return h('div', {}, title('فاکتورها', ...add), h('div', { class: 'row' }, filterBar(q, '#/invoices', A().statuses, 'شماره، مشتری، کالا یا سریال…'), kinds),
-    table(['نوع', 'تاریخ', 'مشتری / نام', 'وضعیت', 'ردیف', 'مبلغ', 'مانده'], r.items.map(v => clickRow('#/invoice/' + v.id, [kindPill(v), h('span', { class: 'lat' }, v.at_j), v.customer_name || v.title, [stPill(v), v.short && v.short.length ? pill(v.short.length + ' قطعه ناموجود', 'bad') : null], v.lines, money(v.total),
+    table(['نوع', 'تاریخ', 'مشتری / نام', 'وضعیت', 'ردیف', 'مبلغ', 'مانده'], r.items.map(v => clickRow('#/invoice/' + v.id, [kindPill(v), h('span', { class: 'lat' }, v.at_j), v.customer_name || v.title, [stPill(v), waits(v), v.short && v.short.length ? pill(v.short.length + ' قطعه ناموجود', 'bad') : null], v.lines, money(v.total),
       v.kind === 'sale' && v.status === 'final' ? (v.remaining ? h('b', { class: 'err' }, money(v.remaining)) : pill('تسویه', 'ok')) : '']))), pager(r.total, r.per, page, hrefOf));
 }
 
@@ -102,8 +102,8 @@ async function viewInvoice(id, q) {
     if (ro) return v;
     try {
       const r = await POST('staff/invoices', body());
-      if (isNew) { location.hash = '#/invoice/' + r.id; return null; }
-      if (!quiet) { toast('ذخیره شد.'); route(); } return r;
+      if (isNew) { location.hash = r.id ? '#/invoice/' + r.id : '#/invoices'; return null; }
+      if (!quiet) { if (!r.queued) toast('ذخیره شد.'); route(); } return quiet && r.queued ? null : r;
     } catch (err) { if (err.status === 409) { toast(err.message, 'err'); if (await ask('فاکتور را دوباره بارگذاری کنم؟ (تغییرات این صفحه از بین می‌رود)', 'بارگذاری')) route(); } else fail(err); return null; }
   };
   const finalize = async () => {
@@ -147,11 +147,12 @@ async function viewInvoice(id, q) {
     can2 && !tpl && !isNew ? h('button', { class: 'btn', onclick: () => act('staff/invoices/copy', { id: v.id, kind: 'template' }, 'به پیش‌فاکتورهای آماده اضافه شد.') }, 'ذخیره به‌عنوان پیش‌فاکتور آماده') : null,
     can2 && !isNew && (v.status === 'final' || (v.kind === 'proforma' && v.status === 'draft')) ? h('button', { class: 'btn', onclick: voidIt }, 'ابطال') : null,
     can2 && !isNew && (tpl || (draft && !v.no)) ? h('button', { class: 'btn', onclick: del }, 'حذف') : null,
-    !isNew && !tpl ? h('button', { class: 'btn', onclick: () => shortageAsk({ kind: 'invoice', ref: (v.kindText || '') + ' ' + (v.no || 'پیش‌نویس ' + v.id), customer_id: v.customer_id }) }, 'کسری قطعه') : null,
+    !isNew && !tpl ? h('button', { class: 'btn', onclick: () => shortageAsk({ kind: 'invoice', ref: (v.kindText || '') + ' ' + (v.no || (isTemp(v.id) ? 'پیش‌نویس' : 'پیش‌نویس ' + v.id)), customer_id: v.customer_id }) }, 'کسری قطعه') : null,
     !isNew ? h('button', { class: 'btn', onclick: () => historyDialog('invoice', v.id, 'accounting') }, 'تاریخچه') : null);
   const head = isNew ? A().kinds[kind0] + ' تازه' : v.kindText + ' ' + (v.no || (tpl ? v.title : '(پیش‌نویس)'));
   const el = h('div', {}, title(head, !isNew ? stPill(v) : null, actions),
     v.status === 'void' ? h('p', { class: 'panel err' }, 'باطل شد: ' + v.void_reason) : null,
+    v.waiting_paid ? h('p', { class: 'panel waitnote', role: 'status' }, 'پرداخت ', h('b', {}, money(v.waiting_paid)), ' برای این فاکتور ثبت شده و در صف فرستادن به سایت است؛ دوباره ثبتش نکنید.') : null,
     shortNote(v),   // followup.js: an offer whose parts the stock is short of
     tpl && !isNew ? h('p', { class: 'muted' }, 'قیمت ردیف‌های این پیش‌فاکتور آماده با تغییر قیمت فروش کالا در انبار خودکار به‌روز می‌شود.') : null,
     v.build_id ? h('p', { class: 'panel' }, 'این فاکتور سیستم نو است: ', h('a', { href: '#/build/' + v.build_id }, 'باز کردن سیستم'), ' (موجودی با قطعات همان سیستم حساب می‌شود)') : null,
@@ -174,7 +175,7 @@ async function viewInvoice(id, q) {
 
 /* ---------- payments ---------- */
 const paymentsTable = items => table(['تاریخ', 'نوع', 'طرف حساب / سرفصل', 'روش', 'حساب', 'شمارهٔ پیگیری', 'مبلغ', 'فاکتور', 'تأیید'], items.map(p => h('tr', { class: can('accounting', 2) ? 'click' : '', onclick: () => can('accounting', 2) && paymentDialog({ payment: p }) },
-  h('td', { class: 'lat' }, p.at_j), h('td', {}, p.direction === 'in' ? pill('دریافت', 'ok') : pill('پرداخت', 'bad')), h('td', {}, p.customer_name || p.vendor_name || p.category), h('td', {}, p.methodText, p.cheque ? [' ', h('span', { class: 'lat' }, p.cheque.no), ' ', pill(p.cheque.statusText, p.cheque.status === 'bounced' ? 'bad' : '')] : null, p.via_name ? [' ', pill('به حساب «' + p.via_name + '»', 'bad')] : null),
+  h('td', { class: 'lat' }, p.at_j), h('td', {}, p.direction === 'in' ? pill('دریافت', 'ok') : pill('پرداخت', 'bad')), h('td', {}, p.customer_name || p.vendor_name || p.category, ' ', waits(p)), h('td', {}, p.methodText, p.cheque ? [' ', h('span', { class: 'lat' }, p.cheque.no), ' ', pill(p.cheque.statusText, p.cheque.status === 'bounced' ? 'bad' : '')] : null, p.via_name ? [' ', pill('به حساب «' + p.via_name + '»', 'bad')] : null),
   h('td', {}, p.via_name ? [h('div', {}, p.via_name), h('small', { class: 'lat muted' }, p.via_account)] : p.account), h('td', { class: 'lat' }, p.tx), h('td', { class: 'lat' }, money(p.amount)), h('td', {}, p.invoice_id ? h('a', { href: '#/invoice/' + p.invoice_id, onclick: e => e.stopPropagation() }, p.invoice_no || 'باز کردن') : ''),
   h('td', {}, p.direction !== 'in' || p.cheque ? '' : p.confirmed ? [pill('تأیید شد', 'ok'), p.confirmed_at_j ? h('small', { class: 'lat muted' }, ' ' + p.confirmed_at_j) : null] : [pill('تأییدنشده', 'bad'), can('accounting', 2) ? [' ', h('button', { class: 'btn sm', onclick: e => { e.stopPropagation(); confirmPayment(p, true); } }, 'پول نشست')] : null]))), 'پرداختی نیست.');
 
@@ -241,7 +242,7 @@ async function paymentDialog(o) {
       else { body.customer_id = 0; body.vendor_id = 0; body.category = cat.value; }
       if (method.value === 'cheque') body.cheque = { no: digits(cq.no.value), bank: cq.bank.value, due_at: cq.due.value };
       ok.disabled = true; toast('در حال ثبت…');
-      try { await POST('staff/payments', body); close(); toast('ثبت شد.'); route(); } catch (e) { ok.disabled = false; fail(e); }
+      try { const r = await POST('staff/payments', body); close(); if (!r.queued) toast('ثبت شد.'); route(); } catch (e) { ok.disabled = false; fail(e); }
     };
     b.append(h('div', { class: 'grid' }, field('نوع', dir), field('طرف حساب', party), h('div', { class: 'wide' }, boxes.customer, boxes.vendor, boxes.expense), field('مبلغ (تومان)', amount, amountWords), field('روش', method),
       destBox, h('div', { class: 'wide' }, chequeBox), accField, field('تاریخ', at), txField, field('شرح', notes), sureBox, expl, viaList),

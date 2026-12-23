@@ -77,6 +77,7 @@ tr.muted td { color: var(--muted); text-decoration: line-through; }
 .ddw { display: block; } .results.dd { position: fixed; z-index: 60; display: flex; flex-direction: column; background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px #0002; max-height: 320px; overflow: auto; max-width: 92vw; } .results[hidden] { display: none; }
 .invhead { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; } .invhead > div { flex: 1 1 520px; min-width: 0; } .invhead > .field { flex: 0 0 150px; } .invhead .three { grid-template-columns: 1.2fr 1fr 1fr; }
 
+.waitnote { background: #fff4d6; color: #5c4300; border-color: #e2c36b; }
 .offbar { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; padding: 6px 18px; background: #fff4d6; color: #5c4300; border-bottom: 1px solid #e2c36b; } .offbar .bad { color: #8e1f19; }
 .offbar.bad { background: #fbe0de; color: #7c140e; border-bottom-color: #e8a29c; font-weight: 600; }
 /* how fresh this PC's copy is; a press asks the site now */

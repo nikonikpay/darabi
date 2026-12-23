@@ -60,7 +60,7 @@ async function viewShortages(q) {
     h('div', { class: 'row' }, filterBar(q, '#/shortages', null, 'قطعه، شمارهٔ فاکتور، مشتری، درخواست‌دهنده…'), chipsOf(q, '#/shortages', [['active', 'بی‌نتیجه (باز)'], ['pending', 'هنوز تهیه نشده'], ['open', 'تازه'], ['looking', 'در حال پیدا کردن'], ['bought', 'خریداری شد'], ['arrived', 'رسید'], ['all', 'همه']], 'active')),
     table(['تاریخ', 'قطعه', 'تعداد', 'برای', 'درخواست‌دهنده', 'وضعیت', 'خرید / رسید', 'خرید از', 'یادداشت درخواست', 'یادداشت خریدار'], r.items.map(x => h('tr', { class: 'click', onclick: () => shortageDialog(x, r) },
       h('td', { class: 'lat' }, x.created_j), h('td', {}, h('b', {}, x.name)), h('td', { class: 'lat' }, x.qty), h('td', {}, x.invoice_id ? h('a', { href: '#/invoice/' + x.invoice_id, onclick: e => e.stopPropagation() }, (x.kindText || '') + ' ' + x.ref) : (x.kindText || '') + (x.ref ? ' ' + x.ref : ''), x.customer_name ? h('small', { class: 'muted' }, ' — ' + x.customer_name) : null),
-      h('td', {}, x.who), h('td', {}, pill(x.statusText, SHORT_TONE[x.status])), h('td', { class: 'lat' }, shortWhen(x, 'bought') ? h('div', {}, 'خرید ' + shortWhen(x, 'bought')) : null, shortWhen(x, 'arrived') ? h('div', {}, 'رسید ' + shortWhen(x, 'arrived')) : null),
+      h('td', {}, x.who), h('td', {}, pill(x.statusText, SHORT_TONE[x.status]), waits(x)), h('td', { class: 'lat' }, shortWhen(x, 'bought') ? h('div', {}, 'خرید ' + shortWhen(x, 'bought')) : null, shortWhen(x, 'arrived') ? h('div', {}, 'رسید ' + shortWhen(x, 'arrived')) : null),
       h('td', {}, x.vendor_name), h('td', {}, x.note), h('td', {}, x.ans_note))), 'کسری ثبت نشده.'),
     h('p', { class: 'muted' }, 'روی هر ردیف بزنید تا تاریخچه و جزئیاتش را ببینید. ' + (r.canAnswer ? 'وضعیت و «خرید از چه کسی» را شما می‌نویسید.' : r.canReceive ? 'وقتی قطعه رسید، وضعیتش را «رسید» کنید.' : 'درخواست خودتان را تا وقتی خریدار رسیدگی نکرده می‌توانید عوض کنید.') + ' کسری فاکتورهای فروش خودکار ثبت می‌شود و با ابطال یا بایگانی فاکتور پس گرفته می‌شود.'), pager(r.total, r.per, page, hrefOf), offerShortPanel());
 }
@@ -116,7 +116,7 @@ async function viewShips(q) {
   return h('div', {}, title('ارسال به گارانتی', can('ships', 2) ? h('button', { class: 'btn primary', onclick: () => shipDialog(null) }, '+ ارسال تازه') : null),
     h('div', { class: 'row' }, filterBar(q, '#/ships', null, 'قطعه، سریال، شمارهٔ ارسال، مشتری، شرکت…'), chipsOf(q, '#/ships', [['open', 'تحویل‌نشده'], ['sent', 'نزد گارانتی'], ['back', 'برگشته'], ['all', 'همه']], 'open')),
     table(['ارسال', 'قطعه', 'سریال', 'گارانتی', 'مال', 'شمارهٔ ارسال', 'وضعیت', 'برگشت'], r.items.map(s => h('tr', { class: 'click', onclick: () => shipDialog(s) },
-      h('td', { class: 'lat' }, s.sent_at_j), h('td', {}, h('b', {}, s.part_name)), h('td', { class: 'lat' }, s.serial), h('td', {}, s.vendor_name), h('td', {}, s.owner === 'customer' ? (s.customer_name || s.ref) : 'مازستا'), h('td', { class: 'lat' }, s.tracking),
+      h('td', { class: 'lat' }, s.sent_at_j), h('td', {}, h('b', {}, s.part_name), ' ', waits(s)), h('td', { class: 'lat' }, s.serial), h('td', {}, s.vendor_name), h('td', {}, s.owner === 'customer' ? (s.customer_name || s.ref) : 'مازستا'), h('td', { class: 'lat' }, s.tracking),
       h('td', {}, pill(s.stateText, SHIP_TONE[s.state])), h('td', { class: 'lat' }, s.received_at_j))), 'ارسالی نیست.'), pager(r.total, r.per, page, hrefOf));
 }
 
