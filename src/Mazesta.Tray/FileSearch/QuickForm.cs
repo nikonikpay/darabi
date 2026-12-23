@@ -4,7 +4,7 @@ namespace Mazesta.Tray.FileSearch;
 /// <summary>
 /// The search for everything (Ctrl+Space): one box in the middle of the screen; the best match, programs, pages of Windows and Mazesta's own tools first, then
 /// every matching file with its folder, size and date (the index is <see cref="SearchForm"/>'s). It hides when another
-/// window is clicked. The keyboard stays in the box; the list is only moved and drawn, its headings are rows no key or click can choose. Tab opens the filters:
+/// window is clicked. The keyboard stays in the box; the list is only moved and drawn, its headings are rows no key or click can choose. The filters show while something is typed (Tab goes to them):
 /// with one set, only files are listed, also with nothing typed. What was opened before comes first among what fits.
 /// Ctrl+P shows what is in the chosen file beside the list (<see cref="QuickPreview"/>). It has a look of its own, drawn here: two lines a row, small headings, key caps, no buttons or columns.
 /// </summary>
@@ -28,7 +28,7 @@ internal sealed class QuickForm : Popup
     private List<object> _top = []; private List<(FileIndex Index, int Entry)> _hits = []; private int _sel = -1, _total; private string _shown = ""; private int[] _tops = [0];   // where each of the first rows starts; the last one is where the files' heading does
     private readonly Dictionary<int, FileRow> _rows = []; private readonly Dictionary<string, Bitmap?> _icons = new(StringComparer.OrdinalIgnoreCase);
     private CancellationTokenSource? _cts; private bool _pending, _dialog; private bool? _go;   // _go: Enter was pressed before the matches of the last letter came (true: the folder)
-    private int _sortCol = -1; private bool _sortUp;
+    private int _sortCol = -1; private bool _sortUp, _filtersShut;   // _filtersShut: put away by hand since the window opened
     private bool? _dirs; private HashSet<string>? _exts; private string? _scope; private (ScopeState State, string Path)? _problem; private readonly List<List<CheckBox>> _groups = [];
     private readonly CheckBox _whole, _pick; private readonly CheckBox[] _drive; private readonly string[] _roots;
 
@@ -118,7 +118,7 @@ internal sealed class QuickForm : Popup
         Controls.Add(_list); Controls.Add(_notice); Controls.Add(_side); Controls.Add(new HairLine(DockStyle.Bottom)); Controls.Add(_foot); Controls.Add(new HairLine(DockStyle.Top)); Controls.Add(_filters); Controls.Add(top);
         top.TabIndex = 0; _filters.TabIndex = 1;
 
-        _box.TextChanged += (_, _) => Find();
+        _box.TextChanged += (_, _) => { if (_box.TextLength > 0 && !_filtersShut) ShowFilters(true); Find(); };
         _changed = () => { try { BeginInvoke(() => { if (Visible) Find(); }); } catch (InvalidOperationException) { } };
         _drives.Changed += _changed; _apps.Changed += _changed;
     }
@@ -142,7 +142,7 @@ internal sealed class QuickForm : Popup
         {
             var s = Screen.FromPoint(Cursor.Position).WorkingArea; Side(); var size = new Size(Math.Min(s.Width - U(40), Math.Max(Width, U(ListWidth) + (_side.Visible ? _side.Width : 0))), Math.Min(s.Height - U(40), Math.Max(Height, U(640))));
             Bounds = new Rectangle(s.X + (s.Width - size.Width) / 2, s.Y + (s.Height - size.Height) / 3, size.Width, size.Height);
-            _filters.Visible = false; ClearFilters();
+            _filtersShut = false; ShowFilters(_box.TextLength > 0); ClearFilters();
         }
         Show(); Front(this); _box.Focus(); _box.SelectAll(); Find();
         _apps.Refresh(); Task.Run(() => { _drives.Refresh(); _changed(); }); ReadUsed();
@@ -180,10 +180,11 @@ internal sealed class QuickForm : Popup
 
     private void ToggleFilters()
     {
-        if (_filters.Visible) { _filters.Visible = false; if (Filtered) ClearFilters(); _box.Focus(); }
-        else { _filters.Visible = true; _whole.Focus(); }
-        _foot.Invalidate();
+        if (_filters.Visible) { _filtersShut = true; ShowFilters(false); if (Filtered) ClearFilters(); _box.Focus(); }
+        else { ShowFilters(true); _whole.Focus(); }
     }
+
+    private void ShowFilters(bool on) { if (_filters.Visible == on) return; _filters.Visible = on; _foot.Invalidate(); }
 
     private void SetScope(string? text)
     {

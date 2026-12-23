@@ -53,7 +53,7 @@ public sealed partial class WebBridge
         // The service job being worked on, printed on every report; Persian digits become Latin so the number reads the same everywhere.
         Method("app.setServiceNumber", p => { StaffOnly(); return _config.ServiceNumber = Core.Text.PersianDigits.Normalize(Str(p, "value") ?? "").Trim(); });
         // The band's language button: saved like the settings page does, and spoken from now on; the page reloads to read the table again.
-        Method("app.setLanguage", p => { string v = Str(p, "value"); if (v is not ("fa" or "en")) throw new ArgumentException("language"); _config.Language = v; _store.Save(_config); Desktop.Localization.Loc.SetLanguage(v); return null; });
+        Method("app.setLanguage", p => { string v = Str(p, "value"); if (v is not ("fa" or "en")) throw new ArgumentException("language"); _config.Language = v; _store.Save(_config); SignalTray(Mazesta.Core.Tray.FileSearchSignals.Settings); Desktop.Localization.Loc.SetLanguage(v); return null; });
         Method("app.togglePause", _ => { if (engine.State == EngineState.Paused) engine.Resume(); else engine.Pause(); return engine.State == EngineState.Paused; });
         Method("app.openLink", p => { if (Links.TryGetValue(Str(p, "key"), out var url)) Open(url); return null; });
         // The banner's "install by hand": the carried PawnIO setup opens with its own Install button; false when it could not be opened.

@@ -174,10 +174,12 @@ internal static class Theme
         {
             _glyph = glyph; _quiet = quiet; Text = text; Appearance = Appearance.Button; AutoSize = false; Font = quiet ? QuietFont : ChipFont; Height = quiet ? 28 : 32; Cursor = Cursors.Hand; Margin = quiet ? new Padding(0, 2, 2, 2) : new Padding(0, 3, 5, 3);
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer, true);
-            // sized by hand: the automatic size of a button-looking check box cut the end off a long right-to-left text
-            Width = TextRenderer.MeasureText(text, Font, new Size(int.MaxValue, 30), TextFormatFlags.NoPrefix).Width + (quiet ? 16 : 20) + (glyph.Length > 0 ? 22 : 0);
+            Fit();
         }
-        protected override void OnTextChanged(EventArgs e) { base.OnTextChanged(e); if (IsHandleCreated) Width = Math.Min(LogicalToDeviceUnits(240), TextRenderer.MeasureText(Text, Font, Size.Empty, TextFormatFlags.NoPrefix).Width + LogicalToDeviceUnits(16 + (_glyph.Length > 0 ? 22 : 0))); }
+        // sized by hand: the automatic size of a button-looking check box cut the end off a long right-to-left text. Again once it has a window: its text may have changed while it was hidden
+        private void Fit() { int w = TextRenderer.MeasureText(Text, Font, Size.Empty, TextFormatFlags.NoPrefix).Width + LogicalToDeviceUnits((_quiet ? 16 : 20) + (_glyph.Length > 0 ? 22 : 0)); Width = _quiet ? Math.Min(LogicalToDeviceUnits(240), w) : w; }
+        protected override void OnTextChanged(EventArgs e) { base.OnTextChanged(e); Fit(); }
+        protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); Fit(); }
         protected override void OnMouseEnter(EventArgs e) { _hot = true; Invalidate(); base.OnMouseEnter(e); }
         protected override void OnMouseLeave(EventArgs e) { _hot = false; Invalidate(); base.OnMouseLeave(e); }
         protected override void OnCheckedChanged(EventArgs e) { Invalidate(); base.OnCheckedChanged(e); }
@@ -191,7 +193,7 @@ internal static class Theme
             bool rtl = RightToLeft == RightToLeft.Yes; int pad = _quiet ? 7 : 9, icon = _glyph.Length > 0 ? 22 : 0;
             if (icon > 0) TextRenderer.DrawText(g, _glyph, IconFont, new Rectangle(rtl ? Width - pad - 18 : pad, 0, 18, Height), fore, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
             var text = rtl ? Rectangle.FromLTRB(pad, 0, Width - pad - icon, Height) : Rectangle.FromLTRB(pad + icon, 0, Width - pad, Height);
-            TextRenderer.DrawText(g, Text, Font, text, fore, TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | (rtl ? TextFormatFlags.Right | TextFormatFlags.RightToLeft : TextFormatFlags.Left));
+            TextRenderer.DrawText(g, Text, Font, text, fore, TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis | (rtl ? TextFormatFlags.Right | TextFormatFlags.RightToLeft : TextFormatFlags.Left));
         }
     }
 

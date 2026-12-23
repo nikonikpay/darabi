@@ -56,7 +56,7 @@ public sealed partial class WebBridge
         {
             switch (Str(p, "cmd"))
             {
-                case "save": settings.SaveCommand.Execute(null); Push("interval", _config.FastIntervalSeconds); break;
+                case "save": settings.SaveCommand.Execute(null); SignalTray(Mazesta.Core.Tray.FileSearchSignals.Settings); /* the tray follows a new language at once */ Push("interval", _config.FastIntervalSeconds); break;
                 case "openFolder": settings.OpenFolderCommand.Execute(null); break;
                 case "openUsageLog": { string f = _sp.GetRequiredService<Mazesta.Desktop.Services.UsageRecorder>().Log.File; if (File.Exists(f)) Open(f); else throw new InvalidOperationException(Mazesta.Desktop.Localization.Loc.Get("Settings_Usage_NoLog")); break; }
                 case "enableTray": await settings.EnableTrayCommand.ExecuteAsync(null); break;

@@ -4,13 +4,13 @@ namespace Mazesta.Tray;
 /// <summary>
 /// "Sleep or shut down the computer in so long", in the tray's menu: for each of the two a few ready waits and one the technician types (minutes, or hours:minutes).
 /// One at a time; setting another replaces it, and the menu shows how long is left and cancels it. A minute before it happens a notification says so. It is kept in
-/// memory only: if the tray ends, so does the plan (a shutdown nobody can see coming must never survive a restart). One timer, set to the moment it is next needed.
+/// memory only (a tray built again in another language goes on with it): if the tray ends, so does the plan (a shutdown nobody can see coming must never survive a restart). One timer, set to the moment it is next needed.
 /// </summary>
 internal sealed class PowerTimerMenu : IDisposable
 {
     private static readonly int[] Presets = [15, 30, 60, 120, 180, 300];
     private readonly Action<string, ToolTipIcon> _notify; private readonly System.Windows.Forms.Timer _timer = new();
-    private PowerSchedule? _plan; private bool _warned;
+    private static PowerSchedule? _plan; private static bool _warned;
     public ToolStripMenuItem Menu { get; }
 
     public PowerTimerMenu(Action<string, ToolTipIcon> notify)
@@ -18,7 +18,7 @@ internal sealed class PowerTimerMenu : IDisposable
         _notify = notify; _timer.Tick += (_, _) => Tick();
         Menu = new ToolStripMenuItem(TrayText.PowerTimer);
         Menu.DropDownOpening += (_, _) => Build();
-        Build();
+        Build(); Arm();
     }
 
     /// <summary>The same menu to open on its own (from the round menu), filled now.</summary>

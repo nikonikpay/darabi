@@ -38,6 +38,9 @@ internal sealed class TrayContext : ApplicationContext
     public bool Restart { get; private set; }
     private readonly bool _fa = TrayText.Fa;
 
+    // only while no window of the tray is open: building it again closes them, whatever they are doing
+    private bool Renew() { if (TrayText.Fa == _fa || Application.OpenForms.Cast<Form>().Any(f => f.Visible)) return false; Restart = true; _ui.BeginInvoke(ExitThread); return true; }
+
     public TrayContext(TrayIntervals intervals, string logFile, AppPaths paths)
     {
         _intervals = intervals; _logFile = logFile; _configFile = paths.ConfigFile; _exitFile = Path.Combine(paths.SessionsDir, "exit-watch.json"); _rules = new(TimeSpan.FromMinutes(intervals.HoldMinutes), intervals.CpuAlertC, intervals.GpuAlertC, CpuBaseClock.Mhz, intervals.GpuHotSpotAlertC, intervals.SsdAlertC, intervals.GpuVramAlertC);
@@ -77,7 +80,7 @@ internal sealed class TrayContext : ApplicationContext
         _wheelItem = new ToolStripMenuItem(TrayText.Wheel, null, (_, _) => _wheel.Open(0));
         menu.Items.AddRange([open, new ToolStripMenuItem(TrayText.Summary, null, (_, _) => ShowSummary()), _checkNow, _cableFixed, _quick, _search, new ToolStripMenuItem(TrayText.Space, null, (_, _) => ShowSpace()), new ToolStripMenuItem(TrayText.Mixer, null, (_, _) => ShowMixer()), new ToolStripMenuItem(TrayText.ConvertTitle, null, (_, _) => Shell.ConvertForm.Open([])), _color, _wheelItem, new ToolStripSeparator(), _overlay, _gpu.Menu, _fans.Menu, _rgb.Menu, _power.Menu, ProtectionMenu(), new ToolStripSeparator(),
             _status, new ToolStripSeparator(), new ToolStripMenuItem(TrayText.Exit, null, (_, _) => ExitThread())]);
-        menu.Opening += (_, e) => { if (TrayText.Fa != _fa) { e.Cancel = true; Restart = true; _ui.BeginInvoke(ExitThread); return; } _overlay.Checked = OverlayShown(); _search.Visible = _quick.Visible = _files?.On == true; _quick.Text = TrayText.QuickMenu(_files?.QuickShortcut); _search.Text = TrayText.SearchMenu(_files?.Shortcut); _color.Text = TrayText.ColorMenu(_colors.Shortcut); _wheelItem.Text = TrayText.WheelMenu(_wheel.Shortcut); };
+        menu.Opening += (_, e) => { if (Renew()) { e.Cancel = true; return; } _overlay.Checked = OverlayShown(); _search.Visible = _quick.Visible = _files?.On == true; _quick.Text = TrayText.QuickMenu(_files?.QuickShortcut); _search.Text = TrayText.SearchMenu(_files?.Shortcut); _color.Text = TrayText.ColorMenu(_colors.Shortcut); _wheelItem.Text = TrayText.WheelMenu(_wheel.Shortcut); };
         _icon = new NotifyIcon { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath) ?? SystemIcons.Shield, Text = TrayText.Title, ContextMenuStrip = menu, Visible = true };
         _icon.DoubleClick += (_, _) => ShowSummary();
         _icon.BalloonTipClicked += (_, _) => { if (_link is { } l) OpenLink(l); else ShowSummary(); };
@@ -100,7 +103,7 @@ internal sealed class TrayContext : ApplicationContext
             (Tool(TrayText.ConvertTitle, "تغییر فرمت پی دی اف فتوشاپ جی پی جی convert image pdf psd jpg png webp heic format", "\uE8AB"), () => Shell.ConvertForm.Open([])),
             (Tool(TrayText.Color, "کالر پیکر color picker hex", "\uEF3C"), () => _colors.Pick()), (Tool(TrayText.Overlay, "اورلی فریم overlay fps", "\uE9D2"), ToggleOverlay),
         ]);
-        _files.SettingsRead += () => { _games.Check(); _wheel.Apply(); };
+        _files.SettingsRead += () => { if (Renew()) return; _games.Check(); _wheel.Apply(); };
         static Mazesta.Core.Search.QuickItem Tool(string title, string words, string glyph) => new(Mazesta.Core.Search.QuickKind.Tool, title, words + " مازستا mazesta", title, Glyph: glyph);
         _keys = new OverlayKeys(OverlayKeysFile.Read(paths.ConfigFile), ToggleOverlay, MoveOverlay, () => SignalApp(OverlaySignals.Layout), () => SignalApp(OverlaySignals.Preset), () => SignalApp(OverlaySignals.Menu));
     }
