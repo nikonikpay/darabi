@@ -129,7 +129,9 @@ public class OfflineRecordsTests : IDisposable
         Assert.Equal((1, 2, 0, 1), (await Box("box=mine"), await Box("box=sent"), await Box("box=done"), await Box($"ref_kind=job&ref_id={j}")));   // the second is another person's turn
         Assert.Equal(own, Id((await Get("staff/tasks?box=all")).GetProperty("items")[0])); Assert.Equal("1405/10/03", S(await Get("staff/tasks/" + own), "due_at_j"));   // the urgent one first
         Assert.Equal("زنگ دوباره", S(await Post("staff/tasks", $$"""{"id":{{own}},"title":"زنگ دوباره"}"""), "title"));
+        await Post("staff/tasks/act", $$"""{"task":{{own}},"action":"done","step":0}""", 422); Assert.Equal(3, _site.Queue.Pending);   // nothing is done on a task the site has not made
         _web.Down = false; Assert.Equal((3, 0, false), await _site.FlushAsync(None));
+        _web.Down = true; Assert.NotEqual(202, (await _site.CallAsync("POST", "staff/tasks", $$"""{"id":{{own}},"title":"دیر"}""", None)).Status); Assert.Equal(0, _site.Queue.Pending); _web.Down = false;   // booked now: changed at the site only
         Assert.Equal(2, _web.Kept["tasks"].Count); Assert.Equal(Assert.Single(_web.Kept["jobs"]).Key.ToString(), _web.Kept["tasks"].Values.Single(t => t["flow_id"] is not null)["ref_id"]!.ToString());
         Assert.Equal("زنگ دوباره", _web.Kept["tasks"].Values.Single(t => t["flow_id"] is null)["title"]!.ToString()); Assert.Equal(2, await Box("box=all"));
     }
@@ -142,6 +144,15 @@ public class OfflineRecordsTests : IDisposable
         Assert.Equal("بعد", S(await Post("staff/customers", $$"""{"id":{{c}},"name":"بعد"}"""), "name")); Assert.Equal(1, _site.Queue.Pending);
         _web.LoseAnswers = false; var f = await _site.FlushAsync(None); Assert.False(f.Stopped);
         Assert.Equal("بعد", Assert.Single(_web.Kept["customers"]).Value["name"]!.ToString()); Assert.Equal(0, _site.Queue.Pending);
+    }
+
+    [Fact]
+    public async Task A_task_booked_by_a_try_whose_answer_was_lost_stays_one_and_keeps_the_change_made_after_it()
+    {
+        await In(); _web.LoseAnswers = true;
+        long t = Id(await Post("staff/tasks", """{"title":"قبل","steps":[{"title":"زنگ","users":[7],"roles":[]}]}""")); Assert.Single(_web.Kept["tasks"]);
+        await Post("staff/tasks", $$"""{"id":{{t}},"title":"بعد"}"""); _web.LoseAnswers = false; Assert.False((await _site.FlushAsync(None)).Stopped);
+        Assert.Equal("بعد", Assert.Single(_web.Kept["tasks"]).Value["title"]!.ToString()); Assert.Equal(0, _site.Queue.Pending); Assert.Empty(_site.Queue.Refused);
     }
 
     [Theory, InlineData(false), InlineData(true)]

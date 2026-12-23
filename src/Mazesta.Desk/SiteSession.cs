@@ -190,7 +190,7 @@ internal sealed partial class SiteSession : IDisposable
             return (404, null, OfflineQueue.TempsIn(path, route: true).Any(n => Queue.Making(n, _user, Origin) is null) ? gone : notYet);
         }
         if (path == "staff/lock") return (200, Parse("{}"), null);   // nobody else can have it open
-        if (string.IsNullOrEmpty(body) || OfflineQueue.TempsIn(path, route: true).Count > 0) return (422, null, notYet);
+        if (string.IsNullOrEmpty(body) || path == "staff/tasks/act" || OfflineQueue.TempsIn(path, route: true).Count > 0) return (422, null, notYet);   // (a step is done on the site's task, not on one still to be made)
         long id = IdOf(body); bool own = OfflineQueue.TempsIn("[" + id + "]").Count > 0;
         if (OfflineQueue.TempsIn(body).Any(n => Queue.Making(n, _user, Origin) is null)) return (422, null, own && Queue.Making(id, _user, Origin) is null ? gone : "پرونده‌ای که انتخاب شده دیگر در صف نیست؛ دوباره انتخابش کنید.");
         if (!OfflineQueue.Queueable(method, path, body)) return (422, null, notYet);
