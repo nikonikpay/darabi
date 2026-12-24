@@ -45,9 +45,9 @@ export function machine(tiles, boardName) {
   // the lights as they are set: asked again soon while they are still being looked for, and now and then after that, since the tray's menu changes them too
   let seen = "", empty = 0;
   (async function ask() {
-    let wait = 2500;
+    let wait = seen ? 15000 : 2500;
     if (!seen || !document.hidden && document.getElementById("app")?.dataset.visible !== "false") try {
-      const s = await call("rgb.look"), now = JSON.stringify(s); if (!s.waiting && !(s.connected && !s.devices.length && empty++ < 12)) wait = 15000;   // the server answers before it has found the parts
+      const s = await call("rgb.look"), now = JSON.stringify(s); wait = s.waiting || s.connected && !s.devices.length && empty++ < 12 ? 2500 : 15000;   // the server answers before it has found the parts
       if (now !== seen) { seen = now; light = rigLights(s.connected ? s.devices : null); host.redraw?.(); }
     } catch { /* the picture keeps the lights it has */ }
     if (host.isConnected) setTimeout(() => host.isConnected && ask(), wait);
