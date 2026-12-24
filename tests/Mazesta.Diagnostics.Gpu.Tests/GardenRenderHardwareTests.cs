@@ -6,7 +6,7 @@ namespace Mazesta.Diagnostics.Gpu.Tests;
 /// the picture must be a picture (sky above, lit garden below, not one flat colour). With MAZESTA_RENDER_DIR set, the frames are also
 /// written there as PNG files to look at (MAZESTA_RENDER_WIDTH: how wide, 960 unless said; MAZESTA_RENDER_TIMES: at which moments;
 /// MAZESTA_RENDER_VIEW: from one place instead of the walk's, as six numbers - the eye, then what it looks at).</summary>
-[Trait("Category", "Hardware")]
+[Trait("Category", "Hardware")] [Collection("one card")]   // one at a time, as the app runs them: several loads at once hung the card
 public class GardenRenderHardwareTests
 {
     private static bool NoGpu => GpuDevices.Resolve("") is null;

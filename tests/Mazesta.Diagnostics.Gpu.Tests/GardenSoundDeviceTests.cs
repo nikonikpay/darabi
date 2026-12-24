@@ -2,7 +2,7 @@ using System.Numerics; using Xunit;
 using Mazesta.Diagnostics.Gpu.Scene;
 namespace Mazesta.Diagnostics.Gpu.Tests;
 
-[Trait("Category", "Hardware")]
+[Trait("Category", "Hardware")] [Collection("one card")]   // one at a time, as the app runs them: several loads at once hung the card
 public class GardenSoundDeviceTests
 {
     [Fact] public void The_sound_device_plays_for_a_moment_and_closes_without_a_fault()
