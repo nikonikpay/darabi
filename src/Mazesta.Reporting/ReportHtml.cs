@@ -12,13 +12,16 @@ public static class ReportHtml
     private static string E(string? s) => (s ?? "").Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;").Replace("\"", "&quot;").Replace("'", "&#39;");
     private static string Lt(string? s) => $"<bdi class=\"lt\">{E(s)}</bdi>";
 
+    /// <summary>A name as it reads: Persian in the page's own font and direction, anything else as a Latin run.</summary>
+    private static string Name(string s) => s.Any(c => c is >= '\u0600' and <= '\u06FF') ? $"<bdi>{E(s)}</bdi>" : Lt(s);
+
     public static string Write(SessionReport r, ReportFont? font = null, ReportText? wording = null, Func<string, IReadOnlyList<EvidenceLine>>? explain = null)
     {
         var w = wording ?? ReportText.Persian;
         var b = new StringBuilder(32 * 1024);
         b.Append("<!DOCTYPE html><html lang=\"").Append(w.Language).Append("\" dir=\"").Append(w.IsRtl ? "rtl" : "ltr").Append("\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">")
          .Append("<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src data:; img-src data:\">")
-         .Append("<title>").Append(E(w.TitleOf(r.Kind))).Append(" — ").Append(E(r.ShopName)).Append("</title><style>").Append(Css(font)).Append("</style></head><body><main>");
+         .Append(ReportLook.Marker).Append("<title>").Append(E(w.TitleOf(r.Kind))).Append(" — ").Append(E(r.ShopName)).Append("</title><style>").Append(Css(font)).Append("</style></head><body><main>");
         Header(b, r, w); Summary(b, r, w); WorkDone(b, r, w); Findings(b, r, w);
         Tests(b, r, w, explain);
         if (r.Kind == ReportKind.Benchmark) { Benchmarks(b, r, w, explain); Sensors(b, r, w); } else { Sensors(b, r, w); Benchmarks(b, r, w, explain); }   // the report's subject first
@@ -35,25 +38,24 @@ public static class ReportHtml
         var w = wording ?? ReportText.Persian; var b = new StringBuilder(16 * 1024);
         string N(double? v, string unit) => v is { } x ? Lt(Units.FormatMeasured(x, unit, 1)) : E(w.NotMeasured);
         string D(double? v, string unit) => v is { } x ? Lt((x > 0 ? "+" : "") + Units.FormatMeasured(x, unit, 1)) : "";
-        string O(ReportOutcome? o) => o is { } x ? $"<span class=\"badge {x}\">{E(w.OutcomeName(x))}</span>" : E(w.NotMeasured);
+        string O(ReportOutcome? o) => o is { } x ? $"<span class=\"badge {x}\">{Ico(OutcomeIcon(x))}{E(w.OutcomeName(x))}</span>" : E(w.NotMeasured);
         void Head(params string[] columns) { b.Append("<table><thead><tr>"); foreach (var col in columns) b.Append("<th>").Append(E(col)).Append("</th>"); b.Append("</tr></thead><tbody>"); }
 
         b.Append("<!DOCTYPE html><html lang=\"").Append(w.Language).Append("\" dir=\"").Append(w.IsRtl ? "rtl" : "ltr").Append("\"><head><meta charset=\"utf-8\">")
          .Append("<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src data:\">")
          .Append("<title>").Append(E(w.CompareTitle)).Append(" — ").Append(E(after.ShopName)).Append("</title><style>").Append(Css(font)).Append("</style></head><body><main>")
-         .Append("<header>").Append(MazestaLogo.Svg("#201E1E", "logo")).Append("<h1>").Append(E(after.ShopName)).Append(" — ").Append(E(w.CompareTitle)).Append("</h1><div class=\"meta\">")
-         .Append(after.ServiceNumber is { } service ? $"<b>{w.ServiceNumber}: {Lt(service)}</b><br>" : "")
-         .Append(w.Before).Append(": ").Append(Lt(ReportFormat.Stamp(before.StartedAt) + " · " + before.Id)).Append("<br>")
-         .Append(w.After).Append(": ").Append(Lt(ReportFormat.Stamp(after.StartedAt) + " · " + after.Id)).Append("</div></header>");
+         .Append(Band(w.CompareTitle, after.ShopName,
+            after.ServiceNumber is { } service ? ("doc", $"<b>{w.ServiceNumber}: {Lt(service)}</b>") : null,
+            ("time", w.Before + ": " + Lt(ReportFormat.Stamp(before.StartedAt) + " · " + before.Id)), ("time", w.After + ": " + Lt(ReportFormat.Stamp(after.StartedAt) + " · " + after.Id))));
         if (c.Tests.Count > 0)
         {
-            b.Append("<h2>").Append(w.Results).Append("</h2>"); Head(w.Name, w.Before, w.After);
+            b.Append(Section("flask", w.Results)); Head(w.Name, w.Before, w.After);
             foreach (var t in c.Tests) b.Append("<tr><td>").Append(E(t.Name)).Append("</td><td>").Append(O(t.Before)).Append("</td><td>").Append(O(t.After)).Append("</td></tr>");
             b.Append("</tbody></table>");
         }
         if (c.Sensors.Count > 0)
         {
-            b.Append("<h2>").Append(w.Sensors).Append("</h2>"); Head(w.Sensor, $"{w.Avg} · {w.Before}", $"{w.Avg} · {w.After}", w.Change, $"{w.Max} · {w.Before}", $"{w.Max} · {w.After}", w.Change);
+            b.Append(Section("clock", w.Sensors)); Head(w.Sensor, $"{w.Avg} · {w.Before}", $"{w.Avg} · {w.After}", w.Change, $"{w.Max} · {w.Before}", $"{w.Max} · {w.After}", w.Change);
             foreach (var s in c.Sensors)
                 b.Append("<tr><td>").Append(Lt(s.Name)).Append("</td><td>").Append(N(s.AverageBefore, s.Unit)).Append("</td><td>").Append(N(s.AverageAfter, s.Unit)).Append("</td><td>").Append(D(s.AverageDelta, s.Unit))
                  .Append("</td><td>").Append(N(s.MaxBefore, s.Unit)).Append("</td><td>").Append(N(s.MaxAfter, s.Unit)).Append("</td><td>").Append(D(s.MaxDelta, s.Unit)).Append("</td></tr>");
@@ -61,7 +63,7 @@ public static class ReportHtml
         }
         if (c.Benchmarks.Count > 0)
         {
-            b.Append("<h2>").Append(w.Benchmarks).Append("</h2>"); Head(w.Benchmarks, w.Metric, w.Before, w.After, w.Change);
+            b.Append(Section("score", w.Benchmarks)); Head(w.Benchmarks, w.Metric, w.Before, w.After, w.Change);
             foreach (var m in c.Benchmarks)
             {
                 string percent = m.Delta is { } d && m.Before is { } before0 && before0 != 0 ? $" ({(d > 0 ? "+" : "")}{(d / before0 * 100).ToString("F1", Inv)}%)" : "";
@@ -75,136 +77,88 @@ public static class ReportHtml
         return b.ToString();
     }
 
-    private static string Css(ReportFont? f)
-    {
-        string face = f is null ? "" :
-            $"@font-face{{font-family:'{f.Family}';font-weight:400;src:url(data:font/ttf;base64,{Convert.ToBase64String(f.Regular)}) format('truetype')}}" +
-            $"@font-face{{font-family:'{f.Family}';font-weight:700;src:url(data:font/ttf;base64,{Convert.ToBase64String(f.Bold)}) format('truetype')}}";
-        string family = f is null ? "Tahoma,'Segoe UI',sans-serif" : $"'{f.Family}',Tahoma,'Segoe UI',sans-serif";
-        return face + $@"
-@page{{size:A4;margin:14mm}}
-*{{box-sizing:border-box}}
-body{{margin:0;background:#eef1f5;color:#1b2430;font:14px/1.75 {family}}}
-main{{max-width:900px;margin:0 auto;background:#fff;padding:32px 36px}}
-.lt{{font-family:'Segoe UI',Consolas,monospace;direction:ltr;unicode-bidi:isolate;font-size:.92em}}
-header{{border-bottom:3px solid #FDD400;padding-bottom:14px;margin-bottom:18px}}
-.logo{{display:block;height:34px;width:auto;margin-bottom:10px}}
-h1{{margin:0;font-size:24px}} h2{{margin:26px 0 10px;font-size:18px;border-inline-start:4px solid #FDD400;padding-inline-start:10px}}
-.meta{{color:#5b6675;font-size:12.5px;margin-top:4px}}
-.verdict{{border-radius:10px;padding:14px 18px;font-size:17px;font-weight:700;margin:6px 0 14px}}
-.verdict.Passed{{background:#e7f6ec;color:#146c2e;border:1px solid #9bd5ad}}
-.verdict.Failed{{background:#fdecec;color:#a11a1a;border:1px solid #f0a8a8}}
-.verdict.Incomplete{{background:#fff4dc;color:#8a5a00;border:1px solid #f0cf8a}}
-.verdict.Benchmark{{background:#e8f0ff;color:#1d4fb8;border:1px solid #a9c1f5}}
-.cards{{display:flex;flex-wrap:wrap;gap:10px}} .card{{flex:1 1 120px;background:#f5f7fa;border:1px solid #e0e5ec;border-radius:10px;padding:10px 12px;text-align:center}}
-.card b{{display:block;font-size:22px}} .card span{{color:#5b6675;font-size:12px}}
-table{{width:100%;border-collapse:collapse}} th,td{{padding:7px 9px;border-bottom:1px solid #e3e7ee;text-align:start;vertical-align:top}}
-th{{background:#f5f7fa;font-size:12.5px;color:#4a5566}}
-.finding{{border:1px solid #e3e7ee;border-inline-start:4px solid #c9d1dc;border-radius:8px;padding:8px 12px;margin:8px 0;page-break-inside:avoid}} .finding.Problem{{border-inline-start-color:#d23a3a}} .finding.Attention{{border-inline-start-color:#e0a020}} .finding.Good{{border-inline-start-color:#2e9e5b}}
-.measures{{margin-top:6px;color:#4a5566;font-size:12.5px}}
-.advice{{margin-top:6px;padding:6px 10px;border-inline-start:3px solid #f0cf8a;background:#fff8e6;font-size:12.5px;line-height:1.7}}
-.badge{{display:inline-block;padding:1px 10px;border-radius:99px;font-size:12.5px;font-weight:700}}
-.badge.Passed{{background:#e7f6ec;color:#146c2e}} .badge.Good{{background:#e7f6ec;color:#146c2e}} .badge.Problem{{background:#fdecec;color:#a11a1a}} .badge.Attention{{background:#fff4dc;color:#8a5a00}} .badge.Note{{background:#eef1f5;color:#4a5566}} .badge.Failed{{background:#fdecec;color:#a11a1a}} .badge.Cancelled,.badge.NotRun{{background:#eceff3;color:#5b6573}} .badge.Unsupported,.badge.Unsupported,.badge.Error,.badge.Inconclusive{{background:#fff4dc;color:#8a5a00}}
-table.bm{{table-layout:fixed}} table.bm td{{overflow-wrap:anywhere}}
-pre{{margin:6px 0 0;overflow-wrap:anywhere;white-space:pre-wrap;word-break:break-word;background:#f5f7fa;border:1px solid #e3e7ee;border-radius:6px;padding:7px 9px;direction:ltr;text-align:left;font:12px/1.5 Consolas,'Segoe UI',monospace}}
-.test{{page-break-inside:avoid}} .charts{{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}} .chart{{border:1px solid #e3e7ee;border-radius:8px;padding:8px 10px;page-break-inside:avoid}}
-.chart h4{{margin:0 0 2px;font-size:13px}} .chart small{{color:#5b6675}} svg{{width:100%;height:auto;display:block;direction:ltr}}
-footer{{margin-top:28px;padding-top:12px;border-top:1px solid #e3e7ee;color:#5b6675;font-size:12px}}
-*{{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
-.ico{{width:1.15em;height:1.15em;flex:none;vertical-align:-.2em}}
-.tcard{{border:1px solid #dfe4ec;border-radius:12px;margin:14px 0;overflow:hidden;background:#fff}}
-.th{{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 14px;background:#f5f7fa;border-bottom:1px solid #e3e7ee;border-inline-start:5px solid #c9d1dc;break-after:avoid}}
-.tcard.Passed .th{{border-inline-start-color:#2e9e5b}} .tcard.Failed .th{{border-inline-start-color:#d23a3a}} .tcard.Inconclusive .th,.tcard.Error .th,.tcard.Unsupported .th{{border-inline-start-color:#e0a020}}
-.tcard.Bench .th{{border-inline-start-color:#1d4fb8}}
-.tico{{display:grid;place-items:center;width:38px;height:38px;border-radius:10px;background:#201E1E;color:#FDD400}} .tico .ico{{width:22px;height:22px}}
-.tn{{flex:1 1 220px;min-width:0}} .tn b{{display:block;font-size:15.5px}} .tn small{{color:#5b6675;font-size:12px}}
-.tm{{display:flex;gap:6px;align-items:center;flex-wrap:wrap}}
-.chip{{display:inline-flex;align-items:center;gap:5px;background:#fff;border:1px solid #dfe4ec;border-radius:99px;padding:1px 10px;font-size:12.5px}} .chip.bad{{background:#fdecec;border-color:#f0a8a8;color:#a11a1a}}
-.tcard>.tiles{{padding:10px 14px 4px}}
-.chips{{display:flex;flex-wrap:wrap;gap:4px 6px;margin:4px 14px 8px;align-items:center}} .chips .cl{{font-size:11.5px;color:#6b7686}} .chips span{{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;background:#f5f7fa;border:1px solid #e3e7ee;border-radius:99px;padding:1px 9px;color:#4a5566}} .chips span .ico{{color:var(--c);width:1em;height:1em}} .chips span b{{color:var(--c);font-weight:700;margin-inline-start:3px}}
-.idle{{margin:2px 14px 10px;font-size:11.5px;color:#7a8594}} .idle b{{color:#5b6675}}
-.tile.Score{{background:#fffdf3}} .tile.Score .trio .mid b{{font-size:24px}}
-.lg span{{cursor:pointer;user-select:none;padding:1px 4px;border-radius:4px}} .lg span:hover{{background:#f0f3f7}} .lg span.off{{opacity:.4;text-decoration:line-through}} .hint{{font-size:11px;color:#8a94a3;margin:0 0 2px}} @media print{{.hint{{display:none}}}}
+    // In print a head keeps room for the first row under it (padding, taken back by the margin): Chromium does not hold a grid to the head above it with break-after.
+    private static string Css(ReportFont? f) => ReportLook.Face(f) + FullCss + ReportEvidence.Css;
+    private const string FullCss = """
 
-.grp h4,h3.cat,.chart h4{{display:flex;align-items:center;gap:7px;color:var(--c);margin:0 0 8px;font-size:13.5px}} h3.cat{{margin:20px 0 6px;font-size:15px}}
-.tiles{{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:8px}}
-.tile{{display:flex;flex-direction:column;border:1px solid #e3e7ee;border-top:3px solid var(--c);border-radius:8px;padding:6px 9px 8px;background:#fff;break-inside:avoid}}
-.tl{{display:flex;align-items:center;gap:6px;font-weight:700;font-size:12.5px;line-height:1.5}} .tl .ico{{color:var(--c)}}
-.ts,.sens .ts{{color:#7a8594;font-size:11px;margin:0 0 4px;min-height:1.4em}}
-.trio{{display:flex;justify-content:space-between;gap:6px;margin-top:4px}} .trio div{{display:flex;flex-direction:column;align-items:flex-start}}
-.trio span{{font-size:11px;color:#6b7686;white-space:nowrap}} .trio b{{font-size:13px;font-weight:600;white-space:nowrap}} .trio .mid b{{font-size:15px;font-weight:700;color:var(--c)}}
-.rng{{position:relative;height:5px;border-radius:3px;margin-top:auto;background:linear-gradient(90deg,#e9ecef,var(--c))}} [dir=rtl] .rng{{background:linear-gradient(270deg,#e9ecef,var(--c))}}
-.rng i{{position:absolute;top:-3px;width:11px;height:11px;margin-inline-start:-5px;border-radius:50%;background:#fff;border:2.5px solid var(--c)}}
-.tcard .charts{{padding:0 14px 12px}} .chart h4 small{{font-weight:400;color:#6b7686}}
-.lg{{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:4px;font-size:11.5px;color:#4a5566}} .lg i{{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:5px;vertical-align:-1px}}
-.rest{{margin:0 14px 12px;font-size:12px;line-height:1.9;color:#4a5566}} .rest span::after{{content:' · ';color:#9aa4b2}} .rest span:last-child::after{{content:''}}
-.tcard .advice{{margin:0 14px 10px}} .raw{{margin:0 14px 12px}} .raw summary{{cursor:pointer;color:#5b6675;font-size:12px}}
-@media print{{body{{background:#fff}} main{{padding:0;max-width:none}}}}
-@media(max-width:640px){{main{{padding:18px}} .charts{{grid-template-columns:1fr}}}}" + ReportEvidence.Css;
-    }
+@page{size:A4;margin:12mm}body{font-size:13.5px;line-height:1.7}
+main{max-width:940px;margin:24px auto;background:var(--sheet);padding:28px 32px;border-radius:20px}small{font-size:12px;color:var(--mute)}
+.top{display:flex;align-items:center;flex-wrap:wrap;gap:12px 16px;padding:14px 16px;border-radius:16px;background:var(--dark);color:#f2f0e9}.top .mark{width:112px}.top .title{flex:1 1 200px}.top h1{font-size:21px;line-height:1.5}.top small{color:#c0bdb3}.top .meta{display:grid;gap:1px;font-size:12px;color:#dcd9cf}.top .meta .ico{color:var(--yellow);margin-inline-end:6px}
+.sec{display:flex;align-items:center;gap:10px;margin:24px 0 10px}h2{font-size:18px}h2+.note,.sec+.note{margin:-4px 0 10px;font-size:12.5px;color:var(--mute)}
+.verdict{--v:var(--gold);--vb:var(--panel);display:flex;align-items:center;gap:14px;margin:14px 0 10px;padding:14px 16px;border-radius:16px;color:var(--v);background:var(--vb);border:1px solid color-mix(in srgb,var(--v) 26%,var(--vb))}.verdict.Passed{--v:var(--ok);--vb:var(--ok-b)}.verdict.Failed{--v:var(--bad);--vb:var(--bad-b)}.verdict.Incomplete{--v:var(--warn);--vb:var(--warn-b)}.vi{display:grid;place-items:center;flex:none;width:48px;height:48px;border-radius:14px;background:var(--v);color:var(--sheet)}.vi .ico{width:28px;height:28px}.verdict b{display:block;font-size:18px;line-height:1.6}.verdict p{color:var(--soft);font-size:13px}
+.cards{display:flex;flex-wrap:wrap;gap:8px}.card{flex:1 1 104px;display:flex;align-items:center;gap:9px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 12px}.card .ico{width:20px;height:20px;color:var(--mute)}.card b{display:block;font-size:20px;line-height:1.3;font-weight:600}.card span{display:block;color:var(--mute);font-size:12px;line-height:1.4}.card.ok .ico{color:var(--ok)}.card.bad{background:var(--bad-b);border-color:color-mix(in srgb,var(--bad) 30%,var(--bad-b))}.card.bad .ico{color:var(--bad)}.card.warn .ico{color:var(--warn)}
+.glance{display:grid;grid-template-columns:1fr 1fr;gap:5px 10px}.glance a{display:flex;align-items:center;gap:8px;min-width:0;padding:4px 8px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:inherit;text-decoration:none;break-inside:avoid}.glance a:hover{background:var(--inner)}.glance a>b{flex:1;min-width:0;font-size:12.5px;line-height:1.5}.glance a>.lt{font-size:12px;color:var(--mute)}.glance .pt{width:26px;height:26px;border-radius:8px}.glance .pt .ico{width:16px;height:16px}
+.badge{font-size:12px}.badge.Passed,.badge.Good{background:var(--ok-b);color:var(--ok)}.badge.Failed,.badge.Problem{background:var(--bad);color:#fff}.badge.Unsupported,.badge.Error,.badge.Inconclusive,.badge.Attention{background:var(--warn-b);color:var(--warn)}
+.finding{display:flex;gap:11px;border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:10px 12px;margin:8px 0;break-inside:avoid}.finding>div{flex:1;min-width:0}.fi{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:10px;background:var(--inner);color:var(--soft)}.fi .ico{width:19px;height:19px}.finding.Problem{background:var(--bad-b);border-color:color-mix(in srgb,var(--bad) 30%,var(--bad-b))}.finding.Problem .fi{background:var(--bad);color:#fff}.finding.Attention{background:var(--warn-b);border-color:color-mix(in srgb,var(--warn) 30%,var(--warn-b))}.finding.Attention .fi,.finding.Attention .badge{background:var(--warn);color:#fff}
+.finding.Good{padding:6px 12px;margin:5px 0;background:none;border-radius:10px;font-size:12.5px;line-height:1.6}.finding.Good .fi{width:24px;height:24px;border-radius:7px;background:var(--ok-b);color:var(--ok)}.finding.Good .fi .ico{width:15px;height:15px;stroke-width:2.6}
+.measures{margin-top:3px;color:var(--soft);font-size:12px}.say{display:flex;gap:8px;margin-top:6px;padding:6px 10px;border-radius:9px;background:var(--warn-b);color:#4a3500;font-size:12.5px}.say .ico{color:var(--warn);margin-top:.25em}.finding .say{background:var(--sheet)}
+table{width:100%;border-collapse:collapse}th,td{padding:6px 9px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}th{background:var(--panel);font-size:12px;color:var(--soft)}tr{break-inside:avoid}.spec th{width:28%;white-space:nowrap}.spec th .ico{margin-inline-end:8px;width:1.4em;height:1.4em}.sens{table-layout:fixed;font-size:12.5px}.sens th:first-child{width:28%}.sens .peak{width:30%}.sens td{overflow-wrap:anywhere}.sens small{font-size:11px}
+.tcard{border:1px solid var(--line);border-radius:16px;margin:12px 0;overflow:hidden}.th{display:flex;gap:11px;align-items:center;flex-wrap:wrap;padding:10px 14px;background:var(--panel);border-bottom:1px solid var(--line)}.tcard.Failed .th{background:var(--bad-b)}.tn{flex:1 1 220px;min-width:0}.tn b{display:block;font-size:15px;line-height:1.5}.tn small{display:block;line-height:1.5}
+.tm{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.chip{display:inline-flex;align-items:center;gap:5px;background:var(--sheet);border:1px solid var(--line);border-radius:7px;padding:1px 8px;font-size:12px}.chip .ico{color:var(--mute)}.chip.bad{border-color:var(--bad);color:var(--bad)}.chip.bad .ico{color:inherit}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:7px;padding:10px 14px 4px}.tile{display:flex;flex-direction:column;background:var(--panel);border-radius:10px;padding:6px 10px 7px;break-inside:avoid}.tl{display:flex;align-items:center;gap:7px;font-size:12px;line-height:1.5}.tl .ico{color:var(--c);width:17px;height:17px}.ts{color:var(--mute);font-size:10.5px;line-height:1.4}
+.mid{display:flex;align-items:baseline;gap:7px;margin-top:auto}.mid b{font-size:17px;font-weight:600;line-height:1.5;white-space:nowrap}.mid span,.mm{font-size:10.5px;color:var(--mute)}.mm{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 8px;margin-top:4px;line-height:1.4}.mm bdi{color:var(--ink);font-size:11.5px}.tile.Score{background:var(--warn-b)}.tile.Score .mid b{font-size:20px}
+.rng{position:relative;height:4px;border-radius:2px;background:color-mix(in srgb,var(--c) 24%,var(--sheet));margin-top:3px}.rng i{position:absolute;top:-3px;width:10px;height:10px;margin-inline-start:-5px;border-radius:50%;background:var(--c);border:2px solid var(--panel)}
+.chips{display:flex;flex-wrap:wrap;gap:4px 6px;margin:4px 14px 8px;align-items:center;font-size:11.5px}.chips .cl{color:var(--mute)}.chips span{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:7px;padding:0 8px;color:var(--soft)}.chips span .ico{color:var(--c)}.chips span b{color:var(--ink);font-weight:600}.idle{margin:2px 14px 10px;font-size:11.5px;color:var(--mute)}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}.tcard .charts{margin:0;padding:6px 14px 10px}.chart{border:1px solid var(--line);border-radius:12px;padding:7px 10px;break-inside:avoid}.chart svg:not(.ico){width:100%;height:auto;display:block;direction:ltr}h3.cat,.chart h4{display:flex;align-items:center;gap:7px;font-size:13px}.cat .ico,.chart h4 .ico{color:var(--c);width:18px;height:18px}h3.cat{margin:16px 0 6px;font-size:14.5px;break-after:avoid}.chart h4 small{font-weight:400}
+.lg{display:flex;flex-wrap:wrap;gap:2px 10px;margin-top:4px;font-size:11.5px;color:var(--soft)}.lg i{display:inline-block;width:12px;height:4px;border-radius:2px;margin-inline-end:5px;vertical-align:3px}.lg span{cursor:pointer;user-select:none;padding:1px 4px;border-radius:5px}.lg span:hover{background:var(--panel)}.lg span:focus-visible{outline:2px solid var(--gold)}.lg span.off{opacity:.4;text-decoration:line-through}.hint{font-size:11px;color:var(--mute)}
+.lead{margin:4px 14px 6px;font-size:12.5px}.tcard>.say{margin:2px 14px 10px}.box{white-space:pre-wrap;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px}footer{margin-top:24px;padding-top:10px;border-top:1px solid var(--line);color:var(--mute);font-size:11.5px}
+@media print{.hint{display:none}.sec{break-inside:avoid;padding-bottom:210px;margin-bottom:-206px}.keep{break-inside:avoid;padding-bottom:130px;margin-bottom:-130px}main{margin:0;padding:0;max-width:none;border-radius:0}}
+@media(max-width:640px){main{margin:0;padding:14px;border-radius:0}.charts,.glance{grid-template-columns:1fr}}
+""";
+
+    /// <summary>The dark band at the head of a page: the logo, what the page is, and the lines that say which run it is.</summary>
+    private static string Band(string title, string shop, params (string Icon, string Html)?[] lines)
+        => "<header class=\"top\"><span class=\"mark\">" + MazestaLogo.Svg("#1d1d1b", "logo") + "</span><div class=\"title\"><h1>" + E(title) + "</h1><small>" + E(shop) + "</small></div><div class=\"meta\">"
+         + string.Concat(lines.OfType<(string Icon, string Html)>().Select(l => "<div>" + Ico(l.Icon) + l.Html + "</div>")) + "</div></header>";
+    private static string Section(string icon, string title) => "<div class=\"sec\"><span class=\"key\">" + Ico(icon) + "</span><h2>" + E(title) + "</h2></div>";
+    /// <summary>An advice line with its lamp.</summary>
+    private static string Say(string text) => "<div class=\"say\">" + Ico("bulb") + "<div class=\"advice\">" + E(text).Replace("\n", "<br>") + "</div></div>";
 
     private static void Header(StringBuilder b, SessionReport r, ReportText w)
     {
-        b.Append("<header>").Append(MazestaLogo.Svg("#201E1E", "logo")).Append("<h1>").Append(E(r.ShopName)).Append(" — ").Append(E(w.TitleOf(r.Kind))).Append("</h1><div class=\"meta\">");
-        if (r.ServiceNumber is { } service) b.Append("<b>").Append(w.ServiceNumber).Append(": ").Append(Lt(service)).Append("</b>");
-        if (w.StageOf(r.ServiceStage) is { } stage) b.Append(r.ServiceNumber is null ? "" : " · ").Append("<b>").Append(E(stage)).Append("</b>");
-        if (r.ServiceNumber is not null || r.ServiceStage is not null) b.Append("<br>");
-        b.Append(w.Started).Append(": ").Append(Lt(ReportFormat.Stamp(r.StartedAt))).Append(" · ").Append(w.Finished).Append(": ").Append(Lt(ReportFormat.Stamp(r.FinishedAt)))
-         .Append(" · ").Append(w.Duration).Append(": ").Append(Lt(ReportFormat.Duration(r.DurationSeconds))).Append("<br>").Append(w.ReportId).Append(": ").Append(Lt(r.Id)).Append("</div></header>");
+        string service = r.ServiceNumber is { } number ? $"{w.ServiceNumber}: {Lt(number)}" : "", stage = w.StageOf(r.ServiceStage) is { } at ? E(at) : "";
+        b.Append(Band(w.TitleOf(r.Kind), r.ShopName, service.Length + stage.Length > 0 ? ("doc", $"<b>{service}{(service.Length > 0 && stage.Length > 0 ? " · " : "")}{stage}</b>") : null,
+            ("time", w.Started + ": " + Lt(ReportFormat.Stamp(r.StartedAt)) + " · " + w.Finished + ": " + Lt(ReportFormat.Stamp(r.FinishedAt))),
+            ("wait", w.Duration + ": " + Lt(ReportFormat.Duration(r.DurationSeconds)) + " · " + w.ReportId + ": " + Lt(r.Id))));
     }
 
     private static void Summary(StringBuilder b, SessionReport r, ReportText w)
     {
-        if (r.ShownVerdict is not { } verdict) { b.Append("<div class=\"verdict Benchmark\">").Append(E(w.MeasurementsOnly)).Append("</div>"); return; }
+        if (r.ShownVerdict is not { } verdict) { b.Append("<div class=\"verdict Benchmark\"><span class=\"vi\">").Append(Ico("score")).Append("</span><p>").Append(E(w.MeasurementsOnly)).Append("</p></div>"); return; }
         // Everything ran and nothing failed, but a drive is wearing out: that is not "the tests were not completed", and it is said as it is.
         var open = r.Tests.Where(t => t.ShownOutcome != ReportOutcome.Passed).ToList();
         bool attention = verdict == ReportVerdict.Incomplete && open.Count > 0 && open.All(t => t.Attention) || r.ShownNeedsAttention;
-        b.Append("<h2>").Append(w.Verdict).Append("</h2><div class=\"verdict ").Append(r.ShownNeedsAttention ? ReportVerdict.Incomplete : verdict).Append("\">").Append(E(attention ? w.VerdictAttention : w.VerdictName(verdict)));
-        if (attention) b.Append(" · ").Append(E(string.Join("، ", r.Findings?.Where(f => f.Level is "Problem" or "Attention" && f.Subject is not null && f.Title.Length > 0).Select(f => f.Title).Distinct() ?? [])));
-        b.Append("</div><div class=\"cards\">");
-        void Card(string label, object value) => b.Append("<div class=\"card\"><b class=\"lt\">").Append(E(Convert.ToString(value, Inv))).Append("</b><span>").Append(E(label)).Append("</span></div>");
+        var look = r.ShownNeedsAttention ? ReportVerdict.Incomplete : verdict;
+        b.Append("<div class=\"verdict ").Append(look).Append("\"><span class=\"vi\">").Append(Ico(VerdictIcon(look, attention))).Append("</span><div><small>").Append(E(w.Verdict)).Append("</small><b>").Append(E(attention ? w.VerdictAttention : w.VerdictName(verdict))).Append("</b>");
+        // Which test failed, or what needs attention, is said here and not left to be looked for below.
+        var reasons = look == ReportVerdict.Failed ? r.Tests.Where(t => t.ShownOutcome == ReportOutcome.Failed).Select(t => t.Name)
+            : attention ? r.Findings?.Where(f => f.Level is "Problem" or "Attention" && f.Subject is not null && f.Title.Length > 0).Select(f => f.Title) : null;
+        if (string.Join(w.IsRtl ? "، " : ", ", reasons?.Distinct() ?? []) is { Length: > 0 } why) b.Append("<p>").Append(E(why)).Append("</p>");
+        b.Append("</div></div><div class=\"cards\">");
+        void Card(string icon, string cls, string label, int value) => b.Append("<div class=\"card ").Append(value > 0 ? cls : "").Append("\">").Append(Ico(icon)).Append("<div><b class=\"lt\">").Append(value.ToString(Inv)).Append("</b><span>").Append(E(label)).Append("</span></div></div>");
         var c = r.ShownCounts;
-        Card(w.Total, c.Total); Card(w.Passed, c.Passed); Card(w.Failed, c.Failed); Card(w.NotDone, c.Cancelled + c.Unsupported + c.NotRun); int unsure = r.Tests.Count(t => t.Outcome is ReportOutcome.Inconclusive or ReportOutcome.Error && !t.CleanButShort && !t.NothingChecked);   // without it the cards did not add up to the total
-        if (unsure > 0) Card(open.All(t => t.Attention) ? w.OutcomeAttention : w.OutcomeName(ReportOutcome.Inconclusive), unsure);
-        Card(w.Errors, c.Errors);
+        Card("flask", "", w.Total, c.Total); Card("check", "ok", w.Passed, c.Passed); Card("x", "bad", w.Failed, c.Failed); Card("dash", "", w.NotDone, c.Cancelled + c.Unsupported + c.NotRun); int unsure = r.Tests.Count(t => t.Outcome is ReportOutcome.Inconclusive or ReportOutcome.Error && !t.CleanButShort && !t.NothingChecked);   // without it the cards did not add up to the total
+        if (unsure > 0) Card("wait", "warn", open.All(t => t.Attention) ? w.OutcomeAttention : w.OutcomeName(ReportOutcome.Inconclusive), unsure);
+        Card("bug", "bad", w.Errors, (int)Math.Min(int.MaxValue, c.Errors));
         b.Append("</div>");
     }
 
     // ---- test cards: one card per test, its figures grouped by kind with icons, its own charts ----
 
-    private enum Cat { Score, Temp, Fps, Load, Mem, Clock, Power, Fan, Volt, Other }
-    private static Cat CatOf(SensorSummary s) => s.Kind switch { "Temperature" => Cat.Temp, "Load" => Cat.Load, "Clock" => Cat.Clock, "Power" => Cat.Power, "Fan" => Cat.Fan, "Voltage" => Cat.Volt, "Data" or "SmallData" => Cat.Mem, _ => Cat.Other };
-    private static string CatColor(Cat c) => c switch { Cat.Temp => "#d9480f", Cat.Fps => "#2f9e44", Cat.Score => "#8a6d00", Cat.Mem => "#099268", Cat.Load => "#1c7ed6", Cat.Clock => "#7048e8", Cat.Power => "#b58105", Cat.Fan => "#0c8599", Cat.Volt => "#c2255c", _ => "#5b6675" };
+    private enum Cat { Score, Time, Temp, Fps, Load, Mem, Clock, Power, Fan, Volt, Other }
+    private static Cat CatOf(SensorSummary s) => s.Kind switch { "Temperature" => Cat.Temp, "Load" => Cat.Load, "Clock" => Cat.Clock, "Power" => Cat.Power, "Fan" or "Control" => Cat.Fan, "Voltage" => Cat.Volt, "Data" or "SmallData" => Cat.Mem, _ => Cat.Other };
+    /// <summary>What a benchmark's own figure is, from its unit: only a speed or a score is a result; the clock, heat or time measured beside it carries that kind's icon.</summary>
+    private static Cat CatOf(string unit) => unit switch { "°C" => Cat.Temp, "W" => Cat.Power, "V" => Cat.Volt, "MHz" or "MT/s" => Cat.Clock, "GB" or "MB" => Cat.Mem, "%" or "cores" => Cat.Load, "RPM" => Cat.Fan, "FPS" => Cat.Fps, "s" or "ms" or "µs" or "ns" or "CL" => Cat.Time, "" => Cat.Other, _ => Cat.Score };
+    private static string CatColor(Cat c) => c switch { Cat.Temp => "#b3361a", Cat.Fps => "#0a7a5f", Cat.Score => "#8a6400", Cat.Mem => "#0a7f8c", Cat.Load => "#1f64c4", Cat.Clock => "#6d3fc4", Cat.Power => "#a67800", Cat.Fan => "#4a6482", Cat.Volt => "#c0307d", _ => "#595e63" };
     private static string CatName(Cat c, ReportText w) => c switch { Cat.Temp => w.KindTemp, Cat.Fps => w.KindFps, Cat.Score => w.KindScore, Cat.Mem => w.KindMem, Cat.Load => w.KindLoad, Cat.Clock => w.KindClock, Cat.Power => w.KindPower, Cat.Fan => w.KindFan, Cat.Volt => w.KindVolt, _ => w.KindOther };
-    private static readonly string[] Palette = ["#d9480f", "#1c7ed6", "#2f9e44", "#7048e8", "#b58105", "#0c8599"];
+    private static readonly string[] Palette = ["#c08f00", "#1f64c4", "#0a7a5f", "#6d3fc4", "#b3361a", "#c0307d"];
     private static readonly System.Text.RegularExpressions.Regex FpsRx = new(@"(?<v>\d+(?:\.\d+)?) FPS (?<k>average|lowest half-second|highest half-second)", System.Text.RegularExpressions.RegexOptions.Compiled);
 
-    private static readonly Dictionary<string, string> Paths = new()
-    {
-        ["temp"] = "<path d=\"M14 14.76V5a2 2 0 0 0-4 0v9.76a4 4 0 1 0 4 0z\"/>",
-        ["load"] = "<path d=\"M12 14l4-4\"/><path d=\"M3.3 17a9 9 0 1 1 17.4 0\"/>",
-        ["clock"] = "<path d=\"M2 12h3l3-8 4 16 3-8h7\"/>",
-        ["power"] = "<path d=\"M13 2L4 14h7l-1 8 9-12h-7z\"/>",
-        ["fan"] = "<circle cx=\"12\" cy=\"12\" r=\"2\"/><path d=\"M12 10c0-4 1-7 4-7s3 4-1 6M14 12c4 0 7 1 7 4s-4 3-6-1M12 14c0 4-1 7-4 7s-3-4 1-6M10 12c-4 0-7-1-7-4s4-3 6 1\"/>",
-        ["fps"] = "<rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2\"/><path d=\"M10 9l5 3-5 3z\"/>",
-        ["volt"] = "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v10M8 12h8\"/>",
-        ["other"] = "<rect x=\"6\" y=\"6\" width=\"12\" height=\"12\" rx=\"2\"/><path d=\"M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4\"/>",
-        ["cpu"] = "<rect x=\"6\" y=\"6\" width=\"12\" height=\"12\" rx=\"2\"/><rect x=\"10\" y=\"10\" width=\"4\" height=\"4\"/><path d=\"M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4\"/>",
-        ["memory"] = "<rect x=\"2\" y=\"7\" width=\"20\" height=\"10\" rx=\"1\"/><path d=\"M6 11v2M10 11v2M14 11v2M18 11v2\"/>",
-        ["gpu"] = "<rect x=\"2\" y=\"6\" width=\"20\" height=\"11\" rx=\"1\"/><circle cx=\"9\" cy=\"11.5\" r=\"2.5\"/><path d=\"M15 9h4M15 12h4M5 17v3M19 17v3\"/>",
-        ["storage"] = "<rect x=\"3\" y=\"6\" width=\"18\" height=\"12\" rx=\"2\"/><path d=\"M7 14h.01M11 14h6\"/>",
-        ["network"] = "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18\"/>",
-        ["time"] = "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/>",
-        ["bug"] = "<path d=\"M12 8v5M12 16h.01\"/><path d=\"M10.3 3.9L2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z\"/>",
-        ["mem"] = "<rect x=\"2\" y=\"7\" width=\"20\" height=\"10\" rx=\"1\"/><path d=\"M6 11v2M10 11v2M14 11v2M18 11v2\"/>",
-        ["score"] = "<path d=\"M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3\"/>",
-        ["check"] = "<path d=\"M5 12l4 4 10-10\"/>",
-    };
     internal static string VerdictIcon(ReportVerdict verdict, bool attention) => attention ? "alert" : verdict switch { ReportVerdict.Passed => "shield", ReportVerdict.Failed => "alert", _ => "wait" };
-    internal static string Ico(string name) => $"<svg class=\"ico\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">{Paths[name]}</svg>";
+    internal static string OutcomeIcon(ReportOutcome o) => o switch { ReportOutcome.Passed => "check", ReportOutcome.Failed => "x", ReportOutcome.Cancelled or ReportOutcome.NotRun => "dash", _ => "wait" };
+    private static string LevelIcon(string? level) => level switch { "Good" => "check", "Problem" or "Attention" => "alert", _ => "bulb" };
+    private static string Ico(string name) => ReportLook.Ico(name);
     private static string CatIco(Cat c) => Ico(c.ToString().ToLowerInvariant());
-    private static string TestIcon(string id) => id.Split('.').Select(Icon1).FirstOrDefault(x => x != "check") ?? "check";
-    private static string Icon1(string part) => part switch { "cpu" => "cpu", "memory" or "ram" => "memory", "gpu" => "gpu", "storage" or "disk" or "drive" => "storage", "network" or "net" => "network", "power" => "power", _ => "check" };
 
     /// <summary>The part a sensor belongs to, so "Core" is never anonymous in a chart legend.</summary>
     private static string Short(SensorSummary s)
@@ -216,20 +170,20 @@ footer{{margin-top:28px;padding-top:12px;border-top:1px solid #e3e7ee;color:#5b6
     /// <summary>One figure: the kind's icon, its name, then min / average / max and where the average sits between the extremes. Every tile has the same height so a row lines up.</summary>
     private static void Tile(StringBuilder b, Cat c, string label, string? sub, double? min, double? avg, double? max, string unit, ReportText w, bool exact = false)
     {
-        string V(double v) => Lt(exact ? Units.FormatMeasured(v, unit) : Units.FormatMeasured(v, unit, 1));
-        b.Append("<div class=\"tile\" style=\"--c:").Append(CatColor(c)).Append("\"><div class=\"tl\">").Append(CatIco(c)).Append("<span>").Append(Lt(label)).Append("</span></div>")
-         .Append(string.IsNullOrWhiteSpace(sub) ? "" : "<div class=\"ts\">" + Lt(sub) + "</div>").Append("<div class=\"trio\">");
-        if (min is { } lo) b.Append("<div><span>").Append(E(w.Min)).Append("</span><b>").Append(V(lo)).Append("</b></div>");
-        if (avg is { } a) b.Append("<div class=\"mid\"><span>").Append(min is null && max is null ? "&nbsp;" : E(w.Avg)).Append("</span><b>").Append(V(a)).Append("</b></div>");
-        if (max is { } hi) b.Append("<div><span>").Append(E(w.Max)).Append("</span><b>").Append(V(hi)).Append("</b></div>");
-        b.Append("</div>");
+        string V(double v) => Lt(exact && unit.Length == 0 && v == Math.Floor(v) ? v.ToString("N0", Inv) : exact ? Units.FormatMeasured(v, unit) : Units.FormatMeasured(v, unit, 1));
+        b.Append("<div class=\"tile ").Append(c).Append("\" style=\"--c:").Append(CatColor(c)).Append("\"><div class=\"tl\">").Append(CatIco(c)).Append("<span>").Append(Name(label)).Append("</span></div>")
+         .Append(string.IsNullOrWhiteSpace(sub) ? "" : "<div class=\"ts\">" + Lt(sub) + "</div>");
+        if (avg is { } a) b.Append("<div class=\"mid\"><b>").Append(V(a)).Append("</b>").Append(min is null && max is null ? "" : "<span>" + E(w.Avg) + "</span>").Append("</div>");
         if (min is { } m0 && max is { } m1 && avg is { } m2 && m1 - m0 > 1e-9)
             b.Append("<div class=\"rng\"><i style=\"inset-inline-start:").Append(Math.Clamp((m2 - m0) / (m1 - m0) * 100, 0, 100).ToString("F1", Inv)).Append("%\"></i></div>");
+        if (min is not null || max is not null)
+            b.Append("<div class=\"mm\">").Append(min is { } lo ? $"<span>{E(w.Min)} {V(lo)}</span>" : "").Append(max is { } hi ? $"<span>{E(w.Max)} {V(hi)}</span>" : "").Append("</div>");
         b.Append("</div>");
     }
 
     private sealed record Score(string Label, double Value, string Unit);
-    private static readonly System.Text.RegularExpressions.Regex RateRx = new(@"(?<v>\d[\d,]*(?:\.\d+)?) (?<u>Gop/s|GFLOPS|MB/s|GB/s|IOPS|Mbps)", System.Text.RegularExpressions.RegexOptions.Compiled);
+    // "links: …" is what the adapters say they can do, not a speed that was measured
+    private static readonly System.Text.RegularExpressions.Regex RateRx = new(@"(?<!\blinks: .*)(?<v>\d[\d,]*(?:\.\d+)?) (?<u>Gop/s|GFLOPS|MB/s|GB/s|IOPS|Mbps)", System.Text.RegularExpressions.RegexOptions.Compiled);
 
     /// <summary>The test's own result figures (speed, operations per second…) read out of its evidence text, each with the words said next to it.</summary>
     private static List<Score> ScoresOf(string? detail)
@@ -264,14 +218,18 @@ footer{{margin-top:28px;padding-top:12px;border-top:1px solid #e3e7ee;color:#5b6
     private static void Tests(StringBuilder b, SessionReport r, ReportText w, Func<string, IReadOnlyList<EvidenceLine>>? explain)
     {
         if (r.Tests.Count == 0) return;
-        b.Append("<h2>").Append(w.Results).Append("</h2>");
-        foreach (var t in r.Tests)
+        b.Append(Section("flask", w.Results));
+        ReportOutcome Shown(TestEntry t) => t.NothingChecked ? ReportOutcome.NotRun : t.ShownOutcome;
+        string Badge(TestEntry t) => $"<span class=\"badge {Shown(t)}\">{Ico(t.Attention ? "alert" : OutcomeIcon(Shown(t)))}{E(t.Attention ? w.OutcomeAttention : w.OutcomeName(t))}</span>";
+        // The whole run at a glance, each line a way to its own card below.
+        if (r.Tests.Count > 1)
+            b.Append("<nav class=\"glance\">").Append(string.Concat(r.Tests.Select((t, i) => $"<a href=\"#t{i}\">{ReportLook.PartTile(ReportLook.PartOf(t.Id))}<b>{E(t.Name)}</b>{(t.DurationSeconds > 0 ? Lt(ReportFormat.Duration(t.DurationSeconds)) : "")}{Badge(t)}</a>"))).Append("</nav>");
+        foreach (var (i, t) in r.Tests.Index())
         {
             double? Fps(string kind) => t.Detail is null ? null : FpsRx.Matches(t.Detail).Where(m => m.Groups["k"].Value.StartsWith(kind)).Select(m => (double?)double.Parse(m.Groups["v"].Value, Inv)).FirstOrDefault();
-            var shown = t.NothingChecked ? ReportOutcome.NotRun : t.ShownOutcome;
-            string badges = $"<span class=\"badge {shown}\">{E(t.Attention ? w.OutcomeAttention : w.OutcomeName(t))}</span><span class=\"chip\">{Ico("time")}{Lt(ReportFormat.Duration(t.DurationSeconds))}</span><span class=\"chip{(t.ErrorCount > 0 ? " bad" : "")}\">{Ico("bug")}{E(w.Errors)} {Lt(t.ErrorCount.ToString(Inv))}</span>";
+            string badges = $"{Badge(t)}<span class=\"chip\">{Ico("time")}{Lt(ReportFormat.Duration(t.DurationSeconds))}</span><span class=\"chip{(t.ErrorCount > 0 ? " bad" : "")}\">{Ico("bug")}{E(w.Errors)} {Lt(t.ErrorCount.ToString(Inv))}</span>";
             string? options = t.Options.Count > 0 ? E(w.Options) + ": " + string.Join(" · ", t.Options.Select(o => Lt($"{o.Key}={o.Value}"))) : null;
-            Card(b, shown.ToString(), TestIcon(t.Id), t.Name, options, badges, ScoresOf(t.Detail), (Fps("lowest"), Fps("average"), Fps("highest")),
+            Card(b, Shown(t).ToString(), $"t{i}", t.Name, options, badges, ScoresOf(t.Detail), (Fps("lowest"), Fps("average"), Fps("highest")),
                 r.TestSensors?.FirstOrDefault(x => x.TestId == t.Id)?.Sensors ?? [], t.DurationSeconds, t.CleanButShort ? w.MoreTime(t) : t.NothingChecked ? w.NotCheckedNote : t.Advice, t.Detail, w, t.Id, explain, t.CleanButShort ? string.Join("\n", new[] { w.Plain(t), w.Coverage(t) }.OfType<string>()) : null);
         }
     }
@@ -280,7 +238,7 @@ footer{{margin-top:28px;padding-top:12px;border-top:1px solid #e3e7ee;color:#5b6
     private const string ChartJs = "(function(){var W=520,H=170,L=48,R=8,T=8,B=36;document.querySelectorAll('.chart[data-dur]').forEach(function(c){var dur=+c.getAttribute('data-dur'),fixed=c.getAttribute('data-fixed')==='1',pl=[].slice.call(c.querySelectorAll('polyline')),lg=[].slice.call(c.querySelectorAll('.lg span')),yt=[].slice.call(c.querySelectorAll('.yt'));"
         + "var data=pl.map(function(p){return p.getAttribute('data-p').split(' ').map(function(s){var a=s.split(',');return[+a[0],+a[1]]})});"
         + "function draw(){var lo=Infinity,hi=-Infinity;data.forEach(function(d,i){var off=lg[i].classList.contains('off');pl[i].style.display=off?'none':'';if(off)return;d.forEach(function(q){lo=Math.min(lo,q[1]);hi=Math.max(hi,q[1])})});if(lo===Infinity)return;"
-        + "if(fixed){lo=0;hi=100}else{if(hi-lo<1e-9)hi=lo+1;var pad=(hi-lo)*.08;lo-=pad;hi+=pad}"
+        + "if(fixed){lo=0;hi=100}else{if(hi-lo<1e-9)hi=lo+1;var pad=(hi-lo)*.08;lo=lo>=0?Math.max(0,lo-pad):lo-pad;hi+=pad}"
         + "data.forEach(function(d,i){pl[i].setAttribute('points',d.map(function(q){return(L+q[0]/dur*(W-L-R)).toFixed(1)+','+(T+(hi-q[1])/(hi-lo)*(H-T-B)).toFixed(1)}).join(' '))});"
         + "yt.forEach(function(t){var v=hi-(+t.getAttribute('data-f'))*(hi-lo);t.textContent=v.toFixed(hi-lo<10?1:0)})}"
         + "lg.forEach(function(s,i){function tg(){s.classList.toggle('off');draw()}s.onclick=tg;s.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();tg()}};s.ondblclick=function(){var only=lg.every(function(o,j){return j===i||o.classList.contains('off')});lg.forEach(function(o,j){o.classList.toggle('off',only?false:j!==i)});draw()}})})})();";
@@ -297,7 +255,7 @@ footer{{margin-top:28px;padding-top:12px;border-top:1px solid #e3e7ee;color:#5b6
     private static string RoleDomain(string? role) => role switch { null => "Board", _ when role.StartsWith("Cpu") => "Cpu", _ when role.StartsWith("Gpu") => "Gpu", _ when role.StartsWith("Ram") || role.StartsWith("Dimm") => "Ram", _ when role.StartsWith("Storage") => "Storage", _ when role.StartsWith("Net") => "Net", _ => "Board" };
 
     /// <summary>One card for a test or a benchmark run: its result figures first, then every reading taken during that run by kind (min, average, max), then that run's own charts.</summary>
-    private static void Card(StringBuilder b, string cls, string icon, string name, string? note, string badges, IReadOnlyList<Score> scores, (double? Low, double? Avg, double? High) fps,
+    private static void Card(StringBuilder b, string cls, string? anchor, string name, string? note, string badges, IReadOnlyList<Score> scores, (double? Low, double? Avg, double? High) fps,
         IReadOnlyList<SensorSummary> allSensors, double seconds, string? advice, string? detail, ReportText w, string? testId = null, Func<string, IReadOnlyList<EvidenceLine>>? explain = null, string? lead = null)
     {
         // Only the parts the test works: a CPU test shows no drives or network, a graphics test no storage; unknown tests keep everything.
@@ -305,9 +263,9 @@ footer{{margin-top:28px;padding-top:12px;border-top:1px solid #e3e7ee;color:#5b6
         var sensors = domain is null ? allSensors : allSensors.Where(s => domain.Contains(RoleDomain(s.Role))).ToList();
         var idle = sensors.Where(IsZero).ToList(); sensors = [.. sensors.Where(s => !IsZero(s))];
         bool figures = sensors.Count > 0 || fps.Avg is not null || scores.Count > 0;
-        b.Append("<section class=\"tcard ").Append(cls).Append("\"><header class=\"th\"><span class=\"tico\">").Append(Ico(icon)).Append("</span><div class=\"tn\"><b>").Append(E(name)).Append("</b>");
+        b.Append("<section class=\"tcard ").Append(cls).Append(anchor is null ? "\"" : $"\" id=\"{anchor}\"").Append("><div class=\"keep\"><header class=\"th\">").Append(ReportLook.PartTile(ReportLook.PartOf(testId ?? ""))).Append("<div class=\"tn\"><b>").Append(E(name)).Append("</b>");
         if (note is not null) b.Append("<small>").Append(note).Append("</small>");
-        b.Append("</div><div class=\"tm\">").Append(badges).Append("</div></header>");
+        b.Append("</div><div class=\"tm\">").Append(badges).Append("</div></header></div>");
 
         if (figures)
         {
@@ -316,7 +274,7 @@ footer{{margin-top:28px;padding-top:12px;border-top:1px solid #e3e7ee;color:#5b6
             b.Append("<div class=\"tiles\">");
             foreach (var cat in Enum.GetValues<Cat>())
             {
-                if (cat == Cat.Score) foreach (var sc in scores) Tile(b, cat, sc.Label, null, null, sc.Value, null, sc.Unit, w, exact: true);
+                foreach (var sc in scores.Where(x => CatOf(x.Unit) == cat)) Tile(b, cat, sc.Label, null, null, sc.Value, null, sc.Unit, w, exact: true);
                 if (cat == Cat.Fps && fps.Avg is not null) Tile(b, cat, "FPS", null, fps.Low, fps.Avg, fps.High, "FPS", w);
                 foreach (var sn in sensors.Where(x => CatOf(x) == cat && !IsFlat(x))) Tile(b, cat, Short(sn), multi ? sn.Hardware : null, sn.Min, sn.Average, sn.Max, sn.Unit, w);
             }
@@ -325,7 +283,7 @@ footer{{margin-top:28px;padding-top:12px;border-top:1px solid #e3e7ee;color:#5b6
             if (flat.Count > 0) b.Append("<div class=\"chips\"><b class=\"cl\">").Append(E(w.Steady)).Append(":</b>").Append(string.Join("", flat.Select(x => "<span style=\"--c:" + CatColor(CatOf(x)) + "\">" + CatIco(CatOf(x)) + Lt(flat.Count(y => Short(y) == Short(x)) > 1 ? $"{Short(x)} · {x.Hardware}" : Short(x)) + "<b>" + Lt(ReportFormat.Value(x.Average, x)) + "</b></span>"))).Append("</div>");
         }
 
-        var charts = Enum.GetValues<Cat>().Where(c => c is not (Cat.Score or Cat.Fps or Cat.Volt or Cat.Other)).Select(c => (c, list: sensors.Where(s => CatOf(s) == c && s.Trace.Count > 1 && !IsFlat(s)).ToList())).Where(x => x.list.Count > 0).ToList();
+        var charts = Enum.GetValues<Cat>().Where(c => c is not (Cat.Score or Cat.Time or Cat.Fps or Cat.Volt or Cat.Other)).Select(c => (c, list: sensors.Where(s => CatOf(s) == c && s.Kind != "Control" && s.Trace.Count > 1 && !IsFlat(s)).ToList())).Where(x => x.list.Count > 0).ToList();
         if (charts.Count > 0)
         {
             b.Append("<div class=\"charts\">");
@@ -333,8 +291,8 @@ footer{{margin-top:28px;padding-top:12px;border-top:1px solid #e3e7ee;color:#5b6
             b.Append("</div>");
         }
         if (idle.Count > 0) b.Append("<div class=\"idle\"><b>").Append(E(w.IdleZero)).Append(":</b> ").Append(string.Join(" · ", idle.Select(s => Lt(Short(s))))).Append("</div>");
-        if (lead is not null) b.Append("<div style=\"margin:0 14px 6px;font-size:12.5px\">").Append(E(lead).Replace("\n", "<br>")).Append("</div>");
-        if (!string.IsNullOrWhiteSpace(advice)) b.Append("<div class=\"advice\">").Append(E(advice).Replace("\n", "<br>")).Append("</div>");
+        if (lead is not null) b.Append("<div class=\"lead\">").Append(E(lead).Replace("\n", "<br>")).Append("</div>");
+        if (!string.IsNullOrWhiteSpace(advice)) b.Append(Say(advice));
         // Nothing is dropped: whatever the evidence says that no tile above shows (times, counts, set-up, every other unit) follows in one plain line.
         ReportEvidence.Write(b, Leftover(detail, sensors.Count > 0), w, explain, E);
         b.Append("</section>");
@@ -347,7 +305,7 @@ footer{{margin-top:28px;padding-top:12px;border-top:1px solid #e3e7ee;color:#5b6
         bool pct = cat == Cat.Load;
         double lo = pct ? 0 : list.Min(s => s.Trace.Min(p => p.Value)), hi = pct ? 100 : list.Max(s => s.Trace.Max(p => p.Value));
         if (hi - lo < 1e-9) hi = lo + 1;
-        if (!pct) { double pad = (hi - lo) * .08; lo -= pad; hi += pad; }
+        if (!pct) { double pad = (hi - lo) * .08; lo = lo >= 0 ? Math.Max(0, lo - pad) : lo - pad; hi += pad; }   // no clock, fan or memory below zero
         double dur = Math.Max(1, Math.Max(seconds, list.Max(s => s.Trace.Max(p => p.Seconds))));
         double X(double s) => L + s / dur * (W - L - R);
         double Y(double v) => T + (hi - v) / (hi - lo) * (H - T - B);
@@ -358,14 +316,14 @@ footer{{margin-top:28px;padding-top:12px;border-top:1px solid #e3e7ee;color:#5b6
         foreach (double f in new[] { 0, 1 / 3.0, 2 / 3.0, 1 })
         {
             double y = T + f * (H - T - B); double v = hi - f * (hi - lo);
-            b.Append($"<line x1=\"{L}\" x2=\"{W - R}\" y1=\"{F(y)}\" y2=\"{F(y)}\" stroke=\"#e3e7ee\" stroke-width=\"1\"/><text class=\"yt\" data-f=\"{F(f)}\" x=\"{L - 5}\" y=\"{F(y + 3.5)}\" text-anchor=\"end\" font-size=\"13\" fill=\"#5b6675\">{v.ToString(hi - lo < 10 ? "F1" : "F0", Inv)}</text>");
+            b.Append($"<line x1=\"{L}\" x2=\"{W - R}\" y1=\"{F(y)}\" y2=\"{F(y)}\" stroke=\"#dcd8ca\" stroke-width=\"1\"/><text class=\"yt\" data-f=\"{F(f)}\" x=\"{L - 5}\" y=\"{F(y + 3.5)}\" text-anchor=\"end\" font-size=\"13\" fill=\"#595e63\">{v.ToString(hi - lo < 10 ? "F1" : "F0", Inv)}</text>");
         }
-        b.Append($"<text x=\"10\" y=\"{F((T + H - B) / 2)}\" transform=\"rotate(-90 10 {F((T + H - B) / 2)})\" text-anchor=\"middle\" font-size=\"13\" font-weight=\"700\" fill=\"#3a4352\">{E(unit)}</text>");
+        b.Append($"<text x=\"10\" y=\"{F((T + H - B) / 2)}\" transform=\"rotate(-90 10 {F((T + H - B) / 2)})\" text-anchor=\"middle\" font-size=\"13\" font-weight=\"700\" fill=\"#3b4046\">{E(unit)}</text>");
         foreach (double f in new[] { 0, .5, 1 })
-            b.Append($"<text x=\"{F(L + f * (W - L - R))}\" y=\"{H - 18}\" text-anchor=\"{(f == 0 ? "start" : f == 1 ? "end" : "middle")}\" font-size=\"13\" fill=\"#5b6675\">{E(ReportFormat.Duration(dur * f))}</text>");
-        b.Append($"<text x=\"{F((L + W - R) / 2)}\" y=\"{H - 4}\" text-anchor=\"middle\" font-size=\"13\" font-weight=\"700\" fill=\"#3a4352\">{E(w.AxisTime)}</text>");
+            b.Append($"<text x=\"{F(L + f * (W - L - R))}\" y=\"{H - 18}\" text-anchor=\"{(f == 0 ? "start" : f == 1 ? "end" : "middle")}\" font-size=\"13\" fill=\"#595e63\">{E(ReportFormat.Duration(dur * f))}</text>");
+        b.Append($"<text x=\"{F((L + W - R) / 2)}\" y=\"{H - 4}\" text-anchor=\"middle\" font-size=\"13\" font-weight=\"700\" fill=\"#3b4046\">{E(w.AxisTime)}</text>");
         for (int i = 0; i < list.Count; i++)
-            b.Append($"<polyline fill=\"none\" stroke=\"{Palette[i % Palette.Length]}\" stroke-width=\"1.7\" stroke-linejoin=\"round\" stroke-linecap=\"round\" data-p=\"").Append(string.Join(' ', list[i].Trace.Select(p => $"{F(p.Seconds)},{p.Value.ToString("R", Inv)}"))).Append("\" points=\"").Append(string.Join(' ', list[i].Trace.Select(p => $"{F(X(p.Seconds))},{F(Y(p.Value))}"))).Append("\"/>");
+            b.Append($"<polyline fill=\"none\" stroke=\"{Palette[i % Palette.Length]}\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\" data-p=\"").Append(string.Join(' ', list[i].Trace.Select(p => $"{F(p.Seconds)},{p.Value.ToString("R", Inv)}"))).Append("\" points=\"").Append(string.Join(' ', list[i].Trace.Select(p => $"{F(X(p.Seconds))},{F(Y(p.Value))}"))).Append("\"/>");
         b.Append("</svg><div class=\"lg\">");
         for (int i = 0; i < list.Count; i++) b.Append("<span role=\"button\" tabindex=\"0\"><i style=\"background:").Append(Palette[i % Palette.Length]).Append("\"></i>").Append(Lt(Short(list[i]))).Append("</span>");
         b.Append("</div></div>");
@@ -374,7 +332,7 @@ footer{{margin-top:28px;padding-top:12px;border-top:1px solid #e3e7ee;color:#5b6
     /// <summary>The whole session's readings by kind, each with the test it peaked in (the per-test cards hold the rest).</summary>
     private static void Sensors(StringBuilder b, SessionReport r, ReportText w)
     {
-        b.Append("<h2>").Append(r.Kind == ReportKind.Benchmark ? w.BenchmarkSensors : w.Sensors).Append("</h2>");
+        b.Append(Section("clock", r.Kind == ReportKind.Benchmark ? w.BenchmarkSensors : w.Sensors));
         if (r.Sensors.Count == 0) { b.Append("<p>").Append(w.NoSensors).Append("</p>"); return; }
         bool perTest = r.TestSensors is { Count: > 0 };
         foreach (var cat in Enum.GetValues<Cat>())
@@ -382,7 +340,7 @@ footer{{margin-top:28px;padding-top:12px;border-top:1px solid #e3e7ee;color:#5b6
             var rows = r.Sensors.Where(s => CatOf(s) == cat).ToList();
             if (rows.Count == 0) continue;
             b.Append("<h3 class=\"cat\" style=\"--c:").Append(CatColor(cat)).Append("\">").Append(CatIco(cat)).Append(E(CatName(cat, w))).Append("</h3><table class=\"sens\"><thead><tr><th>").Append(w.Sensor).Append("</th><th>").Append(w.Min).Append("</th><th>").Append(w.Avg).Append("</th><th>").Append(w.Max).Append("</th>");
-            b.Append(perTest ? "<th>" + E(w.PeakIn) + "</th>" : "").Append("<th>").Append(w.Samples).Append("</th></tr></thead><tbody>");
+            b.Append(perTest ? "<th class=\"peak\">" + E(w.PeakIn) + "</th>" : "").Append("<th>").Append(w.Samples).Append("</th></tr></thead><tbody>");
             foreach (var s in rows)
             {
                 b.Append("<tr><td>").Append(Lt(Short(s))).Append("<br><small class=\"ts\">").Append(Lt(s.Hardware)).Append("</small></td><td>").Append(Lt(ReportFormat.Value(s.Min, s))).Append("</td><td><b>").Append(Lt(ReportFormat.Value(s.Average, s))).Append("</b></td><td>").Append(Lt(ReportFormat.Value(s.Max, s))).Append("</td>");
@@ -406,35 +364,36 @@ footer{{margin-top:28px;padding-top:12px;border-top:1px solid #e3e7ee;color:#5b6
     private static void WorkDone(StringBuilder b, SessionReport r, ReportText w)
     {
         if (string.IsNullOrWhiteSpace(r.ServiceNotes)) return;
-        b.Append("<h2>").Append(E(w.WorkDone)).Append("</h2><div style=\"white-space:pre-wrap;line-height:1.9;border:1px solid #e3e7ee;border-radius:8px;padding:10px 14px\">").Append(E(r.ServiceNotes.Trim())).Append("</div>");
+        b.Append(Section("wrench", w.WorkDone)).Append("<div class=\"box\">").Append(E(r.ServiceNotes.Trim())).Append("</div>");
     }
 
     private static void Findings(StringBuilder b, SessionReport r, ReportText w)
     {
         if (r.Findings is not { Count: > 0 }) return;
-        b.Append("<h2>").Append(E(w.Checkup)).Append("</h2><p class=\"meta\">").Append(E(w.CheckupNote)).Append("</p>");
+        b.Append(Section("shield", w.Checkup)).Append("<p class=\"note\">").Append(E(w.CheckupNote)).Append("</p>");
         foreach (var f in r.Findings.OrderBy(f => f.Level switch { "Problem" => 0, "Attention" => 1, "Note" => 2, _ => 3 }))
         {
-            b.Append("<div class=\"finding ").Append(E(f.Level)).Append("\"><div><span class=\"badge ").Append(E(f.Level)).Append("\">").Append(E(w.LevelName(f.Level))).Append("</span> <b>").Append(E(f.Title)).Append("</b>");
+            b.Append("<div class=\"finding ").Append(E(f.Level)).Append("\"><span class=\"fi\">").Append(Ico(LevelIcon(f.Level))).Append("</span><div><div><b>").Append(E(f.Title)).Append("</b>");
             if (!string.IsNullOrWhiteSpace(f.Subject)) b.Append(" · ").Append(Lt(f.Subject));
+            if (f.Level != "Good") b.Append(" <span class=\"badge ").Append(E(f.Level)).Append("\">").Append(E(w.LevelName(f.Level))).Append("</span>");
             b.Append("</div><div>").Append(E(f.Text)).Append("</div>");
-            if (!string.IsNullOrWhiteSpace(f.Hint)) b.Append("<div class=\"advice\">").Append(E(f.Hint)).Append("</div>");
+            if (!string.IsNullOrWhiteSpace(f.Hint)) b.Append(Say(f.Hint));
             if (f.Measures.Count > 0) b.Append("<div class=\"measures\">").Append(string.Join(" · ", f.Measures.Select(m => E(m.Name) + ": " + Lt(m.Value)))).Append("</div>");
             if (!string.IsNullOrWhiteSpace(f.Source)) b.Append("<div class=\"measures\">").Append(E(w.MakerFigures)).Append(": ").Append(Lt(f.Source)).Append("</div>");
-            b.Append("</div>");
+            b.Append("</div></div>");
         }
     }
 
     private static void Benchmarks(StringBuilder b, SessionReport r, ReportText w, Func<string, IReadOnlyList<EvidenceLine>>? explain)
     {
         if (r.Benchmarks is not { Count: > 0 }) return;
-        b.Append("<h2>").Append(w.Benchmarks).Append("</h2>");
+        b.Append(Section("score", w.Benchmarks));
         foreach (var bm in r.Benchmarks)
         {
             double seconds = bm.StartedAt is { } s0 ? Math.Max(0, (bm.FinishedAt - s0).TotalSeconds) : 0;
             string badges = $"<span class=\"chip\">{Ico("time")}{Lt(ReportFormat.Duration(seconds))}</span><span class=\"chip\">{E(w.MeasuredAt)} {Lt(ReportFormat.Stamp(bm.FinishedAt))}</span>";
             var scores = bm.Metrics.Select(m => new Score(m.Name, m.Value, m.Unit)).ToList();
-            Card(b, "Bench", TestIcon(bm.Id), bm.Name, null, badges, scores, (null, null, null),
+            Card(b, "Bench", null, bm.Name, null, badges, scores, (null, null, null),
                 r.TestSensors?.FirstOrDefault(x => x.TestId == BenchKey(bm))?.Sensors ?? [], seconds, null, bm.Detail, w, bm.Id, explain);
         }
     }
@@ -455,17 +414,18 @@ footer{{margin-top:28px;padding-top:12px;border-top:1px solid #e3e7ee;color:#5b6
         foreach (var t in r.Tests.Where(t => t.Outcome != ReportOutcome.NotRun))
         {
             double a = X((t.StartedAt - r.StartedAt).TotalSeconds), z = X((t.FinishedAt - r.StartedAt).TotalSeconds);
-            b.Append($"<rect x=\"{F(a)}\" y=\"0\" width=\"{F(Math.Max(1, z - a))}\" height=\"{H}\" fill=\"{(t.Outcome == ReportOutcome.Failed ? "#f6c9c9" : "#dbe6ff")}\" opacity=\".55\"/>");
+            b.Append($"<rect x=\"{F(a)}\" y=\"0\" width=\"{F(Math.Max(1, z - a))}\" height=\"{H}\" fill=\"{(t.Outcome == ReportOutcome.Failed ? "#f3c9bd" : "#f0e6c4")}\" opacity=\".55\"/>");
         }
-        b.Append("<polyline fill=\"none\" stroke=\"#2f6bff\" stroke-width=\"1.6\" stroke-linejoin=\"round\" points=\"").Append(string.Join(' ', s.Trace.Select(p => $"{F(X(p.Seconds))},{F(Y(p.Value))}"))).Append("\"/></svg></div>");
+        b.Append("<polyline fill=\"none\" stroke=\"#c08f00\" stroke-width=\"1.6\" stroke-linejoin=\"round\" points=\"").Append(string.Join(' ', s.Trace.Select(p => $"{F(X(p.Seconds))},{F(Y(p.Value))}"))).Append("\"/></svg></div>");
     }
 
     private static void Machine(StringBuilder b, HardwareInventory m, ReportText w, IReadOnlyList<FindingEntry>? findings)
     {
-        b.Append("<h2>").Append(w.Machine).Append("</h2><table><tbody>");
+        string Icon(string label) => label.Length == 0 ? "" : Ico(label == w.Cpu ? "cpu" : label == w.Gpu ? "gpu" : label == w.Ram ? "ram" : label == w.Board ? "board" : label == w.Bios ? "sliders" : label == w.Storage ? "drive" : label == w.Network ? "net" : label == w.Os ? "win" : "apps");
+        b.Append(Section("cpu", w.Machine)).Append("<table class=\"spec\"><tbody>");
         foreach (var row in ReportFormat.MachineRows(m, w, findings))
-            b.Append("<tr><th style=\"width:26%\">").Append(E(row.Label)).Append("</th><td>").Append(Lt(row.Value))
-             .Append(row.Health is null ? "" : $" <span class=\"badge {row.Level ?? "Note"}\">{E(row.Health)}</span>").Append("</td></tr>");
+            b.Append("<tr><th>").Append(Icon(row.Label)).Append(E(row.Label)).Append("</th><td>").Append(Lt(row.Value))
+             .Append(row.Health is null ? "" : $" <span class=\"badge {row.Level ?? "Note"}\">{Ico(LevelIcon(row.Level))}{E(row.Health)}</span>").Append("</td></tr>");
         b.Append("</tbody></table>");
     }
 

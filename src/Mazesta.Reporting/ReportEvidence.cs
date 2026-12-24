@@ -81,8 +81,8 @@ internal static class ReportEvidence
             }
         }
 
-        b.Append("<div class=\"ev\"><div class=\"ev-h\">").Append(Ico("check")).Append(E(w.Detail)).Append("</div>");
-        void Row(string cls, string title, string body) => b.Append("<div class=\"ev-r ").Append(cls).Append("\"><b>").Append(E(title)).Append("</b><div>").Append(body).Append("</div></div>");
+        b.Append("<div class=\"ev\"><div class=\"ev-h\">").Append(ReportLook.Ico("flask")).Append(E(w.Detail)).Append("</div>");
+        void Row(string cls, string title, string body) => b.Append("<div class=\"ev-r ").Append(cls).Append("\"><b>").Append(ReportLook.Ico(cls switch { "warn" => "alert", "ok" => "check", "drive" => "drive", "own" => "apps", _ => "sliders" })).Append(E(title)).Append("</b><div>").Append(body).Append("</div></div>");
         void List(string cls, string title, List<string> items) { if (items.Count > 0) Row(cls, title, "<ul" + (items.Count > 3 && items.All(Short) ? " class=\"two\"" : "") + ">" + string.Concat(items.Select(x => x.StartsWith("<bdi", StringComparison.Ordinal) ? "<li dir=\"ltr\">" + x + "</li>" : "<li>" + x + "</li>")) + "</ul>"); }
         string Table(string[] head, IEnumerable<string[]> rows) => "<table><thead><tr>" + string.Concat(head.Select(h => "<th>" + E(h) + "</th>")) + "</tr></thead><tbody>"
             + string.Concat(rows.Select(r => "<tr>" + string.Concat(r.Select(c => "<td>" + c + "</td>")) + "</tr>")) + "</tbody></table>";
@@ -115,17 +115,16 @@ internal static class ReportEvidence
         b.Append("</div>");
     }
 
-    private static string Ico(string name) => ReportHtml.Ico(name);
+    /// <summary>Quieter than the figures above it: the reader who wants the proof finds it, the others pass over it.</summary>
+    internal const string Css = """
 
-    internal const string Css = @"
-.ev{margin:4px 14px 12px;border:1.5px solid #c3ccd9;border-radius:8px;overflow:hidden;font-size:12px;line-height:1.65}
-.ev-h{display:flex;align-items:center;gap:6px;background:#201E1E;color:#FDD400;font-weight:700;padding:3px 10px;break-after:avoid}
-.ev-r{display:grid;grid-template-columns:96px 1fr;border-top:1px solid #dfe4ec;break-inside:avoid}
-.ev-r>b{padding:4px 9px;font-size:11.5px;border-inline-start:4px solid var(--e);background:var(--eb);color:var(--e)}
-.ev-r>div{padding:3px 10px;min-width:0;overflow-x:auto}
-.ev-r.warn{--e:#a11a1a;--eb:#fdecec} .ev-r.ok{--e:#146c2e;--eb:#eaf7ee} .ev-r.drive{--e:#1d4fb8;--eb:#eaf0fd} .ev-r.how{--e:#4a5566;--eb:#f2f4f7} .ev-r.own{--e:#7a8594;--eb:#fafbfc;color:#6b7686;font-size:11px}
-.ev ul{margin:0;padding:0;list-style:none} .ev ul.two{columns:2;column-gap:28px} .ev li{break-inside:avoid;overflow-wrap:anywhere;border-bottom:1px dashed #dfe4ec;padding:1px 0} .ev li:last-child{border-bottom:0} .ev li[dir=ltr]{text-align:left}
-.ev .kv{display:flex;flex-wrap:wrap;gap:3px 6px;padding:2px 0} .ev .kv span{border:1px solid #dfe4ec;border-radius:5px;padding:0 7px;background:#f8f9fb} .ev .kv i{font-style:normal;color:#6b7686;margin-inline-end:5px} .ev .kv bdi{font-weight:700}
-.ev table{font-size:11.5px} .ev th,.ev td{padding:2px 7px} .ev th{font-size:11px;white-space:nowrap} .ev tbody tr:nth-child(even){background:#f8f9fb} .ev tbody tr:last-child td{border-bottom:0}
-@media(max-width:640px){.ev-r{grid-template-columns:1fr} .ev ul.two{columns:1}}";
+.ev{margin:4px 14px 12px;border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:11.5px;line-height:1.6;color:var(--soft)}
+.ev-h{display:flex;align-items:center;gap:7px;background:var(--inner);color:var(--ink);font-weight:700;padding:3px 11px;break-after:avoid}
+.ev-r{--e:var(--mute);display:grid;grid-template-columns:122px 1fr;border-top:1px solid var(--line)}.ev-r>b{display:flex;gap:6px;padding:4px 11px;color:var(--e);background:var(--panel)}.ev-r>b .ico{margin-top:.2em}.ev-r>div{padding:3px 11px;min-width:0;overflow-x:auto}
+.ev-r.warn{--e:var(--bad)}.ev-r.warn>b{background:var(--bad-b)}.ev-r.ok{--e:var(--ok)}.ev-r.drive{--e:#b85410}.ev-r.own{color:var(--mute);font-size:11px}
+.ev ul{margin:0;padding:0;list-style:none}.ev ul.two{columns:2;column-gap:28px}.ev li{break-inside:avoid;overflow-wrap:anywhere;border-bottom:1px solid var(--inner);padding:1px 0}.ev li:last-child{border-bottom:0}.ev li[dir=ltr]{text-align:left}
+.ev .kv{display:flex;flex-wrap:wrap;gap:3px 6px;padding:2px 0}.ev .kv span{border:1px solid var(--line);border-radius:6px;padding:0 7px}.ev .kv i{font-style:normal;color:var(--mute);margin-inline-end:5px}.ev .kv bdi{font-weight:600;color:var(--ink)}
+.ev table{font-size:11px}.ev th,.ev td{padding:2px 7px}.ev th{font-size:11px;white-space:nowrap;background:none}.ev .badge{font-size:11px}.ev tbody tr:last-child td{border-bottom:0}
+@media(max-width:640px){.ev-r{grid-template-columns:1fr}.ev ul.two{columns:1}}
+""";
 }
