@@ -114,6 +114,13 @@ memory. Other block sizes (32 to 96 cells wide, 16 or 32 deep), 8 sweeps a block
 beyond the noise. A machine with more memory channels is held back less. Still not physical: what the list above says, and it has **not been run on
 any other processor, nor on more than 32 threads.**
 
+In the published app (`40455977`, 3950X, all 32 threads, one round each, with a browser using about a quarter of the processor just before):
+explosion **9.51 MCUPS** (336 s solving; advection 36 %, pressure 53 %, rest 11 %; 2.8 GB on average), water **1.36 Gpairs/s** (312 s; density
+and forces 89 %; 1.2 GB), check pictures equal before and after. Stress tests, 60 s each: both passed, 0 errors, one repeat compared.
+Not run: a round on a quiet computer, three or five rounds, the English page.
+
+Size: solvers +8,704 bytes (`0d8a32cc`), scenes, size and texts about +26 KB (`7e68b0fd`), before packing. No new packages or assets.
+
 ## The benchmarks' length (`c57d4a1`)
 
 A run is a fixed work, not a time: one round from the same start (240 steps of the explosion, 7500 of the water; three or five rounds can
