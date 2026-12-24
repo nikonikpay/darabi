@@ -158,7 +158,7 @@ function renderBand(info) {
   const pick = (light) => h("button", { type: "button", "aria-pressed": "false", "data-light": String(light), onclick: () => { setTheme(light); paintTheme(); } }, icon(light ? "sun" : "moon"), t(light ? "Theme_Light" : "Theme_Dark"));
   const theme = h("span", { class: "theme-seg", id: "theme", role: "group", title: t("Theme_Toggle"), "aria-label": t("Theme_Toggle") }, pick(false), pick(true));
   const paintTheme = () => { for (const b of theme.children) b.setAttribute("aria-pressed", String((b.dataset.light === "true") === isLight())); }; paintTheme();
-  band.append(...[status, interval, bench, h("span", { class: "grow" }), live ? null : h("span", { class: "pill warn" }, t("Web_DemoData")), overlay, pause, theme, lang].filter(Boolean));
+  band.append(...[status, interval, bench, h("span", { class: "grow" }), live ? null : h("span", { class: "pill warn" }, t("Web_DemoData")), overlay, pause, theme, lang, info.version ? h("span", { class: "lat", id: "ver" }, `v${info.version}`) : null].filter(Boolean));
 }
 function setPause(p) { const b = document.getElementById("pause"); if (b) b.textContent = t(p ? "Status_Resume" : "Status_Pause"); }
 

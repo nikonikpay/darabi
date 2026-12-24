@@ -110,6 +110,7 @@ svg .duo { fill:currentColor !important; fill-opacity:.2; stroke:none !important
 .app[data-nav="mini"] .index .tabs { margin-inline-start:0; border:0; align-items:center; } .app[data-nav="mini"] .index .tabs a { justify-content:center; width:44px; margin:0; padding:0; } .app[data-nav="mini"] .index .tabs :is(.nm, .lock-mark), .app[data-nav="mini"] .index .tabs a::after { display:none !important; }
 .index-asst, .index-asst:hover { border-radius:999px; border:1px solid var(--rule-2); background:var(--ink-2); color:var(--paper); box-shadow:var(--shadow); } .index-asst svg { stroke:var(--paper); }
 .index-support, .index-support:hover { border:0; border-radius:18px; background:var(--ink-3); box-shadow:none; transform:none; } .index-support .sup-ico { border-radius:50%; }
+.band #ver { font-size:11px; }
 .band { background:transparent; border-top-color:transparent; }
 
 /* ——— glass: only what floats over something else ——— */
