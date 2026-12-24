@@ -425,6 +425,9 @@ public sealed unsafe class WaterSolver : IDisposable
 
     public (float X, float Y, float Z, float Speed) Particle(int i) => (_x[i], _y[i], _z[i], MathF.Sqrt(_u[i] * _u[i] + _w[i] * _w[i] + _s[i] * _s[i]));
 
+    /// <summary>Each particle's density over the water's at rest, for tools/CfdMeasure. Only between steps.</summary>
+    internal float[] Densities() { var d = new float[_count]; for (int i = 0; i < _count; i++) d[i] = _rho[i] / _rest; return d; }
+
     /// <summary>What shows the water behaved. Only between steps.</summary>
     public WaterState Measure()
     {

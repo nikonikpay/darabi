@@ -65,6 +65,7 @@ internal sealed class BlastScene : ICfdScene
 
     private bool Logo(int x, int y, int z) => z >= LogoZ && z < LogoZ + LogoDeep && x - _logoX >= 0 && x - _logoX < LogoWide && y - _logoY >= 0 && y - _logoY < LogoHigh && _logo.Front(y - _logoY, x - _logoX);
 
+    internal PyroSolver Solver => _s;
     public PinnedCrew Crew => _s.Crew;
     public long StepsDone => _s.StepsDone;
     public double Work => _s.Cells * (double)_s.StepsDone / 1e6;

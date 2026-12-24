@@ -64,6 +64,24 @@ The fire's colour is Planck's law through the CIE 1931 matching functions; at 28
 - On `88a452c` `CpuStressTests.Linpack_fills_memory_and_says_how_much` failed once in the whole-solution run and passed when
   `Mazesta.Diagnostics.Tests` ran alone (406); every other non-hardware test passed.
 
+## Against answers known on paper (`CfdMeasure.exe accuracy still|slosh|water|blast|blast-light`, 2026-12-24)
+
+Nothing in it is timed, so a busy computer does not change it. The solvers are the benchmarks' own, unchanged.
+
+| Check | Result |
+|---|---|
+| Water at rest: density at each height against Tait's law under the weight above | on average +0.1 %; single layers of 5 cells ±1 to ±9 %, up and down by turns (particles settle in layers) |
+| A box of water rocked and let go: its natural frequency against linear wave theory | 0.0713 against 0.0735 a time unit, −3.0 % |
+| Explosion, light grid: divergence the 60 pressure sweeps leave | 3.9 % at step 15, 1.2 % at 105, 0.5 % at 240 |
+| Explosion, heavy grid: the same | at most 5.6 % (step 45), 1.6 % at 135, 0.7 % at 240 |
+| Any density below zero in the explosion | none |
+| Water, the benchmark's scene, over its 7500 steps: density over that at rest | median 1.003 to 1.012, 99 % of particles under 1.05, the highest 1.21 at the splash |
+| The same: fastest particle; particles held at the speed limit | 7.5 (step 1500), later about 6; 99.9 % of particles under 5.5; none at the limit |
+
+What this says: the equations are solved as they are written, at the grade of film and game effects. It is not an engineering code: an engineering
+solver drives the divergence left over far lower, keeps the sound speed at ten times the fastest flow (here 16 against 7.5 at the
+fastest particle, about twice), and is validated against experiments, which these are not.
+
 ## The benchmarks' length (`c57d4a1`)
 
 A run is a fixed work, not a time: one round from the same start (240 steps of the explosion, 7500 of the water; three or five rounds can

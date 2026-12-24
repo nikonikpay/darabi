@@ -1,9 +1,11 @@
 // The explosion's solver on a fixed number of steps with different thread sets, so MCUPS per thread and the memory limit show. On a hybrid Intel
 // processor the sets are picked by efficiency class (P and E cores). Run idle, non-elevated, windowless:
 //   CfdMeasure.exe [steps=16] [kind=blast|water] [set names with ;  e.g. "all;cores", or "" for every set] [as-built|ftz|both]
+//   CfdMeasure.exe accuracy still|slosh|water|blast|blast-light   (against known answers; not timed, see Accuracy.cs)
 // ftz = denormal numbers flushed to zero in the solver's threads; both = each set as built, then with it.
 using System.Globalization; using Mazesta.Diagnostics.Cpu; using Mazesta.Diagnostics.Cpu.Cfd; using Mazesta.Diagnostics.Gpu.Cfd;
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+if (args.Length > 0 && args[0] == "accuracy") { foreach (string what in args.Skip(1)) Accuracy.Run(what, x => Console.WriteLine($"{what}: {x}")); return; }
 int steps = args.Length > 0 ? int.Parse(args[0]) : 16; var kind = args.Length > 1 && args[1] == "water" ? CfdKind.Water : CfdKind.Blast;
 var only = args.Length > 2 && args[2].Length > 0 ? args[2].Split(';') : [];
 bool[] modes = args.Length > 3 && args[3] == "both" ? [false, true] : [args.Length > 3 && args[3] == "ftz"];
