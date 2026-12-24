@@ -29,7 +29,7 @@ public sealed class GpuVideoBenchmark : IBenchmark, ITestAvailability
 
     private static (List<BenchmarkMetric>, string) Run(D3D12Session s, VideoWork work, TestExecutionRequest request, CancellationToken ct)
     {
-        List<(VideoFormat Format, string? Encoder)> encodes = work == VideoWork.Decode ? [] : [.. VideoFormat.Encodes.Select(f => (f, Mf.HardwareEncoder(f.Subtype)))];
+        List<(VideoFormat Format, string? Encoder)> encodes = work == VideoWork.Decode ? [] : [.. VideoFormat.Encodes.Select(f => (f, Mf.HardwareEncoder(f.Subtype, s.Device.AdapterLuid)))];
         IReadOnlyList<(VideoFormat Format, string Resource)> clips = work == VideoWork.Encode ? [] : VideoFormat.Clips;
         if (work == VideoWork.Encode && encodes.All(e => e.Encoder is null)) throw new GpuUnsupportedException($"{s.AdapterName} has no hardware video encoder that Windows offers (H.264, HEVC or AV1).");
 
@@ -43,6 +43,7 @@ public sealed class GpuVideoBenchmark : IBenchmark, ITestAvailability
             using var factory = DXGI.CreateDXGIFactory1<IDXGIFactory4>();
             long luid = s.Device.AdapterLuid;
             using var adapter = factory.EnumAdapterByLuid<IDXGIAdapter1>(System.Runtime.CompilerServices.Unsafe.As<long, Vortice.Luid>(ref luid));
+            string maker = $"VEN_{adapter.Description1.VendorId:X4}";
             var manager = Mf.DeviceManager(adapter.NativePointer, out device);
             int steps = encodes.Count(e => e.Encoder is not null) + clips.Count, step = 0;
             double phase = Math.Max(1.5, request.DurationSeconds / (double)Math.Max(1, steps));
@@ -70,13 +71,13 @@ public sealed class GpuVideoBenchmark : IBenchmark, ITestAvailability
                     var progress = Progress();
                     if (!Guard(() =>
                     {
-                        var (fps, count) = Encode(f, file, manager, phase, progress, ct);
+                        var (fps, count, by) = Encode(f, file, manager, maker, phase, progress, ct);
                         // The file made is played back: every frame the encoder was given must be in it.
-                        return (fps, count, back: Decode(file, manager, 0, f, _ => { }, ct).PassFrames);
+                        return (fps, count, by, back: Decode(file, manager, 0, f, _ => { }, ct).PassFrames);
                     }, phase + grace, out var r)) { giveUp = Stalled(f.Label, "encode"); continue; }
                     metrics.Add(new(f.MetricKey(encode: true), r.fps, "FPS"));
                     if (r.back != r.count) { wrong++; notes.Add($"{f.Label} encode: {r.count} frames encoded but {r.back} came back"); request.NoteError("Log_Video_Lost", null, f.Label, r.count, r.back); }
-                    else { notes.Add($"{f.Label} encode: {r.fps:F0} fps, {r.count} frames verified by playing them back ({encoder})"); request.Note("Log_Video_EncodeDone", null, f.Label, r.fps, r.count); }
+                    else { notes.Add($"{f.Label} encode: {r.fps:F0} fps, {r.count} frames verified by playing them back ({r.by})"); request.Note("Log_Video_EncodeDone", null, f.Label, r.fps, r.count); }
                 }
                 catch (Exception e) when (e is COMException or InvalidOperationException or InvalidCastException or IOException)
                 { notes.Add($"{f.Label} encode: not measured ({e.Message})"); request.NoteWarning("Log_Video_Unsupported", null, f.Label, "@Video_Encode"); }
@@ -149,7 +150,7 @@ public sealed class GpuVideoBenchmark : IBenchmark, ITestAvailability
     /// <summary>Bit rate by picture size: 40 Mbit/s at 4K, as the benchmark always had, and the same per pixel at Full HD.</summary>
     private static int Bitrate(VideoFormat f) => (int)(40_000_000L * f.Width * f.Height / (3840 * 2160));
 
-    private static (double Fps, int Frames) Encode(VideoFormat f, string file, IMFDXGIDeviceManager manager, double seconds, Action<double> progress, CancellationToken ct)
+    private static (double Fps, int Frames, string? Encoder) Encode(VideoFormat f, string file, IMFDXGIDeviceManager manager, string maker, double seconds, Action<double> progress, CancellationToken ct)
     {
         var frames = Frames(f.Width, f.Height, f.Bits);
         Mf.Check(Mf.MFCreateAttributes(out var attributes, 3), "MFCreateAttributes");
@@ -161,6 +162,8 @@ public sealed class GpuVideoBenchmark : IBenchmark, ITestAvailability
         writer.SetInputMediaType(stream, Mf.VideoType(f.Bits > 8 ? Mf.P010 : Mf.Nv12, f.Width, f.Height, Fps), null);
         writer.BeginWriting();
         writer.WriteSample(stream, Sample(frames[0], 0));   // the first frame starts the encoder: its set-up is not part of the rate
+        var (name, vendor) = Mf.EncoderAtWork(writer, stream);   // asked of the writer itself: a listed encoder is not yet the one that works
+        if (vendor != maker) throw new InvalidOperationException(vendor is null ? "Windows encoded it on the processor, not the card" : $"{name} worked, which is not this card's encoder");
         var clock = Stopwatch.StartNew(); int count = 1;
         while (clock.Elapsed.TotalSeconds < seconds)
         {
@@ -169,7 +172,7 @@ public sealed class GpuVideoBenchmark : IBenchmark, ITestAvailability
             if ((count & 15) == 0) progress(clock.Elapsed.TotalSeconds / seconds);
         }
         writer.FinalizeWriter(); clock.Stop();
-        return ((count - 1) / clock.Elapsed.TotalSeconds, count);
+        return ((count - 1) / clock.Elapsed.TotalSeconds, count, name);
     }
 
     /// <summary>A decode run: frames a second, the frames of one whole pass, how many passes came back short, and whether the frames were on the card

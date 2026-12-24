@@ -3,7 +3,7 @@ using Mazesta.Diagnostics.Gpu.Benchmarks; using Mazesta.Diagnostics.Gpu.Scene;
 using Vortice.Direct3D12; using Vortice.DXGI; using Vortice.Mathematics;
 namespace Mazesta.Diagnostics.Gpu.Tests;
 
-[Trait("Category", "Hardware")]
+[Trait("Category", "Hardware")] [Collection("one card")]   // one at a time, as the app runs them: several loads at once hung the card
 public class SceneOverlayHardwareTests
 {
     [Fact] public void The_readout_lands_in_the_top_left_corner_of_the_frame()

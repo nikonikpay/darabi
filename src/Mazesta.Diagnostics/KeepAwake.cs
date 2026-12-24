@@ -2,7 +2,7 @@ using System.Runtime.InteropServices;
 namespace Mazesta.Diagnostics;
 
 /// <summary>
-/// Keeps the computer and its screen awake while a test session runs (a power request, as a video player makes): a queue of long tests with
+/// Keeps the computer and its screen awake while a test session, a benchmark or a tuning runs (held by the <see cref="WorkloadGate"/>'s lease; a power request, as a video player makes): a queue of long tests with
 /// nobody at the keyboard otherwise ends when Windows' idle timer puts the machine to sleep - a run of the RAM tests was found asleep seven
 /// hours later, its bit-fade hold counted as 27 031 s. The request belongs to the handle, not to a thread, and ends when it is closed.
 /// Where Windows refuses the request the session runs as before.

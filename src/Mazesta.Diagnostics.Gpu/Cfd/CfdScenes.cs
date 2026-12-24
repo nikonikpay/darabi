@@ -107,6 +107,7 @@ internal sealed class WaterScene : ICfdScene
             }
     }
 
+    internal WaterSolver Solver => _s;
     public PinnedCrew Crew => _s.Crew;
     public long StepsDone => _s.StepsDone;
     public double Work => _s.Pairs / 1e9;

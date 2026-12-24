@@ -36,7 +36,15 @@ internal partial interface IMFSinkWriter
 {
     void AddStream(IMFAttributes mediaType, out uint streamIndex); void SetInputMediaType(uint streamIndex, IMFAttributes mediaType, IMFAttributes? encodingParameters); void BeginWriting();
     void WriteSample(uint streamIndex, IMFSample sample); void SendStreamTick(uint streamIndex, long timestamp); void PlaceMarker(uint streamIndex, nint context); void NotifyEndOfSegment(uint streamIndex);
-    void Flush(uint streamIndex); void FinalizeWriter();
+    void Flush(uint streamIndex); void FinalizeWriter(); void GetServiceForStream(uint streamIndex, in Guid service, in Guid riid, out nint found);
+}
+
+/// <summary>An encoder at work, asked only what it is.</summary>
+[GeneratedComInterface, Guid("BF94C121-5B05-4E6F-8000-BA598961414D")]
+internal partial interface IMFTransform
+{
+    void GetStreamLimits(nint inputMin, nint inputMax, nint outputMin, nint outputMax); void GetStreamCount(out uint inputs, out uint outputs); void GetStreamIDs(uint inputs, nint inputIds, uint outputs, nint outputIds);
+    void GetInputStreamInfo(uint stream, nint info); void GetOutputStreamInfo(uint stream, nint info); void GetAttributes(out IMFAttributes attributes);
 }
 
 [GeneratedComInterface, Guid("70AE66F2-C809-4E4F-8915-BDCB406B7993")]
@@ -65,7 +73,8 @@ internal static partial class Mf
         Vp9 = new("30395056-0000-0010-8000-00aa00389b71"), P010 = new("30313050-0000-0010-8000-00aa00389b71"), Yuy2 = new("32595559-0000-0010-8000-00aa00389b71"), Y210 = new("30313259-0000-0010-8000-00aa00389b71"),
         Mpeg2Profile = new("ad76a80b-2d5c-4e0b-b375-64e520137036"),
         EnableHardwareTransforms = new("a634a91c-822b-41b9-a494-4de4643612b0"), SinkD3dManager = new("ec822da2-e1e9-4b29-a0d8-563c719f5269"), SourceD3dManager = new("ec822da2-e1e9-4b29-a0d8-563c719f5269"),
-        FriendlyName = new("314ffbae-5b41-4c95-9c19-4e7d586face3"), VideoEncoder = new("f79eac7d-e545-4387-bdee-d647d7bde42a");
+        FriendlyName = new("314ffbae-5b41-4c95-9c19-4e7d586face3"), VideoEncoder = new("f79eac7d-e545-4387-bdee-d647d7bde42a"),
+        AdapterLuid = new("1d39518c-e220-4da8-a07f-ba172552d6b1"), HardwareVendor = new("3aecb0cc-035b-4bcc-8185-2b8d551ef3af"), Transform = new("bf94c121-5b05-4e6f-8000-ba598961414d");
     private const uint Hardware = 0x4, SortAndFilter = 0x40;
 
     [StructLayout(LayoutKind.Sequential)] private struct TypeInfo { public Guid Major, Sub; }
@@ -77,7 +86,7 @@ internal static partial class Mf
     [LibraryImport("mfplat.dll")] public static partial int MFCreateSample(out IMFSample sample);
     [LibraryImport("mfplat.dll")] public static partial int MFCreateMemoryBuffer(uint maxLength, out IMFMediaBuffer buffer);
     [LibraryImport("mfplat.dll")] public static partial int MFCreateDXGIDeviceManager(out uint resetToken, out IMFDXGIDeviceManager manager);
-    [LibraryImport("mfplat.dll")] private static partial int MFTEnumEx(in Guid category, uint flags, nint input, in TypeInfo output, out nint activates, out uint count);
+    [LibraryImport("mfplat.dll")] private static partial int MFTEnum2(in Guid category, uint flags, nint input, in TypeInfo output, IMFAttributes attributes, out nint activates, out uint count);
     [LibraryImport("mfreadwrite.dll", StringMarshalling = StringMarshalling.Utf16)] public static partial int MFCreateSinkWriterFromURL(string url, nint byteStream, IMFAttributes? attributes, out IMFSinkWriter writer);
     [LibraryImport("mfreadwrite.dll", StringMarshalling = StringMarshalling.Utf16)] public static partial int MFCreateSourceReaderFromURL(string url, IMFAttributes? attributes, out IMFSourceReader reader);
     [LibraryImport("ole32.dll")] private static partial void CoTaskMemFree(nint memory);
@@ -88,11 +97,13 @@ internal static partial class Mf
 
     public static void Check(int hr, string what) { if (hr < 0) throw new InvalidOperationException($"{what} failed (0x{hr:X8})."); }
 
-    /// <summary>The hardware video encoder Media Foundation offers for a codec, by its friendly name; null when the driver has none.</summary>
-    public static string? HardwareEncoder(Guid codec)
+    /// <summary>The hardware video encoder Media Foundation offers for a codec on this card, by its friendly name; null when its driver has none. Only this card's are
+    /// asked for (Windows 10 1703): a computer may have two cards, or keep the encoders of a card that was taken out.</summary>
+    public static unsafe string? HardwareEncoder(Guid codec, long adapterLuid)
     {
+        Check(MFCreateAttributes(out var only, 1), "MFCreateAttributes"); only.SetBlob(AdapterLuid, (nint)(&adapterLuid), sizeof(long));
         var info = new TypeInfo { Major = Video, Sub = codec };
-        if (MFTEnumEx(VideoEncoder, Hardware | SortAndFilter, 0, info, out nint array, out uint count) < 0 || count == 0 || array == 0) return null;
+        if (MFTEnum2(VideoEncoder, Hardware | SortAndFilter, 0, info, only, out nint array, out uint count) < 0 || count == 0 || array == 0) return null;
         try
         {
             string? first = null;
@@ -109,6 +120,24 @@ internal static partial class Mf
             return first ?? "hardware encoder";
         }
         finally { CoTaskMemFree(array); }
+    }
+
+    /// <summary>The encoder a writer really put to work: its name and its maker's PCI id ("VEN_10DE"), both null for a processor's own encoder, which Windows
+    /// falls back to without a word when the card's will not start.</summary>
+    public static (string? Name, string? Vendor) EncoderAtWork(IMFSinkWriter writer, uint stream)
+    {
+        writer.GetServiceForStream(stream, Guid.Empty, Transform, out nint found);
+        try
+        {
+            ((IMFTransform)Wrappers.GetOrCreateObjectForComInstance(found, CreateObjectFlags.UniqueInstance)).GetAttributes(out var a);
+            return (Text(a, FriendlyName), Text(a, HardwareVendor));
+        }
+        catch (Exception e) when (e is COMException or NotImplementedException) { return default; }   // no attributes at all: not a hardware encoder
+        finally { Marshal.Release(found); }
+    }
+    private static string? Text(IMFAttributes a, Guid key)
+    {
+        try { a.GetAllocatedString(key, out nint text, out _); var s = Marshal.PtrToStringUni(text); CoTaskMemFree(text); return s; } catch (COMException) { return null; }
     }
 
     private static readonly StrategyBasedComWrappers Wrappers = new();

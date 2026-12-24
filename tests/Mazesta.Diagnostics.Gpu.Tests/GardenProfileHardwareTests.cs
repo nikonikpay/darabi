@@ -1,6 +1,6 @@
 using Xunit; using Xunit.Abstractions; using Mazesta.Diagnostics.Gpu.Benchmarks; using Mazesta.Diagnostics.Gpu.Scene;
 namespace Mazesta.Diagnostics.Gpu.Tests;
-[Trait("Category", "Hardware")]
+[Trait("Category", "Hardware")] [Collection("one card")]
 /// <summary>Not a check: with MAZESTA_PROFILE set, prints how long each pass of a frame takes on the card (GPU timestamps, 1080p, heavy quality, averaged over six seconds of the walk).</summary>
 public class GardenProfileHardwareTests(ITestOutputHelper o)
 {
@@ -25,7 +25,7 @@ public class GardenProfileHardwareTests(ITestOutputHelper o)
     }
 }
 
-[Trait("Category", "Hardware")]
+[Trait("Category", "Hardware")] [Collection("one card")]
 /// <summary>Not a check: with MAZESTA_PROFILE set, prints what the processor does in a live frame of the weather at each level - the air, the bodies, their collisions, the plants - and how much of the machine it keeps busy.</summary>
 public class GardenSimLoadHardwareTests(ITestOutputHelper o)
 {

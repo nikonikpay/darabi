@@ -3,7 +3,7 @@ namespace Mazesta.Diagnostics.Gpu.Tests;
 
 /// <summary>Runs the GPU benchmarks for a few seconds on the real GPU (Category=Hardware). Each must either measure
 /// positive numbers or say plainly that the GPU cannot run it - never complete with nothing, never fail on a healthy card.</summary>
-[Trait("Category", "Hardware")]
+[Trait("Category", "Hardware")] [Collection("one card")]   // one at a time, as the app runs them: several loads at once hung the card
 public class GpuBenchmarkHardwareTests(ITestOutputHelper output)
 {
     private static bool NoGpu => GpuDevices.Resolve("") is null;
