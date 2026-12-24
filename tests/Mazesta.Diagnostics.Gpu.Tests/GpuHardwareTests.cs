@@ -4,7 +4,7 @@ namespace Mazesta.Diagnostics.Gpu.Tests;
 /// <summary>Runs the real shaders on the real GPU, so they are excluded from the default run
 /// (<c>--filter "Category!=Hardware"</c>) like the other hardware tests; run them with <c>Category=Hardware</c>.
 /// A machine with no DirectX 12 GPU has nothing to test and the tests return early.</summary>
-[Trait("Category", "Hardware")]
+[Trait("Category", "Hardware")] [Collection("one card")]   // one at a time, as the app runs them: several loads at once hung the card
 public class GpuHardwareTests
 {
     private static readonly IClock Clock = new SystemClock();
@@ -29,6 +29,25 @@ public class GpuHardwareTests
         var result = await new GpuVramExecutor().RunAsync(Request(GpuVramExecutor.Definition, 2, (GpuVramExecutor.SizeOption, "512")), CancellationToken.None);
         Assert.Equal(TestOutcome.Passed, result.Outcome); Assert.Equal(0, result.ErrorCount);
         Assert.Contains("tested=512 MiB", result.Detail);
+    }
+    [Fact] public void One_wrong_bit_in_the_vram_a_frame_or_a_batch_is_counted_on_the_card()
+    {
+        if (NoGpu) return;
+        var device = GpuDevices.Resolve("")!; using var errors = device.AllocateReadWriteBuffer<int>(1); const int cells = 1 << 16;
+        int Counted() { var n = new int[1]; errors.CopyTo(n); errors.CopyFrom(new int[1]); return n[0]; }
+        using var vram = device.AllocateReadWriteBuffer<uint>(cells);
+        for (uint pass = 0; pass < VramPattern.Kinds; pass++)
+        {
+            void Go(int verify) => device.For(4096, cells / 4096, new VramPatternShader(vram, errors, 0, 4096, pass, 0, verify, cells - 1));
+            Go(0); Go(1); Assert.Equal(0, Counted());
+            var held = vram.ToArray(); held[12345] ^= 1u << (int)(pass * 4); vram.CopyFrom(held);
+            Go(1); Assert.Equal(1, Counted());
+        }
+        using var again = device.AllocateReadWriteBuffer(vram.ToArray()); var batch = vram.ToArray(); batch[7] ^= 1; vram.CopyFrom(batch);
+        device.For(cells, new CompareShader(vram, again, errors)); Assert.Equal(1, Counted());
+        var picture = Enumerable.Range(0, cells).Select(i => i / 7f).ToArray(); using var first = device.AllocateReadWriteBuffer(picture);
+        picture[99] = MathF.BitIncrement(picture[99]); picture[100] = float.NaN; using var frame = device.AllocateReadWriteBuffer(picture);
+        device.For(cells, new FrameCompareShader(frame, first, errors)); Assert.Equal(2, Counted());
     }
     [Fact] public async Task Steady_stress_passes_with_verified_batches()
     {

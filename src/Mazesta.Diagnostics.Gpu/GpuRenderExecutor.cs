@@ -4,7 +4,7 @@ namespace Mazesta.Diagnostics.Gpu;
 /// <summary>
 /// Ray-traced scene benchmark (spec §10, "3-D real light"): a fixed 25-sphere scene at 512x512 with four
 /// reflection bounces, rendered repeatedly. The first frame is validated (finite, in range, actually
-/// containing an image) and every later frame must equal it exactly - a GPU that renders a different image
+/// containing an image) and every later frame must equal it exactly, pixel by pixel, checked on the card - a GPU that renders a different image
 /// under load has produced a wrong result. Reports frames per second and megapixels per second; that is this
 /// application's own scene, not a commercial benchmark score, and is labelled so.
 /// </summary>
@@ -34,17 +34,16 @@ public sealed class GpuRenderExecutor : ITestExecutor, ITestAvailability
             var reference = new float[Pixels]; buffer.CopyTo(reference);
             if (reference.Any(v => !float.IsFinite(v) || v < 0 || v > 2) || reference.Max() - reference.Min() < 0.05f)
                 return new(Definition.Id, TestOutcome.Failed, started, request.Clock.UtcNow, 1, "The first rendered frame is not a valid image (non-finite values or no contrast).");
-            var frame = new float[Pixels]; var sizer = new BatchSizer(FramesPerBatch);
+            using var first = device.AllocateReadWriteBuffer(reference); using var wrong = device.AllocateReadWriteBuffer<int>(1); var bad = new int[1]; var sizer = new BatchSizer(FramesPerBatch);
             do
             {
                 ct.ThrowIfCancellationRequested();
                 int count = sizer.Count; var batchStart = clock.Elapsed;
                 using (var context = device.CreateComputeContext())
-                    for (int f = 0; f < count; f++) { context.For(Pixels, new RayTraceShader(buffer)); if (f + 1 < count) context.Barrier(buffer); }
-                buffer.CopyTo(frame);
+                    for (int f = 0; f < count; f++) { context.For(Pixels, new RayTraceShader(buffer)); context.Barrier(buffer); context.For(Pixels, new FrameCompareShader(buffer, first, wrong)); context.Barrier(buffer); }
+                wrong.CopyTo(bad); errors = bad[0];
                 frames += count;
                 sizer.Record(clock.Elapsed - batchStart, TimeSpan.FromMilliseconds(250));
-                if (!frame.AsSpan().SequenceEqual(reference)) errors++;
                 request.Progress?.Invoke(new TestProgress(Math.Clamp(clock.Elapsed.TotalSeconds / request.DurationSeconds, 0, 1), "Test_Status_Running"));
             }
             while (clock.Elapsed.TotalSeconds < request.DurationSeconds);
@@ -56,7 +55,7 @@ public sealed class GpuRenderExecutor : ITestExecutor, ITestAvailability
     }
 
     private static string Describe(GraphicsDevice device, long frames, Stopwatch clock, TestExecutionRequest request, DateTimeOffset started)
-        => SensorEvidence.Join($"ray-traced scene 512x512, 25 spheres, 4 bounces, on {device.Name}", $"frames={frames}", $"{frames / Math.Max(0.001, clock.Elapsed.TotalSeconds):F1} frame/s",
+        => SensorEvidence.Join($"ray-traced scene 512x512, 25 spheres, 4 bounces, on {device.Name}", $"frames={frames}, every pixel of each compared with the first frame", $"{frames / Math.Max(0.001, clock.Elapsed.TotalSeconds):F1} frame/s",
             $"{frames * (double)Pixels / Math.Max(0.001, clock.Elapsed.TotalSeconds) / 1e6:F0} MPixel/s (Mazesta's own scene, not a commercial score)",
             SensorEvidence.ReadFirstOf(request.Engine, HardwareKind.Gpu, started, request.Clock.UtcNow, GpuDevices.SensorNode(request.Engine, device.Name), SensorRole.GpuLoad3D, SensorRole.GpuLoadD3D3D)?.Format("measured GPU load", "%"));
 }

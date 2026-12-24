@@ -6,7 +6,8 @@ namespace Mazesta.Diagnostics.Gpu.Benchmarks;
 /// bounces - against a hardware acceleration structure of 2305 instances (2304 spheres of 5120 triangles and a ground
 /// plane), at 2560x1440 off screen. Uses DXR 1.1 inline ray tracing from a compute shader, so it runs on GPUs that report
 /// ray-tracing tier 1.1 (GeForce RTX, Radeon RX 6000 and later, Arc); others are Unsupported. The rays of one frame are
-/// counted on the GPU once, so rays per second is measured, not estimated. Mazesta's own scene, not comparable with other programs' scores.
+/// counted on the GPU once, so rays per second is measured, not estimated. The frame traced after the timed run must be the one traced before it, pixel
+/// for pixel, or the run failed: a card that is fast and wrong gets no score. Mazesta's own scene, not comparable with other programs' scores.
 /// </summary>
 public sealed class GpuRayTracingBenchmark : IBenchmark, ITestAvailability
 {
@@ -75,7 +76,14 @@ public sealed class GpuRayTracingBenchmark : IBenchmark, ITestAvailability
         uint raysPerFrame = s.Read(1, (l, readback) => { Trace(l, count: true); l.ResourceBarrierTransition(counter, ResourceStates.UnorderedAccess, ResourceStates.CopySource); l.CopyBufferRegion(readback, 0, counter, 0, 4); })[0];
         if (raysPerFrame < 1.5 * Width * Height) throw new InvalidOperationException($"The GPU traced {raysPerFrame} rays for a {Width}x{Height} frame; the scene was not hit.");
 
+        uint[] Picture() => s.Read(Width * Height, (l, readback) =>
+        {
+            Trace(l, count: false); l.ResourceBarrierTransition(pixels, ResourceStates.UnorderedAccess, ResourceStates.CopySource);
+            l.CopyBufferRegion(readback, 0, pixels, 0, (ulong)Width * Height * 4); l.ResourceBarrierTransition(pixels, ResourceStates.CopySource, ResourceStates.UnorderedAccess);
+        });
+        var before = Picture();
         double fps = s.Measure((l, frames) => { for (int f = 0; f < frames; f++) { Trace(l, count: false); l.ResourceBarrierUnorderedAccessView(pixels); } }, request.DurationSeconds, request.Report, ct);
+        if (!Picture().AsSpan().SequenceEqual(before)) throw new GpuWrongResultException("The frame traced after the run differs from the one traced before it (same scene, same rays): the GPU computed wrongly under load.");
         return ([new("Bench_Gpu_Rt_Fps", fps, "FPS"), new("Bench_Gpu_Rt_Rays", fps * raysPerFrame / 1e9, "Grays/s")],
             $"DXR 1.1 inline ray tracing (tier {(int)tier / 10}.{(int)tier % 10}), off-screen {Width}x{Height}; {instances.Count} instances ({sphereIndices.Length / 3} triangles per sphere); {raysPerFrame / (double)(Width * Height):F2} rays/pixel (camera, shadow, up to 3 bounces)");
     }

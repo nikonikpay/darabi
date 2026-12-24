@@ -68,6 +68,17 @@ internal readonly partial struct CompareShader(ReadWriteBuffer<uint> first, Read
     }
 }
 
+/// <summary>Counts, on the card, every pixel of a frame that is not bit for bit the reference frame's: each frame of a batch is checked, not only the last one, which is all the processor could read back.</summary>
+[ThreadGroupSize(DefaultThreadGroupSizes.X)]
+[GeneratedComputeShaderDescriptor]
+internal readonly partial struct FrameCompareShader(ReadWriteBuffer<float> frame, ReadWriteBuffer<float> reference, ReadWriteBuffer<int> errors) : IComputeShader
+{
+    public void Execute()
+    {
+        if (Hlsl.AsUInt(frame[ThreadIds.X]) != Hlsl.AsUInt(reference[ThreadIds.X])) Hlsl.InterlockedAdd(ref errors[0], 1);
+    }
+}
+
 internal static class GpuHash
 {
     public const uint TableCells = 1u << 26;   // 256 MB of 32-bit cells
