@@ -105,7 +105,10 @@ public class OverlayLooksTests
         {
             try
             {
-                var vm = Build("case-dark", true); using var w = new OverlayWindow(vm, false); w.Show(); w.SetEditing(true);
+                using var front = new System.Windows.Forms.Form { ShowInTaskbar = false }; front.Show(); front.Activate(); System.Windows.Forms.Application.DoEvents();
+                var vm = Build("case-dark", true); using var w = new OverlayWindow(vm, false); w.Show();
+                Assert.NotEqual(w.Handle, GetActiveWindow());   // its first show leaves the keyboard with the window in front
+                w.SetEditing(true);
                 float size = w.DeviceDpi / 96f; var spots = new List<OverlayRenderer.Spot>(); OverlayRenderer.Render(vm, false, size, spots).Dispose();
                 var log = new List<string>(); w.Moved += (a, b) => log.Add($"{a}>{b}"); w.Removed += id => log.Add("x" + id); w.AddRequested += () => log.Add("+"); w.Placed += (_, _) => log.Add("placed"); w.SaveRequested += () => log.Add("saved");
                 Rectangle At(string id, bool part = false) { var r = spots.Single(p => p.Id == id && p.IsPart == part).Area; return Rectangle.Round(new RectangleF(r.X * size, r.Y * size, r.Width * size, r.Height * size)); }
@@ -132,4 +135,6 @@ public class OverlayLooksTests
         thread.SetApartmentState(ApartmentState.STA); thread.Start(); thread.Join(); if (failed is not null) throw new InvalidOperationException(failed.Message, failed);
     }
     [System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint = "SendMessageW")] private static extern nint SendMessage(nint hwnd, int msg, nint w, nint l);
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern nint GetActiveWindow();
 }

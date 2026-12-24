@@ -38,7 +38,8 @@ public sealed class OverlayWindow : Form
     public OverlayWindow(OverlayViewModel vm, bool rtl)
     {
         _vm = vm; _rtl = rtl;
-        FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; TopMost = true; Text = "Mazesta Overlay";
+        // Topmost by its style only (CreateParams): the TopMost property activates the window on its first show and would take the keyboard from a game.
+        FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; Text = "Mazesta Overlay";
         vm.Updated += OnUpdated;
         // Another topmost window (a game, the test's full-screen window) that was raised after this one sits above it: "topmost" is an order among the topmost
         // windows, and the last one raised is the front one. So while shown the overlay raises itself again, without taking focus.
