@@ -210,7 +210,7 @@ export function mount(el) {
     sync(); paintOverview();
   }
 
-  // The whole set on one stage: the home page's 3D computer with the lights of the parts inside it, and what has no place in it (a keyboard, a mouse, a strip) drawn small below.
+  // The whole set on one stage: the home page's 3D computer with the lights of the parts inside it, a keyboard and a mouse before it, and what has no place there (a strip) drawn small below.
   // A click opens the part. Each plays the look it was given; a change in the set's controls plays on all of them before it is applied.
   const overview = h("div", { class: "rgb-overview" }), tower = h("div", { class: "rgb-tower" });
   let rig = rigLights(null);
@@ -224,7 +224,7 @@ export function mount(el) {
   }
   function paintOverview() {
     const tried = allPreview && allStudio && allSt.own === "" ? { fx: allSt.fx, colors: allStudio.colors(), speed: allSpeed.value(), bright: allSt.fx === "Static" ? 100 : allBright.value(), back: back(allSt.dir) } : null;
-    rig = rigLights(state?.devices, tried); tower.redraw?.();
+    rig = rigLights(state?.devices, tried); tower.desk?.(rig.desk); tower.redraw?.();
     for (const { d, drawing } of minis) { const lk = tried || d.shown; if (lk) play(drawing, lk); else { halt(drawing); drawing.set(d.colors); } }
   }
 

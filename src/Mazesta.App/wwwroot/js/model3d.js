@@ -25,7 +25,7 @@ const PLASTIC = [0, .5], SATIN = [.35, .42], METAL = [1, .3], DULL = [1, .5], GO
 const C = { black: 0x0f1115, ink: 0x1b1f24, dark: 0x2b3037, mid: 0x474e57, steel: 0x9aa2a9, silver: 0xc9cdd0, white: 0xe9e7e0, gold: 0xe7b24a, copper: 0xc77b4a, pcb: 0x1a1f25, yellow: 0xffd533 };
 const FLOATS = 15;   // place 3, normal 3, colour 3, metalness, roughness, kind, part, u, v
 // The light strips' rows: on the tower each part that lights up has its own (four memory sticks, three case fans); any other model is all in row 0.
-export const LANE = { board: 0, ram: 1, cpu: 5, gpu: 6, fans: 7 }; const LANES = 10;
+export const LANE = { board: 0, ram: 1, cpu: 5, gpu: 6, fans: 7, keyboard: 10, under: 11, mouse: 12 }; const LANES = 13;
 
 function builder() {
   const data = [], rotors = [], parts = new Map();
@@ -297,6 +297,29 @@ function tower(b, sticks) {
   for (let i = 0; i < 6; i++) { const x = .72 + i * .055, y = by + .52 + i * .075; b.tube([[x + .5, y0 + .8, -.8], [x + .56, -1.2, -.72], [x + .5, .2, -.78], [x + .2, y - .05, -.8], [.62, y, -.98]], .026, i % 3 === 1 ? C.yellow : C.dark, RUBBER, 7); }
 }
 
+// What stands on the desk before the tower. The keyboard's strip is a sheet of 6 rows by 21 places (rig-lights.js lays the device's own keys on it); the mouse's is the wheel, the logo and 8 places down each side.
+const KEYS = [[[0, 1], [2, 1, 4], [6.5, 1, 4], [11, 1, 4], [15.25, 1, 3]], [[0, 1, 13], [13, 2], [15.25, 1, 3], [18.5, 1, 4]], [[0, 1.5], [1.5, 1, 12], [13.5, 1.5], [15.25, 1, 3], [18.5, 1, 4]], [[0, 1.75], [1.75, 1, 11], [12.75, 2.25], [18.5, 1, 4]],
+  [[0, 2.25], [2.25, 1, 10], [12.25, 2.75], [16.25, 1], [18.5, 1, 4]], [[0, 1.25, 3], [3.75, 6.25], [10, 1.25, 4], [15.25, 1, 3], [18.5, 2], [20.5, 1, 2]]];   // [start, width, how many], in keys; a full-size board
+function keyboard(b) {
+  const u = .2, W = 22.5 * u + .2, D = 6.4 * u + .2;
+  b.at(mul(move(0, .09, D / 2), mul(turn("x", .42), move(0, .06, -D / 2))), () => {
+    b.box(0, 0, 0, W, .13, D, C.dark, [.8, .4], .04); b.box(0, .06, 0, W - .1, .03, D - .1, C.black, RUBBER, .01);
+    b.lane = LANE.keyboard;
+    KEYS.forEach((row, r) => { for (const [x0, w, n = 1] of row) for (let k = 0; k < n; k++) { const x = x0 + w * k + w / 2, z = (r + .5 + (r ? .4 : 0)) * u - 3.2 * u; const i = r * 21 + Math.min(20, Math.floor(x / 22.5 * 21)), at = (x - 11.25) * u; b.glow(i, 128, at, .085, z, w * u - .02, .02, u - .02); b.box(at, .13, z, w * u - .065, .08, u - .065, C.ink, [.1, .5], .012); b.glow(i, 128, at, .171, z - .01, Math.min(.07, w * u * .3), .004, .05); } });
+    b.lane = LANE.under; for (let j = 0; j < 44; j++) b.glow(j, 44, (j - 21.5) * (W - .1) / 44, -.02, D / 2 + .005, (W - .1) / 44, .035, .02);
+    for (const x of [-1, 1]) b.box(x * (W / 2 - .5), -.26, -D / 2 + .22, .5, .42, .08, C.ink, RUBBER, .02);
+  });
+}
+function mouse(b) {
+  const L = 1.25, half = (v) => .36 * Math.sqrt(Math.max(0, Math.sin(Math.PI * v))) * (.92 + .12 * v), top = (v) => .4 * Math.sqrt(Math.max(0, Math.sin(Math.PI * v))) * (.72 + .36 * v);
+  b.surface((s, v) => [half(v) * Math.cos(Math.PI * s), .05 + top(v) * Math.sin(Math.PI * s), L * (v - .5)], 22, 24, C.ink, [.2, .36]); b.box(0, .03, 0, .56, .05, L * .86, C.black, RUBBER, .02);
+  b.lane = LANE.mouse;
+  for (let i = 0; i < 6; i++) { const v = .08 + i * .055; b.at(mul(move(0, .055 + top(v), L * (v - .5)), turn("x", -.42)), () => b.box(0, 0, 0, .018, .012, .08, C.black, RUBBER, 0)); }
+  b.box(0, .05 + top(.22), L * -.28, .13, .05, .28, C.black, RUBBER, .02); b.glow(0, 18, 0, .08 + top(.22), L * -.28, .07, .07, .19);
+  b.at(mul(move(0, .055 + top(.74), L * .24), turn("x", .16)), () => b.glow(1, 18, 0, 0, 0, .2, .02, .16));
+  for (const s of [-1, 1]) for (let i = 0; i < 8; i++) { const v = .16 + i * .095; b.glow((s < 0 ? 2 : 10) + i, 18, s * half(v), .075, L * (v - .5), .035, .05, L * .098); }
+}
+
 // ——— printed pieces, on one 1024 px square ———
 function atlas(kind, name, doc) {
   const cv = doc.createElement("canvas"); cv.width = cv.height = 1024; const g = cv.getContext("2d");
@@ -359,21 +382,24 @@ export function model3d(host, kind, { name = "", socket = "AM4", ram = "", color
   const gl = canvas.getContext("webgl2", { antialias: true, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true, failIfMajorPerformanceCaveat: true });
   const still = !gl || matchMedia("(prefers-reduced-motion: reduce)").matches || "still" in doc.documentElement.dataset;
   const REST = { modem: [-.42, .5], drive: [-.36, .3], pc: [-.34, .2], ram: [-.4, .3] }[kind] || [-.36, .32], SWING = kind === "pc" ? .13 : .42, FOV = .46, SH = 1024, KEY = unit([-.42, .78, .62]);
-  let [a, tilt] = REST, zoom = 1, grab = false, dragged = false, stopped = false, seen = false, visible = true, hot = 0, frame = 0, timer = 0, sticks = Math.min(4, modules || 2), mesh, dist, fitted = 0, R, PV, prog, dprog, vao, vbo, tex, strip, shadowTex, fbo, U, DU;
+  let [a, tilt] = REST, zoom = 1, grab = false, dragged = false, stopped = false, seen = false, visible = true, hot = 0, frame = 0, timer = 0, sticks = Math.min(4, modules || 2), desk = "", mesh, dist, fitted = 0, R, PV, prog, dprog, vao, vbo, tex, strip, shadowTex, fbo, U, DU;
 
   function build() {
-    const key = `${kind}|${sticks}|${socket}`; mesh = built.get(key); if (!mesh) built.set(key, mesh = shape());
+    const key = `${kind}|${sticks}|${socket}|${desk}`; mesh = built.get(key); if (!mesh) built.set(key, mesh = shape());
     fitted = 0; if (gl) { gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferData(gl.ARRAY_BUFFER, mesh.data, gl.STATIC_DRAW); }
   }
   function shape() {
     const b = builder();
     if (kind === "gpu") gpu(b);
     else if (kind === "ram") { const pos = Array.from({ length: sticks }, (_, i) => i + (i >= 2 ? .7 : 0)), mid = pos.at(-1) / 2; for (const p of pos) b.at(move((p - mid) * .42, (p - mid) * -.1, (mid - p) * .92), () => ramStick(b)); }
-    else if (kind === "fan") caseFan(b); else if (kind === "cpu") cpu(b, socket); else if (kind === "modem") modem(b); else if (kind === "pc") tower(b, sticks);
+    else if (kind === "fan") caseFan(b); else if (kind === "cpu") cpu(b, socket); else if (kind === "modem") modem(b); 
+    else if (kind === "pc") { tower(b, sticks);
+      if (desk.includes("keyboard")) b.part("keyboard", () => b.at(mul(move(-.62, -3.11, 1.72), size(.94)), () => keyboard(b)));
+      if (desk.includes("mouse")) b.part("mouse", () => b.at(mul(move(2.4, -3.11, 2.35), turn("y", -.12)), () => mouse(b))); }
     else if (kind === "drive") { b.at(mul(move(-.75, 0, 0), turn("y", .1)), () => hdd(b)); b.at(mul(move(1.35, -.02, .35), turn("y", -.12)), () => m2(b)); }
     else board(b);
     const d = b.data, box = (from, to) => { const lo = [9, 9, 9], hi = [-9, -9, -9]; for (let i = from; i < to; i += FLOATS) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], d[i + k]); hi[k] = Math.max(hi[k], d[i + k]); } return { lo, hi }; };
-    const solid = d.length / FLOATS, { lo, hi } = box(0, d.length), mid = lo.map((v, k) => (v + hi[k]) / 2);
+    const solid = d.length / FLOATS, { lo, hi } = box(0, d.length), mid = lo.map((v, k) => (v + hi[k]) / 2); if (desk) { mid[1] -= .42; mid[2] = .45; }   // turned round the case, and raised: what stands before it reaches lower on the picture
     for (const p of b.parts.values()) Object.assign(p, box(p.from, p.to));
     // the soft shadow it stands on, after the solids
     const fy = lo[1] - (kind === "pc" || kind === "modem" ? .02 : .3), sx = (hi[0] - lo[0]) * .78, sz = Math.max((hi[2] - lo[2]) * 1.2, 1.5);
@@ -487,6 +513,8 @@ export function model3d(host, kind, { name = "", socket = "AM4", ram = "", color
     timer = setTimeout(() => { frame = requestAnimationFrame(tick); }, rest ? 400 : pace - 8);
   }
   function stop() { stopped = true; clearTimeout(timer); cancelAnimationFrame(frame); ro.disconnect(); watch.disconnect(); if (gl) setTimeout(() => gl.getExtension("WEBGL_lose_context")?.loseContext(), 400); }   // after the next page is up: letting go of the card takes a moment
+  // what is on the desk before the tower: some of "keyboard" and "mouse"
+  host.desk = (names) => { const now = names.join(); if (now === desk || stopped) return; desk = now; build(); draw(); };
   host.light = light; host.redraw = () => { if (still) draw(); }; tick(performance.now());
   return stop;
 }

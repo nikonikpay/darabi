@@ -1,5 +1,5 @@
 // What the tower of model3d.js is lit with: the devices the lights' server lists, laid on the parts they are, each playing the look it was given (the same effect maths as the
-// drawings of the lighting page). What has no place in the case (a keyboard, a mouse, a loose strip) is left out; a part with no lights of its own here stays dark.
+// drawings of the lighting page). A keyboard and a mouse stand before the case. What has no place there (a loose strip) is left out; a part with no lights of its own here stays dark.
 import { frame } from "./schematic.js";
 import { LANE } from "./model3d.js";
 
@@ -7,10 +7,29 @@ import { LANE } from "./model3d.js";
 export const plugKey = (d, z) => `rgb.plug.${d.key}|${z.name}`;
 const isFan = (d, z) => z.resizable && z.leds > 0 && localStorage.getItem(plugKey(d, z)) !== "strip";
 
+// The device's own LED for each place of the model, -1 where it has none (dark there).
+/// A keyboard: the sheet of 6 rows by 21 places (and 2 spare, so the strip's 128 points match), by the matrix the device reports; one that reports none is spread left to right. under: its lights that are not keys.
+export function keySheet(d) {
+  let at = 0; const zones = d.zones.map((z) => ({ ...z, from: (at += z.leds) - z.leds })), m = zones.find((z) => z.matrix && z.width > 0), keys = [], rows = m && Math.ceil(m.matrix.length / m.width);
+  for (let r = 0; r < 6; r++) for (let c = 0; c < 21; c++) {
+    if (!m) { keys.push(d.leds ? Math.floor((c + .5) / 21 * d.leds) : -1); continue; }
+    const row = Math.floor((r + .5) / 6 * rows), col = Math.floor((c + .5) / 21 * m.width); let led = -1;
+    for (let off = 0; off < m.width && led < 0; off++) for (const k of [col - off, col + off]) { const i = k >= 0 && k < m.width ? m.matrix[row * m.width + k] : -1; if (led < 0 && i >= 0 && i < m.leds) led = m.from + i; }   // a gap in the matrix (a wide key) takes its neighbour
+    keys.push(led);
+  }
+  const under = m ? zones.filter((z) => z !== m).flatMap((z) => Array.from({ length: z.leds }, (_, i) => z.from + i)) : [];
+  return { keys: [...keys, -1, -1], under: under.length ? under : [-1] };
+}
+/// A mouse, as the drawing of the lighting page has it: the first light is the wheel, the second the logo, the rest go down the two sides by turns; a single light is the logo.
+export function mouseSpots(n) {
+  const side = (s) => { const own = []; for (let i = 2 + s; i < n; i += 2) own.push(i); return Array.from({ length: 8 }, (_, k) => own.length ? own[Math.floor((k + .5) / 8 * own.length)] : -1); };
+  return n > 1 ? [0, 1, ...side(0), ...side(1)] : [-1, n - 1, ...side(0), ...side(1)];
+}
+
 /// devices: as rgb.look and rgb.state give them; over: a look being tried on all of them, before it is applied. The answer is model3d's colors(); without devices it says null, "not known".
-/// Its keys: the devices that are wholly on the tower; its of(part): the key of the device a clicked part is.
+/// Its desk: which of the keyboard and the mouse there are. Its keys: the devices that are wholly on the picture; its of(part): the key of the device a clicked part is.
 export function rigLights(devices, over = null) {
-  if (!devices?.length) return Object.assign(() => null, { keys: new Set(), of: () => null });
+  if (!devices?.length) return Object.assign(() => null, { desk: [], keys: new Set(), of: () => null });
   // the separate lines of a device, as RgbDevice.Runs(): a header is a line of its own, fixed zones that follow one another are one
   const parts = devices.map((d) => {
     const spans = []; let at = 0, open = false;
@@ -26,11 +45,15 @@ export function rigLights(devices, over = null) {
   for (let i = 0; i < 4; i++) lanes[LANE.ram + i] = whole(ram.length === 1 ? ram[0] : ram[i]);   // one entry for the memory is the whole kit
   lanes[LANE.cpu] = whole(coolers[0]); lanes[LANE.gpu] = whole(of("Graphics")[0]);
   for (let i = 0; i < 3; i++) lanes[LANE.fans + i] = fans[i % (fans.length || 1)];
+  const kb = of("Keyboard")[0], ms = of("Mouse")[0];
+  if (kb) { const { keys, under } = keySheet(kb.d); lanes[LANE.keyboard] = { ...whole(kb), lay: keys }; lanes[LANE.under] = { ...whole(kb), lay: under }; }
+  if (ms) lanes[LANE.mouse] = { ...whole(ms), lay: mouseSpots(ms.d.leds) };
   const shown = lanes.filter(Boolean).flatMap((l) => l.spans.map((s) => s.z));
   const keys = new Set(lanes.filter(Boolean).map((l) => l.p).filter((p) => p.spans.every((s) => shown.includes(s.z))).map((p) => p.d.key));   // a board with a strip on a header is not
   return Object.assign((lane, seconds) => {
     const on = lanes[lane], look = on && (over || on.p.d.shown); if (!on?.spans.length) return ["#000000"];
     if (look && on.p.when !== seconds) { on.p.when = seconds; on.p.out = frame(look, seconds, on.p.spans, on.p.d.leds); }
-    const all = look ? on.p.out : on.p.d.colors, cs = on.spans.flatMap(({ from, n }) => all.slice(from, from + n)); return cs.length ? cs : [all[0] || "#000000"];
-  }, { keys, of: (part) => lanes[LANE[part]]?.p.d.key });
+    const all = look ? on.p.out : on.p.d.colors; if (on.lay) return on.lay.map((i) => all[i] || "#000000");
+    const cs = on.spans.flatMap(({ from, n }) => all.slice(from, from + n)); return cs.length ? cs : [all[0] || "#000000"];
+  }, { keys, desk: [kb && "keyboard", ms && "mouse"].filter(Boolean), of: (part) => lanes[LANE[part]]?.p.d.key });
 }
