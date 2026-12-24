@@ -62,7 +62,7 @@ public sealed record ReportSummary(SessionReport Report, IReadOnlyList<PartPeak>
         "Bench_Storage_SeqRead", "Bench_Storage_SeqWrite",
         "Bench_Gpu_Fps", "Bench_Gpu_Triangles", "Bench_Gpu_Rt_Fps", "Bench_Gpu_Rt_Rays", "Bench_Scene_Score", "Bench_Scene_ScoreGpu", "Bench_Scene_ScoreCpu", "Bench_Scene_ScoreRam", "Bench_Gpu_Scene_Fps", "Bench_Gpu_Scene_FpsPart", "Bench_Gpu_Scene_Low",
         "Bench_Gpu_Ai_Fp32", "Bench_Gpu_Ai_Fp16", "Bench_Gpu_Ai_Int8", "Bench_Gpu_Video_EncH264", "Bench_Gpu_Video_EncHevc", "Bench_Gpu_Video_EncAv1", "Bench_Gpu_Video_DecH264", "Bench_Gpu_Video_DecHevc", "Bench_Gpu_Video_DecAv1", "Bench_Net_Download", "Bench_Net_Upload", "Bench_Net_Ping",
-        "Bench_Ai_Prompt", "Bench_Ai_Gen",
+        "Bench_Ai_Prompt", "Bench_Ai_Gen", "Bench_7z_Total", "Bench_7z_Compress", "Bench_7z_Decompress", "Bench_Blast_Mcups", "Bench_Water_Pairs", "Bench_Cfd_Seconds", "Bench_Fur_Fps", "Bench_Fur_FpsLow", "Bench_Fur_FpsHigh",
     };
     /// <summary>The most figures a summary line holds: one line a benchmark.</summary>
     public const int MaxFigures = 3;
@@ -144,10 +144,9 @@ public sealed class SummaryText
     public string PsuTotal => IsRtl ? "بیشترین توان مصرفی" : "Peak power draw";
     public string PsuNote => IsRtl ? "جمع بیشترین توان پردازنده و کارت گرافیک در آزمون هم‌زمان؛ مادربرد، دیسک‌ها و فن‌ها حساب نشده‌اند." : "CPU and graphics card peaks added together during the combined test; board, drives and fans are not counted.";
     public string DriveMax => IsRtl ? "بیشترین دما" : "Peak";
-    public string Subtitle => IsRtl ? "خلاصه آزمون عملکرد و سلامت سخت‌افزار" : "Summary of the hardware performance and health tests";
+    public string Subtitle => IsRtl ? "خلاصهٔ یک‌صفحه‌ای: نتیجه، دما و سلامت قطعه‌ها" : "One page: the result, the temperatures and the parts' health";
     public string Capacity => IsRtl ? "ظرفیت کل" : "Total capacity";
     public string PassedLabel => IsRtl ? "آزمون موفق" : "tests passed";
-    public string AllPassed => IsRtl ? "همه‌ی آزمون‌های اجراشده موفق بودند." : "Every test that ran passed.";
     public string NeedsMoreTime => IsRtl ? "برای نتیجهٔ کامل بعضی آزمون‌ها زمان بیشتری لازم است" : "Some tests need more time for a full result";
     public string ClockName(string role) => role switch
     {
@@ -165,6 +164,8 @@ public sealed class SummaryText
     public string TimeNote => IsRtl ? "زمان به دقیقه و ثانیه" : "Time in minutes and seconds";
     public string BenchNote => IsRtl ? "خارج از شمارش آزمون‌ها" : "Not counted among the tests";
     public string GpuTile(HeatPart p) => p switch { HeatPart.GpuHotSpot => IsRtl ? "نقطه داغ" : "Hot spot", HeatPart.GpuMemory => IsRtl ? "حافظه" : "Memory", _ => IsRtl ? "هسته" : "Core" };
+    /// <summary>What a temperature's colour says, in a word (the same limits as the colour: a reading aid, not a verdict).</summary>
+    public string HeatWord(string level) => level switch { "bad" => IsRtl ? "خیلی گرم" : "Very hot", "warn" => IsRtl ? "گرم" : "Warm", _ => IsRtl ? "عادی" : "Normal" };
     public string HealthName(string? health) => health switch { "Healthy" => HealthHealthy, "Warning" => HealthWarning, "Unhealthy" => HealthUnhealthy, null => NotReported, _ => HealthUnknown };
     public string PartName(HeatPart p) => p switch { HeatPart.Cpu => Cpu, HeatPart.Gpu => Gpu, HeatPart.GpuHotSpot => GpuHotSpot, HeatPart.GpuMemory => GpuMemory, HeatPart.Drive => DriveTemp, _ => Board };
 
@@ -230,25 +231,9 @@ public static class SummaryHtml
     private static string Level(HeatPart p, double c) => c >= Limits(p).Bad ? "bad" : c >= Limits(p).Warn ? "warn" : "ok";
     private static string Cls(ReportOutcome o) => o switch { ReportOutcome.Passed => "ok", ReportOutcome.Failed => "bad", _ => "warn" };
 
-    private static string Icon(string key) => "<svg class=\"icon\" viewBox=\"0 0 28 28\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\">" + key switch
-    {
-        "CPU" => "<rect x=\"5\" y=\"5\" width=\"18\" height=\"18\" rx=\"3\"/><rect x=\"10\" y=\"10\" width=\"8\" height=\"8\" rx=\"1\" fill=\"currentColor\" fill-opacity=\".16\"/><path d=\"M9 2v3m5-3v3m5-3v3M9 23v3m5-3v3m5-3v3M2 9h3m-3 5h3m-3 5h3M23 9h3m-3 5h3m-3 5h3\"/>",
-        "GPU" => "<path d=\"M1 4h3v19M4 7h20q2 0 2 2v10H4m4 0v3h10v-3m4 0v2\"/><circle cx=\"11\" cy=\"13\" r=\"4\"/><path d=\"M9 10l2 3 3-2m-3 2-1 3m8-5h5m-5 4h5\"/>",
-        "RAM" => "<path d=\"M2 7h24v4q-3 2 0 4v5H2v-5q3-2 0-4zM5 20v2m3-2v2m3-2v2m6-2v2m3-2v2m3-2v2\"/><path fill=\"currentColor\" fill-opacity=\".18\" d=\"M7 11h3v5H7zm6 0h3v5h-3zm6 0h2v5h-2z\"/>",
-        "STORAGE" => "<path d=\"M2 16l4-11h16l4 11\"/><rect x=\"2\" y=\"15\" width=\"24\" height=\"9\" rx=\"3\"/><path d=\"M6 19.5h1m4 0h1m5 0h5M9 10h10\"/>",
-        "BOARD" => "<rect x=\"3\" y=\"3\" width=\"22\" height=\"22\" rx=\"2\"/><path d=\"M7 7h8v8H7zm12 0v8m3-8v8M7 19h8m-8 3h8\"/><circle cx=\"20\" cy=\"20\" r=\"2\"/>",
-        "POWER" => "<path d=\"M16 2L5 16h8l-1 10 11-15h-9z\" fill=\"currentColor\" fill-opacity=\".16\"/>",
-        "tests" => "<rect x=\"5\" y=\"5\" width=\"18\" height=\"20\" rx=\"3\"/><rect x=\"10\" y=\"2\" width=\"8\" height=\"6\" rx=\"2\" fill=\"white\"/><path d=\"M9 16l3 3 7-7\"/>",
-        "bench" => "<path d=\"M4 22a12 12 0 1 1 20 0H4zm10-6 6-7M6 14h2m6-9v2m7 7h1\"/><circle cx=\"14\" cy=\"16\" r=\"1.5\"/>",
-        "ok" => "<path d=\"M4 14l7 7L24 7\"/>", "bad" => "<path d=\"M6 6l16 16M22 6L6 22\"/>",
-        // The reading icons carry their own colours: a red thermometer and a blue clock, whatever the box around them is.
-        "temp" => "<path d=\"M10.5 16V6.5a3.5 3.5 0 0 1 7 0V16a6 6 0 1 1-7 0z\" fill=\"#fff\" stroke=\"#4a5a66\"/><circle cx=\"14\" cy=\"20.5\" r=\"3.6\" fill=\"#e5383b\" stroke=\"none\"/><path d=\"M14 20V9\" stroke=\"#e5383b\" stroke-width=\"3\"/><path d=\"M21 7h4m-4 5h3\" stroke=\"#f08c00\"/>",
-        "clock" => "<circle cx=\"14\" cy=\"14\" r=\"11.5\" fill=\"#e1eeff\" stroke=\"#1f6fd0\"/><path d=\"M14 7.5V14l4.5 3\" stroke=\"#e8710a\" stroke-width=\"2.8\"/>",
-        "os" => "<path d=\"M3 3h10v10H3zm12 0h10v10H15zM3 15h10v10H3zm12 0h10v10H15z\" fill=\"currentColor\" stroke=\"none\"/>",
-        "bios" => "<rect x=\"6\" y=\"6\" width=\"16\" height=\"16\" rx=\"3\" fill=\"currentColor\" fill-opacity=\".22\"/><path d=\"M10 2v4m8-4v4m-8 16v4m8-4v4M2 10h4m-4 8h4m16-8h4m-4 8h4\"/>",
-        "device" => "<rect x=\"3\" y=\"4\" width=\"22\" height=\"15\" rx=\"2\" fill=\"currentColor\" fill-opacity=\".22\"/><path d=\"M10 24h8m-4-5v5\"/>",
-        _ => "<circle cx=\"14\" cy=\"14\" r=\"11\"/><path d=\"M8 14h12\"/>",   // "warn" and anything not decided
-    } + "</svg>";
+    private static string Ico(string name) => ReportLook.Ico(name);
+    /// <summary>The mark of a result, by its class: ok, bad, warn (unfinished) or unk (nothing was checked).</summary>
+    private static string Mark(string cls) => Ico(cls switch { "ok" => "check", "bad" => "x", "warn" => "wait", _ => "dash" });
 
     public static string Write(ReportSummary s, ReportFont? font = null, SummaryText? wording = null, ReportText? reportWording = null)
     {
@@ -257,14 +242,13 @@ public static class SummaryHtml
         var b = new StringBuilder(32 * 1024);
         b.Append("<!DOCTYPE html><html lang=\"").Append(w.Language).Append("\" dir=\"").Append(w.IsRtl ? "rtl" : "ltr").Append("\"><head><meta charset=\"utf-8\">")
          .Append("<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src data:\">")
-         .Append("<title>").Append(E(w.Title)).Append(" — ").Append(E(r.ShopName)).Append("</title><style>").Append(Style(font)).Append("</style></head><body><main class=\"").Append(Fit(s)).Append("\">");
+         .Append("<title>").Append(E(w.Title)).Append(" — ").Append(E(r.ShopName)).Append("</title><style>").Append(ReportLook.Face(font)).Append(Css).Append("</style></head><body><main class=\"").Append(Fit(s)).Append("\">");
 
         // The head: the logo and title, and at the other end the service number and date.
-        b.Append("<header><div class=\"brand\"><span class=\"mark\">").Append(MazestaLogo.Svg("#15242b", "logo")).Append("</span><div><h1>").Append(E(w.Title)).Append("</h1><div class=\"kick\"><bdi class=\"lt\">MAZESTA · SYSTEM DIAGNOSTICS</bdi></div></div></div>")
-         .Append("<svg class=\"pulse\" viewBox=\"0 0 130 40\" aria-hidden=\"true\"><path d=\"M2 23h30l6-6 6 10 8-22 9 31 7-13h54\" fill=\"none\" stroke=\"#ffda00\" stroke-width=\"2\" stroke-linejoin=\"round\"/><circle cx=\"123\" cy=\"23\" r=\"3.2\" fill=\"#ffda00\"/></svg><div class=\"code\">");
+        b.Append("<header><span class=\"mark\">").Append(MazestaLogo.Svg("#1d1d1b", "logo")).Append("</span><div class=\"title\"><h1>").Append(E(w.Title)).Append("</h1><small>").Append(E(w.Subtitle)).Append("</small></div><div class=\"code\">");
         if (!string.IsNullOrWhiteSpace(r.ShopName)) b.Append("<small>").Append(E(r.ShopName)).Append("</small>");
-        if (r.ServiceNumber is { } service) b.Append("<div><small>").Append(E(rw.ServiceNumber)).Append("</small> ").Append(Lt(service)).Append("</div>");
-        b.Append("<div>").Append(Lt(Stamp(r.CreatedAt, w.IsRtl))).Append("</div>");
+        if (r.ServiceNumber is { } service) b.Append("<div>").Append(Ico("doc")).Append("<small>").Append(E(rw.ServiceNumber)).Append("</small> ").Append(Lt(service)).Append("</div>");
+        b.Append("<div>").Append(Ico("time")).Append(Lt(Stamp(r.CreatedAt, w.IsRtl))).Append("</div>");
         if (rw.StageOf(r.ServiceStage) is { } stage) b.Append("<small>").Append(E(stage)).Append("</small>");
         b.Append("</div></header>");
 
@@ -274,8 +258,15 @@ public static class SummaryHtml
             var open = s.Rows.Where(x => x.Outcome is { } o && o != ReportOutcome.Passed).Select(x => Short(x.Name)).ToList();
             var shortRuns = r.Tests.Where(t => t.CleanButShort).ToList();   // shown as passed, with the time a full result needs
             int total = r.Counts.Total, passed = r.ShownCounts.Passed, failed = s.Rows.Count(x => x.Outcome == ReportOutcome.Failed);
-            (int N, string Color, string Key, string Label)[] counts = [(passed, "#007765", "ok", w.PassedLabel), (failed, "#c1452a", "bad", rw.OutcomeName(ReportOutcome.Failed)), (Math.Max(0, total - passed - failed), "#da970b", "warn", w.NotDone)];
-            b.Append("<div class=\"verdict ").Append(r.ShownNeedsAttention ? ReportVerdict.Incomplete : verdict).Append("\">");
+            (int N, string Color, string Key, string Label)[] counts = [(passed, "#0a7a5f", "ok", w.PassedLabel), (failed, "#b3361a", "bad", rw.OutcomeName(ReportOutcome.Failed)), (Math.Max(0, total - passed - failed), "#e0a500", "warn", w.NotDone)];
+            var shown = r.ShownNeedsAttention ? ReportVerdict.Incomplete : verdict;
+            b.Append("<div class=\"verdict ").Append(shown).Append("\"><span class=\"vi\">").Append(Ico(ReportHtml.VerdictIcon(shown, r.ShownNeedsAttention))).Append("</span>");
+            b.Append("<div class=\"vt\"><h2>").Append(E(r.ShownNeedsAttention ? rw.VerdictAttention : rw.VerdictName(verdict))).Append("</h2>");
+            if (open.Count > 0) b.Append("<p>").Append(E($"{w.NeedsAttention}: {string.Join(comma, open)}")).Append("</p>");
+            else if (shortRuns.Any(t => rw.MoreTime(t) is not null)) b.Append("<p class=\"more\">").Append(E(w.NeedsMoreTime)).Append("</p>");
+            b.Append("<div class=\"legend\">");
+            foreach (var c in counts.Where(c => c.N > 0)) b.Append("<span class=\"").Append(c.Key).Append("\">").Append(Mark(c.Key)).Append(Lt(c.N.ToString(Inv))).Append(' ').Append(E(c.Label)).Append("</span>");
+            b.Append("</div></div>");
             if (total > 0)
             {
                 b.Append("<div class=\"ring\"><svg viewBox=\"0 0 90 90\">"); double offset = 0;
@@ -287,50 +278,44 @@ public static class SummaryHtml
                 }
                 b.Append("</svg><strong>").Append(Lt($"{passed} / {total}")).Append("</strong></div>");
             }
-            b.Append("<div class=\"vt\"><h2>").Append(E(r.ShownNeedsAttention ? rw.VerdictAttention : rw.VerdictName(verdict))).Append("</h2>");
-            if (open.Count > 0) b.Append("<p>").Append(E($"{w.NeedsAttention}: {string.Join(comma, open)}")).Append("</p>");
-            else if (shortRuns.Any(t => rw.MoreTime(t) is not null)) b.Append("<p class=\"more\">").Append(E(w.NeedsMoreTime)).Append("</p>");
-            else if (total > 0 && passed == total) b.Append("<p>").Append(E(w.AllPassed)).Append("</p>");
-            b.Append("<div class=\"legend\">");
-            foreach (var c in counts.Where(c => c.N > 0)) b.Append("<span class=\"").Append(c.Key).Append("\">").Append(Icon(c.Key)).Append(Lt(c.N.ToString(Inv))).Append(' ').Append(E(c.Label)).Append("</span>");
-            b.Append("</div></div></div>");
+            b.Append("</div>");
         }
-        else b.Append("<div class=\"verdict Benchmark\"><div class=\"vt\"><h2>").Append(E(w.Benchmark)).Append("</h2></div></div>");
+        else b.Append("<div class=\"verdict Benchmark\"><span class=\"vi\">").Append(Ico("score")).Append("</span><div class=\"vt\"><h2>").Append(E(w.Benchmark)).Append("</h2><p>").Append(E(rw.MeasurementsOnly)).Append("</p></div></div>");
 
         // The machine strip: its system, its BIOS and what it is.
         int machineAt = b.Length; b.Append("<section class=\"machine\">"); int machineRows = b.Length;
-        void Strip(string icon, string label, string? value) { if (!string.IsNullOrWhiteSpace(value)) b.Append("<div class=\"").Append(icon).Append("\">").Append(Icon(icon)).Append("<dt>").Append(E(label)).Append("</dt><dd>").Append(Lt(value)).Append("</dd></div>"); }
-        if (m.Os is { } os) Strip("os", rw.Os, $"{os.Caption} {os.Version}".Replace("Microsoft ", "").Trim());
-        if (m.Bios is { } bi) Strip("bios", rw.Bios, $"{bi.Version}".Trim() + (bi.ReleaseDate is { } rd ? $" · {rd:yyyy-MM-dd}" : ""));
-        if (ReportFormat.DeviceName(m) is { } device) Strip("device", rw.Device, device + (m.Computer?.IsPortable == true ? $" · {rw.Laptop}" : ""));
+        void Strip(string icon, string label, string? value) { if (!string.IsNullOrWhiteSpace(value)) b.Append("<div>").Append(Ico(icon)).Append("<dt>").Append(E(label)).Append("</dt><dd>").Append(Lt(value)).Append("</dd></div>"); }
+        if (m.Os is { } os) Strip("win", rw.Os, $"{os.Caption} {os.Version}".Replace("Microsoft ", "").Trim());
+        if (m.Bios is { } bi) Strip("sliders", rw.Bios, $"{bi.Version}".Trim() + (bi.ReleaseDate is { } rd ? $" · {rd:yyyy-MM-dd}" : ""));
+        if (ReportFormat.DeviceName(m) is { } device) Strip("apps", rw.Device, device + (m.Computer?.IsPortable == true ? $" · {rw.Laptop}" : ""));
         if (b.Length == machineRows) b.Length = machineAt; else b.Append("</section>");   // nothing known about the machine: no empty strip
         if (!string.IsNullOrWhiteSpace(r.ServiceNotes))
-            b.Append("<section class=\"notes\"><b>").Append(E(rw.WorkDone)).Append("</b><div>").Append(E(r.ServiceNotes.Trim())).Append("</div></section>");
+            b.Append("<section class=\"notes\"><b>").Append(Ico("wrench")).Append(E(rw.WorkDone)).Append("</b><div>").Append(E(r.ServiceNotes.Trim())).Append("</div></section>");
 
         // One card a part: what it is and the highest it reached.
         PartPeak? Peak(HeatPart p) => s.Peaks.FirstOrDefault(x => x.Part == p);
         string During(string? d) => d is null ? "" : $"<span class=\"td\">{E(w.During)} {E(Short(d))}</span>";
         string Temp(string label, PartPeak? p) => p is null ? ""
-            : $"<div class=\"tile {Level(p.Part, p.MaxC)}\"><small>{Icon("temp")}{E(label)}</small>{Lt($"{p.MaxC.ToString("F0", Inv)} °C")}{During(p.During)}</div>";
-        string Clock(PartClock c) => $"<div class=\"tile clk\"><small>{Icon("clock")}{E(w.ClockName(c.Role))}</small>{Lt($"{c.MaxMhz.ToString("F0", Inv)} MHz")}{During(c.During)}</div>";
+            : $"<div class=\"tile {Level(p.Part, p.MaxC)}\"><small>{Ico("temp")}{E(label)}</small>{Lt($"{p.MaxC.ToString("F0", Inv)} °C")}<b class=\"hw\">{E(w.HeatWord(Level(p.Part, p.MaxC)))}</b>{During(p.During)}</div>";
+        string Clock(PartClock c) => $"<div class=\"tile clk\"><small>{Ico("clock")}{E(w.ClockName(c.Role))}</small>{Lt($"{c.MaxMhz.ToString("F0", Inv)} MHz")}{During(c.During)}</div>";
         string Tiles(string tiles) => tiles.Length == 0 ? "" : $"<div class=\"tiles\">{tiles}</div>";
         string Fact(string label, string? value) => string.IsNullOrWhiteSpace(value) ? "" : $"<div class=\"fact\"><span>{E(label)}</span>{Lt(value)}</div>";
         string Model(string? name) => string.IsNullOrWhiteSpace(name) ? "" : $"<div class=\"cn\">{Lt(name)}</div>";
-        void Card(string title, string code, string color, string content)
+        void Card(string title, string code, string part, string content)
         {
-            if (content.Length > 0) b.Append("<article class=\"card\" style=\"--c:").Append(color).Append("\"><div class=\"ch\"><span class=\"ci\">").Append(Icon(code)).Append("</span><h3>").Append(E(title)).Append("</h3><em class=\"lt\">").Append(code).Append("</em></div>").Append(content).Append("</article>");
+            if (content.Length > 0) b.Append("<article class=\"card\"><div class=\"ch\">").Append(ReportLook.PartTile(part)).Append("<h3>").Append(E(title)).Append("</h3><em class=\"lt\">").Append(code).Append("</em></div>").Append(content).Append("</article>");
         }
         b.Append("<div class=\"cards\">");
         var cpu = m.Cpu;
-        Card(rw.Cpu, "CPU", "#1f6fd0", Model(cpu?.Name?.Trim())
+        Card(rw.Cpu, "CPU", "cpu", Model(cpu?.Name?.Trim())
             + (cpu is null ? "" : Fact(w.CoresLabel, string.Join(" / ", new[] { cpu.PhysicalCores is { } n ? $"{n} Cores" : null, cpu.LogicalProcessors is { } t ? $"{t} Threads" : null }.OfType<string>())))
             + Tiles(Temp(w.DriveMax, Peak(HeatPart.Cpu)) + string.Concat(s.Clocks.Where(c => c.Role.StartsWith("Cpu", StringComparison.Ordinal)).Select(Clock))));
         // The card's clocks are one plain line under the temperature boxes, not boxes of their own.
         var gpuClocks = s.Clocks.Where(c => c.Role.StartsWith("Gpu", StringComparison.Ordinal)).ToList();
-        Card(w.Gpu, "GPU", "#07966a", string.Concat(m.Gpus.Select(g => Model(g.Name) + Fact(w.GraphicsMemory, g.AdapterRamBytes is > 0 and var v ? v >= 1L << 30 ? $"{v / 1073741824.0:F0} GB" : $"{v / 1048576} MB" : null) + Fact(w.Driver, g.DriverVersion)))
+        Card(w.Gpu, "GPU", "gpu", string.Concat(m.Gpus.Select(g => Model(g.Name) + Fact(w.GraphicsMemory, g.AdapterRamBytes is > 0 and var v ? v >= 1L << 30 ? $"{v / 1073741824.0:F0} GB" : $"{v / 1048576} MB" : null) + Fact(w.Driver, g.DriverVersion)))
             + Tiles(string.Concat(new[] { HeatPart.Gpu, HeatPart.GpuHotSpot, HeatPart.GpuMemory }.Select(p => Temp(w.GpuTile(p), Peak(p)))))
-            + (gpuClocks.Count == 0 ? "" : "<div class=\"clkline\">" + string.Concat(gpuClocks.Select(c => $"<span>{Icon("clock")}{E(w.ClockName(c.Role))} <b>{Lt($"{c.MaxMhz.ToString("F0", Inv)} MHz")}</b></span>")) + "</div>"));
-        Card(w.Ram, "RAM", "#8a43d6", Model(m.TotalPhysicalMemoryBytes is { } ramBytes ? $"{ramBytes / 1073741824.0:F0} GB" : null)
+            + (gpuClocks.Count == 0 ? "" : "<div class=\"clkline\">" + string.Concat(gpuClocks.Select(c => $"<span>{Ico("clock")}{E(w.ClockName(c.Role))} <b>{Lt($"{c.MaxMhz.ToString("F0", Inv)} MHz")}</b></span>")) + "</div>"));
+        Card(w.Ram, "RAM", "ram", Model(m.TotalPhysicalMemoryBytes is { } ramBytes ? $"{ramBytes / 1073741824.0:F0} GB" : null)
             + string.Concat(m.MemoryModules.Select(x => "<div class=\"drive mod\">" + Lt(string.Join(" ", new[] { x.Manufacturer, x.PartNumber }.Where(v => !string.IsNullOrWhiteSpace(v)).Select(v => v!.Trim())))
                 + Lt(string.Join(" · ", new[] { x.Slot, x.CapacityBytes is { } cb ? $"{cb / 1073741824.0:F0} GB" : null, x.TypeName, (x.ConfiguredSpeedMts ?? x.SpeedMts) is { } sp ? $"{sp} MT/s" : null }.Where(v => !string.IsNullOrWhiteSpace(v)))) + "</div>")));
         var drives = new StringBuilder();
@@ -342,14 +327,14 @@ public static class SummaryHtml
             double? driveMax = r.Sensors.Where(x => x.Role == "StorageTemp" && d.FriendlyName is { Length: > 0 } fn && (x.Hardware.Contains(fn, StringComparison.OrdinalIgnoreCase) || fn.Contains(x.Hardware, StringComparison.OrdinalIgnoreCase))).Select(x => (double?)x.Max).Max();
             drives.Append("<div class=\"drive\">").Append(Lt(string.Join(" · ", new[] { d.FriendlyName ?? "?", d.SizeBytes is { } sz ? $"{sz / 1_000_000_000} GB" : null }.OfType<string>())))
                 .Append(driveMax is { } dm ? $"<span class=\"dt {Level(HeatPart.Drive, dm)}\">{Lt($"{dm.ToString("F0", Inv)} °C")}</span>" : "<span></span>")
-                .Append("<span class=\"dh ").Append(cls).Append("\">").Append(cls == "unk" ? "" : Icon(cls)).Append(E(words)).Append("</span></div>");
+                .Append("<span class=\"dh ").Append(cls).Append("\">").Append(cls == "unk" ? "" : Ico(cls switch { "ok" => "check", "bad" => "x", _ => "alert" })).Append(E(words)).Append("</span></div>");
         }
         if (m.Storage.Count == 0) drives.Append("<p class=\"na\">").Append(E(w.NoDrives)).Append("</p>");
-        Card(w.Drives, "STORAGE", "#0a89a8", drives.ToString());
+        Card(w.Drives, "STORAGE", "drive", drives.ToString());
         string? boardName = m.Motherboard is { } board ? $"{board.Manufacturer} {board.Product}".Trim() : null;
-        Card(w.PartName(HeatPart.Board), "BOARD", "#d2601f", Model(boardName) + Tiles(Temp(w.DriveMax, Peak(HeatPart.Board))));
+        Card(w.PartName(HeatPart.Board), "BOARD", "board", Model(boardName) + Tiles(Temp(w.DriveMax, Peak(HeatPart.Board))));
         if (s.Power is { } pw)
-            Card(w.PsuTitle, "POWER", "#b87d00", $"<div class=\"power\">{Lt($"{pw.Total!.Value.ToString("F0", Inv)} W")}<small>{E(w.PsuTotal)}<br>"
+            Card(w.PsuTitle, "POWER", "power", $"<div class=\"power\">{Lt($"{pw.Total!.Value.ToString("F0", Inv)} W")}<small>{E(w.PsuTotal)}<br>"
                 + string.Join(" + ", new[] { pw.CpuW is { } cw ? $"{E(rw.Cpu)} {Lt($"{cw:F0} W")}" : null, pw.GpuW is { } gw ? $"{E(w.Gpu)} {Lt($"{gw:F0} W")}" : null }.OfType<string>()) + "</small></div>"
                 + (pw.CpuW is { } share && pw.GpuW is not null && pw.Total > 0 ? string.Create(Inv, $"<div class=\"energy\" style=\"--s:{share / pw.Total.Value * 100:0}%\"></div>") : "")
                 + $"<div class=\"note\">{E(w.PsuNote)}</div>");
@@ -358,11 +343,11 @@ public static class SummaryHtml
         if (s.FromTrace) b.Append("<p class=\"note\">").Append(E(w.TraceNote)).Append("</p>");
 
         void Section(string icon, string title, int count, string note)
-            => b.Append("<div class=\"section ").Append(icon).Append("\">").Append(Icon(icon)).Append(E(title)).Append(' ').Append(Lt($"({count})")).Append("<i></i><small>").Append(E(note)).Append("</small></div>");
+            => b.Append("<div class=\"section\"><span class=\"key\">").Append(Ico(icon)).Append("</span>").Append(E(title)).Append(' ').Append(Lt($"({count})")).Append("<i></i><small>").Append(E(note)).Append("</small></div>");
         var tests = s.Rows.Where(x => x.Outcome is not null).ToList();
         if (tests.Count > 0)
         {
-            Section("tests", w.Tests, tests.Count, w.TimeNote);
+            Section("flask", w.Tests, tests.Count, w.TimeNote);
             b.Append("<div class=\"results\">");
             foreach (var row in tests)
             {
@@ -370,8 +355,8 @@ public static class SummaryHtml
                 bool uncheckedRun = run is { NothingChecked: true };
                 string cls = uncheckedRun ? "unk" : Cls(o);
                 var time = TimeSpan.FromSeconds(Math.Max(0, row.DurationSeconds));
-                b.Append("<div class=\"line\"><span class=\"rn\">").Append(E(Short(row.Name))).Append("</span><time class=\"lt\">").Append(time.TotalSeconds >= 1 ? string.Create(Inv, $"{(int)time.TotalMinutes:00}:{time.Seconds:00}") : "—")
-                    .Append("</time><span class=\"badge ").Append(cls).Append("\">").Append(Icon(cls)).Append(E(uncheckedRun ? rw.NotCheckedName : rw.OutcomeName(o))).Append("</span>");
+                b.Append("<div class=\"line ").Append(cls).Append("\">").Append(ReportLook.PartTile(ReportLook.PartOf(row.Id))).Append("<span class=\"rn\">").Append(E(Short(row.Name))).Append("</span><time class=\"lt\">").Append(time.TotalSeconds >= 1 ? string.Create(Inv, $"{(int)time.TotalMinutes:00}:{time.Seconds:00}") : "—")
+                    .Append("</time><span class=\"badge ").Append(cls).Append("\">").Append(Mark(cls)).Append(E(uncheckedRun ? rw.NotCheckedName : rw.OutcomeName(o))).Append("</span>");
                 if (run is { CleanButShort: true })
                 {
                     b.Append("<span class=\"srr\"><span class=\"ne\">").Append(E(string.Join(" ", new[] { rw.Plain(run), rw.Coverage(run) }.OfType<string>()))).Append("</span>");
@@ -385,10 +370,10 @@ public static class SummaryHtml
         var benches = s.Rows.Where(x => x.Outcome is null).ToList();
         if (benches.Count > 0)
         {
-            Section("bench", w.Benchmark, benches.Count, w.BenchNote);
+            Section("score", w.Benchmark, benches.Count, w.BenchNote);
             b.Append("<div class=\"results bench\">");
             foreach (var row in benches)
-                b.Append("<div class=\"line\"><span class=\"rn\">").Append(E(Short(row.Name))).Append("</span><span class=\"figs\">")
+                b.Append("<div class=\"line\">").Append(ReportLook.PartTile(ReportLook.PartOf(row.Id))).Append("<span class=\"rn\">").Append(E(Short(row.Name))).Append("</span><span class=\"figs\">")
                  .Append(string.Concat(row.Figures.Select(f => $"<span class=\"fig\"><small>{E(Short(f.Name))}</small> {Lt(Figure(f))}</span>"))).Append("</span></div>");
             b.Append("</div>");
         }
@@ -406,48 +391,32 @@ public static class SummaryHtml
         return lines > 15 ? "tightest" : lines > 10 ? "tight" : "";
     }
 
-    private static string Style(ReportFont? f)
-    {
-        string face = f is null ? "" :
-            $"@font-face{{font-family:'{f.Family}';font-weight:400;src:url(data:font/ttf;base64,{Convert.ToBase64String(f.Regular)}) format('truetype')}}" +
-            $"@font-face{{font-family:'{f.Family}';font-weight:700;src:url(data:font/ttf;base64,{Convert.ToBase64String(f.Bold)}) format('truetype')}}";
-        string family = f is null ? "Tahoma,'Segoe UI',sans-serif" : $"'{f.Family}',Tahoma,'Segoe UI',sans-serif";
-        return face + "body{font-family:" + family + "}" + Css;
-    }
-
     private const string Css = """
 
-@page{size:A4 portrait;margin:9mm 11mm 8mm}*{box-sizing:border-box}html{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{margin:0;background:#dfe3e6;color:#15242b;font-size:12.5px;line-height:1.55}
-main{width:210mm;min-height:297mm;margin:0 auto;padding:9mm 11mm 8mm;background:#fff;display:flex;flex-direction:column}.lt{font-family:Bahnschrift,'Segoe UI',Arial,sans-serif;direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums}
-h1,h2,h3,p{margin:0}small{font-size:11px;color:#52636d}.icon{width:1.15em;height:1.15em;flex:none;vertical-align:-.2em}
-header{display:flex;justify-content:space-between;align-items:center;gap:14px;border-bottom:3px solid #18262e;padding-bottom:9px;position:relative}header:after{content:'';position:absolute;bottom:-3px;inset-inline-start:0;width:107px;height:4px;background:#ffda00}
-.brand{display:flex;align-items:center;gap:14px}.mark{width:103px;padding:9px 13px;border-radius:24px;background:#ffda00;display:flex}.logo{width:100%;height:auto}h1{font-size:22px;line-height:1.5}.kick{font-size:9.5px;letter-spacing:1.6px;color:#4b606b}.code{text-align:end;font-size:14px;line-height:1.6}.code>small{display:block}
-.verdict{display:flex;align-items:center;gap:17px;margin:11px 0 7px;padding:10px 15px;background:#f4f6f7;border:1px solid #d5dcdf;border-radius:12px}.ring{width:82px;height:82px;position:relative;display:grid;place-items:center;flex:none}.ring svg{position:absolute;inset:0;transform:rotate(-90deg)}.ring strong{font-size:18px}.vt{min-width:0}.vt h2{font-size:18px}.vt p{font-size:12px;color:#394952}.vt p.more{color:#87510a;font-weight:700}
-.legend{display:flex;flex-wrap:wrap;gap:4px 20px;margin-top:3px;font-weight:700;font-size:12px}.legend span{display:flex;align-items:center;gap:4px}.legend .icon{stroke-width:3}.legend .ok .icon{color:#007765}.legend .bad .icon{color:#c1452a}.legend .warn .icon{color:#da970b}
-.machine{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;border-bottom:1px solid #d5dcdf;padding:2px 0 8px}.machine div{display:flex;gap:6px;min-width:0}dt{color:#52636d}dd{margin:0;font-weight:700}
-.notes{border:1px solid #d5dcdf;border-radius:8px;padding:6px 10px;margin-top:8px}.notes div{white-space:pre-wrap}
-.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 4px}.card{border:1px solid #cbd4d8;border-radius:10px;padding:8px 11px;min-width:0;break-inside:avoid}.card:only-child,.card:last-child:nth-child(odd){grid-column:span 2}
-.ch{display:flex;align-items:center;gap:9px}.ci{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;color:var(--c);background:color-mix(in srgb,var(--c) 11%,white);border:1px solid color-mix(in srgb,var(--c) 20%,white)}.ci .icon{width:21px;height:21px}h3{font-size:15px;margin-inline-end:auto}.ch em{font-style:normal;font-weight:600;font-size:11.5px;letter-spacing:1.2px;color:var(--c)}
-.cn{font-size:14px;font-weight:700;margin:5px 0 2px}.cn bdi{display:inline-block}.fact{display:flex;justify-content:space-between;gap:8px;font-size:12px;margin-top:3px}
-.tiles{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.tile{flex:1 1 0;min-width:74px;display:flex;flex-direction:column;align-items:center;padding:4px 2px;background:#f2f5f6;border-radius:5px;text-align:center}.tile>small{display:flex;align-items:center;gap:4px}.tile>bdi{font-size:17px;font-weight:600}.td{font-size:9px;line-height:1.3;color:#6b7a83}.tile.warn{background:#fff1df;color:#963c12}.tile.warn>small{color:#8f3a0c}.tile.bad{background:#ffebe5;color:#a52a17}.tile.bad>small{color:#a52a17}
-.clkline{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:5px;font-size:11px;color:#52636d}.clkline b{color:#15242b}
-.drive{display:grid;grid-template-columns:1fr auto minmax(62px,auto);align-items:center;gap:8px;border-top:1px solid #e6eaec;padding:4px 0;font-size:11.5px}.ch+.drive{margin-top:6px}.drive>bdi:first-child{justify-self:start;overflow-wrap:anywhere}.drive.mod{grid-template-columns:1fr auto}.dh{display:flex;align-items:center;justify-content:end;gap:3px;font-weight:700}.dh .icon{stroke-width:3}.dh.ok{color:#006654}.dh.warn{color:#87510a}.dh.bad{color:#a52a17}.dh.unk{color:#52636d}.dt.warn{color:#963c12}.dt.bad{color:#a52a17}
-.power{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:6px}.power>bdi{font-size:25px;font-weight:600;white-space:nowrap}.power small{text-align:end;line-height:1.5}.energy{height:5px;border-radius:4px;margin-top:7px;background:linear-gradient(to right,#1f6fd0 var(--s),#07966a var(--s))}
-.note{font-size:10px;color:#6b7a83;margin:4px 0 0}.na{color:#6b7a83}
-.section{display:flex;align-items:center;gap:7px;font-size:15px;font-weight:700;margin:9px 0 4px;break-after:avoid}.section .icon{width:21px;height:21px}.section i{height:1px;flex:1;background:#d5dcdf;margin:0 6px}.section small{font-weight:400}
-.results{display:grid;grid-template-columns:1fr 1fr;gap:0 17px}.results.bench{grid-template-columns:1fr}.line{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;border-bottom:1px solid #e4e9eb;min-height:31px;padding:3px 0;break-inside:avoid}.line>.rn{flex:1;min-width:0}.line time{font-size:12px;color:#4d606d}
-.badge{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:78px;border-radius:5px;padding:2px 6px;font-weight:700;font-size:11.5px;white-space:nowrap}.badge .icon{width:13px;height:13px;stroke-width:3.3}.badge.ok{background:#e6f4ee;color:#006654}.badge.bad{background:#ffebe5;color:#a52a17}.badge.warn{background:#fff2cf;color:#87510a}.badge.unk{background:#edf0f4;color:#485963}
-.srr{flex-basis:100%;font-size:10px;color:#6b7a83;line-height:1.35}.sr{display:block;color:#87510a}.figs{display:flex;flex-wrap:wrap;justify-content:end;gap:0 10px}.fig bdi{font-weight:600;font-size:12.5px;white-space:nowrap}.fig small{font-size:10px}
-.end{margin-top:auto;padding-top:12px;break-inside:avoid}.sign{display:flex;justify-content:space-between;align-items:flex-end;height:52px}.sign div{width:42%;border-top:1px solid #adbabe;padding-top:5px;height:26px}footer{display:flex;justify-content:space-between;gap:12px;border-top:2px solid #18262e;padding-top:6px;margin-top:6px;font-size:11px;color:#43535d}footer b{font-weight:600}footer bdi{flex:none}
-header{background:#15242b;color:#fff;border:0;border-radius:4px;padding:12px 16px 14px;clip-path:polygon(0 0,100% 0,100% 100%,18px 100%,0 calc(100% - 18px))}header:after{bottom:0;width:42%}[dir=ltr] header{clip-path:polygon(0 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%)}header small,header .kick{color:#b9c7ce}.pulse{height:40px;flex:0 1 130px;min-width:0}.brand{flex:none}.code>div{white-space:nowrap}
-.verdict{--v:#5b6b76;background:linear-gradient(to left,#fff,color-mix(in srgb,var(--v) 13%,white));border:1px solid color-mix(in srgb,var(--v) 38%,white);border-inline-start:7px solid var(--v)}.verdict.Passed{--v:#07966a}.verdict.Failed{--v:#d6401f}.verdict.Incomplete{--v:#e09000}.verdict.Benchmark{--v:#8a43d6}.verdict h2{color:color-mix(in srgb,var(--v) 62%,black)}.ring{background:#fff;border-radius:50%}
-.machine div{align-items:center}.machine .icon{width:16px;height:16px}.machine .os .icon{color:#1f6fd0}.machine .bios .icon{color:#8a43d6}.machine .device .icon{color:#07966a}
-.card{border:1px solid color-mix(in srgb,var(--c) 34%,white);border-top:4px solid var(--c);border-radius:13px}.ch{margin:-8px -11px 0;padding:7px 11px;border-radius:8px 8px 0 0;background:linear-gradient(to bottom,color-mix(in srgb,var(--c) 15%,white),color-mix(in srgb,var(--c) 3%,white))}.ci{color:#fff;border:0;background:linear-gradient(140deg,color-mix(in srgb,var(--c) 68%,white),var(--c))}h3{color:color-mix(in srgb,var(--c,#15242b) 55%,black)}.ch em{color:#fff;background:var(--c);border-radius:20px;padding:0 9px;font-size:10.5px}
-.tile{background:color-mix(in srgb,var(--c) 6%,white);border:1px solid color-mix(in srgb,var(--c) 22%,white);border-radius:9px}.tile>small .icon{width:16px;height:16px}.tile.ok>bdi{color:#06704f}.tile.warn{background:#fff1df;border-color:#f2b56b}.tile.bad{background:#ffe9e4;border-color:#f09a89}
-.clkline span{display:flex;align-items:center;gap:4px}.drive{border-top-color:color-mix(in srgb,var(--c) 18%,white)}
-.section{--s:#07966a;color:color-mix(in srgb,var(--s) 55%,black)}.section.bench{--s:#8a43d6}.section .icon{width:25px;height:25px;padding:4px;border-radius:8px;color:#fff;background:var(--s)}.section.tests .icon rect+rect{fill:var(--s)}.section i{height:2px;background:linear-gradient(to left,color-mix(in srgb,var(--s) 45%,white),transparent)}.section small{color:#52636d}
-.results{gap:4px 10px}.line{--l:#aab6bd;border:1px solid color-mix(in srgb,var(--l) 30%,white);border-inline-start:4px solid var(--l);border-radius:8px;padding:3px 9px;background:color-mix(in srgb,var(--l) 4%,white)}.line:has(.badge.ok){--l:#07966a}.line:has(.badge.warn){--l:#e09000}.line:has(.badge.bad){--l:#d6401f}.bench .line{--l:#8a43d6}.fig{background:#f1eafd;border-radius:6px;padding:0 7px}
-.tight,.tightest{font-size:11.5px}.tight .card,.tightest .card{padding:5px 9px}.tight .ch,.tightest .ch{margin:-5px -9px 0;padding:4px 9px}.tight .results,.tightest .results{gap:2px 8px}.tight header,.tightest header{padding:5px 14px 7px}.tight .pulse,.tightest .pulse{height:32px}.tightest .results{gap:1px 8px}.tight .cards,.tightest .cards{gap:6px;margin:7px 0 2px}.tight .ci,.tightest .ci{width:26px;height:26px;border-radius:6px}.tight .verdict,.tightest .verdict{padding:6px 12px;margin:7px 0 5px}.tight .ring,.tightest .ring{width:66px;height:66px}.tight .ring strong,.tightest .ring strong{font-size:17px}.tight .line,.tightest .line{min-height:22px;padding:0 8px}.tight .tile,.tightest .tile{padding:2px}.tight .tile>bdi,.tightest .tile>bdi{font-size:15px}.tight .drive,.tightest .drive{padding:2px 0}.tight .section,.tightest .section{margin:5px 0 1px}.tight .sign,.tightest .sign{height:40px}
-@media print{body{background:#fff}main{width:auto;min-height:279mm;padding:0}}
+@page{size:A4 portrait;margin:9mm 11mm 8mm}body{font-size:12.5px;line-height:1.55}
+main{width:210mm;min-height:297mm;margin:0 auto;padding:9mm 11mm 8mm;background:var(--sheet);display:flex;flex-direction:column}small{font-size:11px;color:var(--mute)}
+header{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:14px;background:var(--dark);color:#f2f0e9}header small{color:#c0bdb3}header .ico{color:var(--yellow);margin-inline-end:5px}.title{flex:1;min-width:0}h1{font-size:21px;line-height:1.45}.code{text-align:end;font-size:13.5px;line-height:1.6}.code>small{display:block}.code>div{white-space:nowrap}
+.verdict{--v:var(--mute);--vb:var(--panel);display:flex;align-items:center;gap:14px;margin:10px 0 8px;padding:12px 14px;border-radius:14px;background:var(--vb);border:1px solid color-mix(in srgb,var(--v) 26%,var(--vb))}.verdict.Passed{--v:var(--ok);--vb:var(--ok-b)}.verdict.Failed{--v:var(--bad);--vb:var(--bad-b)}.verdict.Incomplete{--v:var(--warn);--vb:var(--warn-b)}.verdict.Benchmark{--v:var(--gold)}
+.vi{display:grid;place-items:center;flex:none;width:52px;height:52px;border-radius:14px;background:var(--v);color:var(--sheet)}.vi .ico{width:30px;height:30px}.vt{flex:1;min-width:0}.vt h2{font-size:18px;color:var(--v)}.vt p{font-size:12px;color:var(--soft)}.vt p.more{color:var(--warn);font-weight:700}
+.ring{width:80px;height:80px;position:relative;display:grid;place-items:center;flex:none;background:var(--sheet);border-radius:50%}.ring svg{position:absolute;inset:0;transform:rotate(-90deg)}.ring strong{font-size:16px}
+.legend{display:flex;flex-wrap:wrap;gap:3px 18px;margin-top:4px;font-weight:700;font-size:12px}.legend span{display:flex;align-items:center;gap:4px}.legend .ico{stroke-width:2.6}.legend .ok .ico{color:var(--ok)}.legend .bad .ico{color:var(--bad)}.legend .warn .ico{color:var(--warn)}
+.machine{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;padding:2px 4px}.machine div{display:flex;align-items:center;gap:6px;min-width:0}.machine .ico{color:var(--mute)}dt{color:var(--mute)}dd{margin:0;font-weight:700}
+.notes{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:7px 12px;margin-top:8px}.notes .ico{margin-inline-end:6px}.notes div{white-space:pre-wrap}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:8px 0 4px}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:9px 12px;min-width:0;break-inside:avoid}.card:only-child,.card:last-child:nth-child(odd){grid-column:span 2}
+.ch{display:flex;align-items:center;gap:9px}h3{font-size:14.5px;margin-inline-end:auto}.ch em{font-style:normal;font-size:11px;color:var(--mute)}.cn{font-size:13.5px;font-weight:700;margin:5px 0 1px}.cn bdi{display:inline-block}.fact{display:flex;justify-content:space-between;gap:8px;font-size:12px;margin-top:2px}.fact span{color:var(--mute)}
+.tiles{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.tile{flex:1 1 0;min-width:74px;display:flex;flex-direction:column;align-items:center;padding:5px 7px;background:var(--sheet);border:1px solid var(--line);border-radius:9px;text-align:center}.tile>small{display:flex;align-items:center;gap:4px}.tile>bdi{font-size:18px;font-weight:600;line-height:1.35}.hw{font-size:10.5px;line-height:1.5;border-radius:5px;padding:0 7px;color:var(--ok);background:var(--ok-b)}.td{font-size:9.5px;line-height:1.35;color:var(--mute);margin-top:1px}
+.tile.warn>bdi,.tile.warn .ico{color:var(--warn)}.tile.warn .hw{color:var(--warn);background:var(--warn-b)}.tile.bad>bdi,.tile.bad .ico{color:var(--bad)}.tile.bad .hw{color:var(--bad);background:var(--bad-b)}.tile.ok>small .ico{color:var(--ok)}
+.clkline{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:6px;font-size:11px;color:var(--mute)}.clkline span{display:flex;align-items:center;gap:4px}.clkline b{color:var(--ink)}
+.drive{display:grid;grid-template-columns:1fr auto minmax(90px,auto);align-items:center;gap:8px;border-top:1px solid var(--line);padding:4px 0;font-size:11.5px}.ch+.drive{margin-top:6px}.drive>bdi:first-child{justify-self:start;overflow-wrap:anywhere}.drive.mod{grid-template-columns:1fr auto}.dh{display:flex;align-items:center;justify-content:end;gap:3px;font-weight:700;color:var(--mute)}.dh .ico{stroke-width:2.4}.dh.ok{color:var(--ok)}.dh.warn,.dt.warn{color:var(--warn)}.dh.bad,.dt.bad{color:var(--bad)}
+.power{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:6px}.power>bdi{font-size:24px;font-weight:600;white-space:nowrap}.power small{text-align:end;line-height:1.5}.energy{height:6px;border-radius:3px;margin-top:6px;background:linear-gradient(to left,#1f64c4 var(--s),#6d3fc4 var(--s))}[dir=ltr] .energy{background:linear-gradient(to right,#1f64c4 var(--s),#6d3fc4 var(--s))}.note{font-size:10px;color:var(--mute);margin:4px 0 0}.na{color:var(--mute)}
+.section{display:flex;align-items:center;gap:8px;font-size:14.5px;font-weight:700;margin:9px 0 5px;break-after:avoid}.section .key{width:28px;height:28px;border-radius:9px}.section .key .ico{width:17px;height:17px}.section i{height:1px;flex:1;background:var(--line);margin:0 6px}.section small{font-weight:400}
+.results{display:grid;grid-template-columns:1fr 1fr;gap:4px 9px}.results.bench{grid-template-columns:1fr}.line{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;min-height:32px;padding:3px 8px;border:1px solid var(--line);border-radius:9px;background:var(--panel);break-inside:avoid}.line.bad{background:var(--bad-b);border-color:color-mix(in srgb,var(--bad) 30%,var(--bad-b))}.line>.rn{flex:1;min-width:0}.line time{font-size:12px;color:var(--mute)}.line .pt{width:24px;height:24px;border-radius:7px}.line .pt .ico{width:16px;height:16px}
+.badge{justify-content:center;min-width:76px;font-size:11.5px}.badge.ok{background:var(--ok-b);color:var(--ok)}.badge.bad{background:var(--bad);color:#fff}.badge.warn{background:var(--warn-b);color:var(--warn)}
+.srr{flex-basis:100%;font-size:10px;color:var(--mute);line-height:1.35}.sr{display:block;color:var(--warn)}.figs{display:flex;flex-wrap:wrap;justify-content:end;gap:2px 5px}.fig{background:var(--sheet);border:1px solid var(--line);border-radius:7px;padding:0 8px}.fig bdi{font-weight:600;font-size:12.5px;white-space:nowrap}.fig small{font-size:10px}
+.end{margin-top:auto;padding-top:12px;break-inside:avoid}.sign{display:flex;justify-content:space-between;align-items:flex-end;height:52px;color:var(--mute)}.sign div{width:42%;border-top:1px solid #b5b1a2;padding-top:5px;height:26px}footer{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding-top:6px;margin-top:6px;font-size:11px;color:var(--mute)}footer b{font-weight:400}footer bdi{flex:none}
+.tight,.tightest{font-size:11.5px}:is(.tight,.tightest) header{padding:7px 12px}:is(.tight,.tightest) .mark{width:86px;padding:8px 11px;border-radius:10px}:is(.tight,.tightest) h1{font-size:18px}:is(.tight,.tightest) .code{font-size:12.5px;line-height:1.45}:is(.tight,.tightest) .verdict{padding:7px 12px;margin:7px 0 5px}:is(.tight,.tightest) .vi{width:42px;height:42px;border-radius:12px}:is(.tight,.tightest) .vi .ico{width:25px;height:25px}:is(.tight,.tightest) .vt h2{font-size:16px}:is(.tight,.tightest) .ring{width:64px;height:64px}:is(.tight,.tightest) .ring strong{font-size:13.5px}
+:is(.tight,.tightest) .cards{gap:6px;margin:6px 0 2px}:is(.tight,.tightest) .card{padding:6px 10px;border-radius:12px}:is(.tight,.tightest) .ch .pt{width:27px;height:27px;border-radius:8px}:is(.tight,.tightest) .ch .pt .ico{width:17px;height:17px}:is(.tight,.tightest) .cn{margin:2px 0 0;font-size:12.5px}:is(.tight,.tightest) .tiles{margin-top:4px;gap:4px}:is(.tight,.tightest) .tile{padding:2px}:is(.tight,.tightest) .tile>bdi{font-size:15px;line-height:1.3}:is(.tight,.tightest) .drive{padding:2px 0}:is(.tight,.tightest) .ch+.drive{margin-top:3px}
+:is(.tight,.tightest) .section{margin:5px 0 3px}:is(.tight,.tightest) .section .key{width:24px;height:24px;border-radius:7px}:is(.tight,.tightest) .results{gap:3px 8px}:is(.tight,.tightest) .line{min-height:24px;padding:1px 6px}:is(.tight,.tightest) .line .pt{width:20px;height:20px;border-radius:6px}:is(.tight,.tightest) .line .pt .ico{width:13px;height:13px}:is(.tight,.tightest) .sign{height:40px}.tightest .results{gap:2px 8px}.tightest .td,.tightest .hw{font-size:9px;line-height:1.3}
+@media print{main{width:auto;min-height:279mm;padding:0}}
 """;
 }

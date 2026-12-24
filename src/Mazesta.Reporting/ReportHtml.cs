@@ -200,6 +200,7 @@ footer{{margin-top:28px;padding-top:12px;border-top:1px solid #e3e7ee;color:#5b6
         ["score"] = "<path d=\"M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3\"/>",
         ["check"] = "<path d=\"M5 12l4 4 10-10\"/>",
     };
+    internal static string VerdictIcon(ReportVerdict verdict, bool attention) => attention ? "alert" : verdict switch { ReportVerdict.Passed => "shield", ReportVerdict.Failed => "alert", _ => "wait" };
     internal static string Ico(string name) => $"<svg class=\"ico\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">{Paths[name]}</svg>";
     private static string CatIco(Cat c) => Ico(c.ToString().ToLowerInvariant());
     private static string TestIcon(string id) => id.Split('.').Select(Icon1).FirstOrDefault(x => x != "check") ?? "check";
