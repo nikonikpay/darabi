@@ -88,6 +88,7 @@ public static partial class OverlayRenderer
             {
                 var r = stats[i]; float cx = x + i % per * cw, cy = y + i / per * 40;
                 if (tiles) Box(new RectangleF(cx, cy + 1, cw - 5, 37), c.Tile, 5);
+                if (_g is not null) Note(r.Id, Flip(new RectangleF(cx, cy + 1, cw - 5, 37)));
                 T(ShortLabel(r), 10.5f, c.Muted, cx + 6, cy + 11, max: cw - 10);
                 float vw = T(Cell(r.Id), 14.5f, c.Fg, cx + 6, cy + 27, num: true), room = Math.Min(36, cw - vw - 20);   // a long figure ("48.0 ms") takes from its chart
                 if (r.HasChart && room >= 12) Chart(new RectangleF(cx + cw - 8 - room, cy + 18, room, 16), r, c.Accent);
@@ -96,6 +97,7 @@ public static partial class OverlayRenderer
             foreach (var r in words)
             {
                 if (tiles) Box(new RectangleF(x, y + 1, w - 5, 25), c.Tile, 5);
+                if (_g is not null) Note(r.Id, Flip(new RectangleF(x, y + 1, w - 5, 25)));
                 float vw = T(V(r.Id), 14, c.Fg, x + w - 11, y + 14, 1, num: true, max: w * 0.62f);
                 T(ShortLabel(r), 10.5f, c.Muted, x + 6, y + 14, max: w - vw - 28);
                 y += 27;

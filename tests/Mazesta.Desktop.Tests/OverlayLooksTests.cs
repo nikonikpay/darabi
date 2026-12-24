@@ -94,4 +94,42 @@ public class OverlayLooksTests
         using var bmp = OverlayRenderer.Render(Build("case-line-dark", english, only: [.. set.Select(c => c.Id)], wide: "frametime"), !english, 1f); Keep(bmp, "case-line-set-" + (english ? "en" : "fa"));
         Assert.True(bmp.Width <= 1890, bmp.Width.ToString());
     }
+
+    /// <summary>The moving mode with the mouse's own window messages: a reading dropped on another of its part, a box dropped on another box, a reading's ×, the "+",
+    /// and the frame rate's area, which moves the whole overlay instead of a reading.</summary>
+    [Fact]
+    public void The_mouse_edits_the_overlay_in_the_moving_mode()
+    {
+        Exception? failed = null;
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                var vm = Build("case-dark", true); using var w = new OverlayWindow(vm, false); w.Show(); w.SetEditing(true);
+                float size = w.DeviceDpi / 96f; var spots = new List<OverlayRenderer.Spot>(); OverlayRenderer.Render(vm, false, size, spots).Dispose();
+                var log = new List<string>(); w.Moved += (a, b) => log.Add($"{a}>{b}"); w.Removed += id => log.Add("x" + id); w.AddRequested += () => log.Add("+"); w.Placed += (_, _) => log.Add("placed"); w.SaveRequested += () => log.Add("saved");
+                Rectangle At(string id, bool part = false) { var r = spots.Single(p => p.Id == id && p.IsPart == part).Area; return Rectangle.Round(new RectangleF(r.X * size, r.Y * size, r.Width * size, r.Height * size)); }
+                Point Mid(Rectangle r) => new(r.X + r.Width / 2, r.Y + r.Height / 2);
+                void Send(int m, Point p) => SendMessage(w.Handle, m, m == 0x201 || w.Capture ? 1 : 0, p.Y << 16 | p.X & 0xFFFF);
+                void Drag(Point from, Point to, string? shot = null) { Send(0x200, from); Send(0x201, from); Send(0x200, new(from.X + 8, from.Y + 8)); Send(0x200, to); if (shot is not null) Shoot(shot); Send(0x202, to); }
+                void Shoot(string name)
+                {
+                    if (Environment.GetEnvironmentVariable("MAZESTA_OVERLAY_PNG") is not { Length: > 0 }) return;
+                    Thread.Sleep(120); using var b = new Bitmap((int)(410 * size), (int)(740 * size)); using (var g = Graphics.FromImage(b)) g.CopyFromScreen(w.Left, w.Top, 0, 0, b.Size); Keep(b, name);
+                }
+                Drag(Mid(At("gpu.clock")), Mid(At("gpu.voltage")), "edit-row");
+                Drag(Mid(At("gpu.clock")), Mid(At("cpu.temp")), "edit-box");
+                var head = At("gpu.temp", true); Drag(new(head.X + head.Width / 2, head.Y + 6), Mid(At("ram.used")));
+                Drag(Mid(At("low1")), Mid(At("fps.avg")), "edit-stat"); Drag(Mid(At("low1")), Mid(At("cpu.temp")));   // the frame-rate part keeps its place
+                var row = At("cpu.power"); var cross = new Point(row.Right - 6, row.Y + 6); Send(0x200, cross); Shoot("edit-cross"); Send(0x201, cross); Send(0x202, cross);
+                var fps = Mid(At("fps")); Send(0x200, fps); Send(0x201, fps); Send(0x202, fps);
+                var bar = (Rectangle)typeof(OverlayWindow).GetField("_add", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(w)!; Send(0x201, Mid(bar)); Send(0x202, Mid(bar));
+                Assert.Equal(["gpu.clock>gpu.voltage", "gpu.clock>cpu.temp", "gpu.temp>ram.used", "low1>fps.avg", "xcpu.power", "placed", "+"], log);
+                w.SetEditing(false); Send(0x200, cross); Send(0x201, cross); Send(0x202, cross); Assert.Equal(7, log.Count);
+            }
+            catch (Exception e) { failed = e; }
+        });
+        thread.SetApartmentState(ApartmentState.STA); thread.Start(); thread.Join(); if (failed is not null) throw new InvalidOperationException(failed.Message, failed);
+    }
+    [System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint = "SendMessageW")] private static extern nint SendMessage(nint hwnd, int msg, nint w, nint l);
 }

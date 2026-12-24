@@ -292,6 +292,9 @@ public sealed class OverlayService(PollingEngine engine, AppConfig config, IFram
             {
                 _window = new OverlayWindow(_vm, Loc.IsRtl);
                 _window.Placed += (x, y) => { config.OverlayX = x; config.OverlayY = y; };
+                _window.Removed += id => { SetItem(id, false, false, null); NotifyChanged(); };
+                _window.Moved += (id, target) => { Move(id, target); NotifyChanged(); };
+                _window.AddRequested += ToggleMenu;
                 _window.SaveRequested += () => { ToggleMove(); NotifyChanged(); };
                 _window.Resized += scale => { SetAppearance(config.OverlayOpacity, scale); PlaceChanged?.Invoke(); };
             }
