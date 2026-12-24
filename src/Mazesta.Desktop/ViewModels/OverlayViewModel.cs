@@ -6,9 +6,9 @@ namespace Mazesta.Desktop.ViewModels;
 /// right under its own label so a chart is never anonymous. The value is the not-available dash when there is no good reading.</summary>
 public sealed partial class OverlayRow : ObservableObject
 {
-    internal OverlayRow(OverlayItem item, string label, Unit unit, IReadOnlyList<SensorId> sensors, bool chart, string hue, string? style = null)
+    internal OverlayRow(OverlayItem item, string label, Unit unit, IReadOnlyList<SensorId> sensors, bool chart, string hue, string? style = null, bool wide = false)
     {
-        Style = chart ? style ?? "line" : null;
+        Style = chart ? style ?? "line" : null; Wide = wide;
         Item = item; Label = label; Unit = unit; Sensors = sensors; HasChart = chart; Hue = hue; _trendMax = item.FixedMax ?? 1;
     }
     internal OverlayItem Item { get; }
@@ -20,6 +20,8 @@ public sealed partial class OverlayRow : ObservableObject
     public bool HasChart { get; }
     /// <summary>How a designed look draws the chart: "line", "bars" or "ring"; null without one.</summary>
     public string? Style { get; }
+    /// <summary>The user gave it a line of its own, so its chart has room (<see cref="OverlayViewModel.HasWide"/>).</summary>
+    public bool Wide { get; }
     public string Hue { get; }
     internal readonly Queue<double> History = new();
     /// <summary>The highest reading since the overlay came on; null until there is one.</summary>
@@ -110,11 +112,17 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
     public double Opacity { get; }
     public double Scale { get; }
     /// <summary>The designed looks (<see cref="Views.OverlayRenderer"/>). "orbit" and the strips show the chosen items; the dashboards have fixed places, so each reads its own set.</summary>
-    public static readonly string[] Themes = ["case-dark", "case-light", "vector", "ledger", "relay", "mosaic", "twin", "compare", "inline", "sprint", "orbit", "strip-light", "strip-dark", "strip-tiles", "frametime", "bar", "performance", "table", "thermals", "sensors", "cards", "column", "heat"];
-    public static readonly string[] Layouts = ["orbit", "frametime", "list", "columns", "line", "compact", .. Themes.Except(["orbit", "frametime"])];   // the order the menu, the page and Alt+L offer them in
+    public static readonly string[] Themes = ["case-dark", "case-light", "case-line-dark", "case-line-light", "vector", "ledger", "relay", "mosaic", "twin", "compare", "inline", "sprint", "orbit", "strip-light", "strip-dark", "strip-tiles", "frametime", "bar", "performance", "table", "thermals", "sensors", "cards", "column", "heat"];
+    /// <summary>"case" is the app's own look, dark or light with the app (<see cref="Services.OverlayService.Look"/>); the plain two columns and single column come last.</summary>
+    public static readonly string[] Layouts = ["case", "case-dark", "case-light", "case-line-dark", "case-line-light", "orbit", "frametime", .. Themes.Where(t => !t.StartsWith("case", StringComparison.Ordinal) && t is not ("orbit" or "frametime")), "line", "compact", "columns", "list"];   // the order the menu, the page and Alt+L offer them in
+    /// <summary>The looks with cards that go in one column or two, and the ones that give a chosen reading a whole line.</summary>
+    public static bool HasColumns(string layout) => layout is "case" or "case-dark" or "case-light";
+    public static bool HasWide(string layout, OverlayPart part) => layout.StartsWith("case", StringComparison.Ordinal) || part == OverlayPart.Gaming && layout is "vector" or "ledger" or "relay" or "mosaic" or "twin" or "compare";
+    /// <summary>The looks that place the parts in the user's order; the others have a place for each.</summary>
+    public static bool OrdersParts(string layout) => !HasFixedSet(layout) && layout is not ("orbit" or "frametime");
     public bool IsThemed => Themes.Contains(Layout);
     /// <summary>The looks that draw a ring beside a percentage when the user picks one; the others have no place for it.</summary>
-    public static bool DrawsRing(string layout) => layout is "case-dark" or "case-light" or "vector" or "ledger" or "relay" or "mosaic" or "twin" or "compare" or "orbit" or "frametime";
+    public static bool DrawsRing(string layout) => layout.StartsWith("case", StringComparison.Ordinal) || layout is "vector" or "ledger" or "relay" or "mosaic" or "twin" or "compare" or "orbit" or "frametime";
     public static bool HasFixedSet(string layout) => ThemeSet(layout) is not null;
     private static string? ThemeSet(string layout) => layout switch
     {
@@ -161,6 +169,7 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
     /// <summary>"list": one column of boxes; "columns": two boxes side by side; "line": everything in one row along the screen's edge, as a strip.</summary>
     /// <summary>No plate and no boxes: the text alone, outlined, the numbers in the part's colour.</summary>
     public bool Bare { get; init; }
+    public bool OneColumn { get; init; }
     public string Layout { get; }
     public bool TwoColumns => Layout == "columns";
     public bool IsLine => Layout == "line";
@@ -192,10 +201,10 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
     public OverlayViewModel(PollingEngine engine, Func<Action, object> dispatch, IReadOnlyList<OverlayChoice>? items = null, IFrameRateSource? frames = null, double opacity = 0.9, double scale = 1, string layout = "list",
         IPingSource? ping = null, bool? english = null, Func<Core.Inventory.MemoryFacts?>? memory = null, IReadOnlyList<OverlayChoice>? themeItems = null)
     {
-        _memory = memory; Layout = Layouts.Contains(layout) ? layout : Layouts[0]; English = english ?? !Loc.IsRtl;
+        _memory = memory; Layout = layout != "case" && Layouts.Contains(layout) ? layout : "case-dark"; English = english ?? !Loc.IsRtl;
         if (ThemeSet(Layout) is not null) { items = ThemeChoices(Layout, themeItems); NoChart = items.Where(c => !c.Chart).Select(c => c.Id).ToHashSet(); }
         // A look with no place for a ring shows that reading as its number and bar, never as a line the user did not ask for.
-        if (items is not null && !DrawsRing(Layout)) items = [.. items.Select(c => c.Style == "ring" ? new OverlayChoice(c.Id, false) : c)];
+        if (items is not null && !DrawsRing(Layout)) items = [.. items.Select(c => c.Style == "ring" ? c with { Chart = false, Style = null } : c)];
         _engine = engine; _dispatch = dispatch; _frames = frames; _ping = ping;
         Opacity = Math.Clamp(opacity, 0.5, 1); Scale = Math.Clamp(scale, 0.7, 1.6);
         Sections = Build(engine.Hardware, items ?? OverlayCatalog.Presets[OverlayCatalog.DefaultPreset], English);
@@ -251,7 +260,7 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
                 else section.Subtitle = PartName(item.Part, hardware, sensors);
                 sections.Add(section);
             }
-            section.Rows.Add(new(item, item.SensorId is not null ? sensors[0].Name : Loc.GetIn(english ?? !Loc.IsRtl ? "en" : "fa", item.LabelKey), item.IsMeasured ? Unit.None : item.Of is not null ? Unit.Percent : sensors[0].Unit, [.. sensors.Select(s => s.Id)], choice.Chart, section.Hue, choice.Style));
+            section.Rows.Add(new(item, item.SensorId is not null ? sensors[0].Name : Loc.GetIn(english ?? !Loc.IsRtl ? "en" : "fa", item.LabelKey), item.IsMeasured ? Unit.None : item.Of is not null ? Unit.Percent : sensors[0].Unit, [.. sensors.Select(s => s.Id)], choice.Chart, section.Hue, choice.Style, choice.Wide));
         }
         return sections;
     }

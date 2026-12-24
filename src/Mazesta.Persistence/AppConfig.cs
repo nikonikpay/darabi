@@ -1,12 +1,12 @@
 using System.Text.Json.Nodes;
 namespace Mazesta.Persistence;
 public sealed record WindowPlacement(double Left, double Top, double Width, double Height, bool Maximized);
-public sealed record OverlaySetLook(string Layout, double Scale, double Opacity, bool Bare);
+public sealed record OverlaySetLook(string Layout, double Scale, double Opacity, bool Bare, bool OneColumn = false);
 public sealed record ChartWindowConfig(string SensorId, WindowPlacement? Placement, int WindowMinutes);
 public sealed class AppConfig : IVersionedDocument
 {
-    public const int CurrentSchemaVersion = 7;
-    public static IReadOnlyList<IMigration> Migrations { get; } = [new Migration0To1(), new Migration1To2(), new Migration2To3(), new Migration3To4(), new Migration4To5(), new Migration5To6(), new Migration6To7()];
+    public const int CurrentSchemaVersion = 8;
+    public static IReadOnlyList<IMigration> Migrations { get; } = [new Migration0To1(), new Migration1To2(), new Migration2To3(), new Migration3To4(), new Migration4To5(), new Migration5To6(), new Migration6To7(), new Migration7To8()];
     public int SchemaVersion { get; set; } = CurrentSchemaVersion;
     public string Language { get; set; } = "fa";
     /// <summary>Which install's language choice this user's settings have already taken over (see <see cref="SetupChoice"/>); empty for none.</summary>
@@ -98,7 +98,11 @@ public sealed class AppConfig : IVersionedDocument
     /// <summary>The overlay's size: 0.85 small, 1 normal, 1.2 large.</summary>
     public double OverlayScale { get; set; } = 1.0;
     /// <summary>"list" (one column) or "columns" (two blocks side by side, the denser layout of the first overlay). Absent in older files: list.</summary>
-    public string OverlayLayout { get; set; } = "orbit";
+    public string OverlayLayout { get; set; } = "case";
+    /// <summary>The app's page is in its light theme: what the overlay's "case" look follows. The page tells it (the choice itself is the page's own).</summary>
+    public bool AppLight { get; set; }
+    /// <summary>The Mazesta looks in one column of cards instead of two.</summary>
+    public bool OverlayOneColumn { get; set; }
     /// <summary>The overlay's titles, labels and layout in English whatever language the app is in (the layout turns left to right). Absent in older files: on (English is the default).</summary>
     public bool OverlayEnglish { get; set; } = true;
     /// <summary>The sets of items the user saved under a name on the overlay page (the preset is then "user:" and the name). Absent in older files: none.</summary>
@@ -194,4 +198,10 @@ public sealed class Migration6To7 : IMigration
         Move("fileSearchKey", "Ctrl+Alt+F", "Ctrl+Alt+Shift+F"); Move("quickSearchKey", "Ctrl+Space", "Ctrl+Alt+F"); Move("radialMenuKey", "Ctrl+Alt+W", "Ctrl+Space");
         return o;
     }
+}
+/// <summary>The app's own look, dark or light with the app, became the overlay's default: an overlay still on the old default moves to it.</summary>
+public sealed class Migration7To8 : IMigration
+{
+    public int From => 7;
+    public JsonObject Apply(JsonObject d) { var o = (JsonObject)d.DeepClone(); if (o["overlayLayout"] is JsonValue l && l.TryGetValue<string>(out var look) && look == "orbit") o["overlayLayout"] = "case"; return o; }
 }

@@ -134,4 +134,14 @@ public class OverlayPinnedTests
         Assert.Null(OverlayCatalog.Find("cpu.temp@cpu/0")); Assert.Null(OverlayCatalog.Find("storage.read@")); Assert.Null(OverlayCatalog.Find("nothing@storage/a"));
         Assert.Equal(OverlayCatalog.PerDrive.Count * 2, OverlayCatalog.ForDrives([Drive("storage/a"), Drive("storage/b")]).Count);
     }
+
+    /// <summary>Dropped on a reading of its own part it takes that place; on another part, its whole part goes there. Readings of a part come back together.</summary>
+    [Theory]
+    [InlineData("gpu.temp", "gpu.power", "gpu.load gpu.power gpu.temp cpu.temp cpu.load ram.used")]
+    [InlineData("gpu.power", "gpu.temp", "gpu.power gpu.temp gpu.load cpu.temp cpu.load ram.used")]
+    [InlineData("gpu.load", "ram.used", "cpu.temp cpu.load ram.used gpu.temp gpu.load gpu.power")]
+    [InlineData("ram.used", "gpu.temp", "ram.used gpu.temp gpu.load gpu.power cpu.temp cpu.load")]
+    [InlineData("ram.used", "nothing", "gpu.temp cpu.temp gpu.load gpu.power cpu.load ram.used")]
+    public void A_reading_or_its_part_moves_where_it_is_dropped(string id, string target, string expected)
+        => Assert.Equal(expected, string.Join(' ', OverlayChoice.Move([.. "gpu.temp cpu.temp gpu.load gpu.power cpu.load ram.used".Split(' ').Select(i => new OverlayChoice(i, false))], id, target).Select(c => c.Id)));
 }

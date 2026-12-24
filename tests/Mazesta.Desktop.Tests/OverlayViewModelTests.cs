@@ -124,8 +124,8 @@ public class OverlayViewModelTests
         var (vm, e, _, _) = Build();
         var line = new OverlayViewModel(e, a => { a(); return null!; }, [new("gpu.temp", false)], null, layout: "line");
         Assert.True(line.IsLine); Assert.False(line.IsStacked); Assert.True(double.IsNaN(line.PanelWidth));
-        Assert.Equal("orbit", new OverlayViewModel(e, a => { a(); return null!; }, [new("gpu.temp", false)], null, layout: "sideways").Layout);
-        Assert.Equal(["orbit", "frametime"], OverlayViewModel.Layouts.Take(2)); Assert.Equal(OverlayViewModel.Layouts.Length, OverlayViewModel.Layouts.Distinct().Count());
+        Assert.Equal("case-dark", new OverlayViewModel(e, a => { a(); return null!; }, [new("gpu.temp", false)], null, layout: "sideways").Layout);
+        Assert.Equal(["case", "case-dark", "case-light", "case-line-dark", "case-line-light", "orbit", "frametime"], OverlayViewModel.Layouts.Take(7)); Assert.Equal(["columns", "list"], OverlayViewModel.Layouts.TakeLast(2)); Assert.All(OverlayViewModel.Themes, t => Assert.Contains(t, OverlayViewModel.Layouts)); Assert.Equal(OverlayViewModel.Layouts.Length, OverlayViewModel.Layouts.Distinct().Count());
         Assert.Equal("#59B38BFF", vm.Blocks[0].HueEdge);
     }
 

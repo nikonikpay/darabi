@@ -17,6 +17,7 @@ public static partial class OverlayRenderer
         /// <summary>A row's chart as chosen; a ring is drawn as a small dial beside the number, so here it takes a square at the left of the space.</summary>
         private void Chart(RectangleF r, OverlayRow row, Color c)
         {
+            if (_g is not null) Note(row.Id, Flip(r));
             if (row.Style == "bars") Columns(r, row.Trend, c);
             else if (row.Style == "ring" && row.Item.FixedMax is not null) Ring(r.Right - r.Height / 2 - 2, r.Y + r.Height / 2, r.Height / 2 + 1, 4, Share(row.Id), Color.FromArgb(60, c), c);
             else Graph(r, row.Trend, c, row.TrendMax);
@@ -79,6 +80,9 @@ public static partial class OverlayRenderer
             // Words (the size, the upscaler, the frame-generation type) are too long for a cell: each gets a line of its own under the figures.
             var words = stats.Where(r => r.Item.IsTextItem).ToList(); stats = [.. stats.Where(r => !r.Item.IsTextItem)];
             if (rule) { Rule(x, y, x + w, y, c.Edge); y += 4; }
+            // The ones given a line of their own come first, as wide as the panel, their chart along it.
+            foreach (var r in stats.Where(r => r.Wide)) y += Wide(c, r, x + 6, y, w - 12);
+            stats.RemoveAll(r => r.Wide);
             int per = w > 350 ? 5 : 3; float cw = w / per;
             for (int i = 0; i < stats.Count; i++)
             {
@@ -99,10 +103,22 @@ public static partial class OverlayRenderer
             return y;
         }
 
+        /// <summary>A reading on a line of its own: its chart as wide as the line lets it be, or under it where the line is short. Returns its height.</summary>
+        private float Wide(Palette c, OverlayRow r, float x, float y, float w)
+        {
+            bool under = r.HasChart && w < 260, hot = r.Id == "gpu.hotspot"; float h = !r.HasChart ? 25 : under ? 53 : 36, cy = y + (under ? 12 : h / 2);
+            if (_g is not null) Note(r.Id, Flip(new RectangleF(x, y, w, h)));
+            float vw = T(Cell(r.Id), 17, hot ? c.Hot : c.Fg, x + w, cy, 1, num: true), lw = T(ShortLabel(r), 11.5f, hot ? c.Hot : c.Muted, x, cy, max: under || !r.HasChart ? w - vw - 10 : w * 0.3f);
+            // The room for the value is held, so the chart's edge does not jump as the figure grows.
+            float left = Math.Max(lw, 62) + 12, right = Math.Max(vw, 58) + 12;
+            if (r.HasChart) Chart(under ? new RectangleF(x, y + 25, w, 24) : new RectangleF(x + left, y + 5, w - left - right, h - 10), r, hot ? c.Hot : c.Accent);
+            return h;
+        }
+
         /// <summary>One reading on a line: the label, its chart if it has one, the value at the far end.</summary>
         private void Line(Palette c, OverlayRow r, float x, float y, float w, float h = 23, bool band = true)
         {
-            bool hot = r.Id == "gpu.hotspot";
+            bool hot = r.Id == "gpu.hotspot"; if (_g is not null) Note(r.Id, Flip(new RectangleF(x, y, w, h)));
             if (hot && band) Box(new RectangleF(x - 4, y + 1, w + 8, h - 2), c.HotTile, 4);
             var ink = hot ? c.Hot : c.Fg; float cy = y + h / 2;
             float vw = T(V(r.Id), 14.5f, ink, x + w, cy, 1, num: true);

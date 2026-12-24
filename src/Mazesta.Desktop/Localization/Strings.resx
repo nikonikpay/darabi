@@ -4182,7 +4182,7 @@ Cancel: stop.</value></data>
   <data name="Help_Gaming_GameMode" xml:space="preserve"><value>Shows whether Windows' Game Mode and hardware-accelerated GPU scheduling (HAGS) are on; the buttons open Windows' own settings to change them.</value></data>
   <data name="Help_GameBoost_Title" xml:space="preserve"><value>While it is on, the ticked background services (updates, downloads, telemetry, search indexing) are stopped so they take nothing from the game. Switching it off puts every service back as it was.</value></data>
   <data name="Help_Nav_Games" xml:space="preserve"><value>Games and whether this computer meets each one's minimum, recommended and high system, from the publisher's own tiers. No frame rate is guessed.</value></data>
-  <data name="Help_Nav_Overlay" xml:space="preserve"><value>Live numbers over games and programs: frame rate with its 1% and 0.1% lows, temperatures, loads, clocks and the internet link. Start from a preset, turn items and charts on or off, and pick the size and corner. Shortcuts show, hide and move it from inside a game. There are many designed looks to pick from, and the Alt+I shortcut opens the overlay's menu over a game: look, items and each chart's type. In that menu you can also change the opacity and language, save the current settings under a name, and move or resize the overlay with the mouse. This page shows its settings only while the overlay is on.</value></data>
+  <data name="Help_Nav_Overlay" xml:space="preserve"><value>Live numbers over games and programs: frame rate with its 1% and 0.1% lows, temperatures, loads, clocks and the internet link. Start from a preset, turn items and charts on or off, and pick the size and corner. Shortcuts show, hide and move it from inside a game. There are many designed looks to pick from; Mazesta follows the dark or light theme of the app and goes in one column or two. The ↔ button beside an item gives it a full line, so its chart is easy to read. Also, and the Alt+I shortcut opens the overlay's menu over a game: look, items and each chart's type. In that menu you can also change the opacity and language, save the current settings under a name, and move or resize the overlay with the mouse. This page shows its settings only while the overlay is on.</value></data>
   <data name="Help_Nav_Tuning" xml:space="preserve"><value>Overclock, undervolt, power limit and fan of the graphics card. Every setting is temporary: a restart or a driver reset puts the card back to factory settings.</value></data>
   <data name="Help_Tuning_Curve_Title" xml:space="preserve"><value>The card's factory voltage-frequency curve and the curve your settings make, side by side.</value></data>
   <data name="Help_Tuning_Profiles" xml:space="preserve"><value>Save a set of settings as a profile and apply it with one click. A profile is offered only on the card it was made on.</value></data>
@@ -5223,4 +5223,9 @@ Cancel: stop.</value></data>
   <data name="Ask_Title" xml:space="preserve"><value>Are you sure?</value></data>
   <data name="Overlay_Look_case-dark" xml:space="preserve"><value>Mazesta, dark</value></data>
   <data name="Overlay_Look_case-light" xml:space="preserve"><value>Mazesta, light</value></data>
+  <data name="Overlay_Look_case" xml:space="preserve"><value>Mazesta, with the app</value></data>
+  <data name="Overlay_Look_case-line-dark" xml:space="preserve"><value>Mazesta strip, dark</value></data>
+  <data name="Overlay_Look_case-line-light" xml:space="preserve"><value>Mazesta strip, light</value></data>
+  <data name="Web_Overlay_Columns" xml:space="preserve"><value>Columns</value></data>
+  <data name="Web_Overlay_Wide" xml:space="preserve"><value>A full line of its own</value></data>
 </root>

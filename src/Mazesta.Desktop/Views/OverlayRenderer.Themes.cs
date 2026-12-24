@@ -42,7 +42,7 @@ public static partial class OverlayRenderer
                 "orbit" => OrbitPlus(), "cards" => Cards(), "column" => Column(), "heat" => Heat(), "frametime" => RacingPlus(), "bar" => Bar(), "performance" => Performance(), "table" => Table(), "thermals" => Thermals(), "sensors" => Sensors(),
                 "vector" => Studio(Look.Vector), "ledger" => Studio(Look.Ledger), "relay" => Studio(Look.Relay), "mosaic" => Studio(Look.Mosaic), "twin" => Studio(Look.Twin), "compare" => Studio(Look.Compare),
                 "inline" => Inline(), "sprint" => Sprint(),
-                "case-dark" => Case(CaseDark), "case-light" => Case(CaseLight),
+                "case-dark" => Case(CaseDark), "case-light" => Case(CaseLight), "case-line-dark" => CaseLine(CaseDark), "case-line-light" => CaseLine(CaseLight),
                 "strip-light" => Strip(Cream, CreamInk, CreamGrey, Rust, Rust, null, false),
                 "strip-dark" => Strip(Hex("#15171C"), Color.White, Soft, Yellow, Yellow, null, true),
                 _ => Strip(Color.Transparent, Color.White, Soft, Hex("#7CEBD3"), Hex("#5FF0CF"), Hex("#12262B"), false),
@@ -53,11 +53,15 @@ public static partial class OverlayRenderer
         private OverlayRow? R(string id) => _rows.GetValueOrDefault(id);
         private bool Has(string id) => _rows.ContainsKey(id);
         private static string Tight(string s) => s.Replace(" °C", "°C").Replace(" %", "%");
-        private string V(string id) => Tight(R(id)?.Value ?? OverlayViewModel.Missing);
-        private string N(string id) => R(id)?.Number ?? OverlayViewModel.Missing;
+        // While the overlay is being arranged each reading's text is an instance of its own, so the place it is drawn at tells whose it is.
+        private readonly Dictionary<string, string> _whose = new(ReferenceEqualityComparer.Instance);
+        private string Own(string id, string s) { if (s_spots is null || _g is null || !_rows.ContainsKey(id)) return s; s = new string(s.AsSpan()); _whose[s] = id; return s; }
+        private string V(string id) => Own(id, Tight(R(id)?.Value ?? OverlayViewModel.Missing));
+        private string N(string id) => Own(id, R(id)?.Number ?? OverlayViewModel.Missing);
         /// <summary>The frame rates of a list or strip are named by their label, so they go without the "FPS" after each.</summary>
         private string Cell(string id) => id is "fps" or "low1" or "low01" or "fps.avg" or "fps.min" or "fps.max" or "appfps" ? N(id) : V(id);
-        private string ShortLabel(OverlayRow r) => r.Id switch { "appfps" => Say("RawFps"), "fgx" => Say("Fg"), "appft" => Say("RawTime"), "inputlag" => Say("InputLag"), "res" => Say("Res"), "upscaler" => Say("Scaler"), "fgtech" => Say("FgType"), "fps.avg" => Say("Avg"), "fps.min" => Say("Min"), "fps.max" => Say("Max"), _ => r.Label };
+        private string ShortLabel(OverlayRow r) => Own(r.Id, ShortName(r));
+        private string ShortName(OverlayRow r) => r.Id switch { "appfps" => Say("RawFps"), "fgx" => Say("Fg"), "appft" => Say("RawTime"), "inputlag" => Say("InputLag"), "res" => Say("Res"), "upscaler" => Say("Scaler"), "fgtech" => Say("FgType"), "fps.avg" => Say("Avg"), "fps.min" => Say("Min"), "fps.max" => Say("Max"), _ => r.Label };
         private double[] Trend(string id) => vm.NoChart.Contains(id) ? [] : R(id)?.Trend ?? [];
         private double Share(string id) => R(id) is { } r && r.Number != OverlayViewModel.Missing ? r.Fraction : 0;
         private OverlaySection? Section(OverlayPart part) => vm.Sections.FirstOrDefault(s => s.Part == part);
@@ -86,9 +90,10 @@ public static partial class OverlayRenderer
         /// <summary>A line of text whose middle is at <paramref name="cy"/>; align: 0 from x, 1 ending at x, 2 centred on x. Returns its width.</summary>
         private float T(string s, float px, Color c, float x, float cy, int align = 0, bool bold = true, bool num = false, float max = 0)
         {
-            s = Ordered(s); bool fa = Persian(s); var face = Face(s, bold, num); var style = num || fa && bold ? FontStyle.Bold : FontStyle.Regular;
+            var id = _whose.GetValueOrDefault(s); s = Ordered(s); bool fa = Persian(s); var face = Face(s, bold, num); var style = num || fa && bold ? FontStyle.Bold : FontStyle.Regular;
             var z = Text(_m, s, face, px, style, fa); if (!fa) cy += px * 0.11f;   // Bahnschrift sits high in its line
             float w = max > 0 ? Math.Min(z.Width, max) : z.Width, at = align == 1 ? x - w : align == 2 ? x - w / 2 : x;
+            if (id is not null) Note(id, new RectangleF(X(at, w), cy - z.Height / 2, w, z.Height));
             if (_g is not null) { if (w < z.Width) DrawClipped(_g, s, face, px, style, c, new RectangleF(X(at, w), cy - z.Height / 2, w, z.Height), fa); else Draw(_g, s, face, px, style, c, X(at, w), cy - z.Height / 2, fa); }
             return w;
         }

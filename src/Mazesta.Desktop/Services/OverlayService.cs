@@ -43,6 +43,12 @@ public sealed class OverlayService(PollingEngine engine, AppConfig config, IFram
 
     public bool IsVisible => _window?.Visible == true;
     public string Layout => config.OverlayLayout;
+    /// <summary>The look drawn: "case" is the Mazesta look in the app's own theme.</summary>
+    public string Look => config.OverlayLayout == "case" ? config.AppLight ? "case-light" : "case-dark" : config.OverlayLayout;
+    public bool OneColumn => config.OverlayOneColumn;
+    public void SetOneColumn(bool one) { config.OverlayOneColumn = one; Rebuild(); }
+    /// <summary>The app's page went light or dark; true when that is new.</summary>
+    public bool SetAppLight(bool light) { if (config.AppLight == light) return false; config.AppLight = light; if (config.OverlayLayout == "case") Rebuild(); return true; }
     public string Preset => config.OverlayPreset;
     public double Scale => config.OverlayScale;
     public double Opacity => config.OverlayOpacity;
@@ -72,18 +78,21 @@ public sealed class OverlayService(PollingEngine engine, AppConfig config, IFram
     }
 
     /// <summary>One item on or off, and how its chart is drawn: the list keeps its order, a new item goes to the end; the set becomes the user's own.</summary>
-    public void SetItem(string id, bool on, bool chart, string? style)
+    public void SetItem(string id, bool on, bool chart, string? style, bool? wide = null)
     {
         var item = OverlayCatalog.Find(id) ?? throw new ArgumentException("unknown item");
         if (FixedLook) { SetLookItem(item.Id, on, chart); return; }
         var list = Items.ToList();
         int at = list.FindIndex(c => c.Id == item.Id);
-        var choice = new OverlayChoice(item.Id, chart, chart && style is not null && OverlayChoice.Styles.Contains(style) ? style : null);
+        var choice = new OverlayChoice(item.Id, chart, chart && style is not null && OverlayChoice.Styles.Contains(style) ? style : null, wide ?? (at >= 0 && list[at].Wide));
         if (!on) { if (at >= 0) list.RemoveAt(at); }
         else if (at >= 0) list[at] = choice;
         else list.Add(choice);
         Configure(list, "custom");
     }
+
+    /// <summary>A reading, or its whole part, dropped on another one on the overlay itself; the preset stays, as when the page's list is reordered.</summary>
+    public void Move(string id, string target) { if (!FixedLook) Configure(OverlayChoice.Move(Items, id, target), config.OverlayPreset); }
 
     /// <summary>Two items of the user's set change places (the menu's arrows); a fixed look has no order to change.</summary>
     public void Swap(string a, string b)
@@ -110,7 +119,7 @@ public sealed class OverlayService(PollingEngine engine, AppConfig config, IFram
         // A set of the user's own brings back the look it was saved with.
         if (id.StartsWith("user:", StringComparison.Ordinal) && config.OverlayUserLooks?.GetValueOrDefault(id[5..]) is { } look)
         {
-            if (Layouts.Contains(look.Layout)) config.OverlayLayout = look.Layout;
+            if (Layouts.Contains(look.Layout)) config.OverlayLayout = look.Layout; config.OverlayOneColumn = look.OneColumn;
             config.OverlayScale = Math.Clamp(look.Scale, 0.7, 1.6); config.OverlayOpacity = Math.Clamp(look.Opacity, 0.5, 1); config.OverlayBare = look.Bare;
         }
         Configure(items, id);
@@ -208,7 +217,7 @@ public sealed class OverlayService(PollingEngine engine, AppConfig config, IFram
         name = name.Trim();
         if (name.Length is 0 or > 40 || OverlayCatalog.Presets.ContainsKey(name) || name.Equals("custom", StringComparison.OrdinalIgnoreCase)) return false;
         (config.OverlayUserPresets ??= [])[name] = [.. Items]; config.OverlayPreset = "user:" + name;
-        (config.OverlayUserLooks ??= [])[name] = new(config.OverlayLayout, config.OverlayScale, config.OverlayOpacity, config.OverlayBare); return true;
+        (config.OverlayUserLooks ??= [])[name] = new(config.OverlayLayout, config.OverlayScale, config.OverlayOpacity, config.OverlayBare, config.OverlayOneColumn); return true;
     }
 
     public void DeletePreset(string name)
@@ -219,7 +228,12 @@ public sealed class OverlayService(PollingEngine engine, AppConfig config, IFram
     }
 
     /// <summary>The overlay's next layout (list, columns, compact, line, and round again); the new one's name is returned.</summary>
-    public string CycleLayout() { string next = Layouts[(Array.IndexOf(Layouts, config.OverlayLayout) + 1) % Layouts.Length]; SetLayout(next); return next; }
+    public string CycleLayout() 
+    {
+        string drawn = Look, next = config.OverlayLayout;
+        do next = Layouts[(Array.IndexOf(Layouts, next) + 1) % Layouts.Length]; while (next == drawn);   // the app's look and its own dark or light one are the same picture
+        SetLayout(next); return next;
+    }
 
     /// <summary>The overlay's next set of items: the three ready-made ones, the user's own saved ones, then their hand-picked set when one is kept. Returns the preset's id.</summary>
     public string CyclePreset()
@@ -233,11 +247,11 @@ public sealed class OverlayService(PollingEngine engine, AppConfig config, IFram
     public void SetLayout(string layout) { if (!Layouts.Contains(layout)) return; config.OverlayLayout = layout; Rebuild(); }
 
     /// <summary>A view model for the page's picture of the look while the overlay is not shown: the same items and look, no frame tracing and no pings.</summary>
-    public OverlayViewModel CreatePreview() => new(engine, UiDispatcher.Post, Items, null, config.OverlayOpacity, config.OverlayScale, config.OverlayLayout, null, Language != "fa", Facts, ThemeSaved) { Bare = config.OverlayBare, DriveLetters = LettersOf };
+    public OverlayViewModel CreatePreview() => new(engine, UiDispatcher.Post, Items, null, config.OverlayOpacity, config.OverlayScale, Look, null, Language != "fa", Facts, ThemeSaved) { Bare = config.OverlayBare, OneColumn = config.OverlayOneColumn, DriveLetters = LettersOf };
 
     private OverlayViewModel Create()
     {
-        var vm = new OverlayViewModel(engine, UiDispatcher.Post, Items, frames, config.OverlayOpacity, config.OverlayScale, config.OverlayLayout, ping, Language != "fa", Facts, ThemeSaved) { Bare = config.OverlayBare, DriveLetters = LettersOf };
+        var vm = new OverlayViewModel(engine, UiDispatcher.Post, Items, frames, config.OverlayOpacity, config.OverlayScale, Look, ping, Language != "fa", Facts, ThemeSaved) { Bare = config.OverlayBare, OneColumn = config.OverlayOneColumn, DriveLetters = LettersOf };
         int listed = engine.Hardware.Count;
         // Hardware that joined after the rows were made (the memory and drives of an overlay-only start) gets its rows.
         vm.Updated += () => { Updated?.Invoke(vm); if (vm == _vm && engine.Hardware.Count != listed) { listed = engine.Hardware.Count; UiDispatcher.Post(Rebuild); } };

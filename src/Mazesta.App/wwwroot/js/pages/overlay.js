@@ -37,9 +37,11 @@ export function mount(el) {
   const opacity = h("input", { type: "range", class: "range", min: "50", max: "100", step: "5", "aria-label": t("Web_Overlay_Opacity"),
     oninput: (e) => { fill(e.target); preview.style.setProperty("--ov-alpha", e.target.value / 100); }, onchange: (e) => call("overlay.set", { field: "opacity", value: e.target.value / 100 }) });
   const seg = (label, field, options) => h("div", { class: "seg", role: "group", "aria-label": label }, options.map(([v, k]) =>
-    h("button", { type: "button", "data-v": v, onclick: () => call("overlay.set", { field, value: field === "scale" ? +v : v }) }, t(k))));
+    h("button", { type: "button", "data-v": v, onclick: () => call("overlay.set", { field, value: field === "scale" ? +v : field === "oneColumn" ? v === "1" : v }) }, t(k))));
   const sizes = seg(t("Web_Overlay_Size"), "scale", [["0.85", "Web_Overlay_Small"], ["1", "Web_Overlay_Normal"], ["1.2", "Web_Overlay_Large"], ["1.5", "Web_Overlay_XLarge"]]);
   const layouts = h("select", { class: "field", "aria-label": t("Web_Overlay_Layout"), onchange: (e) => call("overlay.set", { field: "layout", value: e.target.value }) });
+  const columns = seg(t("Web_Overlay_Columns"), "oneColumn", [["1", "Web_Overlay_Layout_List"], ["2", "Web_Overlay_Layout_Columns"]]);
+  const columnsCtl = h("div", { class: "ov-ctl", hidden: true }, h("span", {}, t("Web_Overlay_Columns")), columns);   // only for the looks that have both
   // No plate and no boxes: only the text, outlined, in the parts' colours.
   const bare = h("input", { type: "checkbox", class: "switch", "aria-label": t("Web_Overlay_Bare"), title: t("Web_Overlay_Bare_Hint"), onchange: (e) => call("overlay.set", { field: "bare", value: e.target.checked }) });
   // The overlay's own words in English and its layout left to right, whatever the app's language is.
@@ -72,6 +74,7 @@ export function mount(el) {
     h("section", { class: "ov-bar" },
       h("label", { class: "ov-show" }, show, h("span", {}, h("b", {}, t("Web_Overlay_Show")), h("small", {}, t("Web_Overlay_Hotkey"), " ", hotkey), h("small", {}, t("Web_Overlay_MoveHint")))),
       h("label", { class: "ov-ctl" }, h("span", {}, t("Web_Overlay_Layout")), layouts),
+      columnsCtl,
       h("label", { class: "ov-ctl" }, h("span", {}, t("Overlay_Corner")), corner),
       h("div", { class: "ov-ctl" }, h("span", {}, t("Web_Overlay_Size")), sizes),
       h("label", { class: "ov-ctl" }, h("span", {}, t("Web_Overlay_PingTarget")), pingTarget),
@@ -120,9 +123,12 @@ export function mount(el) {
       [["", "None"], ["line", "Line"], ...(state?.lookFixed ? [] : [["bars", "Bars"], ...(it.max ? [["ring", "Ring"]] : [])])].map(([v, k]) => h("option", { value: v }, t(`Overlay_Chart_${k}`))));
     chartSel.value = it.chart ? it.style || "line" : "";
     rowEls.set(it.id, { it, val });
+    // A line of its own on the overlay, so its chart is wide enough to read.
+    const wide = it.canWide && it.on ? h("button", { class: `icon-btn ov-wide ${it.wide ? "on" : ""}`, type: "button", "aria-pressed": String(!!it.wide), title: t("Web_Overlay_Wide"), "aria-label": `${t("Web_Overlay_Wide")}: ${it.label}`,
+      onclick: () => call("overlay.item", { id: it.id, on: true, chart: it.chart, style: it.style, wide: !it.wide }) }, "↔") : null;
     return h("div", { class: `ov-row ${it.available ? "" : "na"} ${it.on ? "on" : ""}` },
       h("label", { class: "ov-name" }, onBox, h("span", {}, it.label, it.aggregate !== "First" && !it.frame ? h("small", {}, t(`Web_Overlay_Agg_${it.aggregate}`)) : null)),
-      it.available ? val : h("span", { class: "ov-na" }, t("Web_Overlay_NotHere")), chartSel);
+      it.available ? val : h("span", { class: "ov-na" }, t("Web_Overlay_NotHere")), h("span", { class: "ov-pick" }, wide, chartSel));
   }
   function renderItems(s) {
     groups.replaceChildren(); rowEls.clear();
@@ -346,7 +352,7 @@ export function mount(el) {
   }
 
   function update(s) {
-    const key = (x) => JSON.stringify([x.layout, x.items.map((i) => [i.id, i.on, i.chart, i.style])]);
+    const key = (x) => JSON.stringify([x.layout, x.items.map((i) => [i.id, i.on, i.chart, i.style, i.wide, i.canWide])]);
     const rebuild = !state || key(s) !== key(state);
     const reorder = rebuild || JSON.stringify(s.order) !== JSON.stringify(state.order);
     state = s; orderBox.hidden = !!s.lookFixed;
@@ -358,6 +364,7 @@ export function mount(el) {
     corner.value = s.corner;
     opacity.value = Math.round(s.opacity * 100); fill(opacity); preview.style.setProperty("--ov-alpha", s.opacity);
     for (const b of sizes.children) b.setAttribute("aria-pressed", String(Math.abs(+b.dataset.v - s.scale) < 0.01));
+    columnsCtl.hidden = !s.columns; for (const b of columns.children) b.setAttribute("aria-pressed", String((b.dataset.v === "1") === !!s.oneColumn));
     if (!layouts.options.length) layouts.replaceChildren(...s.looks.map((l) => h("option", { value: l.value }, l.label)));
     layouts.value = s.layout;
     preview.style.setProperty("--ov-scale", s.scale);

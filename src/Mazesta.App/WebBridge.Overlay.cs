@@ -18,7 +18,7 @@ public sealed partial class WebBridge
             return new
             {
                 visible = overlay.IsVisible, corner = _config.OverlayCorner, corners = OverlayService.Corners.Select(c => new { value = c, label = Loc.Get("Overlay_Corner_" + c) }),
-                opacity = _config.OverlayOpacity, scale = _config.OverlayScale, preset = _config.OverlayPreset, hotkey = overlay.HotkeyText, moveHotkey = overlay.MoveHotkeyText, keys = new { toggle = overlay.Keys.Toggle, move = overlay.Keys.Move, layout = overlay.Keys.Layout, preset = overlay.Keys.Preset, menu = overlay.Keys.Menu }, editing = overlay.Editing, layout = _config.OverlayLayout, lookFixed, lookCharts = overlay.LookCharts, themed = Desktop.ViewModels.OverlayViewModel.Themes.Contains(_config.OverlayLayout), looks = Desktop.ViewModels.OverlayViewModel.Layouts.Select(l => new { value = l, label = Loc.Get("Overlay_Look_" + l) }), bare = _config.OverlayBare, english = overlay.Language != "fa",
+                opacity = _config.OverlayOpacity, scale = _config.OverlayScale, preset = _config.OverlayPreset, hotkey = overlay.HotkeyText, moveHotkey = overlay.MoveHotkeyText, keys = new { toggle = overlay.Keys.Toggle, move = overlay.Keys.Move, layout = overlay.Keys.Layout, preset = overlay.Keys.Preset, menu = overlay.Keys.Menu }, editing = overlay.Editing, layout = _config.OverlayLayout, lookFixed, lookCharts = overlay.LookCharts, themed = Desktop.ViewModels.OverlayViewModel.Themes.Contains(overlay.Look), looks = Desktop.ViewModels.OverlayViewModel.Layouts.Select(l => new { value = l, label = Loc.Get("Overlay_Look_" + l) }), bare = _config.OverlayBare, oneColumn = overlay.OneColumn, columns = Desktop.ViewModels.OverlayViewModel.HasColumns(_config.OverlayLayout), english = overlay.Language != "fa",
                 refresh = _config.OverlayRefresh, refreshMin = MonitoringOptions.MinOverlaySeconds, refreshMax = MonitoringOptions.MaxOverlaySeconds,
                 userPresets = (_config.OverlayUserPresets ?? []).OrderBy(p => p.Key).Select(p => new { id = "user:" + p.Key, name = p.Key, count = p.Value.Count }),
                 frameProblem = overlay.FrameSource?.Problem, pingTarget = overlay.PingSource?.Target,
@@ -34,7 +34,7 @@ public sealed partial class WebBridge
                     return new
                     {
                         id = i.Id, part = i.Part.ToString(), label = i.SensorId is null ? Loc.Get(i.LabelKey) : (sensors.FirstOrDefault()?.Name ?? i.SensorId) + (owner is null ? "" : " · " + owner), labelEn = i.SensorId is null ? Loc.GetEnglish(i.LabelKey) : (sensors.FirstOrDefault()?.Name ?? i.SensorId) + (owner is null ? "" : " · " + owner), sensor = i.SensorId is not null, frame = i.IsMeasured && !i.IsStatic, fixedText = i.IsStatic ? overlay.StaticText(i.Id) : null, available = i.IsMeasured || sensors.Count > 0,
-                        on = choice is not null, chart = choice?.Chart ?? false, style = choice?.Style, aggregate = i.Of is not null ? "Share" : i.Aggregate.ToString(), max = i.FixedMax, sensors = sensors.Select(s => s.Id.Value),
+                        on = choice is not null, chart = choice?.Chart ?? false, style = choice?.Style, wide = choice?.Wide ?? false, canWide = !lookFixed && Desktop.ViewModels.OverlayViewModel.HasWide(_config.OverlayLayout, i.Part), aggregate = i.Of is not null ? "Share" : i.Aggregate.ToString(), max = i.FixedMax, sensors = sensors.Select(s => s.Id.Value),
                         device = i.Device, deviceName = i.Device is null ? null : engine.Hardware.FirstOrDefault(n => n.Id.Value == i.Device)?.Name,
                     };
                 }),
@@ -55,6 +55,7 @@ public sealed partial class WebBridge
                 case "opacity": overlay.SetAppearance(Num(p, "value") ?? _config.OverlayOpacity, _config.OverlayScale); break;
                 case "scale": overlay.SetAppearance(_config.OverlayOpacity, Num(p, "value") ?? _config.OverlayScale); break;
                 case "bare": overlay.SetBare(Bool(p, "value")); break;
+                case "oneColumn": overlay.SetOneColumn(Bool(p, "value")); break;
                 case "english": overlay.SetEnglish(Bool(p, "value")); break;
                 case "layout": overlay.SetLayout(Str(p, "value")); break;
                 case "refresh": overlay.SetRefresh(Num(p, "value") ?? 0); break;
@@ -80,7 +81,7 @@ public sealed partial class WebBridge
         Method("overlay.item", p =>
         {
             string? style = p.TryGetProperty("style", out var v) && v.ValueKind == System.Text.Json.JsonValueKind.String ? v.GetString() : null;
-            overlay.SetItem(Str(p, "id"), Bool(p, "on"), Bool(p, "chart"), style);
+            overlay.SetItem(Str(p, "id"), Bool(p, "on"), Bool(p, "chart"), style, p.TryGetProperty("wide", out var w) ? w.ValueKind == System.Text.Json.JsonValueKind.True : null);
             Save(); return null;
         });
         // The order the technician dragged the shown items into (blocks follow their first item). Ids not shown now are ignored; shown ones
@@ -134,6 +135,8 @@ public sealed partial class WebBridge
         }
         _cleanup.Add(() => { watching = false; Idle(); });
         Method("overlay.preview", p => { watching = Bool(p, "on"); Idle(); return null; });
+        // The page says which theme it is in (when it opens and when that changes): the overlay's default look follows it.
+        Method("theme.set", p => { if (overlay.SetAppLight(Bool(p, "light"))) { Save(); Idle(); } return null; });
         void PushImage(Desktop.ViewModels.OverlayViewModel vm)
         {
             using var bmp = Desktop.Views.OverlayRenderer.Render(vm, false, 2);

@@ -975,6 +975,8 @@ body.popout .chart { height: 100%; min-height: 120px; }
 .ov-preview.themed > * { width: auto; max-width: 100%; height: auto; background: none; border: 0; padding: 0; margin-inline: auto; display: block; }
 .ov-preview.themed { overflow: auto; }
 .ov-off > :not(.page-head):not(.ribbon):not(.ov-bar):not(.banner):not(.ov-split), .ov-off > .ov-split > :not(.ov-side), .ov-off .ov-bar > .ov-ctl { display: none; }
+.ov-pick { display: inline-flex; align-items: center; gap: 6px; }
+.ov-wide.on { background: var(--yellow); color: #17191e; }
 .ov-style { width: 104px; padding-block: 2px; font-size: 12px; }
 .ov-preview.bare > * { background: none; border: 0; text-shadow: 0 0 2px #000, 0 0 2px #000, 1px 1px 1px #000; }
 .ov-preview > :first-child { border-radius: 8px 8px 0 0; padding-top: 9px; border-top: 1px solid rgb(255 255 255 / 0.12); }

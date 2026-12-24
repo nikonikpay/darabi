@@ -45,4 +45,8 @@ public class AppConfigMigrationTests
         var d = new AppConfig(); Assert.Equal((d.FileSearchKey, d.QuickSearchKey, d.RadialMenuKey), (o["fileSearchKey"]!.ToString(), o["quickSearchKey"]!.ToString(), o["radialMenuKey"]!.ToString()));
         Assert.Equal("Win+F8", new Migration6To7().Apply(JsonNode.Parse("""{"radialMenuKey":"Win+F8"}""")!.AsObject())["radialMenuKey"]!.ToString());
     }
+
+    [Theory] [InlineData("orbit", "case")] [InlineData("vector", "vector")]
+    public void The_overlay_s_old_default_look_becomes_the_app_s_own(string before, string after)
+        => Assert.Equal(after, new Migration7To8().Apply(JsonNode.Parse($$"""{"overlayLayout":"{{before}}"}""")!.AsObject())["overlayLayout"]!.ToString());
 }

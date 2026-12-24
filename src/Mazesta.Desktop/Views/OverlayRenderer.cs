@@ -63,7 +63,33 @@ public static partial class OverlayRenderer
     [System.Runtime.InteropServices.DllImport("gdi32.dll")] private static extern nint AddFontMemResourceEx(nint data, uint size, nint reserved, ref uint count);
 
     /// <summary>The overlay at <paramref name="pixelsPerDip"/> (the screen's scale times the user's size), drawn premultiplied for a layered window.</summary>
-    public static Bitmap Render(OverlayViewModel vm, bool rtl, float pixelsPerDip)
+    /// <param name="spots">Filled with where each reading and each part's block was drawn (dips), when given: the moving mode takes hold of them.</param>
+    public static Bitmap Render(OverlayViewModel vm, bool rtl, float pixelsPerDip, List<Spot>? spots = null)
+    {
+        s_spots = spots; spots?.Clear();
+        try { return Paint(vm, rtl, pixelsPerDip); }
+        finally
+        {
+            s_spots = null;
+            // A look that draws no box round a part gets one from its readings.
+            if (spots is not null) foreach (var s in vm.Sections)
+                if (s.Rows.Count > 0 && !spots.Any(p => p.IsPart && p.Id == s.Rows[0].Id) && spots.Where(p => s.Rows.Any(r => r.Id == p.Id)).Select(p => p.Area).ToList() is { Count: > 0 } areas)
+                    spots.Add(new(s.Rows[0].Id, true, RectangleF.Inflate(areas.Aggregate(RectangleF.Union), 5, 4)));
+        }
+    }
+
+    /// <summary>One reading, or a whole part (named by its first reading), and where it was drawn.</summary>
+    public readonly record struct Spot(string Id, bool IsPart, RectangleF Area);
+    private static List<Spot>? s_spots;
+    /// <summary>A reading drawn in pieces (label, value, chart) is one spot around them all.</summary>
+    private static void Note(string id, RectangleF at, bool part = false)
+    {
+        if (s_spots is null) return;
+        int i = s_spots.FindIndex(p => p.Id == id && p.IsPart == part);
+        if (i < 0) s_spots.Add(new(id, part, at)); else s_spots[i] = new(id, part, RectangleF.Union(s_spots[i].Area, at));
+    }
+
+    private static Bitmap Paint(OverlayViewModel vm, bool rtl, float pixelsPerDip)
     {
         s_flat = false;
         if (vm.IsThemed) { s_bare = false; s_english = vm.English; return Themed(vm, pixelsPerDip); }
@@ -217,7 +243,7 @@ public static partial class OverlayRenderer
             if (vm.HeroFps is { } fps)
             {
                 var n = Text(m, fps.Number, NumFace, HeroSize, FontStyle.Bold);
-                Draw(g, fps.Number, NumFace, HeroSize, FontStyle.Bold, Num(Game), ix, y + gridH - n.Height + 4);
+                Draw(g, fps.Number, NumFace, HeroSize, FontStyle.Bold, Num(Game), ix, y + gridH - n.Height + 4); Note(fps.Id, new RectangleF(ix, y, n.Width + 30, gridH));
                 var t = Text(m, "FPS", TagFace, 10.5f, FontStyle.Bold);
                 Draw(g, "FPS", TagFace, 10.5f, FontStyle.Bold, Game, ix + n.Width + 6, y + gridH - t.Height - 2);
             }
@@ -227,7 +253,7 @@ public static partial class OverlayRenderer
                 var n = Text(m, row.Number, NumFace, 16, FontStyle.Bold);
                 float tx = ix + iw - tagW;
                 Draw(g, tag, TagFace, 9, FontStyle.Bold, Faint, tx + 5, ry + 20 - Text(m, tag, TagFace, 9, FontStyle.Bold).Height - 3);
-                Draw(g, row.Number, NumFace, 16, FontStyle.Bold, Num(Game), tx - n.Width, ry + 20 - n.Height);
+                Draw(g, row.Number, NumFace, 16, FontStyle.Bold, Num(Game), tx - n.Width, ry + 20 - n.Height); Note(row.Id, new RectangleF(tx - n.Width, ry, n.Width + tagW, 20));
                 ry += 20;
             }
         }
@@ -242,7 +268,7 @@ public static partial class OverlayRenderer
             {
                 if (row is null) continue;
                 var t = Text(m, tag, TagFace, 9, FontStyle.Bold); var n = Text(m, row.Number, NumFace, 17, FontStyle.Bold);
-                if (g is not null) { Draw(g, tag, TagFace, 9, FontStyle.Bold, Game, sx, y); Draw(g, row.Number, NumFace, 17, FontStyle.Bold, Num(Game), sx, y + t.Height); }
+                if (g is not null) { Draw(g, tag, TagFace, 9, FontStyle.Bold, Game, sx, y); Draw(g, row.Number, NumFace, 17, FontStyle.Bold, Num(Game), sx, y + t.Height); Note(row.Id, new RectangleF(sx, y, Math.Max(t.Width, n.Width), t.Height + n.Height)); }
                 sx += Math.Max(t.Width, n.Width) + 14;
             }
             y += Text(m, "AVG", TagFace, 9, FontStyle.Bold).Height + Text(m, "0", NumFace, 17, FontStyle.Bold).Height;
@@ -258,7 +284,11 @@ public static partial class OverlayRenderer
     }
 
     private static float Block(Graphics m, OverlaySection s, bool rtl, float x0, float y0, float w, Graphics? g)
-        => Boxed(gg => BlockBody(m, s, rtl, x0, y0, w, gg), g, new RectangleF(x0, y0, w, 0), Hex(s.HueTint), Hex(s.HueEdge));
+    {
+        float h = Boxed(gg => BlockBody(m, s, rtl, x0, y0, w, gg), g, new RectangleF(x0, y0, w, 0), Hex(s.HueTint), Hex(s.HueEdge));
+        if (g is not null) Note(s.Rows[0].Id, new RectangleF(x0, y0, w, h), part: true);
+        return h;
+    }
 
     private static float BlockBody(Graphics m, OverlaySection s, bool rtl, float x0, float y0, float w, Graphics? g)
     {
@@ -289,6 +319,7 @@ public static partial class OverlayRenderer
                 Draw(g, row.Number, NumFace, 15.5f, FontStyle.Bold, Num(hue), nx, y + (lineH - n.Height) / 2);
                 if (row.UnitText.Length > 0) Draw(g, row.UnitText, NumFace, UnitSize, FontStyle.Bold, hue, nx + n.Width + 3, y + (lineH + n.Height) / 2 - u.Height - 2);
             }
+            if (g is not null) Note(row.Id, new RectangleF(ix, y, iw, lineH));
             y += lineH;
             if (row.HasBar)
             {
@@ -399,7 +430,7 @@ public static partial class OverlayRenderer
                 if (vm.HeroFps is { } fps)
                 {
                     var n = Text(m, fps.Number, NumFace, HeroSize, FontStyle.Bold);
-                    Draw(g, fps.Number, NumFace, HeroSize, FontStyle.Bold, Num(Game), x0, y + (topH - n.Height) / 2);
+                    Draw(g, fps.Number, NumFace, HeroSize, FontStyle.Bold, Num(Game), x0, y + (topH - n.Height) / 2); Note(fps.Id, new RectangleF(x0, y, n.Width + 34, topH));
                     var tg = Text(m, "FPS", TagFace, 10.5f, FontStyle.Bold);
                     Draw(g, "FPS", TagFace, 10.5f, FontStyle.Bold, Game, x0 + n.Width + 6, y + (topH + n.Height) / 2 - tg.Height - 4);
                 }
@@ -408,7 +439,7 @@ public static partial class OverlayRenderer
                 {
                     var n = Text(m, row.Number, NumFace, 15, FontStyle.Bold); var tg = Text(m, tag, TagFace, 9, FontStyle.Bold);
                     Draw(g, tag, TagFace, 9, FontStyle.Bold, Faint, x0 + W - tg.Width, sy + SideRow - tg.Height - 2);
-                    Draw(g, row.Number, NumFace, 15, FontStyle.Bold, Num(Game), x0 + W - tg.Width - 6 - n.Width, sy + SideRow - n.Height);
+                    Draw(g, row.Number, NumFace, 15, FontStyle.Bold, Num(Game), x0 + W - tg.Width - 6 - n.Width, sy + SideRow - n.Height); Note(row.Id, new RectangleF(x0 + W - tg.Width - 6 - n.Width, sy, tg.Width + 6 + n.Width, SideRow));
                     sy += SideRow;
                 }
             }
@@ -433,7 +464,7 @@ public static partial class OverlayRenderer
                 foreach (var r in rows)
                 {
                     var n = Text(m, r.Number, NumFace, NumSize, FontStyle.Bold); var u = Text(m, r.UnitText, NumFace, UnitPx, FontStyle.Bold); float fw = Fig(r), fx = rtl ? cx - fw : cx;
-                    Draw(g, r.Number, NumFace, NumSize, FontStyle.Bold, Num(hue), fx, y + (rowH - n.Height) / 2);
+                    Draw(g, r.Number, NumFace, NumSize, FontStyle.Bold, Num(hue), fx, y + (rowH - n.Height) / 2); Note(r.Id, new RectangleF(fx, y, fw, rowH));
                     if (r.UnitText.Length > 0) Draw(g, r.UnitText, NumFace, UnitPx, FontStyle.Bold, s_bare ? hue : Faint, fx + n.Width + 2, y + (rowH + n.Height) / 2 - u.Height - 2);
                     cx = rtl ? fx - Gap : fx + fw + Gap;
                 }
@@ -460,7 +491,7 @@ public static partial class OverlayRenderer
                 var n = Text(m, fps.Number, NumFace, 26, FontStyle.Bold); var t = Text(m, "FPS", TagFace, 10, FontStyle.Bold);
                 parts.Add((vm.Hold("hero/fps", n.Width + 4 + t.Width + 12), (x, y, gg) =>
                 {
-                    Draw(gg, fps.Number, NumFace, 26, FontStyle.Bold, Num(Game), x, y + (inner - n.Height) / 2);
+                    Draw(gg, fps.Number, NumFace, 26, FontStyle.Bold, Num(Game), x, y + (inner - n.Height) / 2); Note(fps.Id, new RectangleF(x, y, n.Width + 4 + t.Width, inner));
                     Draw(gg, "FPS", TagFace, 10, FontStyle.Bold, Game, x + n.Width + 4, y + (inner + n.Height) / 2 - t.Height - 4);
                 }));
             }
@@ -471,7 +502,7 @@ public static partial class OverlayRenderer
                 parts.Add((vm.Hold("hero/" + tag, Math.Max(t.Width, n.Width)) + (i < stats.Count - 1 ? 14 : 0), (x, y, gg) =>
                 {
                     float top = y + (inner - tagH - numH) / 2;
-                    Draw(gg, tag, TagFace, 9, FontStyle.Bold, Game, x, top); Draw(gg, row.Number, NumFace, 15, FontStyle.Bold, Num(Game), x, top + tagH);
+                    Draw(gg, tag, TagFace, 9, FontStyle.Bold, Game, x, top); Draw(gg, row.Number, NumFace, 15, FontStyle.Bold, Num(Game), x, top + tagH); Note(row.Id, new RectangleF(x, top, Math.Max(t.Width, n.Width), tagH + numH));
                 }));
             }
             float hw = 9 + parts.Sum(p => p.W) + 9;
@@ -504,12 +535,13 @@ public static partial class OverlayRenderer
                     using (var box = Rounded(new RectangleF(bx + 0.5f, y + 0.5f, bw - 1, H - 1), 6))
                     using (var tint = new SolidBrush(Hex(s.HueTint))) using (var edge = new Pen(Hex(s.HueEdge), 1)) { gg.FillPath(tint, box); gg.DrawPath(edge, box); }
                 float cx = rtl ? bx + bw - 9 - chip.Width : bx + 8;
-                DrawChip(gg, s.Title, hue, cx, y + (H - chip.Height) / 2);
+                DrawChip(gg, s.Title, hue, cx, y + (H - chip.Height) / 2); Note(s.Rows[0].Id, new RectangleF(bx, y, bw, H), part: true);
                 float px = rtl ? cx - 9 : cx + chip.Width + 9;
                 foreach (var r in rows)
                 {
                     float rx = rtl ? px - r.W : px, top = y + 5 + (inner - r.L.Height - r.N.Height) / 2;
                     Draw(gg, r.Row.Label, TextFace, LineLabelSize, LabelStyle, Faint, rtl ? rx + r.W - r.L.Width : rx, top, rtl);
+                    Note(r.Row.Id, new RectangleF(rx, y + 3, r.W, H - 6));
                     float nx = rtl ? rx + r.W - (r.N.Width + (r.Row.UnitText.Length > 0 ? 2 + r.U.Width : 0)) : rx;
                     Draw(gg, r.Row.Number, NumFace, 15, FontStyle.Bold, Num(hue), nx, top + r.L.Height);
                     if (r.Row.UnitText.Length > 0) Draw(gg, r.Row.UnitText, NumFace, LineUnitSize, FontStyle.Bold, hue, nx + r.N.Width + 2, top + r.L.Height + r.N.Height - r.U.Height - 2);

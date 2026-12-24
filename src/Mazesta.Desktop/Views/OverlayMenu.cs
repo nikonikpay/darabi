@@ -102,6 +102,12 @@ public sealed class OverlayMenu : Form
             y += Px(40);
         }
 
+        if (OverlayViewModel.HasColumns(_overlay.Layout))
+        {
+            Caption("Web_Overlay_Columns");
+            Row("k:", 2, i => (T(i == 0 ? "Web_Overlay_Layout_List" : "Web_Overlay_Layout_Columns"), _overlay.OneColumn == (i == 0), () => Apply(() => _overlay.SetOneColumn(i == 0))));
+        }
+
         void Caption(string key) => Put(new Label { Text = T(key), ForeColor = Muted, TextAlign = _rtl ? ContentAlignment.MiddleRight : ContentAlignment.MiddleLeft, RightToLeft = RightToLeft.No }, "", 0, Px(84), Px(30));
         Caption("Web_Overlay_Size");
         Choice[] sizes = [new("0.85", T("Web_Overlay_Small")), new("1", T("Web_Overlay_Normal")), new("1.2", T("Web_Overlay_Large")), new("1.5", T("Web_Overlay_XLarge"))];
@@ -173,8 +179,14 @@ public sealed class OverlayMenu : Form
                 string style = choice is { Chart: true } ? choice.Style ?? "line" : "";
                 // Offered where the look draws it; a ring already chosen stays named under another look.
                 if (item.FixedMax is not null && (OverlayViewModel.DrawsRing(_overlay.Layout) || style == "ring")) styles.Add(new("ring", T("Overlay_Chart_Ring")));
+                bool full = choice is not null && !fixedSet && OverlayViewModel.HasWide(_overlay.Layout, item.Part);
+                if (full)
+                {
+                    var whole = Put(new Pill(this, Kind.Chip, "↔") { AccessibleName = T("Web_Overlay_Wide") + ": " + label, On = choice!.Wide }, "w:" + item.Id, wide - Px(194), Px(27), Px(28));
+                    whole.Click += (_, _) => Apply(() => _overlay.SetItem(item.Id, true, choice.Chart, choice.Style, !choice.Wide));
+                }
                 void Set(bool on, string s) => _overlay.SetItem(item.Id, on, s.Length > 0, s.Length > 0 ? s : null);
-                var tick = Put(new Tick(this) { Text = label, Checked = choice is not null }, "i:" + item.Id, 0, wide - Px(fixedSet || choice is null ? 116 : 172), Px(30));
+                var tick = Put(new Tick(this) { Text = label, Checked = choice is not null }, "i:" + item.Id, 0, wide - Px(fixedSet || choice is null ? 116 : full ? 202 : 172), Px(30));
                 if (!fixedSet && choice is not null)
                 {
                     var peers = shown.Where(p => p.Device == item.Device).ToList(); int at = peers.FindIndex(p => p.Id == item.Id);

@@ -41,9 +41,22 @@ public sealed record OverlayItem(string Id, OverlayPart Part, string LabelKey, S
 }
 
 /// <summary>The item the overlay settings refer to by id, with its chart on or off. <paramref name="Style"/> is how a designed look draws that chart:
-/// "line" (the default), "bars", or "ring" for a share of a whole.</summary>
-public sealed record OverlayChoice(string Id, bool Chart, string? Style = null)
+/// "line" (the default), "bars", or "ring" for a share of a whole. <paramref name="Wide"/> gives the reading a line of its own, so its chart has room.</summary>
+public sealed record OverlayChoice(string Id, bool Chart, string? Style = null, bool Wide = false)
 {
+    /// <summary>The list after <paramref name="id"/> was dropped on <paramref name="target"/>: within one part the reading takes the other's place, across parts its
+    /// whole part does. The list comes back part by part (the overlay draws it so), or a part's first reading leaving its place would take the part along.</summary>
+    public static List<OverlayChoice> Move(IReadOnlyList<OverlayChoice> list, string id, string target)
+    {
+        static (OverlayPart?, string?) Part(string id) { var i = OverlayCatalog.Find(id); return (i?.Part, i?.Device); }
+        var parts = list.GroupBy(c => Part(c.Id)).ToList(); var all = parts.SelectMany(p => p).ToList();
+        int from = all.FindIndex(c => c.Id == id), to = all.FindIndex(c => c.Id == target);
+        if (from < 0 || to < 0 || from == to) return [.. list];
+        if (Part(id) == Part(target)) { var c = all[from]; all.RemoveAt(from); all.Insert(to, c); return all; }
+        int a = parts.FindIndex(p => p.Key == Part(id)), b = parts.FindIndex(p => p.Key == Part(target)); var block = parts[a];
+        parts.RemoveAt(a); parts.Insert(b, block); return [.. parts.SelectMany(p => p)];
+    }
+
     public static readonly IReadOnlyList<string> Styles = ["line", "bars", "ring"];
 }
 
