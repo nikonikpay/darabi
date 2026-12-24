@@ -1,7 +1,7 @@
 using Mazesta.Diagnostics.Cpu.Cfd; using Mazesta.Diagnostics.Gpu.Cfd;
 
 /// <summary>The simulations against answers known on paper, and what the benchmark's own scenes leave over. Nothing here is timed, so a busy
-/// computer does not matter: CfdMeasure.exe accuracy still|slosh|dam|water|blast|blast-light</summary>
+/// computer does not matter: CfdMeasure.exe accuracy still|slosh|dam|water|blast|blast-light|blast-pro</summary>
 static class Accuracy
 {
     const double Dt = 0.25 * 1.3 / 17.6, Sound = 16;

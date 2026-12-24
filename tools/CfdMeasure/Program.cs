@@ -48,6 +48,6 @@ foreach (var (key, name, procs) in sets)
         PinnedCrew.FlushDenormals = flush;
         using var scene = kind.Create(procs); scene.Step(2);
         double before = scene.Work, took = scene.Step(steps).TotalSeconds;
-        double rate = (scene.Work - before) / took; Say($"{name,-45} {procs.Count,3} thr  {(flush ? "ftz     " : "as built")} {rate,8:F2} {kind.SpeedUnit}  {rate / procs.Count,6:F3} per thread  {took:F1} s");
+        double rate = (scene.Work - before) / took; Say($"{name,-45} {procs.Count,3} thr  {(flush ? "ftz     " : "as built")} {rate,8:F2} {kind.SpeedUnit}  {rate / procs.Count,6:F3} per thread  {took:F1} s; {scene.Shares()}");
     }
 }
