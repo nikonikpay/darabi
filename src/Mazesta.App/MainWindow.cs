@@ -10,7 +10,7 @@ namespace Mazesta.App;
 public sealed class MainWindow : Form
 {
     public const string Host = "mazesta.app";
-    private static readonly Color InkColor = Color.FromArgb(0x0C, 0x0C, 0x0C);
+    private static readonly Color InkColor = Color.FromArgb(0x14, 0x14, 0x13);
     private readonly WebView2 _view = new() { DefaultBackgroundColor = InkColor, Dock = DockStyle.Fill, Visible = false };
     private readonly IServiceProvider _services; private readonly AppPaths _paths; private readonly AppConfig _config; private readonly JsonStore<AppConfig> _store;
     private readonly bool _configCorrupt; private readonly ILogger _log;

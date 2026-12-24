@@ -12,7 +12,7 @@ namespace Mazesta.App;
 public sealed class ChartWindow : Form
 {
     private static readonly Dictionary<string, ChartWindow> Open = [];
-    private readonly WebView2 _view = new() { DefaultBackgroundColor = Color.FromArgb(0x0C, 0x0C, 0x0C), Dock = DockStyle.Fill };
+    private readonly WebView2 _view = new() { DefaultBackgroundColor = Color.FromArgb(0x14, 0x14, 0x13), Dock = DockStyle.Fill };
     private readonly CoreWebView2Environment _env; private readonly PollingEngine _engine; private readonly HardwareNode _node; private readonly SensorDefinition _sensor;
     private readonly ILogger _log;
     private CoreWebView2? _core;
@@ -31,7 +31,7 @@ public sealed class ChartWindow : Form
     private ChartWindow(CoreWebView2Environment env, PollingEngine engine, HardwareNode node, SensorDefinition sensor, ILogger log)
     {
         _env = env; _engine = engine; _node = node; _sensor = sensor; _log = log;
-        Text = $"{sensor.Name} — {node.Name}"; BackColor = Color.FromArgb(0x0C, 0x0C, 0x0C); AutoScaleMode = AutoScaleMode.None;
+        Text = $"{sensor.Name} — {node.Name}"; BackColor = Color.FromArgb(0x14, 0x14, 0x13); AutoScaleMode = AutoScaleMode.None;
         float k = DeviceDpi / 96f; Size = new Size((int)(720 * k), (int)(440 * k)); MinimumSize = new Size((int)(380 * k), (int)(260 * k));
         Icon = Icon.ExtractAssociatedIcon(Environment.ProcessPath!);
         Controls.Add(_view);

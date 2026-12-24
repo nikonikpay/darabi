@@ -174,7 +174,7 @@ export function mount(el, _, opts = null) {
     Gpu: [["GpuHotSpotTemp", "GpuCoreTemp"], ["GpuLoad3D", "GpuLoadD3D3D", "GpuLoadCompute"], ["GpuPower"]],
     Memory: [["RamLoad"], ["RamUsed"]], Storage: [["StorageTemp"], ["StorageWriteRate"], ["StorageReadRate"]], Network: [["NetDownload"], ["NetUpload"]],
   };
-  const folded = new Set();
+  const folded = new Set(); let arrived = false; setTimeout(() => { arrived = true; }, 1500);   // on arrival the page stays at its title
   function setShut(g, shut) { g.classList.toggle("shut", shut); g.querySelector(".panel-head .more")?.setAttribute("aria-expanded", String(!shut)); }
   function followPart(kinds) {
     if (!kinds) { for (const g of folded) setShut(g, false); folded.clear(); return; }
@@ -188,7 +188,7 @@ export function mount(el, _, opts = null) {
         ?? cells.find(([s]) => s.node.kind === k && roles.includes(s.role));
       if (c) addChart(c[0], true);
     }
-    if (!opts?.runSlot) first?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    if (arrived && !opts?.runSlot) first?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }
 
   tick();

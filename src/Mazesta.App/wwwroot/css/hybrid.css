@@ -462,13 +462,13 @@ button.tip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px
 .set-item .ico svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; }
 .set-item[aria-current="true"] { background: var(--yellow); border-color: var(--yellow); color: var(--on-yellow, #1a1400); font-weight: 700; }
 .set-item[aria-current="true"] .ico { color: inherit; }
-.theme-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: min(100%, 420px); }
+.theme-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 240px; flex: none; }
 .theme-card { display: flex; flex-direction: column; gap: 8px; align-items: center; padding: 10px; border: 1px solid var(--rule); border-radius: 12px; background: transparent; color: var(--paper-2); font: inherit; font-size: 13px; cursor: pointer; }
 .theme-card[aria-checked="true"] { border-color: var(--accent); color: var(--paper); }
 .tc-prev { display: flex; gap: 5px; width: 100%; padding: 8px; border-radius: 8px; }
 .tc-prev i { flex: 1; height: 26px; border-radius: 4px; }
-.theme-card.dark .tc-prev { background: #12151b; } .theme-card.dark .tc-prev i { background: #262b35; }
-.theme-card.light .tc-prev { background: #f3ecd9; } .theme-card.light .tc-prev i { background: #fff; }
+.theme-card.dark .tc-prev { background: #141413; } .theme-card.dark .tc-prev i { background: #373733; }
+.theme-card.light .tc-prev { background: #eae7df; } .theme-card.light .tc-prev i { background: #fcfaf4; }
 @media (max-width: 820px) { .set-split { grid-template-columns: 1fr; } .set-split > .set-nav { grid-column: 1; grid-row: 1; flex-direction: row; flex-wrap: wrap; position: static; } .set-split > .set-stage { grid-row: 2; } }
 
 /* Tests while a queue runs: charts and the log take the list's place; the side column keeps the time left and the queue. */

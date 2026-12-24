@@ -2,27 +2,27 @@
 name: Mazesta Test (web edition)
 description: A Persian-first PC diagnostics suite drawn as bench test gear - a graphite faceplate, flat panels with small corners, each part on its own channel colour, live numbers in recessed readout windows, the brand yellow as a marking.
 colors:
-  ink: "#15171a"
-  ink-2: "#1c1f23"
-  ink-3: "#252930"
-  ink-4: "#2f343b"
-  side: "#111316"
-  well: "#0e1012"
-  paper: "#ecebe6"
-  paper-2: "#a9acb0"
-  paper-3: "#737a82"
-  rule: "#2a2e34"
-  rule-2: "#3a4048"
-  yellow: "#fdd400"
+  ink: "#141413"
+  ink-2: "#1d1d1b"
+  ink-3: "#282825"
+  ink-4: "#373733"
+  side: "#1a1a18"
+  well: "#10100f"
+  paper: "#f2f0e9"
+  paper-2: "#c0bdb3"
+  paper-3: "#969388"
+  rule: "#2e2e2a"
+  rule-2: "#45453f"
+  yellow: "#ffd400"
   yellow-soft: "rgb(253 212 0 / 0.12)"
   on-yellow: "#0c0c0c"
   pass: "#2ec08e"
   fail: "#ee4b3d"
   warn: "#f2a122"
   part-cpu: "#5ba8ff"
-  part-gpu: "#b38bff"
+  part-gpu: "#b79bff"
   part-ram: "#35d0e0"
-  part-storage: "#ff9a4d"
+  part-storage: "#ffb84d"
   part-net: "#ff78b9"
   part-board: "#d9ccb0"
   part-tool: "#9fb6cf"
@@ -70,9 +70,9 @@ typography:
     fontSize: "12px"
     lineHeight: 1.6
 rounded:
-  control: "5px"
+  control: "12px"
   well: "4px"
-  card: "6px"
+  card: "20px"
   stamp: "3px"
 spacing:
   pad: "clamp(18px, 2vw, 32px)"
@@ -84,7 +84,18 @@ spacing:
 
 # Design System: Mazesta Test (web edition)
 
-This file governs the web edition (`src/Mazesta.App/wwwroot`, hosted in WebView2) and the on-screen overlay (`src/Mazesta.Desktop/Views/OverlayWindow.xaml`), which follows it. The WPF edition and its own theme were retired on 2026-09-28 (git tag `wpf-edition-final`).
+This file governs the web edition (`src/Mazesta.App/wwwroot`, hosted in WebView2) and the on-screen overlay (`src/Mazesta.Desktop/Views/OverlayRenderer`), which follows it. The WPF edition and its own theme were retired on 2026-09-28 (git tag `wpf-edition-final`).
+
+## The 2026-12 look (this part wins where the text below differs)
+
+`css/skin.css` lies over `app.css` and `hybrid.css` and holds the present look; its first lines are the tokens.
+
+- **Ground:** warm ink (dark) or warm cream (light), tinted alike; soft panels with 20–28px corners, controls 12px. The primary button is an off-white **key** on dark and an ink key on cream; yellow marks the choice, the main action's disc and focus, never a plane.
+- **One rich thing on a page:** the 3D computer at home, the part's own 3D model on its page (`model3d.js`). Everything round it is quiet. Models are built once per kind and kept, sleep between frames and while hidden, and are one still picture under reduced motion, `?still` or without WebGL.
+- **Glass** only for what floats: dialogs, menus, the tray's windows and round menu. Never for a page's own panels.
+- **Overlay:** `case-dark` and `case-light` (`OverlayRenderer.Case.cs`) wear this look; the older looks stay.
+- **Tray windows** (`Mazesta.Tray/Theme.cs`, `Popup.cs`): dark only, the same ink, key buttons and radii. They stand on Windows' blurred backdrop: a ground must be filled by GDI (`Theme.Bare`), because what GDI+ paints is opaque and shows as a patch. A window full of text boxes sets `Glassy = false`. The round menu is separate keys with nothing between them; it draws its own blur from a picture of the screen.
+- **Version:** small, at the end of the bottom strip.
 
 ## Overview
 
