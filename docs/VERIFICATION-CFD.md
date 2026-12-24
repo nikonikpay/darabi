@@ -95,7 +95,7 @@ and lists; professional has its own (`size=pro`), so nothing starts over.
 
 Checks (`CfdMeasure.exe accuracy dam|blast-pro`; not timed):
 
-- Dam break against Martin and Moyce's measured one (1952, square column): the front's time at 1.89 to 7.0 widths off by +2.2 to −4.4 %,
+- Dam break against Martin and Moyce's measured one (1952, a column twice as high as wide): the front's time at 1.89 to 7.0 widths off by +2.2 to −4.4 %,
   1.9 % on average; its fastest speed 1.75 against 1.71 measured. The height at the back wall is worse: 11.1 % on average, from −11 to
   +18.8 % (the last two points late).
 - Explosion: divergence left after the solve 2.1 % at step 1, 0.84 % at 10, 0.48 % at 20, 0.39 % at 30.
@@ -111,7 +111,9 @@ Speed against more cores (3950X, DDR4-2133, one thread a core, one quiet run eac
 
 The aim was 2.9 for both: **the explosion misses it.** Its advection gains 3.6 times, its pressure solve 1.5: that part still waits for the
 memory. Other block sizes (32 to 96 cells wide, 16 or 32 deep), 8 sweeps a block and another block order were each tried: none was faster
-beyond the noise. A machine with more memory channels is held back less. Still not physical: what the list above says, and it has **not been run on
+beyond the noise. Fewer sweeps cost the accuracy: 56 leave up to 3.2 % of the divergence and 40 up to 9.6 %, against 2.1 % (0.4 % later on)
+with 80, so 80 stay. With all 32 threads this computer is no faster than with 16 in the explosion (9.98 against 10.32 MCUPS, one after the
+other, about 30 % other load) and little in the water (1.55 against 1.44, quiet). A machine with more memory channels is held back less. Still not physical: what the list above says, and it has **not been run on
 any other processor, nor on more than 32 threads.**
 
 In the published app (`40455977`, 3950X, all 32 threads, one round each, with a browser using about a quarter of the processor just before):
