@@ -23,7 +23,8 @@ export function mount(el) {
   // ——— The first row: the machine's standing and what to do next, beside a live tile per part ———
   const verdict = h("h2", { class: "verdict" }, t("Web_Dash_Verdict_None"));
   const machine = h("div", { class: "machine lat" }, [cpu?.name, gpu?.name].filter(Boolean).join("  ·  "));
-  const date = new Intl.DateTimeFormat(boot.rtl ? "fa-IR-u-ca-persian" : "en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date());
+  const dated = new Intl.DateTimeFormat(boot.rtl ? "fa-IR-u-ca-persian" : "en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).formatToParts(new Date());
+  const date = ["weekday", "day", "month", "year"].map((k) => dated.find((x) => x.type === k).value).join(" ");   // the browser's own Persian order puts the year first
   const action = (cls, ico, key, onclick, extra) => h("button", { class: cls, type: "button", onclick }, h("span", { class: "ico" }, icon(ico)), h("span", { class: "nm" }, t(key)), extra || null);
   // Windows Update, on or off, from here: the same profiles as its own page (Windows' own behaviour, or everything off), read back from Windows.
   const wu = h("span", { class: "pill none" }, "—"); let wuState = null;
