@@ -50,13 +50,13 @@ export function runPanel(onFocus, page = "monitoring") {
   const words = (line) => t(line.key, ...(line.args || []).map(arg));
 
   // Keeps the newest line in view unless the technician has scrolled up to read an older one.
+  let stick = null;   // measured once for all the lines of one frame: a run opened late brings hundreds
   function append(line) {
-    const stick = lines.scrollHeight - lines.scrollTop - lines.clientHeight < 24;
+    if (stick === null) { stick = lines.scrollHeight - lines.scrollTop - lines.clientHeight < 24; queueMicrotask(() => { if (stick) lines.scrollTop = lines.scrollHeight; stick = null; }); }
     lines.append(h("div", { class: `run-line ${line.level.toLowerCase()}` },
       h("span", { class: "run-at lat" }, line.at), h("span", { class: "run-text" }, words(line)),
       line.formula ? h("code", { class: "run-formula" }, line.formula) : null));
     while (lines.childElementCount > MAX_LINES) lines.firstElementChild.remove();
-    if (stick) lines.scrollTop = lines.scrollHeight;
   }
 
   function tick() {

@@ -29,7 +29,11 @@ function builder() {
   const data = [], rotors = [], parts = new Map();
   let M = ID, partId = 0, kind = 0;
   const lin = (c) => [16, 8, 0].map((s) => (((c >> s) & 255) / 255) ** 2.2);
-  const vert = (p, n, c, m, uv) => { const q = apply(M, p), w = unit(dir(M, n)); data.push(q[0], q[1], q[2], w[0], w[1], w[2], c[0], c[1], c[2], m[0], m[1], kind, partId, uv?.[0] ?? 0, uv?.[1] ?? 0); };
+  // written out without the matrix kit's small arrays: this runs once for every point of a model
+  const vert = (p, n, c, m, uv) => {
+    const [px, py, pz] = p, [a, b, e] = n, x = M[0] * a + M[4] * b + M[8] * e, y = M[1] * a + M[5] * b + M[9] * e, z = M[2] * a + M[6] * b + M[10] * e, l = Math.sqrt(x * x + y * y + z * z) || 1;
+    data.push(M[0] * px + M[4] * py + M[8] * pz + M[12], M[1] * px + M[5] * py + M[9] * pz + M[13], M[2] * px + M[6] * py + M[10] * pz + M[14], x / l, y / l, z / l, c[0], c[1], c[2], m[0], m[1], kind, partId, uv ? uv[0] : 0, uv ? uv[1] : 0);
+  };
   const quad = (p, n, c, m, uv) => { for (const i of [0, 1, 2, 2, 3, 0]) vert(p[i], n.length === 4 ? n[i] : n[0], c, m, uv?.[i]); };
   const b = {
     data, rotors, parts,
@@ -342,6 +346,8 @@ void main(){int k=int(T.z+.5);if(k==5){o=vec4(0.,0.,0.,lift*pow(max(0.,1.-length
 const DEPTH = `#version 300 es
 precision mediump float;void main(){}`;
 
+const built = new Map();   // a model's points, kept: the same part is shown again on every visit to its page
+
 // name (the part's own), socket, ram (name on the sticks), colors() (live light colours), modules (sticks), onPick(part), onHover(part or null), onFrame(project)
 export function model3d(host, kind, { name = "", socket = "AM4", ram = "", colors = null, modules = 0, onPick = null, onHover = null, onFrame = null } = {}) {
   const doc = host.ownerDocument, canvas = doc.createElement("canvas");
@@ -354,6 +360,10 @@ export function model3d(host, kind, { name = "", socket = "AM4", ram = "", color
   let [a, tilt] = REST, zoom = 1, grab = false, dragged = false, stopped = false, seen = false, visible = true, hot = 0, frame = 0, timer = 0, sticks = Math.min(4, modules || 2), mesh, dist, fitted = 0, R, PV, prog, dprog, vao, vbo, tex, strip, shadowTex, fbo, U, DU;
 
   function build() {
+    const key = `${kind}|${sticks}|${socket}`; mesh = built.get(key); if (!mesh) built.set(key, mesh = shape());
+    fitted = 0; if (gl) { gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferData(gl.ARRAY_BUFFER, mesh.data, gl.STATIC_DRAW); }
+  }
+  function shape() {
     const b = builder();
     if (kind === "gpu") gpu(b);
     else if (kind === "ram") { const pos = Array.from({ length: sticks }, (_, i) => i + (i >= 2 ? .7 : 0)), mid = pos.at(-1) / 2; for (const p of pos) b.at(move((p - mid) * .42, (p - mid) * -.1, (mid - p) * .92), () => ramStick(b)); }
@@ -366,18 +376,18 @@ export function model3d(host, kind, { name = "", socket = "AM4", ram = "", color
     // the soft shadow it stands on, after the solids
     const fy = lo[1] - (kind === "pc" || kind === "modem" ? .02 : .3), sx = (hi[0] - lo[0]) * .78, sz = Math.max((hi[2] - lo[2]) * 1.2, 1.5);
     for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [1, 1], [-1, 1], [-1, -1]]) d.push(mid[0] + x * sx, fy, mid[2] + z * sz, 0, 1, 0, 0, 0, 0, 0, 1, 5, 0, x / 2 + .5, z / 2 + .5);
-    mesh = { data: new Float32Array(d), solid, rotors: b.rotors, parts: b.parts, mid, radius: Math.hypot(...hi.map((v, k) => v - lo[k])) / 2 }; fitted = 0;
-    if (gl) { gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferData(gl.ARRAY_BUFFER, mesh.data, gl.STATIC_DRAW); }
+    return { data: new Float32Array(d), solid, rotors: b.rotors, parts: b.parts, mid, radius: Math.hypot(...hi.map((v, k) => v - lo[k])) / 2 };
   }
   const view = (yaw, pitch) => mul(mul(turn("x", pitch), turn("y", yaw)), move(...mesh.mid.map((v) => -v)));
   // how far the camera stands for the whole part to stay inside at every angle of its swing
   function fit(aspect) {
+    const kept = mesh.fits ??= new Map(), at = aspect.toFixed(2); if (kept.has(at)) return kept.get(at);
     let need = 0; const t = Math.tan(FOV / 2), d = mesh.data, step = FLOATS * Math.max(1, Math.floor(mesh.solid / 1500));
     for (const y of [-SWING, 0, SWING]) { const V = view(REST[0] + y, REST[1]); for (let i = 0; i < mesh.solid * FLOATS; i += step) { const q = apply(V, [d[i], d[i + 1], d[i + 2]]); need = Math.max(need, q[2] + Math.abs(q[0]) / (t * aspect), q[2] + Math.abs(q[1]) / t); } }
-    return need * 1.05;
+    kept.set(at, need * 1.05); return need * 1.05;
   }
   function program(fs) {
-    const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, fs]]) { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(x)); gl.attachShader(p, x); }
+    const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, fs]]) { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); gl.attachShader(p, x); }
     ["p", "n", "c", "m", "uv"].forEach((n, i) => gl.bindAttribLocation(p, i, n)); gl.linkProgram(p); return p;
   }
   const uniforms = (p) => new Proxy({}, { get: (o, n) => (o[n] ??= gl.getUniformLocation(p, n)) });
@@ -471,7 +481,7 @@ export function model3d(host, kind, { name = "", socket = "AM4", ram = "", color
     const rest = resting(); if (!rest) draw(t);
     timer = setTimeout(() => { frame = requestAnimationFrame(tick); }, rest ? 400 : pace - 8);
   }
-  function stop() { stopped = true; clearTimeout(timer); cancelAnimationFrame(frame); ro.disconnect(); watch.disconnect(); gl?.getExtension("WEBGL_lose_context")?.loseContext(); }
+  function stop() { stopped = true; clearTimeout(timer); cancelAnimationFrame(frame); ro.disconnect(); watch.disconnect(); if (gl) setTimeout(() => gl.getExtension("WEBGL_lose_context")?.loseContext(), 400); }   // after the next page is up: letting go of the card takes a moment
   host.light = light; tick(performance.now());
   return stop;
 }
