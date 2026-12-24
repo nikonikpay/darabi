@@ -7,14 +7,14 @@ internal sealed record WheelItem(string Glyph, string Title, Action? Run = null,
 
 /// <summary>
 /// The round menu around the pointer: hold the shortcut, move toward an option, let go. A tap leaves it open for a click, or the arrow keys and Enter; the middle, Esc or a
-/// click elsewhere closes it. Drawn once per change on a layered window (its corners are clear and clicks there go through); it looks at the pointer and the key only while it is open.
+/// click elsewhere closes it. The options are rounded keys of dark glass (what is behind, blurred once as it opens) with nothing between them; the chosen one is yellow, and the ticks around the middle light toward it. Drawn once per change on a layered window (its corners are clear and clicks there go through); it looks at the pointer and the key only while it is open.
 /// </summary>
 internal sealed class WheelForm : Form
 {
     private const int Outer = 200, Inner = 88, Centre = 78, Labels = 146, Side = 420, Far = 296, FarLabels = 252, FarSide = 612;   // logical pixels
-    private static readonly Color Slice = Color.FromArgb(0x26, 0x27, 0x2C), Gap = Color.FromArgb(0x17, 0x18, 0x1B), Hub = Color.FromArgb(0x22, 0x23, 0x27), HubEdge = Color.FromArgb(0x39, 0x3A, 0x40), Text1 = Color.FromArgb(0xF3, 0xF1, 0xEA), Text2 = Color.FromArgb(0xA7, 0xA9, 0x9F), Yellow = Color.FromArgb(0xFF, 0xD4, 0x00);
+    private static readonly Color Text1 = Theme.Paper, Text2 = Theme.Paper2, Yellow = Theme.Yellow;
     private IReadOnlyList<WheelItem> _items = []; private readonly System.Windows.Forms.Timer _look = new() { Interval = 15 }; private readonly Stopwatch _held = new();
-    private float _k = 1; private int? _on, _far; private int _key; private bool _open, _menu, _front; private ToolStripDropDown? _menuNow; private Point _last; private (string Text, string? Time) _temps;
+    private float _k = 1; private int? _on, _far; private int _key; private bool _open, _menu, _front; private ToolStripDropDown? _menuNow; private Point _last; private (string Text, string? Time) _temps; private Bitmap? _glass, _rim;
 
     public WheelForm()
     {
@@ -32,7 +32,7 @@ internal sealed class WheelForm : Form
         _items = items; Text = AccessibleName = TrayText.Wheel; _open = true; _menu = _front = false; _on = _far = null; _key = key; _temps = temps;
         var at = Cursor.Position; _k = GetDpiForMonitor(MonitorFromPoint(at, 2), 0, out uint dpi, out _) == 0 ? dpi / 96f : 1;
         var s = Screen.FromPoint(at).WorkingArea; int side = (int)((items.Any(i => i.Row is not null) ? FarSide : Side) * _k); var spot = new Rectangle(Math.Clamp(at.X - side / 2, s.Left, Math.Max(s.Left, s.Right - side)), Math.Clamp(at.Y - side / 2, s.Top, Math.Max(s.Top, s.Bottom - side)), side, side);
-        Bounds = spot; Draw(); Show(); Bounds = spot; Draw();   // shown on another monitor Windows may have resized it for that one's scale
+        Glass(spot); Bounds = spot; Draw(); Show(); Bounds = spot; Draw();   // shown on another monitor Windows may have resized it for that one's scale
         // beside an edge the wheel cannot be around the pointer, so the pointer goes to its middle: every option stays the same move away
         var middle = new Point(spot.X + side / 2, spot.Y + side / 2); if (middle != at) Cursor.Position = middle;
         _last = Cursor.Position; Popup.Front(this); TopMost = true; _held.Restart(); _look.Start();
@@ -81,7 +81,7 @@ internal sealed class WheelForm : Form
         return menu;
     }
 
-    private void Shut() { _look.Stop(); _open = _menu = false; Hide(); }
+    private void Shut() { _look.Stop(); _open = _menu = false; Hide(); _glass?.Dispose(); _rim?.Dispose(); _glass = _rim = null; }
     protected override void OnFormClosing(FormClosingEventArgs e) { if (e.CloseReason is CloseReason.UserClosing or CloseReason.TaskManagerClosing) { e.Cancel = true; Shut(); } base.OnFormClosing(e); }   // Alt+F4, or a close sent by another program (WinForms names it so), puts it away; the one form is kept for the next time
 
     protected override void OnMouseUp(MouseEventArgs e)
@@ -99,6 +99,17 @@ internal sealed class WheelForm : Form
         return base.ProcessCmdKey(ref msg, keyData);
     }
 
+    // The screen under the menu, made small and large again (a wide blur for next to nothing), under a dark tint that keeps the words readable over a white page too; the rim is the same, lighter.
+    private void Glass(Rectangle spot)
+    {
+        _glass?.Dispose(); _rim?.Dispose(); int few = Math.Max(8, (int)(spot.Width / (20 * _k)));
+        using var seen = new Bitmap(spot.Width, spot.Height); using var small = new Bitmap(few, few); using var edge = new System.Drawing.Imaging.ImageAttributes(); edge.SetWrapMode(WrapMode.TileFlipXY);
+        using (var g = Graphics.FromImage(seen)) try { g.CopyFromScreen(spot.Location, Point.Empty, spot.Size); } catch (System.ComponentModel.Win32Exception) { g.Clear(Theme.Ink3); }   // a locked or protected screen: plain dark keys
+        void Onto(Bitmap to, Bitmap from) { using var g = Graphics.FromImage(to); g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.PixelOffsetMode = PixelOffsetMode.HighQuality; g.DrawImage(from, new Rectangle(Point.Empty, to.Size), 0, 0, from.Width, from.Height, GraphicsUnit.Pixel, edge); }
+        Onto(small, seen); Bitmap Tinted(Color tint) { var b = new Bitmap(spot.Width, spot.Height, System.Drawing.Imaging.PixelFormat.Format32bppPArgb); Onto(b, small); using var g = Graphics.FromImage(b); using var t = new SolidBrush(tint); g.FillRectangle(t, 0, 0, b.Width, b.Height); return b; }
+        _glass = Tinted(Color.FromArgb(188, Theme.Ink)); _rim = Tinted(Color.FromArgb(150, Theme.Rule));
+    }
+
     private void Clear() { using var b = new Bitmap(1, 1); Present(b); }
 
     private void Draw()
@@ -108,8 +119,9 @@ internal sealed class WheelForm : Form
         {
             g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit; g.PixelOffsetMode = PixelOffsetMode.HighQuality;
             RectangleF Round(float r) => new(c - r * _k, c - r * _k, 2 * r * _k, 2 * r * _k);
-            using (var ring = new SolidBrush(Gap)) g.FillEllipse(ring, Round(Inner + 2));
-            float sweep = 360f / _items.Count; using var gap = new Pen(Gap, 3 * _k); using var plain = new SolidBrush(Slice); using var chosen = new SolidBrush(Yellow); using var ink = new SolidBrush(Text1); using var soft = new SolidBrush(Text2); using var dark = new SolidBrush(Gap); using var hub = new SolidBrush(Hub); using var edge = new Pen(HubEdge, _k);
+            using var glass = new TextureBrush(_glass!); using var rim = new TextureBrush(_rim!); using var lit = new SolidBrush(Yellow);
+            using (var unseen = new SolidBrush(Color.FromArgb(1, 0, 0, 0))) g.FillEllipse(unseen, Round(Outer));   // looks empty between the keys, but a click there does not reach the program behind
+            float sweep = 360f / _items.Count; using var ink = new SolidBrush(Text1); using var soft = new SolidBrush(Text2); using var dark = new SolidBrush(Theme.KeyInk); 
             using var sign = new Font("Segoe MDL2 Assets", 22 * _k, GraphicsUnit.Pixel); using var name = Theme.Reg(12.5f * _k, GraphicsUnit.Pixel); using var title = Theme.Semi(16 * _k, GraphicsUnit.Pixel); using var small = Theme.Reg(11.5f * _k, GraphicsUnit.Pixel);
             using var middle = new StringFormat(StringFormat.GenericTypographic) { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }; using var words = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Near }; if (TrayText.Rtl) words.FormatFlags |= StringFormatFlags.DirectionRightToLeft;
             for (int i = 0; i < _items.Count; i++)
@@ -119,13 +131,26 @@ internal sealed class WheelForm : Form
             }
             void Part(WheelItem item, float at, float wide, float near, float far, float label, bool on)
             {
-                using var path = new GraphicsPath(); path.AddArc(Round(far), at - wide / 2, wide); path.AddArc(Round(near), at + wide / 2, -wide); path.CloseFigure(); g.FillPath(on ? chosen : plain, path); g.DrawPath(gap, path);
+                Key(at, wide, near + 2, far - 2, 12, on ? lit : rim, 0); if (!on) Key(at, wide, near + 2, far - 2, 12, glass, 1);
                 double a = at * Math.PI / 180; float x = c + (float)Math.Cos(a) * label * _k, y = c + (float)Math.Sin(a) * label * _k, w = 96 * _k;
-                g.DrawString(item.Glyph, sign, on ? dark : chosen, new RectangleF(x - w / 2, y - 32 * _k, w, 28 * _k), middle); g.DrawString(item.Title, name, on ? dark : ink, new RectangleF(x - w / 2, y, w, 38 * _k), words);
+                g.DrawString(item.Glyph, sign, on ? dark : ink, new RectangleF(x - w / 2, y - 32 * _k, w, 28 * _k), middle); g.DrawString(item.Title, name, on ? dark : ink, new RectangleF(x - w / 2, y, w, 38 * _k), words);
             }
-            g.FillEllipse(hub, Round(Centre)); g.DrawEllipse(edge, Round(Centre));
+            // A slice with round corners: drawn smaller by the corner and then around with a round pen of that width, its sides parallel to its neighbours'.
+            void Key(float at, float wide, float near, float far, float round, Brush fill, float inset)
+            {
+                float r = round - inset, side = 2.5f + inset + r; float Off(float radius) => (float)(Math.Asin(side / radius) * 180 / Math.PI);
+                float a1 = far - inset - r, a2 = near + inset + r, o1 = Off(a1), o2 = Off(a2);
+                using var path = new GraphicsPath(); path.AddArc(Round(a1), at - wide / 2 + o1, wide - 2 * o1); path.AddArc(Round(a2), at + wide / 2 - o2, -(wide - 2 * o2)); path.CloseFigure();
+                using var pen = new Pen(fill, 2 * r * _k) { LineJoin = LineJoin.Round }; g.FillPath(fill, path); g.DrawPath(pen, path);
+            }
+            g.FillEllipse(rim, Round(Inner - 3)); g.FillEllipse(glass, Round(Inner - 4));
+            for (int t = 0; t < 72; t++)
+            {
+                double a = (t * 5 - 90) * Math.PI / 180; bool near = _on is { } p && Math.Abs((t * 5 - p * sweep + 540) % 360 - 180) <= sweep / 2 - 2; using var tick = new Pen(near ? Yellow : Theme.Paper3, 1.6f * _k) { StartCap = LineCap.Round, EndCap = LineCap.Round };
+                g.DrawLine(tick, c + (float)Math.Cos(a) * (Centre - 3) * _k, c + (float)Math.Sin(a) * (Centre - 3) * _k, c + (float)Math.Cos(a) * (Centre + 3) * _k, c + (float)Math.Sin(a) * (Centre + 3) * _k);
+            }
             float top = c - (_on is null ? 26 : 40) * _k; const int wide = 136;
-            if (Chosen is { } o) { g.DrawString(o.Title, title, chosen, new RectangleF(c - wide / 2f * _k, top, wide * _k, 46 * _k), words); top += 42 * _k; }
+            if (Chosen is { } o) { g.DrawString(o.Title, title, ink, new RectangleF(c - wide / 2f * _k, top, wide * _k, 46 * _k), words); top += 42 * _k; }
             using var figures = new StringFormat { Alignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter };
             g.DrawString(_temps.Text, _on is null ? title : small, _on is null ? ink : soft, new RectangleF(c - wide / 2f * _k, top, wide * _k, 50 * _k), figures); int rows = _temps.Text.Count(ch => ch == '\n') + 1;
             if (_temps.Time is { } time) g.DrawString(time, small, soft, new RectangleF(c - wide / 2f * _k, top + rows * (_on is null ? 25 : 18) * _k, wide * _k, 22 * _k), words);
