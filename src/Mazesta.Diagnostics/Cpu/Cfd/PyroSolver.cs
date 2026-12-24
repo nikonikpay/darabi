@@ -8,8 +8,9 @@ namespace Mazesta.Diagnostics.Cpu.Cfd;
 /// accelerations grow with it, so a finer grid solves the same explosion in more detail.</param>
 /// <param name="Detail">More debris flies and its young pieces burn, and finer eddies are added to the hot gas.</param>
 /// <param name="Rocks">The burning rocks each charge throws (PyroRocks.cs); none by default.</param>
+/// <param name="Fine">Cubic advection and a cache-blocked, over-relaxed pressure solve (PyroFine.cs); the width is then a multiple of 8 and the pressure sweeps of 4.</param>
 /// <param name="RockDelay">The steps from a charge to its first rock; the others follow over the next <paramref name="RockSpread"/>.</param>
-public sealed record PyroSetup(int Nx, int Ny, int Nz, float X, float Y, float Z, float Radius, int Period = 320, Func<int, int, int, bool>? Solid = null, int Pressure = 60, float Scale = 1, bool Detail = false, int Rocks = 0, int RockDelay = 0, int RockSpread = 1);
+public sealed record PyroSetup(int Nx, int Ny, int Nz, float X, float Y, float Z, float Radius, int Period = 320, Func<int, int, int, bool>? Solid = null, int Pressure = 60, float Scale = 1, bool Detail = false, int Rocks = 0, int RockDelay = 0, int RockSpread = 1, bool Fine = false);
 
 /// <param name="Residual">How much of the divergence the combustion does not ask for is left after the pressure solve, over what there was
 /// before it (a root of the mean square), in the last step.</param>
@@ -65,22 +66,26 @@ public sealed unsafe partial class PyroSolver : IDisposable
     public int Age => (int)(StepsDone % _s.Period);
     public PinnedCrew Crew => _crew;
     public int Iterations => _s.Pressure;
-    private const int Arrays = 3 * State + 13 + 6;
-    public static long Bytes(int nx, int ny, int nz) => Arrays * (long)SpanOf(nx, ny, nz) * sizeof(float);
+    private const int Arrays = 3 * State + 13 + 6, FineArrays = 2 * State + 2 + 13 + 6;
+    private int Held => _s.Fine ? FineArrays : Arrays;
+    public static long Bytes(int nx, int ny, int nz, bool fine = false) => (fine ? FineArrays : Arrays) * (long)SpanOf(nx, ny, nz) * sizeof(float);
     private static nint SpanOf(int nx, int ny, int nz) => ((nint)(nx + 2) * (ny + 2) * (nz + 2) + 8 + 1023) / 1024 * 1024 + 48;
 
     public PyroSolver(PyroSetup setup, IReadOnlyList<(ushort Group, ulong Mask)>? processors = null)
     {
         if (setup.Nx < 8 || setup.Ny < 8 || setup.Nz < 8 || setup.Pressure % 2 != 0) throw new ArgumentException("The box is at least 8 cells each way, the pressure iterations an even number.", nameof(setup));
+        if (setup.Fine && (setup.Nx % 8 != 0 || setup.Pressure % Deep != 0)) throw new ArgumentException("The fine solver takes a width of whole vectors and whole blocks of sweeps.", nameof(setup));
         _s = setup; _px = setup.Nx + 2; _py = setup.Ny + 2; _rows = setup.Ny * setup.Nz; _span = SpanOf(setup.Nx, setup.Ny, setup.Nz);
         _before = new double[_rows]; _after = new double[_rows]; _plain = new bool[_rows]; _heart = new double[4 * _rows];
-        _memory = (float*)FreshMemory.Allocate(Arrays * _span * sizeof(float));
+        _over = setup.Fine ? Factors(setup.Pressure) : []; _memory = (float*)FreshMemory.Allocate(Held * _span * sizeof(float));
         int n = 0; float* Next() => _memory + n++ * _span;
-        for (int k = 0; k < State; k++) { _a[k] = Next(); _b[k] = Next(); _c[k] = Next(); }
+        for (int k = 0; k < State; k++) { _a[k] = Next(); _b[k] = Next(); if (!setup.Fine) _c[k] = Next(); }
         _phi = Next(); _div = Next(); _p0 = Next(); _p1 = Next(); _wx = Next(); _wy = Next(); _wz = Next(); _wm = Next(); _solid = Next(); _inv = Next(); _fx = Next(); _fy = Next(); _fz = Next();
         for (int k = 0; k < 6; k++) _w6[k] = Next();
+        if (setup.Fine) { _q0 = Next(); _q1 = Next(); }
         _loose = new float[setup.Nx * setup.Nz];
-        try { _crew = new PinnedCrew(processors); _crew.Run(Initialise); }
+        _desk = [];
+        try { _crew = new PinnedCrew(processors, setup.Fine); if (setup.Fine) _desk = new nint[_crew.Count]; _crew.Run(Initialise); }
         catch { Dispose(); throw; }
         _stones = new Stone[setup.Rocks]; FindBody();
         Launch();
@@ -92,6 +97,7 @@ public sealed unsafe partial class PyroSolver : IDisposable
 
     private void Initialise(int worker)
     {
+        if (_s.Fine) _desk[worker] = (nint)FreshMemory.Allocate(2 * Wide * High * Far * sizeof(float));
         // The padded box, slab by slab; the sides and top outside it are open air (pressure 0), the floor and obstacles solid.
         var (from, to) = _crew.Share(worker, Nz + 2);
         for (int z = from - 1; z < to - 1; z++)
@@ -99,7 +105,7 @@ public sealed unsafe partial class PyroSolver : IDisposable
                 for (int x = -1; x <= Nx; x++)
                 {
                     nint i = At(x, y, z);
-                    for (int k = 0; k < Arrays; k++) _memory[k * _span + i] = 0;
+                    for (int k = 0; k < Held; k++) _memory[k * _span + i] = 0;
                     bool inside = (uint)x < Nx && (uint)y < Ny && (uint)z < Nz;
                     _solid[i] = IsFloorOrObstacle(x, y, z) ? 1 : 0;
                     if (!inside || _solid[i] != 0) continue;
@@ -230,9 +236,9 @@ public sealed unsafe partial class PyroSolver : IDisposable
         if (StepsDone > 0 && Age == 0) { Pass(Charge); if (worker == 0) Launch(); _crew.Meet(); }
         Lap(2);
         // Advection, forward then back for the correction.
-        Pass(AdvectForward);
-        Pass(AdvectCorrect);
-        if (worker == 0) for (int k = 0; k < State; k++) { var t = _a[k]; _a[k] = _c[k]; _c[k] = t; }
+        if (_s.Fine) Pass(AdvectFine); else { Pass(AdvectForward); Pass(AdvectCorrect); }
+        var carried = _s.Fine ? _b : _c;
+        if (worker == 0) for (int k = 0; k < State; k++) { var t = _a[k]; _a[k] = carried[k]; carried[k] = t; }
         _crew.Meet();
         Lap(0);
         Pass(Burn);
@@ -242,7 +248,8 @@ public sealed unsafe partial class PyroSolver : IDisposable
         Pass(Ground);
         Pass(r => Divergence(r, _before));
         Lap(2);
-        for (int it = 0; it < _s.Pressure; it++)
+        if (_s.Fine) SolveFine(worker);
+        else for (int it = 0; it < _s.Pressure; it++)
         {
             float* src = (it & 1) == 0 ? _p0 : _p1, dst = (it & 1) == 0 ? _p1 : _p0;
             nint from = (nint)src, to = (nint)dst;
@@ -392,7 +399,7 @@ public sealed unsafe partial class PyroSolver : IDisposable
                 // Eddies finer than the swirl the grid keeps, in the hot gas only (in cold smoke they frayed it into haze): each octave
                 // twice as fine, weaker and quicker to change than the one before.
                 float hot = _a[T][i];
-                if (hot > 0.05f)
+                if (hot > 0.05f && !_s.Fine)
                 {
                     float k = Noise * _s.Scale * MathF.Min(1, hot), fine = q, drift = t;
                     for (int octave = 0; octave < (_s.Detail ? Eddies : 1); octave++, k *= 0.5f, fine *= 2.1f, drift *= 1.6f)
@@ -588,5 +595,5 @@ public sealed unsafe partial class PyroSolver : IDisposable
         return all;
     }
 
-    public void Dispose() { if (_memory == null) return; _crew?.Dispose(); FreshMemory.Free(_memory); _memory = null; }
+    public void Dispose() { if (_memory == null) return; _crew?.Dispose(); foreach (nint d in _desk) FreshMemory.Free((void*)d); FreshMemory.Free(_memory); _memory = null; }
 }

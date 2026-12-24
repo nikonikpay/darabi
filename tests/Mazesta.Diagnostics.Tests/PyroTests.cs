@@ -12,6 +12,21 @@ public class PyroTests(ITestOutputHelper output)
     [Fact] public void The_explosion_is_the_same_bits_on_one_thread_and_on_all()
         => Assert.Equal(CfdCases.PyroReference(), CfdCases.PyroCheck(PinnedCrew.AllProcessors()));
 
+    [Fact] public void The_professional_explosion_is_the_same_bits_on_one_thread_and_on_all()
+        => Assert.Equal(CfdCases.FinePyroReference(), CfdCases.FinePyroCheck(PinnedCrew.AllProcessors()));
+
+    /// <summary>The sizes earlier records were made with keep their work to the last bit: their check cases' states before the professional
+    /// size came.</summary>
+    [Fact] public void The_older_sizes_are_unchanged()
+        => Assert.Equal((0x9EFD199DDB6BC1FBul, 0x79ACBB081B4C38DAul), (CfdCases.PyroReference(), CfdCases.WaterReference()));
+
+    [Fact] public void The_professional_explosion_leaves_hardly_any_divergence()
+    {
+        using var s = new PyroSolver(Small with { Fine = true, Pressure = 80, Detail = true });
+        double worst = 0; for (int i = 0; i < 60; i++) { s.Step(1); worst = Math.Max(worst, s.Measure().Residual); }
+        output.WriteLine($"most divergence left {worst:P2}"); Assert.Null(CfdCases.Wrong(s.Measure(), CfdCases.FineTolerance)); Assert.True(worst < CfdCases.FineTolerance);
+    }
+
     [Fact] public void The_fireball_burns_expands_and_rises_and_the_pressure_solve_holds_the_divergence()
     {
         using var s = new PyroSolver(Small);

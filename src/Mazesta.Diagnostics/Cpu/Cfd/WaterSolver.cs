@@ -10,7 +10,13 @@ namespace Mazesta.Diagnostics.Cpu.Cfd;
 /// accelerations are left out: at the benchmark's pace they beat its weak gravity at the logo's ends, and water stood up under the
 /// raised end's ceiling.</param>
 /// <param name="Unfed">So many of the smallest parts have no inlet: they keep the water they start with.</param>
-public sealed record WaterVessel(int Width, int Height, int Depth, Func<int, int, bool> Open, double Full = 0.97, float Gravity = 0.012f, float Tilt = 0, int TiltPeriod = 0, int Unfed = 0);
+public sealed record WaterVessel(int Width, int Height, int Depth, Func<int, int, bool> Open, double Full = 0.97, float Gravity = 0.012f, float Tilt = 0, int TiltPeriod = 0, int Unfed = 0)
+{
+    /// <summary>An open tank instead (WaterTank.cs): the cells full of water at the start; nothing is poured in.</summary>
+    public Func<int, int, int, bool>? Start { get; init; }
+    /// <summary>The cells of the tank taken by a solid body.</summary>
+    public Func<int, int, int, bool>? Solid { get; init; }
+}
 
 /// <summary>One separate hollow part of the vessel: how much it holds, where its inlet's sheet of water leaves (its upper left corner)
 /// and whether it has an inlet.</summary>
@@ -29,7 +35,7 @@ public readonly record struct WaterState(int Particles, double Fill, double TopS
 /// particle gathers from its neighbours in that order: the same bits whatever the thread count. The vector code is 256 bits wide on every
 /// machine (in software where the processor has no AVX), with plain IEEE operations only.
 /// </summary>
-public sealed unsafe class WaterSolver : IDisposable
+public sealed unsafe partial class WaterSolver : IDisposable
 {
     private const float H = 1.3f, Support = 2 * H, InletSpeed = 1.6f, Sound = 16, Viscosity = 0.12f;
     private const float Dt = 0.25f * H / (Sound + InletSpeed);
@@ -75,7 +81,8 @@ public sealed unsafe class WaterSolver : IDisposable
         (_partOf, var parts) = Split(_open, w, h);
         var unfed = Enumerable.Range(0, parts.Count).OrderBy(i => parts[i].Columns).Take(vessel.Unfed).ToHashSet();
         Parts = [.. parts.Select((p, i) => p with { Fed = !unfed.Contains(i) })];
-        _capacity = Parts.Sum(p => p.Columns) * d; _held = new int[Parts.Count]; _taken = new bool[h * d * Parts.Count];
+        _start = Cells(vessel.Start, w, h, d); _solid = Cells(vessel.Solid, w, h, d);
+        _capacity = _start?.Count(c => c) ?? Parts.Sum(p => p.Columns) * d; _held = new int[Parts.Count]; _taken = new bool[h * d * Parts.Count];
         if (_capacity == 0) throw new ArgumentException("The vessel has no hollow part.", nameof(vessel));
         _injectEvery = Math.Max(1, (int)MathF.Round(1 / (InletSpeed * Dt)));   // a new layer each time the last one has moved a spacing
         _cx = (int)(w / Support) + 1; _cy = (int)(h / Support) + 1; _cz = (int)(d / Support) + 1;
@@ -88,7 +95,7 @@ public sealed unsafe class WaterSolver : IDisposable
         _x = Next(ref n); _y = Next(ref n); _z = Next(ref n); _u = Next(ref n); _w = Next(ref n); _s = Next(ref n); _part = Next(ref n);
         _x2 = Next(ref n); _y2 = Next(ref n); _z2 = Next(ref n); _u2 = Next(ref n); _w2 = Next(ref n); _s2 = Next(ref n); _part2 = Next(ref n);
         _rho = Next(ref n); _p = Next(ref n); _ax = Next(ref n); _ay = Next(ref n); _az = Next(ref n);
-        try { _crew = new PinnedCrew(processors); }
+        try { _crew = new PinnedCrew(processors, _start is not null); }
         catch { Dispose(); throw; }
         _cellOf = new int[room]; _cellStart = new int[_cx * _cy * _cz + 1];
         _histogram = [.. Enumerable.Range(0, _crew.Count).Select(_ => new int[_cx * _cy * _cz])];
@@ -96,7 +103,7 @@ public sealed unsafe class WaterSolver : IDisposable
         _near = [.. Enumerable.Range(0, _crew.Count).Select(_ => new int[_crew.Count])];
         // Each thread writes its share of the particles' memory first, so on several memory nodes it lies by the thread that works on it.
         _crew.Run(worker => { var (a, b) = _crew.Share(worker, (int)stride); for (int k = 0; k < 19; k++) new Span<float>(_memory + k * stride + a, b - a).Clear(); });
-        Fill(prefill);
+        if (_start is null) Fill(prefill); else FillTank();
     }
 
     /// <summary>The separate hollow parts (cells joined edge to edge) and each one's inlet: its upper left corner, the first column clear of
@@ -231,7 +238,7 @@ public sealed unsafe class WaterSolver : IDisposable
     {
         long mark = Stopwatch.GetTimestamp();
         void Lap(int part) { if (worker != 0) return; long now = Stopwatch.GetTimestamp(); _spent[part] += now - mark; mark = now; }
-        bool pour = StepsDone % _injectEvery == 0;
+        bool pour = _start is null && StepsDone % _injectEvery == 0;
         if (pour)
         {
             if (worker == 0) Array.Clear(_taken);
@@ -254,7 +261,7 @@ public sealed unsafe class WaterSolver : IDisposable
         _crew.Each(worker, _count, Force);
         _crew.Meet();
         Lap(1);
-        _crew.Each(worker, _count, Move);
+        _crew.Each(worker, _count, _start is null ? Move : MoveInTank);
         _crew.Meet();
         if (worker == 0) { Pairs += _pairsBy.Sum(); ParticleSteps += _count; StepsDone++; }
         _crew.Meet();
@@ -435,7 +442,7 @@ public sealed unsafe class WaterSolver : IDisposable
         for (int i = 0; i < _count; i++)
         {
             var p = Particle(i);
-            if (!float.IsFinite(p.X + p.Y + p.Z + p.Speed) || !IsOpen((int)p.X, (int)p.Y) || p.Z < 0 || p.Z > _v.Depth) { outside++; continue; }
+            if (!float.IsFinite(p.X + p.Y + p.Z + p.Speed) || !IsOpen((int)p.X, (int)p.Y) || p.Z < 0 || p.Z > _v.Depth || Blocked((int)p.X, (int)p.Y, (int)p.Z)) { outside++; continue; }
             fastest = Math.Max(fastest, p.Speed); if (StepsDone > 0) densest = Math.Max(densest, _rho[i] / _rest);
         }
         return new(_count, (double)_count / _capacity, fastest, densest, outside);

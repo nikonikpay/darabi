@@ -59,4 +59,19 @@ public class WaterTests(ITestOutputHelper output)
 
     [Fact] public void The_water_is_the_same_bits_on_one_thread_and_on_all()
         => Assert.Equal(CfdCases.WaterReference(), CfdCases.WaterCheck(PinnedCrew.AllProcessors()));
+
+    [Fact] public void The_tank_is_the_same_bits_on_one_thread_and_on_all()
+        => Assert.Equal(CfdCases.TankReference(), CfdCases.TankCheck(PinnedCrew.AllProcessors()));
+
+    [Fact] public void A_dam_bursts_over_a_block_and_the_water_stays_in_the_tank_and_out_of_the_block()
+    {
+        static bool Block(int x, int y, int z) => x is >= 30 and < 36 && y < 14 && z is >= 6 and < 18;
+        using var s = new WaterSolver(new(60, 40, 24, (_, _) => true, Gravity: 0.15f) { Start = (x, y, z) => x < 18 && y < 28, Solid = Block });
+        int start = s.Particles; Assert.Equal(18 * 28 * 24, start);
+        s.Step(1500); var state = s.Measure(); int past = 0, inside = 0;
+        for (int i = 0; i < s.Particles; i++) { var p = s.Particle(i); if (p.X > 36) past++; if (Block((int)p.X, (int)p.Y, (int)p.Z)) inside++; }
+        output.WriteLine($"{past} of {start} past the block, top speed {state.TopSpeed:F2}, top density {state.TopDensity:F3}, outside {state.Outside}");
+        Assert.Null(CfdCases.Wrong(state)); Assert.Equal((start, 0), (s.Particles, inside));
+        Assert.True(past > start / 10, "the wave does not pass the block");
+    }
 }
