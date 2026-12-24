@@ -72,9 +72,9 @@
     "semantic_hash": ""
   },
   "src/Mazesta.Core/Ai/AppGuide.cs": {
-    "mtime": 1798135537.5442767,
-    "seen": 1798139053.4227498,
-    "ast_hash": "932ed125047203ccfdb5cd99cec44980",
+    "mtime": 1798140703.5673554,
+    "seen": 1798141223.240873,
+    "ast_hash": "ce6efbf6a973cfaa8a5b49cc5e21f437",
     "semantic_hash": ""
   },
   "src/Mazesta.Core/Ai/MazestaCompany.cs": {
@@ -2748,9 +2748,9 @@
     "semantic_hash": "6d26468110cd3d88e4933416a922e019"
   },
   "site/mazesta-connect/mazesta-connect.php": {
-    "mtime": 1798137429.0265563,
-    "seen": 1798139053.4224849,
-    "ast_hash": "e2eb691c3e0d2009fa0a0db415a26a81",
+    "mtime": 1798140703.499294,
+    "seen": 1798141223.2404895,
+    "ast_hash": "4cae625f51876f95660f6d26e73e4df8",
     "semantic_hash": ""
   },
   "src/Mazesta.Core/Inventory/Ddr5Spd.cs": {
@@ -2928,9 +2928,9 @@
     "semantic_hash": ""
   },
   "src/Mazesta.App/WebBridge.AssistantTools.cs": {
-    "mtime": 1798135514.2323327,
-    "seen": 1798139053.4225338,
-    "ast_hash": "f599225ae4ded1065b85fb936ce04f3c",
+    "mtime": 1798140703.5627732,
+    "seen": 1798141223.2405765,
+    "ast_hash": "9bf9f08fb70d1c8414120831db9059a4",
     "semantic_hash": ""
   },
   "src/Mazesta.App/WebBridge.Battery.cs": {
@@ -3114,9 +3114,9 @@
     "semantic_hash": ""
   },
   "src/Mazesta.App/wwwroot/js/demo-strings.json": {
-    "mtime": 1798136338.9653559,
-    "seen": 1798139053.4226093,
-    "ast_hash": "bf1b1470a8374303bef2dd00b821e2db",
+    "mtime": 1798140703.566347,
+    "seen": 1798141223.2407107,
+    "ast_hash": "a097c13140f880aa1e9f69fcd74aceaf",
     "semantic_hash": ""
   },
   "src/Mazesta.App/wwwroot/js/demo.js": {
@@ -3732,9 +3732,9 @@
     "semantic_hash": ""
   },
   "site/mazesta-connect/includes/class-mazesta-connect.php": {
-    "mtime": 1798135514.2298021,
-    "seen": 1798139053.4224353,
-    "ast_hash": "c86e8e876b431bb963a9ff1bb0955b4e",
+    "mtime": 1798140703.5359888,
+    "seen": 1798141223.2404177,
+    "ast_hash": "8f029c4bf30b0019fc7bd7b7ce923e4f",
     "semantic_hash": ""
   },
   "site/mazesta-connect/includes/class-mzc-admin.php": {
@@ -3798,9 +3798,9 @@
     "semantic_hash": ""
   },
   "site/mazesta-connect/includes/data-labels.php": {
-    "mtime": 1798135514.2308345,
-    "seen": 1798139053.4224832,
-    "ast_hash": "025064576c35b53cc0e1f1d46f13a780",
+    "mtime": 1798140703.5364895,
+    "seen": 1798141223.2404866,
+    "ast_hash": "de65434d386c8c9239581421eac21e78",
     "semantic_hash": ""
   },
   "site/tools/export_old_crm.py": {
@@ -5880,15 +5880,15 @@
     "semantic_hash": ""
   },
   "src/Mazesta.Diagnostics.Gpu/Cfd/BlastScene.cs": {
-    "mtime": 1798133678.9850187,
-    "seen": 1798139053.4230707,
-    "ast_hash": "ae67c326b294e6a27c33d3589ce6ff9f",
+    "mtime": 1798140703.5760067,
+    "seen": 1798141223.2413156,
+    "ast_hash": "352b1d28ba6cf392d8aa8a0d536876c1",
     "semantic_hash": ""
   },
   "src/Mazesta.Diagnostics.Gpu/Cfd/Canvas3D.cs": {
-    "mtime": 1798134661.3562877,
-    "seen": 1798139053.4230733,
-    "ast_hash": "ec9eb0e4a63ad5facf5ca38a83f8042f",
+    "mtime": 1798140703.5760067,
+    "seen": 1798141223.241317,
+    "ast_hash": "973cb77fde890b9a9343fd403e28dd34",
     "semantic_hash": ""
   },
   "src/Mazesta.Diagnostics.Gpu/Cfd/CfdLogo.cs": {
@@ -5898,21 +5898,21 @@
     "semantic_hash": ""
   },
   "src/Mazesta.Diagnostics.Gpu/Cfd/CfdSceneBenchmark.cs": {
-    "mtime": 1798135537.5453577,
-    "seen": 1798139053.423076,
-    "ast_hash": "963088b5d9e54839da3126e64af85f5a",
+    "mtime": 1798140703.5770104,
+    "seen": 1798141223.2413197,
+    "ast_hash": "1a0370a72b7aed23c508b9ab2f075b46",
     "semantic_hash": ""
   },
   "src/Mazesta.Diagnostics.Gpu/Cfd/CfdScenes.cs": {
-    "mtime": 1798135047.3606374,
-    "seen": 1798139053.4230773,
-    "ast_hash": "4c73cab22d11a5f90d08bc726fd837b3",
+    "mtime": 1798140703.577513,
+    "seen": 1798141223.2413213,
+    "ast_hash": "31a4f3fc920d4704a9023dafd5290ec0",
     "semantic_hash": ""
   },
   "src/Mazesta.Diagnostics.Gpu/Cfd/CfdWindow.cs": {
-    "mtime": 1798135047.3611407,
-    "seen": 1798139053.4230783,
-    "ast_hash": "db90810e1fc228b425e636213d3e2cd0",
+    "mtime": 1798140703.578017,
+    "seen": 1798141223.2413225,
+    "ast_hash": "188fb6cbb6febf11704f02b0a2c1c57f",
     "semantic_hash": ""
   },
   "src/Mazesta.Diagnostics.Gpu/Cfd/CpuCfdExecutor.cs": {
@@ -5922,27 +5922,27 @@
     "semantic_hash": ""
   },
   "src/Mazesta.Diagnostics/Cpu/Cfd/CfdCases.cs": {
-    "mtime": 1798135047.3631487,
-    "seen": 1798139053.4232023,
-    "ast_hash": "3ab0ace1fecf8157aeca08b79887c6a6",
+    "mtime": 1798140703.605089,
+    "seen": 1798141223.2414432,
+    "ast_hash": "d4350bf34108f3dc78b320f3d7d3302b",
     "semantic_hash": ""
   },
   "src/Mazesta.Diagnostics/Cpu/Cfd/PinnedCrew.cs": {
-    "mtime": 1798133525.7828414,
-    "seen": 1798139053.4232047,
-    "ast_hash": "07ddbdc5a135b1b6f403b1c1e00fe83e",
+    "mtime": 1798140703.606094,
+    "seen": 1798141223.2414446,
+    "ast_hash": "8a4645b180918274d26d2f2fe115fa15",
     "semantic_hash": ""
   },
   "src/Mazesta.Diagnostics/Cpu/Cfd/PyroSolver.cs": {
-    "mtime": 1798133525.7823412,
-    "seen": 1798139053.4232101,
-    "ast_hash": "c2efed34020515e4f24b2625011f6ad9",
+    "mtime": 1798140703.6066227,
+    "seen": 1798141223.2414477,
+    "ast_hash": "7a182438281797345d1a5e882346efab",
     "semantic_hash": ""
   },
   "src/Mazesta.Diagnostics/Cpu/Cfd/WaterSolver.cs": {
-    "mtime": 1798134661.355284,
-    "seen": 1798139053.4232118,
-    "ast_hash": "169f2a02ee0edf11a10ab26024adbe60",
+    "mtime": 1798140703.6071217,
+    "seen": 1798141223.2414489,
+    "ast_hash": "4c7f84c8461c8fa6e114feee01150dbd",
     "semantic_hash": ""
   },
   "tests/Mazesta.Diagnostics.Gpu.Tests/BlackbodyTests.cs": {
@@ -5958,21 +5958,21 @@
     "semantic_hash": ""
   },
   "tests/Mazesta.Diagnostics.Tests/PyroTests.cs": {
-    "mtime": 1798135264.9479413,
-    "seen": 1798139053.423883,
-    "ast_hash": "66f88e1e512d71e9835604562776b4b7",
+    "mtime": 1798140703.608123,
+    "seen": 1798141223.2422965,
+    "ast_hash": "c9e7efccb7ecbeec6d82e3d0411e3002",
     "semantic_hash": ""
   },
   "tests/Mazesta.Diagnostics.Tests/WaterTests.cs": {
-    "mtime": 1798135047.3636649,
-    "seen": 1798139053.423914,
-    "ast_hash": "643623e982399dc0c4e009a54323c5b9",
+    "mtime": 1798140703.608626,
+    "seen": 1798141223.242344,
+    "ast_hash": "1d997df82760bebfbc87ec36e0b5e0e4",
     "semantic_hash": ""
   },
   "docs/VERIFICATION-CFD.md": {
-    "mtime": 1798137429.3997805,
-    "seen": 1798139053.4241545,
-    "ast_hash": "7d287d7cd5cdfe6e9d13534c8e434344",
+    "mtime": 1798140703.4786518,
+    "seen": 1798141223.2426913,
+    "ast_hash": "eb14d5ef70be1c7d47d4944a3b90270f",
     "semantic_hash": ""
   },
   "site/mazesta-connect/includes/class-mzc-parties.php": {
@@ -6078,9 +6078,9 @@
     "semantic_hash": ""
   },
   "src/Mazesta.Diagnostics.Gpu/Cfd/WaterSurface.cs": {
-    "mtime": 1798135448.8463302,
-    "seen": 1798139053.4230824,
-    "ast_hash": "bee66656e98cf2082fba62af280b8f4a",
+    "mtime": 1798140703.5785208,
+    "seen": 1798141223.241326,
+    "ast_hash": "9350c37b5766a2741ca5af1bc97fe97f",
     "semantic_hash": ""
   },
   "src/Mazesta.Diagnostics.Gpu/CpuReadout.cs": {
@@ -6294,9 +6294,9 @@
     "semantic_hash": ""
   },
   "tools/CfdMeasure/Program.cs": {
-    "mtime": 1798136814.5498261,
-    "seen": 1798139053.4240417,
-    "ast_hash": "03d33dce58d57d5682e8976ac219cecf",
+    "mtime": 1798140703.517386,
+    "seen": 1798141223.2425315,
+    "ast_hash": "17f00f10e0ecfc6011dab30e0ce8f7f7",
     "semantic_hash": ""
   },
   "tools/CpuRenderMeasure/CpuRenderMeasure.csproj": {
@@ -6366,8 +6366,8 @@
     "semantic_hash": ""
   },
   "docs/HANDOFF-CPU-BENCH-2026-12.md": {
-    "mtime": 1797276428.956317,
-    "seen": 1797756778.1212409,
+    "mtime": 1798140703.445995,
+    "seen": 1798141223.2426615,
     "ast_hash": "094bec11ebb83ab0be3016a7dcac1552",
     "semantic_hash": ""
   },
@@ -7415,30 +7415,6 @@
     "ast_hash": "df18d13e1dba91b929918806cb587005",
     "semantic_hash": ""
   },
-  "src/Mazesta.Diagnostics.Gpu/Cfd/BlastStage.cs": {
-    "mtime": 1798135047.362143,
-    "seen": 1798139053.4230719,
-    "ast_hash": "93ace5af06a90c633b8ae995a2a828fa",
-    "semantic_hash": ""
-  },
-  "src/Mazesta.Diagnostics.Gpu/Cfd/WaterStage.cs": {
-    "mtime": 1798135959.6388,
-    "seen": 1798139053.4230807,
-    "ast_hash": "ee49b2436c1d3dc4f2d78cdac8025148",
-    "semantic_hash": ""
-  },
-  "src/Mazesta.Diagnostics/Cpu/Cfd/PyroFine.cs": {
-    "mtime": 1798137304.006541,
-    "seen": 1798139053.423206,
-    "ast_hash": "b381eb0ce2b86f4bc026866c55a173f0",
-    "semantic_hash": ""
-  },
-  "src/Mazesta.Diagnostics/Cpu/Cfd/WaterTank.cs": {
-    "mtime": 1798134661.4052184,
-    "seen": 1798139053.423213,
-    "ast_hash": "f72a07325acc47647b95e8c45b621ce5",
-    "semantic_hash": ""
-  },
   "src/Mazesta.Diagnostics/FullSpeed.cs": {
     "mtime": 1798104334.036937,
     "seen": 1798139053.4232647,
@@ -7470,9 +7446,9 @@
     "semantic_hash": ""
   },
   "tools/CfdMeasure/Accuracy.cs": {
-    "mtime": 1798137447.2739449,
-    "seen": 1798139053.4240391,
-    "ast_hash": "b0907efe4bb4980841ce035db7308282",
+    "mtime": 1798140703.5163815,
+    "seen": 1798141223.242527,
+    "ast_hash": "7142d8ecdf1e12068089d97e0456b972",
     "semantic_hash": ""
   },
   "docs/design/redesign/redesign.html": {
