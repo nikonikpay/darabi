@@ -24,7 +24,7 @@
   --rule-2: #404750;
   --yellow: #ffda35;
   /* The yellow as text, a notch or a focus ring: the brand yellow on graphite, a dark gold on cream (yellow text cannot be read there). */
-  --accent: var(--yellow);
+  --accent: var(--yellow); --plot: var(--yellow);
   /* The wash of a hover or a hairline: white on graphite, black on cream. */
   --w: 255 255 255;
   --yellow-deep: #e2bd00;
@@ -70,7 +70,7 @@
   --ink: #eae7df; --ink-2: #fcfaf4; --ink-3: #f1eee5; --ink-4: #dcd9cf; --side: #f6f3eb; --well: #fffdf7;
   --paper: #202625; --paper-2: #454845; --paper-3: #5e625f; --rule: #d6d3ca; --rule-2: #c3bfb4;
   --yellow: #ffd533; --yellow-deep: #e0b100; --yellow-soft: rgb(220 165 1 / 0.18); --on-yellow: #17191b; --on-yellow-2: #4d4000;
-  --accent: #805500; --w: 0 0 0;
+  --accent: #805500; --plot: #e3b000; --w: 0 0 0;
   --pass: #0a7a5f; --fail: #b3361a; --warn: #946000;
   --c-cpu: #1f64c4; --c-gpu: #c8472b; --c-ram: #0a7f8c; --c-storage: #b85410; --c-net: #c0307d; --c-board: #7a6a45; --c-power: #a67800; --c-tool: #4a6482;
   --shadow: 0 1px 0 rgb(var(--w) / 0.8) inset;
@@ -634,10 +634,10 @@ body.popout .chart { height: 100%; min-height: 120px; }
 .curve .grid line { stroke: var(--rule); }
 .curve .axis text { fill: var(--paper-3); font: 500 11px var(--lat); }
 .curve .stock { fill: none; stroke: var(--paper-3); stroke-width: 1.5; stroke-dasharray: 4 5; }
-.curve .tuned { fill: none; stroke: var(--yellow); stroke-width: 2.5; stroke-linejoin: round; }
-.curve .pt { fill: var(--ink); stroke: var(--yellow); stroke-width: 2; cursor: ns-resize; transition: r var(--fast); }
-.curve .pt:hover, .curve .pt.hot { fill: var(--yellow); r: 7; }
-.curve .cap { stroke: var(--yellow); stroke-width: 1; stroke-dasharray: 2 4; cursor: ns-resize; }
+.curve .tuned { fill: none; stroke: var(--plot); stroke-width: 2.5; stroke-linejoin: round; }
+.curve .pt { fill: var(--ink); stroke: var(--plot); stroke-width: 2; cursor: ns-resize; transition: r var(--fast); }
+.curve .pt:hover, .curve .pt.hot { fill: var(--plot); r: 7; }
+.curve .cap { stroke: var(--plot); stroke-width: 1; stroke-dasharray: 2 4; cursor: ns-resize; }
 .curve .cap-hit { stroke: transparent; stroke-width: 14; cursor: ns-resize; }
 .curve .cap-tag rect { fill: var(--yellow); } .curve .cap-tag text { fill: var(--on-yellow); font: 800 11px var(--lat); }
 .curve .livept { fill: var(--paper); } .curve .livering { fill: none; stroke: var(--paper); stroke-width: 1.5; }
@@ -1057,7 +1057,6 @@ body.popout .chart { height: 100%; min-height: 120px; }
 .panel select.field { background-image: linear-gradient(45deg, transparent 50%, var(--hue) 50%), linear-gradient(-45deg, transparent 50%, var(--hue) 50%); }
 .panel .seg button[aria-pressed="true"] { background: var(--hue); color: var(--ink); }
 .panel .progress > i { background: var(--hue); }
-.panel .range { --yellow: var(--hue); }
 .panel .check:checked, .panel .check:indeterminate { background: var(--hue); border-color: var(--hue); }
 .panel .console { background: var(--ink); border-color: color-mix(in oklab, var(--hue) 18%, var(--rule)); height: auto; min-height: 64px; max-height: 320px; }
 .panel .console:empty::before { content: attr(data-empty); color: var(--paper-3); font-family: var(--fa); direction: rtl; display: block; text-align: start; }
@@ -1106,10 +1105,6 @@ body.popout .chart { height: 100%; min-height: 120px; }
 .panel .report:last-child { border-bottom: 0; }
 .panel .findings li { font-size: 12px; }
 .findings.notes li { color: var(--paper-3); }
-/* Tuning inside panels: the curve and the sliders wear the GPU hue. */
-.p-gpu .curve .tuned { stroke: var(--hue); } .p-gpu .curve .pt { stroke: var(--hue); } .p-gpu .curve .pt:hover, .p-gpu .curve .pt.hot { fill: var(--hue); }
-.p-gpu .curve .cap { stroke: var(--hue); } .p-gpu .curve .cap-tag rect { fill: var(--hue); } .p-gpu .curve .cap-tag text { fill: var(--ink); }
-.panel .estimate { background: var(--hue); color: var(--ink); }
 .pill svg { width: 12px; height: 12px; stroke: currentColor; vertical-align: -1px; }
 
 /* ———— Windows tweaks (WinUtil's list): ticked rows in two panels, switches for preferences, the DNS choice ———— */
@@ -1787,8 +1782,8 @@ body.popout .chart { height: 100%; min-height: 120px; }
 .fan-held { display: block; margin-top: 10px; color: var(--hue); font-weight: 700; } .fan-held:empty { display: none; } .fan-held.fail { color: var(--bad, #ff6b5e); font-weight: 600; }
 .field.fan-profile-name { inline-size: 240px; max-inline-size: 100%; }
 .fan-curve { height: 260px; margin-top: 12px; border-radius: var(--r-well); background: var(--well); }
-.fan-curve .tuned, .fan-curve .pt { stroke: var(--hue); } .fan-curve .pt:hover, .fan-curve .pt.hot { fill: var(--hue); } .fan-curve .pt { cursor: grab; } .fan-curve .pt.hot { cursor: grabbing; }
-.fan-curve .fan-area { fill: color-mix(in srgb, var(--hue) 14%, transparent); stroke: none; }
+.fan-curve .pt { cursor: grab; } .fan-curve .pt.hot { cursor: grabbing; }
+.fan-curve .fan-area { fill: color-mix(in srgb, var(--plot) 14%, transparent); stroke: none; }
 .fan-curve .fan-floor { fill: rgb(238 75 61 / 0.07); pointer-events: none; }
 .fan-curve .fan-now { stroke: var(--paper-3); stroke-dasharray: 3 4; } .fan-curve .fan-tag { fill: var(--paper-2); font: 600 10.5px var(--lat); pointer-events: none; }
 .fan-curve.ro .pt { cursor: default; }

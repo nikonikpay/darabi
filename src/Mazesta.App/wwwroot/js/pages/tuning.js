@@ -244,7 +244,7 @@ export function mount(el) {
           h("div", { class: "curve-wrap", "data-nv": "" },
             curveInfo, editor.el,
             h("div", { class: "legend" }, h("span", {}, h("i", { style: { background: "var(--paper-3)" } }), t("Tuning_Curve_LegendStock")),
-              h("span", {}, h("i", { style: { background: "var(--hue)", height: "3px" } }), t("Tuning_Curve_LegendTuned")),
+              h("span", {}, h("i", { style: { background: "var(--plot)", height: "3px" } }), t("Tuning_Curve_LegendTuned")),
               h("span", {}, h("i", { style: { background: "var(--paper)", width: "9px", height: "9px" } }), t("Tuning_Curve_LegendLive"))),
             h("p", { class: "caption", style: { marginTop: "8px", maxWidth: "80ch" } }, t("Tuning_Curve_Hint")), estimate, curveStatus),
           manual) }),
