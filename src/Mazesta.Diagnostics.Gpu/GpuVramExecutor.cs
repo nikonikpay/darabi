@@ -1,4 +1,4 @@
-using System.Diagnostics; using ComputeSharp; using Mazesta.Core.Hardware; using Mazesta.Diagnostics.Evidence;
+using System.Diagnostics; using ComputeSharp; using Mazesta.Core.Hardware; using Mazesta.Core.Testing; using Mazesta.Diagnostics.Evidence;
 namespace Mazesta.Diagnostics.Gpu;
 
 /// <summary>
@@ -7,7 +7,8 @@ namespace Mazesta.Diagnostics.Gpu;
 /// comparison runs on the GPU and counts each difference atomically - before writing the next. Eight patterns
 /// rotate (see <see cref="VramPatternShader"/>: address and inverse, 0xAA… and 0x55…, walking 1 and 0, a stride-order write, a scramble). The budget comes from the card's live free-VRAM
 /// sensor when there is one: a buffer larger than free VRAM would silently spill into system RAM and the
-/// test would be checking the wrong memory.
+/// test would be checking the wrong memory. As with the RAM tests, a clean run is a pass only when all eight patterns were verified over enough of the
+/// memory (<see cref="Shortfall"/>); short of either it is Inconclusive.
 /// </summary>
 public sealed class GpuVramExecutor : ITestExecutor, ITestAvailability
 {
@@ -31,6 +32,11 @@ public sealed class GpuVramExecutor : ITestExecutor, ITestAvailability
         return requestedMb > 0 ? Math.Min(budget, (long)requestedMb << 20) : budget;
     }
 
+    /// <summary>What a clean run is short of: a pattern never verified, less than half of the card's memory tested, or less than the size asked for by hand
+    /// (in whole buffers). <paramref name="verified"/> counts the patterns read back, the last one included.</summary>
+    internal static ShortReason Shortfall(uint verified, long tested, long dedicatedBytes, int requestedMb)
+        => (verified >= VramPattern.Kinds ? 0 : ShortReason.Time) | (tested >= (requestedMb > 0 ? ((long)requestedMb << 20) / ChunkBytes * ChunkBytes : dedicatedBytes / 2) ? 0 : ShortReason.Coverage);
+
     public Task<TestRunResult> RunAsync(TestExecutionRequest request, CancellationToken ct)
     {
         var started = request.Clock.UtcNow;
@@ -40,10 +46,10 @@ public sealed class GpuVramExecutor : ITestExecutor, ITestAvailability
         if (device is null) return Task.FromResult(TestRunResult.Unsupported(Definition.Id, started, GpuDevices.NoGpu));
         long budget = Budget(SensorEvidence.Latest(request.Engine, HardwareKind.Gpu, SensorRole.GpuVramFree, started, GpuDevices.SensorNode(request.Engine, device.Name)), (long)device.DedicatedMemorySize, options.GetInt(SizeOption), GpuFeatures.ResidentBudgetBytes(device));
         if (budget < ChunkBytes) return Task.FromResult(TestRunResult.Unsupported(Definition.Id, started, $"Only {budget >> 20} MiB of VRAM can safely be tested; at least {ChunkBytes >> 20} MiB is needed."));
-        return Task.Run(() => Run(request, device, budget, started, ct), CancellationToken.None);
+        return Task.Run(() => Run(request, device, budget, options.GetInt(SizeOption), started, ct), CancellationToken.None);
     }
 
-    private static TestRunResult Run(TestExecutionRequest request, GraphicsDevice device, long budget, DateTimeOffset started, CancellationToken ct)
+    private static TestRunResult Run(TestExecutionRequest request, GraphicsDevice device, long budget, int requestedMb, DateTimeOffset started, CancellationToken ct)
     {
         var buffers = new List<ReadWriteBuffer<uint>>(); long errors = 0; uint passes = 0; bool refused = false; double? bandwidth = null;
         var clock = Stopwatch.StartNew();
@@ -90,7 +96,9 @@ public sealed class GpuVramExecutor : ITestExecutor, ITestAvailability
         // ComputeSharp 3.2 returns a descriptor twice after a refused allocation, so its pool throws on the last return - with the memory already freed; the finished run is not a crash.
         finally { foreach (var b in buffers) { try { b.Dispose(); } catch (InvalidOperationException) { } } }
         request.Progress?.Invoke(new TestProgress(1, "Test_Status_Running"));
-        return new(Definition.Id, errors > 0 ? TestOutcome.Failed : TestOutcome.Passed, started, request.Clock.UtcNow, errors, Describe(device, buffers.Count, passes, bandwidth, request, started, refused));
+        long tested = buffers.Count * ChunkBytes; var shortOf = errors > 0 ? 0 : Shortfall(passes + 1, tested, (long)device.DedicatedMemorySize, requestedMb);
+        return new(Definition.Id, errors > 0 ? TestOutcome.Failed : shortOf != 0 ? TestOutcome.Inconclusive : TestOutcome.Passed, started, request.Clock.UtcNow, errors, Describe(device, buffers.Count, passes, bandwidth, request, started, refused))
+        { Checks = passes + 1, Short = shortOf, TestedBytes = tested };
     }
 
     private static VramPatternShader Shader(ReadWriteBuffer<uint> buffer, ReadWriteBuffer<int> counter, int chunk, uint pass, bool verify)
@@ -112,7 +120,7 @@ public sealed class GpuVramExecutor : ITestExecutor, ITestAvailability
     private static string Describe(GraphicsDevice device, int chunks, uint passes, double? bandwidth, TestExecutionRequest request, DateTimeOffset started, bool refused)
     {
         var finished = request.Clock.UtcNow; var card = GpuDevices.SensorNode(request.Engine, device.Name);
-        return SensorEvidence.Join($"VRAM pattern test on {device.Name}", $"tested={chunks * (ChunkBytes >> 20)} MiB in {chunks} buffers", $"passes={passes}",
+        return SensorEvidence.Join($"VRAM pattern test on {device.Name}", $"tested={chunks * (ChunkBytes >> 20)} MiB of {device.DedicatedMemorySize >> 20} MiB in {chunks} buffers", $"passes={passes}",
             bandwidth is { } gb ? $"{gb:F0} GB/s" : null, refused ? $"the driver refused more VRAM after {chunks} buffers (the part it granted was tested)" : null,
             SensorEvidence.Read(request.Engine, HardwareKind.Gpu, SensorRole.GpuVramTemp, started, finished, card, null)?.Format("VRAM temperature", "°C", includeMax: true),
             SensorEvidence.Read(request.Engine, HardwareKind.Gpu, SensorRole.GpuMemoryClock, started, finished, card, null)?.Format("GPU memory clock", " MHz", includeMax: true),

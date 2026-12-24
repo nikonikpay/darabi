@@ -1,4 +1,4 @@
-using Xunit; using Mazesta.Diagnostics.Gpu;
+using Mazesta.Core.Testing; using Xunit; using Mazesta.Diagnostics.Gpu;
 namespace Mazesta.Diagnostics.Gpu.Tests;
 
 public class GpuLogicTests
@@ -42,6 +42,15 @@ public class GpuLogicTests
         Assert.Equal((long)(8 * gib * 0.8), GpuVramExecutor.Budget(null, 8 * gib));                                        // no sensor: 80 % of the dedicated memory
         Assert.Equal(1024L << 20, GpuVramExecutor.Budget(20 * 1024, 24 * gib, requestedMb: 1024));                          // a request can only lower it
         Assert.Equal((long)(4 * gib * 0.98), GpuVramExecutor.Budget(20 * 1024, 24 * gib, residentBytes: 4 * gib));          // Windows' resident budget caps it
+    }
+    [Fact] public void A_clean_vram_run_is_a_pass_only_with_every_pattern_verified_over_enough_of_the_memory()
+    {
+        long gib = 1L << 30, mib = 1L << 20;
+        Assert.Equal(ShortReason.None, GpuVramExecutor.Shortfall(8, 12 * gib, 24 * gib, 0));
+        Assert.Equal(ShortReason.Time, GpuVramExecutor.Shortfall(7, 12 * gib, 24 * gib, 0));
+        Assert.Equal(ShortReason.Coverage, GpuVramExecutor.Shortfall(8, 11 * gib, 24 * gib, 0));               // another program holds the rest
+        Assert.Equal(ShortReason.None, GpuVramExecutor.Shortfall(8, 960 * mib, 24 * gib, 1000));               // a size asked for by hand, in whole 64 MiB buffers
+        Assert.Equal(ShortReason.Time | ShortReason.Coverage, GpuVramExecutor.Shortfall(1, 512 * mib, 24 * gib, 1024));
     }
     [Fact] public void The_cpu_reference_of_the_vram_pattern_rotates_four_patterns()
     {
