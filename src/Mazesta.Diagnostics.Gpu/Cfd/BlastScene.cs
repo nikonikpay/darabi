@@ -101,26 +101,26 @@ internal sealed class BlastScene : ICfdScene
         {
             _canvas.Clear();
             _canvas.Mesh(_logo.Vertices, _logo.Indices, gold, v => new(_logoX + v.Z, _logoY + v.Y, LogoZ + LogoDeep * (high.X - v.X) / MathF.Max(1e-3f, high.X - low.X)));
-            Stones();
+            Stones(_canvas, _s);
         });
         _s.Crew.Run(Cast);
         return _canvas;
     }
 
     /// <summary>The rocks, glowing while they burn, turning as far as they have rolled.</summary>
-    private void Stones()
+    internal static void Stones(Canvas3D canvas, PyroSolver s)
     {
-        for (int i = 0; i < _s.RockCount; i++)
+        for (int i = 0; i < s.RockCount; i++)
         {
-            var rock = _s.RockAt(i); if (rock.Gone) continue;
+            var rock = s.RockAt(i); if (rock.Gone) continue;
             var turn = Quaternion.CreateFromAxisAngle(Vector3.Normalize(new(1 + i % 3, 2 + i % 5, 3 + i % 7)), rock.Turned);
             int seed = i;
-            _canvas.Mesh(Stone.Corners, Stone.Faces, Canvas3D.Mix(0x66564C, 0xFF7A18, rock.Fire * 0.7f), v =>
+            canvas.Mesh(Stone.Corners, Stone.Faces, Canvas3D.Mix(0x66564C, 0xFF7A18, rock.Fire * 0.7f), v =>
             {
                 // Rounded first, so that the two copies of a corner between faces get the same bump.
                 float bump = MathF.Sin(MathF.Round(v.X * 50) * 0.26f + MathF.Round(v.Y * 50) * 1.565f + MathF.Round(v.Z * 50) * 0.754f + seed) * 43.758f;
                 return rock.At + Vector3.Transform(v, turn) * (rock.Radius * (0.72f + 0.55f * (bump - MathF.Floor(bump))));
-            });
+            }, rock.Fire);
         }
     }
 
