@@ -4,7 +4,7 @@ namespace Mazesta.Reporting;
 /// <summary>What the report, its summary and the before/after page share: the app's cream palette, its line icons (the drawings of wwwroot/js/ui.js) and the embedded font.</summary>
 internal static class ReportLook
 {
-    /// <summary>Raised when the look changes, so a report saved with an earlier one is drawn again when it is opened (<see cref="ReportStore.NeedsLook"/>).</summary>
+    /// <summary>Raised when the look changes, so a report saved with an earlier one is drawn again when it is opened (<see cref="ReportStore.EnsureLook"/>).</summary>
     internal const string Marker = "<meta name=\"mazesta-look\" content=\"2\">";
 
     private static readonly Dictionary<string, string> Paths = new()

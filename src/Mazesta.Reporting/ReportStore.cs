@@ -64,6 +64,25 @@ public sealed class ReportStore(string directory)
         if (!File.Exists(stored.TextPath) && Load(stored) is { } report) WriteAtomic(stored.TextPath, ReportPlainText.Write(report, wording));
         return stored.TextPath;
     }
+    /// <summary>The report's page in today's look: one saved with an earlier look is drawn again from its JSON, in the language it was written in, and the PDF printed
+    /// from the old page is dropped. The data is not touched. A folder that cannot be written (another copy's, a PDF still open) keeps its page as it is.</summary>
+    public string EnsureLook(StoredReport stored, Func<SessionReport, string, string> render)
+    {
+        try
+        {
+            var head = new char[2048];
+            if (File.Exists(stored.HtmlPath)) { using var page = new StreamReader(stored.HtmlPath); page.ReadBlock(head); }
+            string start = new(head);
+            if (!start.Contains(ReportLook.Marker, StringComparison.Ordinal) && Load(stored) is { } report)
+            {
+                string html = render(report, start.Contains("lang=\"en\"", StringComparison.Ordinal) ? "en" : "fa");
+                if (File.Exists(stored.PdfPath)) File.Delete(stored.PdfPath);   // first: were it to fail, the page stays old and this is tried again next time
+                WriteAtomic(stored.HtmlPath, html);
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Text.Json.JsonException) { }
+        return stored.HtmlPath;
+    }
     public void Delete(StoredReport stored) { if (Directory.Exists(stored.Folder)) Directory.Delete(stored.Folder, recursive: true); }
 
     /// <summary>A report's one-page summary lives in the report's own folder, rewritten each time (it is made from the report, which does not

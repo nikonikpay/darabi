@@ -67,7 +67,7 @@ public sealed partial class ReportsViewModel : ObservableObject, IDisposable
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Text.Json.JsonException) { Status = Loc.Format("Reports_CompareFailed", e.Message); }
     }
 
-    [RelayCommand] private void OpenHtml(ReportRowViewModel row) => _open(row.Report.HtmlPath);
+    [RelayCommand] private void OpenHtml(ReportRowViewModel row) => _open(_service.Page(row.Report));
     [RelayCommand] private void OpenJson(ReportRowViewModel row) => _open(row.Report.JsonPath);
     [RelayCommand] private void OpenText(ReportRowViewModel row) => _open(_service.Store.EnsureText(row.Report, ReportText.For(Loc.IsRtl ? "fa" : "en")));
     [RelayCommand] private void OpenFolder(ReportRowViewModel row) => _open(row.Report.Folder);
@@ -77,7 +77,8 @@ public sealed partial class ReportsViewModel : ObservableObject, IDisposable
     {
         try
         {
-            if (!File.Exists(row.Report.PdfPath)) { Status = Loc.Get("Reports_PdfBusy"); await PdfExporter.ExportAsync(row.Report.HtmlPath, row.Report.PdfPath, Loc.Get("Reports_PdfBusy"), Composition.UiDispatcher.Owner, _service.BrowserDataDir); }
+            string page = _service.Page(row.Report);   // before the check: a PDF of the earlier look goes with its page
+            if (!File.Exists(row.Report.PdfPath)) { Status = Loc.Get("Reports_PdfBusy"); await PdfExporter.ExportAsync(page, row.Report.PdfPath, Loc.Get("Reports_PdfBusy"), Composition.UiDispatcher.Owner, _service.BrowserDataDir); }
             Status = ""; _open(row.Report.PdfPath);
         }
         catch (Exception e) { Status = Loc.Format("Reports_PdfFailed", e.Message); }

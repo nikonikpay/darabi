@@ -289,7 +289,7 @@ public sealed partial class WebBridge
                     {
                         switch (format)
                         {
-                            case "html": return stored.HtmlPath;
+                            case "html": return service.Page(stored);
                             case "summary":
                                 {
                                     string html = service.CreateSummary(stored), pdf = Path.ChangeExtension(html, ".pdf");
@@ -297,7 +297,8 @@ public sealed partial class WebBridge
                                     return pdf;
                                 }
                             default:
-                                if (!File.Exists(stored.PdfPath)) await Desktop.Services.PdfExporter.ExportAsync(stored.HtmlPath, stored.PdfPath, Desktop.Localization.Loc.Get("Reports_PdfBusy"), _window, service.BrowserDataDir);
+                                string page = service.Page(stored);
+                                if (!File.Exists(stored.PdfPath)) await Desktop.Services.PdfExporter.ExportAsync(page, stored.PdfPath, Desktop.Localization.Loc.Get("Reports_PdfBusy"), _window, service.BrowserDataDir);
                                 return stored.PdfPath;
                         }
                     }).ConfigureAwait(false);

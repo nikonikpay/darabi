@@ -80,6 +80,9 @@ public sealed class ReportService
         return updated;
     }
 
+    /// <summary>The report's page to open or print, in today's look (see <see cref="ReportStore.EnsureLook"/>).</summary>
+    public string Page(StoredReport stored) => Store.EnsureLook(stored, (report, language) => ReportHtml.Write(report, Font.Value, ReportText.For(language), language == (Loc.IsRtl ? "fa" : "en") ? Explain : null));
+
     private async Task CreateReportAsync()
     {
         try

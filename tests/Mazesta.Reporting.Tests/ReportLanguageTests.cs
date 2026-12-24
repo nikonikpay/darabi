@@ -27,6 +27,11 @@ public class ReportLanguageTests
         foreach (var part in new[] { "System test and inspection report", "At least one test failed", "* CPU load: Failed · 1m 0s · Errors: 3", "threads=16", "3 wrong results", "* Processor: Ryzen 9 3950X · 16C/32T · 4.70 GHz", "Report ID: 0123456789abcdef" })
             Assert.Contains(part, text);
     }
+    [Fact] public void A_links_rated_speed_is_evidence_and_no_result()
+    {
+        var r = Report(); string html = ReportHtml.Write(r with { Tests = [r.Tests[0] with { Detail = "45.5 Mbps download; links: VPN (), Wi-Fi (325 Mbps)" }] }, wording: ReportText.English);
+        Assert.Contains("45.50 Mbps", html); Assert.Contains("Wi-Fi (325 Mbps)", html); Assert.DoesNotContain("325.0", html); Assert.Equal(1, System.Text.RegularExpressions.Regex.Count(html, "class=\"tile Score\""));
+    }
     [Fact] public void A_benchmark_report_in_text_says_it_has_no_verdict()
     {
         var bm = new BenchmarkEntry("bench.storage", "Storage", T0.AddMinutes(1), [new("Sequential read", 3456, "MB/s")], null, T0);
@@ -52,6 +57,24 @@ public class ReportLanguageTests
             var saved = store.Save(Report(), "<html/>", "text"); Assert.Equal("text", File.ReadAllText(saved.TextPath));
             File.Delete(saved.TextPath);
             Assert.Contains("CPU load", File.ReadAllText(store.EnsureText(saved, ReportText.English)));
+        }
+        finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
+    }
+
+    [Fact]
+    public void A_report_of_an_earlier_look_is_drawn_again_once_in_its_own_language()
+    {
+        string dir = Path.Combine(Path.GetTempPath(), "mzt-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var store = new ReportStore(dir); int drawn = 0;
+            var saved = store.Save(Report(), "<html lang=\"en\">old"); File.WriteAllText(saved.PdfPath, "old"); string data = File.ReadAllText(saved.JsonPath);
+            string Render(SessionReport r, string language) { drawn++; return ReportHtml.Write(r, null, ReportText.For(language)); }
+            string page = File.ReadAllText(store.EnsureLook(saved, Render));
+            Assert.Contains("lang=\"en\"", page); Assert.DoesNotContain("old", page[..20]); Assert.False(File.Exists(saved.PdfPath)); Assert.Equal(data, File.ReadAllText(saved.JsonPath));
+            File.WriteAllText(saved.PdfPath, "new"); store.EnsureLook(saved, Render);
+            Assert.Equal(1, drawn); Assert.True(File.Exists(saved.PdfPath));
+            Assert.Contains("\"tile Temp\"", ReportHtml.Write(Report() with { Benchmarks = [new("bench.cpu", "B", DateTimeOffset.UnixEpoch, [new("Heat", 70, "°C", "h"), new("Speed", 9, "MB/s", "s")], null, null)] }));   // a benchmark's heat is no score
         }
         finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
     }
