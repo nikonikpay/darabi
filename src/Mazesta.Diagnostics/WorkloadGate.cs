@@ -5,7 +5,8 @@ public enum Workload { Tests, Benchmark, Tuning, Drivers }
 /// <summary>A test queue, a benchmark and the automatic GPU tuning each load the machine to its limit and each measures it. Two at once would
 /// stress each other and measure each other, so a stability result or a speed record made that way means nothing. All three take this one gate
 /// before they start and refuse to start while another holds it. The combined CPU+GPU power test is one test inside the queue, not two
-/// activities, so it is unaffected. A driver install takes it too: nothing measures a card while its driver changes.</summary>
+/// activities, so it is unaffected. A driver install takes it too: nothing measures a card while its driver changes. While it is held the computer is
+/// kept awake and Windows may not slow this program to save power (<see cref="FullSpeed"/>): every load passes here, so no caller can forget either.</summary>
 public sealed class WorkloadGate
 {
     private readonly object _lock = new();
@@ -28,8 +29,9 @@ public sealed class WorkloadGate
 
     private sealed class Lease(WorkloadGate gate) : IDisposable
     {
+        private readonly KeepAwake _awake = new("Mazesta Test: the hardware is being tested or measured"); private readonly FullSpeed _speed = new();
         private int _done;
-        public void Dispose() { if (Interlocked.Exchange(ref _done, 1) == 0) gate.Release(); }
+        public void Dispose() { if (Interlocked.Exchange(ref _done, 1) != 0) return; _speed.Dispose(); _awake.Dispose(); gate.Release(); }
     }
 }
 

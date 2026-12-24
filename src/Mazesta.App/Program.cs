@@ -49,7 +49,7 @@ internal sealed class Program : ApplicationContext
         // One load of the tuner, in a process of its own (see ChildProcessGpuLoad): no window, no services, no single-instance check.
         if (args.Length == 7 && args[0] == Mazesta.Diagnostics.Gpu.Tuning.ChildProcessGpuLoad.Argument) return Mazesta.Diagnostics.Gpu.Tuning.ChildProcessGpuLoad.RunChild(args);
         // The render benchmark's run with AVX-512 off (it can only be switched off for a process of its own, see CpuRenderChild): no window, no services, no single-instance check.
-        if (args.Length == 3 && args[0] == Mazesta.Diagnostics.Gpu.Benchmarks.CpuRenderChild.Argument) return Mazesta.Diagnostics.Gpu.Benchmarks.CpuRenderChild.Run(args);
+        if (args.Length == 3 && args[0] == Mazesta.Diagnostics.Gpu.Benchmarks.CpuRenderChild.Argument) { using var speed = new Mazesta.Diagnostics.FullSpeed(); return Mazesta.Diagnostics.Gpu.Benchmarks.CpuRenderChild.Run(args); }
         Mazesta.Core.Overlay.OverlayCatalog.CcdOfCore = Mazesta.Diagnostics.Benchmarks.HostMetrics.CcdOfCore;   // the overlay's per-CCD clocks need the processor's cache layout, which only the app can read
         // Uninstall, started from Installed apps for a copy the setup installed: it has its own dialogs and needs none of the app's services.
         if (args.Length == 1 && args[0] == Uninstaller.Argument) { Application.EnableVisualStyles(); return Uninstaller.Run(); }
@@ -58,7 +58,7 @@ internal sealed class Program : ApplicationContext
             return Mazesta.Hardware.Lhm.PawnIoDriver.EnsureInstalled(true, Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance) is Mazesta.Hardware.Lhm.PawnIoInstallResult.AlreadyInstalled or Mazesta.Hardware.Lhm.PawnIoInstallResult.Installed ? 0 : 1;
         // One cycle of the RAM's load-and-let-go test in a process of its own, and the watcher of this program's own exit: no window, no services, no
         // sensors, and before the single-instance check, or they would only bring the running window forward.
-        if (args.Length == 4 && args[0] == Mazesta.Diagnostics.Memory.MemoryCycleWorker.Argument) return Mazesta.Diagnostics.Memory.MemoryCycleWorker.Main(args);
+        if (args.Length == 4 && args[0] == Mazesta.Diagnostics.Memory.MemoryCycleWorker.Argument) { using var speed = new Mazesta.Diagnostics.FullSpeed(); return Mazesta.Diagnostics.Memory.MemoryCycleWorker.Main(args); }
         if (args.Length == 2 && args[0] == Mazesta.Diagnostics.ExitWatch.Argument) return Mazesta.Diagnostics.ExitWatch.Watch(args[1], since => new Mazesta.Diagnostics.Whea.WheaErrorSource().Since(since).Count);
         // Explorer's right-click entries (block a program in the firewall, exclude a folder from the antivirus): one change, one box, no window of the app.
         if (ShieldCli.Is(args)) return ShieldCli.Run(args, ConfiguredLanguage());
