@@ -233,7 +233,7 @@ public sealed class OverlayService(PollingEngine engine, AppConfig config, IFram
     public void SetLayout(string layout) { if (!Layouts.Contains(layout)) return; config.OverlayLayout = layout; Rebuild(); }
 
     /// <summary>A view model for the page's picture of the look while the overlay is not shown: the same items and look, no frame tracing and no pings.</summary>
-    public OverlayViewModel CreatePreview() => new(engine, UiDispatcher.Post, Items, null, config.OverlayOpacity, config.OverlayScale, config.OverlayLayout, null, true, Facts, ThemeSaved) { DriveLetters = LettersOf };
+    public OverlayViewModel CreatePreview() => new(engine, UiDispatcher.Post, Items, null, config.OverlayOpacity, config.OverlayScale, config.OverlayLayout, null, Language != "fa", Facts, ThemeSaved) { Bare = config.OverlayBare, DriveLetters = LettersOf };
 
     private OverlayViewModel Create()
     {

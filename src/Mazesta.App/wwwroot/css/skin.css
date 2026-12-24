@@ -168,6 +168,7 @@ svg .duo { fill:currentColor !important; fill-opacity:.2; stroke:none !important
 .hh-list button { display:grid; grid-template-columns:38px minmax(0,1fr) 16px; align-items:center; gap:10px; min-height:64px; padding:8px 12px; border:1px solid var(--rule); border-radius:20px; background:var(--ink-2); box-shadow:var(--shadow); color:var(--paper); font:600 13.5px/1.6 var(--fa); text-align:start; cursor:pointer; transition:background-color .16s, border-color .16s; }
 .hh-list button:hover { border-color:var(--paper-3); background:var(--ink-3); }
 .hh-ico { width:32px; height:32px; display:grid; place-items:center; border-radius:50%; background:var(--ink-4); color:var(--paper); } .hh-list .hh-ico { width:38px; height:38px; }
+[dir="ltr"] .hh-list button > svg { transform:scaleX(-1); }
 .hh-ico svg, .hh-list button > svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.8; }
 .hh-list .hh-cta, .hh-list .hh-cta:hover { background:var(--key); border-color:var(--key); color:var(--key-ink); } .hh-list .hh-cta .hh-ico { background:var(--yellow); color:#191815; }
 .dash-dock { display:grid !important; grid-template-columns:repeat(8, minmax(0,1fr)); gap:0 !important; margin-top:24px; padding:8px; border:1px solid var(--rule); border-radius:24px; background:var(--ink-2); box-shadow:var(--shadow); }

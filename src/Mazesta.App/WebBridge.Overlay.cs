@@ -120,14 +120,27 @@ public sealed partial class WebBridge
 
         // A designed look is drawn only by the overlay's own painter, so the page's preview is that picture - made only while that page is open,
         // never on each reading behind a game.
-        Method("overlay.preview", p => { watching = Bool(p, "on"); return null; });
+        // While the overlay is off nothing feeds that picture, so the page has a view model of its own, let go with the page or once the overlay is on.
+        Desktop.ViewModels.OverlayViewModel? idle = null;
+        void Idle()
+        {
+            idle?.Dispose(); idle = null;
+            if (!watching || overlay.IsVisible) return;
+            var vm = overlay.CreatePreview();
+            if (!vm.IsThemed) { vm.Dispose(); return; }
+            int listed = engine.Hardware.Count;
+            vm.Updated += () => { if (vm != idle) return; if (engine.Hardware.Count != listed) Idle(); else PushImage(vm); };
+            idle = vm; vm.SetActive(true); PushImage(vm);
+        }
+        _cleanup.Add(() => { watching = false; Idle(); });
+        Method("overlay.preview", p => { watching = Bool(p, "on"); Idle(); return null; });
         void PushImage(Desktop.ViewModels.OverlayViewModel vm)
         {
             using var bmp = Desktop.Views.OverlayRenderer.Render(vm, false, 2);
             using var png = new MemoryStream(); bmp.Save(png, System.Drawing.Imaging.ImageFormat.Png);
             Push("overlayImage", new { src = "data:image/png;base64," + Convert.ToBase64String(png.ToArray()), width = bmp.Width / 2 });
         }
-        void OnVisible(bool _) => PushSoon("overlayState", State);
+        void OnVisible(bool _) { Idle(); PushSoon("overlayState", State); }
         overlay.VisibilityChanged += OnVisible; _cleanup.Add(() => overlay.VisibilityChanged -= OnVisible);
     }
 

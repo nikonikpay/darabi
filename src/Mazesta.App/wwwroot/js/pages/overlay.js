@@ -29,7 +29,7 @@ export function blocksOf(items) {
 
 export function mount(el) {
   let state = null, frames = null;
-  const picture = h("img", { class: "ov-picture", alt: t("Web_Overlay_Preview") });
+  const picture = h("img", { class: "ov-picture", alt: t("Web_Overlay_Preview"), hidden: true });
   const history = new Map();   // item id -> recent values, for the preview's charts
 
   const show = h("input", { type: "checkbox", class: "switch", "aria-label": t("Web_Overlay_Show"), onchange: (e) => call("overlay.set", { field: "visible", value: e.target.checked }) });
@@ -371,6 +371,6 @@ export function mount(el) {
 
   call("overlay.preview", { on: true });
   call("overlay.state").then(update);
-  const offs = [on("overlayState", update), on("overlayFrames", (f) => { frames = f; }), on("overlayImage", (p) => { picture.src = p.src; picture.style.width = `${p.width}px`; }), subscribe(tick)];
+  const offs = [on("overlayState", update), on("overlayFrames", (f) => { frames = f; }), on("overlayImage", (p) => { picture.hidden = false; picture.src = p.src; picture.style.width = `${p.width}px`; }), subscribe(tick)];
   return () => { offs.forEach((off) => off()); el.classList.remove("ov-off"); call("overlay.preview", { on: false }); };
 }
