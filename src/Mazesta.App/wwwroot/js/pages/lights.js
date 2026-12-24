@@ -10,6 +10,7 @@ import { h, icon } from "../ui.js";
 import { box } from "../groups.js";
 import { coolerScreen } from "../cooler-screen.js";
 import { schematic, play, halt } from "../schematic.js";
+import { rigLights, plugKey } from "../rig-lights.js";
 
 const MODEL3D = { Memory: "ram", Graphics: "gpu", Motherboard: "board", Cooler: "fan" };
 const ICON = { Motherboard: "board", Memory: "ram", Graphics: "gpu", Cooler: "fan", Strip: "strip", Keyboard: "keyboard", Mouse: "mouse", Storage: "drive", Case: "case", Other: "bolt" };
@@ -19,8 +20,6 @@ const LOOKS = { solid: "drop", gradient: "duo", preset: "layers" };
 const FX_ICON = { Static: "bulb", Breathing: "pulse", Rainbow: "rainbow", Cycle: "refresh", Flash: "bolt", Music: "volume", Screen: "win" };
 // These two follow the PC (the app runs them): no speed to choose.
 const LIVE = ["Music", "Screen"];
-// What the user says is plugged into a header, for its drawing only (nothing is sent to the board).
-const plugKey = (d, z) => `rgb.plug.${d.key}|${z.name}`;
 const SPECTRUM = ["#ff0000", "#ffd400", "#00e676", "#00e5ff", "#2979ff", "#ff2bd6", "#ff0000"];
 // Which way the colours run matters for an effect that travels, and for a still one of two or more colours (a gradient laid one way or the other).
 const MOVES = ["Flow", "Rainbow", "Chase", "Music", "Screen"];
@@ -206,25 +205,27 @@ export function mount(el) {
         h("button", { class: "btn primary", type: "button", onclick: () => { allPreview = false; run("rgb.set", { device: -1, ...allStudio.payload(), modeName: allSt.own || allSt.fx, ...allStudio.direction(), ...(allSt.own || allSt.fx !== "Static" ? { speed: allSpeed.value(), brightness: allBright.value() } : {}) }); } }, icon("check"), t("Rgb_ApplyAll")),
         h("button", { class: "btn", type: "button", onclick: () => { allPreview = false; run("rgb.set", { device: -1, color: "" }); } }, t("Rgb_OffAll"))),
       h("p", { class: "note" }, t("Rgb_Effect_Note"))),
-      h("div", { class: "rgb-stage" }, overview, h("p", { class: "note rgb-led-hint" }, t("Rgb_Drawing_Note")))));
+      h("div", { class: "rgb-stage" }, tower, overview, h("p", { class: "note rgb-led-hint" }, t("Rgb_Drawing_Note")))));
+    if (!tower.firstChild) model3d(tower, "pc", { colors: (lane, seconds) => rig(lane, seconds), onPick: (part) => { const key = rig.of(part); if (key) select(key); } });
     sync(); paintOverview();
   }
 
-  // The whole set on one stage: every part drawn small, a click opens it. A change in the set's controls plays on all of them before it is applied.
-  const overview = h("div", { class: "rgb-overview" });
+  // The whole set on one stage: the home page's 3D computer with the lights of the parts inside it, and what has no place in it (a keyboard, a mouse, a strip) drawn small below.
+  // A click opens the part. Each plays the look it was given; a change in the set's controls plays on all of them before it is applied.
+  const overview = h("div", { class: "rgb-overview" }), tower = h("div", { class: "rgb-tower" });
+  let rig = rigLights(null);
   let minis = [], allPreview = false;
   function drawOverview(s) {
     for (const m of minis) halt(m.drawing);
-    minis = s.devices.map((d) => ({ d, drawing: schematic(d, { fans: fansOf(d) }) }));
-    overview.replaceChildren(...minis.map(({ d, drawing }, i) => h("button", { type: "button", class: "rgb-mini", onclick: () => select(d.key) }, drawing.el, h("span", {}, partName(s.devices, i)))));
+    const inside = rigLights(s.devices).keys; tower.hidden = !inside.size;
+    minis = s.devices.map((d, i) => ({ d, i })).filter(({ d }) => !inside.has(d.key)).map(({ d, i }) => ({ d, i, drawing: schematic(d, { fans: fansOf(d) }) }));
+    overview.replaceChildren(...minis.map(({ d, i, drawing }) => h("button", { type: "button", class: "rgb-mini", onclick: () => select(d.key) }, drawing.el, h("span", {}, partName(s.devices, i)))));
     paintOverview();
   }
   function paintOverview() {
-    const moving = allSt.own === "" && (allPreview || allSt.fx !== "Static");
-    for (const { d, drawing } of minis) {
-      if (!moving || !allStudio) { halt(drawing); drawing.set(d.colors); }
-      else play(drawing, { fx: allSt.fx, colors: allStudio.colors(), speed: allSpeed.value(), bright: allSt.fx === "Static" ? 100 : allBright.value(), back: back(allSt.dir) });
-    }
+    const tried = allPreview && allStudio && allSt.own === "" ? { fx: allSt.fx, colors: allStudio.colors(), speed: allSpeed.value(), bright: allSt.fx === "Static" ? 100 : allBright.value(), back: back(allSt.dir) } : null;
+    rig = rigLights(state?.devices, tried); tower.redraw?.();
+    for (const { d, drawing } of minis) { const lk = tried || d.shown; if (lk) play(drawing, lk); else { halt(drawing); drawing.set(d.colors); } }
   }
 
   // The row of parts: the one chosen is on the stage below. Each carries its lights' colours as they are.

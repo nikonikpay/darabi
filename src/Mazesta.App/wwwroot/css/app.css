@@ -2009,6 +2009,8 @@ body.popout .chart { height: 100%; min-height: 120px; }
 .rgb-side > :first-child > .rgb-sub { margin-top: 0; }
 .rgb-stage { position: sticky; inset-block-start: 72px; min-inline-size: 0; }
 .rgb-stage .sc { max-block-size: min(480px, 56vh); margin-inline: auto; }
+.rgb-tower { block-size: clamp(280px, 46vh, 440px); margin-block-end: 8px; border: 1px solid var(--rule); border-radius: 18px; background: var(--well); overflow: hidden; }
+.rgb-tower[hidden] { display: none; }
 .rgb-overview { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; align-items: stretch; }
 .rgb-mini { display: grid; grid-template-rows: 1fr auto; align-items: center; gap: 6px; padding: 10px; border: 1px solid var(--rule); border-radius: 8px; background: var(--well); color: var(--paper-2); font: 600 12px var(--fa); cursor: pointer; transition: border-color var(--fast), color var(--fast); }
 .rgb-mini .sc { max-block-size: 190px; }
