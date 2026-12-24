@@ -55,7 +55,7 @@ internal sealed class PowerTimerMenu : IDisposable
         public TimeSpan? Wait { get; private set; }
         public WaitForm(string title)
         {
-            Text = title; Sizable = false; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.CenterScreen; ClientSize = new Size(U(420), U(252));
+            Glassy = false; Text = title; Sizable = false; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.CenterScreen; ClientSize = new Size(U(420), U(252));
             var help = new Label { Text = TrayText.PowerCustomHelp, Dock = DockStyle.Top, Height = 48, ForeColor = Theme.Paper2, RightToLeft = TrayText.Dir };
             var box = new TextBox { Text = "60", RightToLeft = RightToLeft.No, AccessibleName = TrayText.PowerCustomHelp }; var field = Theme.Boxed(box, 380); field.Dock = DockStyle.Top;
             var wrong = new Label { Dock = DockStyle.Fill, ForeColor = Theme.Fail, Font = Theme.Reg(9f), RightToLeft = TrayText.Dir, Padding = new Padding(0, 4, 0, 0) }; box.TextChanged += (_, _) => wrong.Text = "";

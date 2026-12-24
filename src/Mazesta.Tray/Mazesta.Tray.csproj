@@ -8,6 +8,7 @@
     <AssemblyName>MazestaTray</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <TieredPGO>false</TieredPGO>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <!-- The same logo as the app; the tray shows it through Icon.ExtractAssociatedIcon, so no second copy is embedded. -->
     <ApplicationIcon>..\Mazesta.Desktop\Assets\mazesta.ico</ApplicationIcon>
   </PropertyGroup>

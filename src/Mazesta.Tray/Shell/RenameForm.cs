@@ -22,7 +22,7 @@ internal sealed class RenameForm : Popup
     public RenameForm(List<string> paths, string undoLog)
     {
         _paths = paths; _log = undoLog;
-        Text = TrayText.RenameTitle; StartPosition = FormStartPosition.CenterScreen; MinimumSize = new Size(960, 600); Size = new Size(1240, 760);
+        Glassy = false; Text = TrayText.RenameTitle; StartPosition = FormStartPosition.CenterScreen; MinimumSize = new Size(960, 600); Size = new Size(1240, 760);
 
         Section("", TrayText.RenameSecText, TrayText.RenameHelpText);
         _find = Txt(TrayText.RenameFind, ""); _replace = Txt(TrayText.RenameReplace, "");

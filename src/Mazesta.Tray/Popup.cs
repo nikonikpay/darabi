@@ -2,13 +2,15 @@ using System.Drawing.Drawing2D; using System.Runtime.InteropServices;
 namespace Mazesta.Tray;
 
 /// <summary>
-/// The frame of every window of the tray, the one the quick search came with: no title bar of Windows', a dark panel with a thin edge and round corners,
+/// The frame of every window of the tray, the one the quick search came with: no title bar of Windows', a panel of dark glass with a thin edge and round corners,
 /// moved by its header (<see cref="Theme.Banner"/>) and sized by the margin round the content. What a click elsewhere, Esc or closing does stays each window's own.
 /// </summary>
 internal class Popup : Form
 {
     private bool _sizable = true;
     [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)] protected bool Sizable { get => _sizable; init => _sizable = value; }
+    /// <summary>Off for the windows full of text boxes: Windows paints those itself, and on glass they show as patches inside their frames.</summary>
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)] protected bool Glassy { get; init; } = true;
     protected int U(int px) => LogicalToDeviceUnits(px);
 
     public Popup()
@@ -19,7 +21,17 @@ internal class Popup : Form
 
     // without a frame Windows forgets that a window can be minimised from its taskbar button and has a system menu (Alt+Space)
     protected override CreateParams CreateParams { get { var p = base.CreateParams; p.ClassStyle |= 0x20000 /* CS_DROPSHADOW */; if (ShowInTaskbar) p.Style |= 0x80000 /* WS_SYSMENU */ | 0x20000 /* WS_MINIMIZEBOX */ | (MaximizeBox ? 0x10000 : 0); return p; } }
-    protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); Theme.RoundCorners(Handle); }
+    protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); Theme.RoundCorners(Handle); Glass(); }
+
+    // The window is dark glass: Windows blurs what is behind it under this tint, and what GDI paints lies on top. Where Windows cannot (an older one, transparency switched off) the window is plain dark as before.
+    private unsafe void Glass()
+    {
+        if (!Glassy || SystemInformation.HighContrast) return;
+        var look = new Accent { State = 4 /* acrylic */, Flags = 2, Tint = 0xC8000000 /* ABGR */ }; var data = new Composition { Attribute = 19 /* WCA_ACCENT_POLICY */, Data = (nint)(&look), Size = sizeof(Accent) }; SetWindowCompositionAttribute(Handle, ref data);
+    }
+    private struct Accent { public int State, Flags; public uint Tint; public int Animation; }
+    private struct Composition { public int Attribute; public nint Data; public int Size; }
+    [DllImport("user32.dll")] private static extern int SetWindowCompositionAttribute(nint window, ref Composition data);
     protected override void OnLayout(LayoutEventArgs e) { base.OnLayout(e); Invalidate(); }
     protected override void OnPaint(PaintEventArgs e)
     {
@@ -117,7 +129,7 @@ internal sealed class MenuLook : ToolStripProfessionalRenderer
     protected override void OnRenderMenuItemBackground(ToolStripItemRenderEventArgs e)
     {
         if (!e.Item.Selected || !e.Item.Enabled) return;
-        e.Graphics.SmoothingMode = SmoothingMode.AntiAlias; using var path = Theme.RoundRect(new Rectangle(4, 1, e.Item.Width - 9, e.Item.Height - 3), 6); using var b = new SolidBrush(Theme.Select); e.Graphics.FillPath(b, path); e.Graphics.SmoothingMode = SmoothingMode.Default;
+        e.Graphics.SmoothingMode = SmoothingMode.AntiAlias; using var path = Theme.RoundRect(new Rectangle(4, 1, e.Item.Width - 9, e.Item.Height - 3), 9); using var b = new SolidBrush(Theme.Select); e.Graphics.FillPath(b, path); e.Graphics.SmoothingMode = SmoothingMode.Default;
     }
     protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e) { e.TextColor = !e.Item.Enabled ? Theme.Paper2 : e.Item is ToolStripMenuItem { Checked: true } ? Theme.Yellow : Theme.Paper; base.OnRenderItemText(e); }
     protected override void OnRenderItemCheck(ToolStripItemImageRenderEventArgs e) => TextRenderer.DrawText(e.Graphics, "\uE73E", Tick, e.ImageRectangle, Theme.Yellow, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);

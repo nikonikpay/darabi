@@ -44,7 +44,7 @@ internal sealed class SearchForm : Popup
     public SearchForm(DriveSet drives, string shortcut)
     {
         _drives = drives; _shortcut = shortcut;
-        Text = TrayText.SearchTitle; ShowInTaskbar = true; StartPosition = FormStartPosition.Manual; KeyPreview = true; MinimumSize = new Size(700, 420);
+        Glassy = false; Text = TrayText.SearchTitle; ShowInTaskbar = true; StartPosition = FormStartPosition.Manual; KeyPreview = true; MinimumSize = new Size(700, 420);
         _box = new TextBox { Dock = DockStyle.Fill, Font = Theme.Reg(15f), PlaceholderText = TrayText.SearchHint, BorderStyle = BorderStyle.None, BackColor = Theme.Ink3, ForeColor = Theme.Paper };
         _list = new ListView { Dock = DockStyle.Fill, View = View.Details, VirtualMode = true, HideSelection = false, MultiSelect = false, SmallImageList = _icons };
         Theme.List(_list, () => _sortCol < 0 ? null : (_sortCol, _sortUp), SortBy, flex: 1); Theme.DarkScroll(_list);

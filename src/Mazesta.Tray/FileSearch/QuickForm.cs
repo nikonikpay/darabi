@@ -363,7 +363,7 @@ internal sealed class QuickForm : Popup
         var item = At(i) as QuickItem; var file = item is null ? (FileRow)At(i)! : null;
         var icon = item is null ? file!.Icon : item.Kind == QuickKind.App ? _apps.Icon(item.Target) : null; var side = Mirror(r, U(18), U(24));
         if (icon is not null) { g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.DrawImage(icon, side.X, r.Y + (r.Height - U(24)) / 2, U(24), U(24)); }
-        else TextRenderer.DrawText(g, item is null ? file!.Glyph : item.Kind == QuickKind.App ? KindGlyphs[5] : item.Glyph, Glyphs, side, Theme.Yellow, OneLine | TextFormatFlags.HorizontalCenter | TextFormatFlags.NoPadding);
+        else TextRenderer.DrawText(g, item is null ? file!.Glyph : item.Kind == QuickKind.App ? KindGlyphs[5] : item.Glyph, Glyphs, side, i == _sel ? Theme.Yellow : Text2, OneLine | TextFormatFlags.HorizontalCenter | TextFormatFlags.NoPadding);
         Rectangle first = new(r.X, r.Y + U(6), r.Width, U(23)), second = new(r.X, r.Y + U(28), r.Width, U(19)); int end = r.Width - U(18);
         if (file is not null) { int w = U(126); end -= w; TextRenderer.DrawText(g, file.Size, Small, Mirror(first, end, w), Text2, Trail); TextRenderer.DrawText(g, file.Date, Small, Mirror(second, end, w), Text2, Trail); end -= U(8); }
         if (i == _sel) { int w = Theme.CapWidth(this, "Enter"); end -= w; Theme.Cap(this, g, "Enter", Mirror(r, end, w)); end -= U(8); }

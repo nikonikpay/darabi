@@ -37,15 +37,18 @@ internal static class Theme
     public static Font Semi(float size) => Make(size, true, GraphicsUnit.Point);
     public static Font Semi(float size, GraphicsUnit unit) => Make(size, true, unit);
 
-    public static readonly Color Ink = Color.FromArgb(0x22, 0x23, 0x27), Ink3 = Color.FromArgb(0x30, 0x31, 0x38), Ink4 = Color.FromArgb(0x3C, 0x3D, 0x45), Line = Color.FromArgb(0x39, 0x3A, 0x40), Rule = Color.FromArgb(0x45, 0x46, 0x4D),
-        Paper = Color.FromArgb(0xF3, 0xF1, 0xEA), Paper2 = Color.FromArgb(0xA9, 0xA7, 0x9F), Paper3 = Color.FromArgb(0x8C, 0x8A, 0x82), CapText = Color.FromArgb(0xD8, 0xD6, 0xCE),
-        Yellow = Color.FromArgb(0xFD, 0xD4, 0x00), Select = Color.FromArgb(0x3A, 0x34, 0x17), SelectEdge = Color.FromArgb(0x6E, 0x60, 0x1E), Pass = Color.FromArgb(0x2E, 0xC0, 0x8E), Fail = Color.FromArgb(0xF0, 0x6A, 0x5E), Warn = Color.FromArgb(0xF2, 0xA1, 0x22),
-        Cpu = Color.FromArgb(0x5B, 0xA8, 0xFF), Gpu = Color.FromArgb(0xB3, 0x8B, 0xFF), Storage = Color.FromArgb(0xFF, 0x9A, 0x4D);
+    public static readonly Color Ink = Color.FromArgb(0x1D, 0x1D, 0x1B), Ink3 = Color.FromArgb(0x29, 0x29, 0x26), Ink4 = Color.FromArgb(0x37, 0x37, 0x33), Line = Color.FromArgb(0x31, 0x31, 0x2D), Rule = Color.FromArgb(0x45, 0x45, 0x3F),
+        Paper = Color.FromArgb(0xF2, 0xF0, 0xE9), Paper2 = Color.FromArgb(0xB3, 0xB0, 0xA6), Paper3 = Color.FromArgb(0x96, 0x93, 0x88), CapText = Color.FromArgb(0xDA, 0xD7, 0xCD),
+        Yellow = Color.FromArgb(0xFF, 0xD4, 0x00), Select = Color.FromArgb(0x35, 0x34, 0x2D), SelectEdge = Color.FromArgb(0x5A, 0x57, 0x4A), Pass = Color.FromArgb(0x2E, 0xC0, 0x8E), Fail = Color.FromArgb(0xF0, 0x6A, 0x5E), Warn = Color.FromArgb(0xF2, 0xA1, 0x22),
+        Cpu = Color.FromArgb(0x5B, 0xA8, 0xFF), Gpu = Color.FromArgb(0xB7, 0x9B, 0xFF), Storage = Color.FromArgb(0xFF, 0xB8, 0x4D);
+
+    /// <summary>What the main button and a chosen chip are written in: ink on the light key, as in the app.</summary>
+    public static readonly Color KeyInk = Color.FromArgb(0x17, 0x17, 0x15);
 
     // Segoe MDL2 Assets glyphs (on every Windows 10 and 11)
     public const string Lock = "", Edit = "", Picture = "", Drive = "", Search = "", Volume = "";
 
-    private static readonly Font Glyphs = new("Segoe MDL2 Assets", 14f), HeadGlyphs = new("Segoe MDL2 Assets", 8f), HeadTitle = Semi(11f), Small = Reg(9f), CapFont = new("Consolas", 8.25f);
+    private static readonly Font Glyphs = new("Segoe MDL2 Assets", 11f), HeadGlyphs = new("Segoe MDL2 Assets", 8f), HeadTitle = Semi(11f), Small = Reg(9f), CapFont = new("Consolas", 8.25f);
     internal const TextFormatFlags OneLine = TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis;
 
     /// <summary>Round corners for a window without a frame: Windows 11 draws them, Windows 10 leaves it square.</summary>
@@ -68,7 +71,7 @@ internal static class Theme
         private readonly string _glyph, _title, _sub;
         public HeadBar(string glyph, string title, string? sub)
         {
-            _glyph = glyph; _title = title; _sub = sub ?? ""; Dock = DockStyle.Top; Height = LogicalToDeviceUnits(_sub.Length > 0 ? 58 : 44); SetStyle(ControlStyles.Selectable, false); TabStop = false; DoubleBuffered = true; ResizeRedraw = true; AccessibleName = title;
+            _glyph = glyph; _title = title; _sub = sub ?? ""; Dock = DockStyle.Top; Height = LogicalToDeviceUnits(_sub.Length > 0 ? 60 : 48); SetStyle(ControlStyles.Selectable, false); TabStop = false; DoubleBuffered = true; ResizeRedraw = true; AccessibleName = title;
         }
         protected override void OnHandleCreated(EventArgs e)
         {
@@ -88,10 +91,12 @@ internal static class Theme
         protected override void OnMouseDown(MouseEventArgs e) { base.OnMouseDown(e); if (e.Button == MouseButtons.Left && FindForm() is Popup f) { if (e.Clicks == 2) f.ToggleMax(); else f.Drag(); } }
         protected override void OnPaint(PaintEventArgs e)
         {
-            int U(int px) => LogicalToDeviceUnits(px); bool rtl = TrayText.Rtl; int lead = U(50), trail = U(16) + Controls.Cast<Control>().Sum(c => c.Width);
+            int U(int px) => LogicalToDeviceUnits(px); bool rtl = TrayText.Rtl; int lead = U(54), trail = U(16) + Controls.Cast<Control>().Sum(c => c.Width);
             Rectangle M(int x, int y, int w, int h) => new(rtl ? Width - x - w : x, y, w, h);
             var side = OneLine | (rtl ? TextFormatFlags.Right | TextFormatFlags.RightToLeft : TextFormatFlags.Left); int room = Math.Max(1, Width - lead - trail);
-            TextRenderer.DrawText(e.Graphics, _glyph, Glyphs, M(U(14), 0, U(24), Height), Yellow, OneLine | TextFormatFlags.HorizontalCenter | TextFormatFlags.NoPadding);
+            // the tool's symbol on the yellow disc: the one bright thing of the window, as the phone is on the app's side bar
+            var disc = M(U(12), (Height - U(30)) / 2, U(30), U(30)); e.Graphics.SmoothingMode = SmoothingMode.AntiAlias; using (var b = new SolidBrush(Yellow)) e.Graphics.FillEllipse(b, disc); e.Graphics.SmoothingMode = SmoothingMode.Default;
+            TextRenderer.DrawText(e.Graphics, _glyph, Glyphs, disc, KeyInk, OneLine | TextFormatFlags.HorizontalCenter | TextFormatFlags.NoPadding);
             TextRenderer.DrawText(e.Graphics, _title, HeadTitle, _sub.Length > 0 ? M(lead, U(7), room, U(24)) : M(lead, 0, room, Height), Paper, side);
             if (_sub.Length > 0) TextRenderer.DrawText(e.Graphics, _sub, Small, M(lead, U(30), room, U(20)), Paper2, side);
         }
@@ -109,7 +114,7 @@ internal static class Theme
         protected override void OnMouseLeave(EventArgs e) { _hot = false; Invalidate(); base.OnMouseLeave(e); }
         protected override void OnPaint(PaintEventArgs e)
         {
-            var g = e.Graphics; g.Clear(Parent?.BackColor ?? Ink); if (Text == "Esc") { Cap(this, g, Text, ClientRectangle, _hot); return; }
+            var g = e.Graphics; Bare(g, ClientRectangle, Parent?.BackColor ?? Ink); if (Text == "Esc") { Cap(this, g, Text, ClientRectangle, _hot); return; }
             if (_hot) { g.SmoothingMode = SmoothingMode.AntiAlias; using var path = RoundRect(new Rectangle(1, 0, Width - 3, Height - 1), LogicalToDeviceUnits(6)); using var b = new SolidBrush(Ink3); g.FillPath(b, path); g.SmoothingMode = SmoothingMode.Default; }
             TextRenderer.DrawText(g, Text, HeadGlyphs, ClientRectangle, _hot ? Paper : Paper2, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
         }
@@ -132,10 +137,10 @@ internal static class Theme
         protected override void OnEnabledChanged(EventArgs e) { Invalidate(); base.OnEnabledChanged(e); }
         protected override void OnPaint(PaintEventArgs e)
         {
-            var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; g.Clear(Parent?.BackColor ?? Ink);
-            Color fill = !Enabled ? Ink : _primary ? (_hot ? Color.FromArgb(0x4A, 0x42, 0x1C) : Theme.Select) : _hot ? Ink4 : Ink3, edge = _primary && Enabled ? SelectEdge : Rule;
-            using (var path = RoundRect(new Rectangle(0, 0, Width - 1, Height - 1), 7)) { using var b = new SolidBrush(fill); g.FillPath(b, path); using var pen = new Pen(Focused && ShowFocusCues ? Paper : edge); g.DrawPath(pen, path); }
-            Color fore = !Enabled ? Paper3 : _primary ? Yellow : CapText; bool rtl = RightToLeft == RightToLeft.Yes; int icon = _hasIcon ? 26 : 0;
+            var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; Bare(g, ClientRectangle, Parent?.BackColor ?? Ink);
+            Color fill = !Enabled ? Ink : _primary ? (_hot ? Color.White : Paper) : _hot ? Ink4 : Ink3, edge = _primary && Enabled ? fill : Rule;
+            using (var path = RoundRect(new Rectangle(0, 0, Width - 1, Height - 1), Math.Min(12, (Height - 2) / 2))) { using var b = new SolidBrush(fill); g.FillPath(b, path); using var pen = new Pen(Focused && ShowFocusCues ? _primary ? Yellow : Paper : edge, Focused && ShowFocusCues && _primary ? 2 : 1); g.DrawPath(pen, path); }
+            Color fore = !Enabled ? Paper3 : _primary ? KeyInk : CapText; bool rtl = RightToLeft == RightToLeft.Yes; int icon = _hasIcon ? 26 : 0;
             if (_hasIcon) TextRenderer.DrawText(g, _glyph, IconFont, new Rectangle(rtl ? Width - 14 - 18 : 14, 0, 18, Height), fore, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
             TextRenderer.DrawText(g, Text, Font, rtl ? new Rectangle(0, 0, Width - icon, Height) : new Rectangle(icon, 0, Width - icon, Height), fore, (rtl ? TextFormatFlags.RightToLeft : 0) | TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
         }
@@ -150,12 +155,12 @@ internal static class Theme
     /// <summary>A panel with round corners (and a border that turns yellow while <see cref="Active"/> says so): the frame of a text box or a list.</summary>
     public sealed class RoundPanel : Panel
     {
-        public Color Fill = Ink3, Edge = Rule; public int Radius = 10; public Func<bool>? Active;
+        public Color Fill = Ink3, Edge = Rule; public int Radius = 12; public Func<bool>? Active;
         public RoundPanel() { DoubleBuffered = true; ResizeRedraw = true; }
         protected override void OnPaint(PaintEventArgs e)
         {
             if (Width < 4 || Height < 4) return;
-            var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; g.Clear(Parent?.BackColor ?? Ink);
+            var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; Bare(g, ClientRectangle, Parent?.BackColor ?? Ink);
             using var path = RoundRect(new Rectangle(0, 0, Width - 1, Height - 1), Radius);
             using (var b = new SolidBrush(Fill)) g.FillPath(b, path);
             bool on = Active?.Invoke() == true; using var pen = new Pen(on ? Yellow : Edge); g.DrawPath(pen, path);
@@ -186,10 +191,10 @@ internal static class Theme
         protected override void OnEnabledChanged(EventArgs e) { Invalidate(); base.OnEnabledChanged(e); }
         protected override void OnPaint(PaintEventArgs e)
         {
-            var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; g.Clear(Parent?.BackColor ?? Ink);
-            Color fill = Checked ? Theme.Select : _hot ? Ink4 : Ink3, edge = Focused && ShowFocusCues ? Paper : Checked ? SelectEdge : Rule, fore = !Enabled ? Paper3 : Checked ? Yellow : CapText;
-            if (_quiet) { fill = Checked ? Theme.Select : _hot || Focused ? Ink3 : Parent?.BackColor ?? Ink; edge = Focused && ShowFocusCues ? Paper3 : fill; fore = Checked ? Yellow : Paper2; }
-            using (var path = RoundRect(new Rectangle(0, 0, Width - 1, Height - 1), _quiet ? 8 : 7)) { using (var b = new SolidBrush(fill)) g.FillPath(b, path); using var pen = new Pen(edge); g.DrawPath(pen, path); }
+            var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; Bare(g, ClientRectangle, Parent?.BackColor ?? Ink);
+            Color fill = Checked ? Enabled ? Paper : Ink4 : _hot ? Ink4 : Ink3, edge = Focused && ShowFocusCues ? Checked ? Yellow : Paper : Checked ? fill : Rule, fore = !Enabled ? Paper3 : Checked ? KeyInk : CapText;
+            if (_quiet) { fill = Checked ? Theme.Select : _hot || Focused ? Ink3 : Parent?.BackColor ?? Ink; edge = Focused && ShowFocusCues ? Paper3 : fill; fore = Checked ? Paper : Paper2; }
+            if (!_quiet || Checked || _hot || Focused) using (var path = RoundRect(new Rectangle(0, 0, Width - 1, Height - 1), 10)) { using (var b = new SolidBrush(fill)) g.FillPath(b, path); using var pen = new Pen(edge); g.DrawPath(pen, path); }
             bool rtl = RightToLeft == RightToLeft.Yes; int pad = _quiet ? 7 : 9, icon = _glyph.Length > 0 ? 22 : 0;
             if (icon > 0) TextRenderer.DrawText(g, _glyph, IconFont, new Rectangle(rtl ? Width - pad - 18 : pad, 0, 18, Height), fore, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
             var text = rtl ? Rectangle.FromLTRB(pad, 0, Width - pad - icon, Height) : Rectangle.FromLTRB(pad + icon, 0, Width - pad, Height);
@@ -220,7 +225,7 @@ internal static class Theme
         protected override void OnMouseClick(MouseEventArgs e) { if (_help is not null && Q.Contains(e.Location)) ShowHelp(this, _text, _help); base.OnMouseClick(e); }
         protected override void OnPaint(PaintEventArgs e)
         {
-            var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; g.Clear(Parent?.BackColor ?? Ink);
+            var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; Bare(g, ClientRectangle, Parent?.BackColor ?? Ink);
             Color tone = _strong ? Paper : Paper2;
             bool rtl = Rtl; int helpRoom = _help is null ? 0 : 30;
             TextRenderer.DrawText(g, _glyph, IconFont, new Rectangle(rtl ? Width - 22 : 2, 0, 20, Height), _strong ? Yellow : Paper3, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
@@ -237,7 +242,7 @@ internal static class Theme
     {
         const int w = 360; var body = Theme.Reg(10f);
         int h = TextRenderer.MeasureText(text, body, new Size(w - 32, 0), TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix | (TrayText.Rtl ? TextFormatFlags.RightToLeft : 0)).Height;
-        var card = new RoundPanel { Width = w, Height = h + 62, Fill = Ink3, Edge = Rule, Radius = 10, Padding = new Padding(16, 10, 16, 12), RightToLeft = TrayText.Dir };
+        var card = new RoundPanel { Width = w, Height = h + 62, Fill = Ink3, Edge = Line, Radius = 14, Padding = new Padding(16, 10, 16, 12), RightToLeft = TrayText.Dir };
         card.Controls.Add(new Label { Dock = DockStyle.Fill, Text = text, Font = body, ForeColor = Paper, BackColor = Ink3, RightToLeft = TrayText.Dir, TextAlign = ContentAlignment.TopLeft });
         card.Controls.Add(new Label { Dock = DockStyle.Top, Height = 30, Text = title, Font = Theme.Semi(10.5f), ForeColor = Paper, BackColor = Ink3, RightToLeft = TrayText.Dir, TextAlign = ContentAlignment.MiddleLeft });
         var drop = new ToolStripDropDown { AutoClose = true, Padding = Padding.Empty, BackColor = Ink, DropShadowEnabled = true };
@@ -251,7 +256,7 @@ internal static class Theme
     {
         inner.BackColor = Ink3; inner.ForeColor = Paper; inner.Dock = DockStyle.Fill;
         if (inner is TextBox t) t.BorderStyle = BorderStyle.None; else if (inner is NumericUpDown n) { n.BorderStyle = BorderStyle.None; n.Controls[0].Paint += (_, e) => Spin(e.Graphics, n.Controls[0].ClientRectangle); }
-        var p = new RoundPanel { Width = width, Height = height, Fill = Ink3, Radius = 8, Padding = new Padding(10, (height - 20) / 2, 10, 0), Margin = new Padding(0, 4, 0, 2) };
+        var p = new RoundPanel { Width = width, Height = height, Fill = Ink3, Radius = 11, Padding = new Padding(10, (height - 20) / 2, 10, 0), Margin = new Padding(0, 4, 0, 2) };
         p.Active = () => inner.ContainsFocus; inner.GotFocus += (_, _) => p.Invalidate(); inner.LostFocus += (_, _) => p.Invalidate();
         p.Controls.Add(inner); return p;
     }
@@ -277,8 +282,8 @@ internal static class Theme
         {
             if (e.Index < 0) return;
             bool hot = (e.State & DrawItemState.Selected) != 0 && (e.State & DrawItemState.ComboBoxEdit) == 0;
-            using (var b = new SolidBrush(hot ? Select : Ink3)) e.Graphics.FillRectangle(b, e.Bounds);
-            TextRenderer.DrawText(e.Graphics, c.GetItemText(c.Items[e.Index]), c.Font, Rectangle.Inflate(e.Bounds, -6, 0), hot ? Yellow : Paper, TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | Side(c, c.GetItemText(c.Items[e.Index]) ?? ""));
+            using (var face = new Bitmap(1, 1)) { face.SetPixel(0, 0, hot ? Select : Ink3); e.Graphics.InterpolationMode = InterpolationMode.NearestNeighbor; e.Graphics.PixelOffsetMode = PixelOffsetMode.Half; e.Graphics.DrawImage(face, e.Bounds); }   // a picture, not a fill: that one goes through GDI and lets the glass of the window through
+            TextRenderer.DrawText(e.Graphics, c.GetItemText(c.Items[e.Index]), c.Font, Rectangle.Inflate(e.Bounds, -6, 0), Paper, TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | Side(c, c.GetItemText(c.Items[e.Index]) ?? ""));
         };
     }
 
@@ -330,6 +335,17 @@ internal static class Theme
         int now = lv.Columns[at].Width; busy?.Invoke(true); try { lv.Columns[at].Width = now - 1; lv.Columns[at].Width = now; } finally { busy?.Invoke(false); }
     });
 
+    /// <summary>The window's own ground under a control, filled by GDI: GDI+ marks its pixels opaque, and they stood as boxes on the glass of <see cref="Popup"/>.</summary>
+    internal static void Bare(Graphics g, Rectangle r, Color ground)
+    {
+        nint dc = g.GetHdc(), brush = CreateSolidBrush(ColorTranslator.ToWin32(ground)); var at = new Box { Left = r.Left, Top = r.Top, Right = r.Right, Bottom = r.Bottom };
+        try { _ = FillRect(dc, ref at, brush); } finally { DeleteObject(brush); g.ReleaseHdc(dc); }
+    }
+    private struct Box { public int Left, Top, Right, Bottom; }
+    [DllImport("user32.dll")] private static extern int FillRect(nint dc, ref Box at, nint brush);
+    [DllImport("gdi32.dll")] private static extern nint CreateSolidBrush(int color);
+    [DllImport("gdi32.dll")] private static extern bool DeleteObject(nint thing);
+
     /// <summary>
     /// A list of things done or found, two lines a row as in the quick search: the first column's text (with the item's icon), the second column's under it in the item's own
     /// colour, and the third's and fourth's at the other end. The columns stay, unseen, for screen readers.
@@ -354,7 +370,8 @@ internal static class Theme
             Rectangle M(int x, int y, int w) => new(rtl ? b.Right - x - w : b.X + x, b.Y + U(y), Math.Max(1, w), U(20));
             void Text(string s, Font f, Rectangle r, Color c, bool far = false) { bool right = rtl != far; TextRenderer.DrawText(g, s, f, r, c, OneLine | (right ? TextFormatFlags.Right : TextFormatFlags.Left) | (Speaks(s) ? TextFormatFlags.RightToLeft : 0)); }
             string Sub(int i) => item.SubItems.Count > i ? item.SubItems[i].Text : "";
-            if (lv.SmallImageList is { } il && item.ImageIndex >= 0 && item.ImageIndex < il.Images.Count) g.DrawImage(il.Images[item.ImageIndex], M(20, 0, il.ImageSize.Width).X, b.Y + (b.Height - il.ImageSize.Height) / 2, il.ImageSize.Width, il.ImageSize.Height);
+            g.SmoothingMode = SmoothingMode.AntiAlias; using (var tile = RoundRect(M(U(11), 0, U(34)) with { Y = b.Y + (b.Height - U(34)) / 2, Height = U(34) }, U(9))) using (var fill = new SolidBrush(item.Selected ? Ink4 : Ink3)) g.FillPath(fill, tile); g.SmoothingMode = SmoothingMode.Default;
+            if (lv.SmallImageList is { } il && item.ImageIndex >= 0 && item.ImageIndex < il.Images.Count) g.DrawImage(il.Images[item.ImageIndex], M(U(20), 0, il.ImageSize.Width).X, b.Y + (b.Height - il.ImageSize.Height) / 2, il.ImageSize.Width, il.ImageSize.Height);
             int lead = U(54), end = b.Width - U(18), far = Math.Max(TextRenderer.MeasureText(Sub(2), Small).Width, TextRenderer.MeasureText(Sub(3), Small).Width);
             if (far > 0) { end -= far; Text(Sub(2), Small, M(end, 6, far), Paper2, true); Text(Sub(3), Small, M(end, 27, far), Paper2, true); end -= U(12); }
             Text(item.Text, lv.Font, M(lead, Sub(1).Length > 0 ? 6 : 16, end - lead), Paper); Text(Sub(1), Small, M(lead, 27, end - lead), item.ForeColor == SystemColors.WindowText || item.ForeColor.IsEmpty ? Paper2 : item.ForeColor);
@@ -403,7 +420,7 @@ internal static class Theme
         using (var b = new SolidBrush(Ink)) g.FillRectangle(b, cell);
         if (!item.Selected) return;
         var all = item.Bounds; var old = g.Clip; g.SetClip(cell, CombineMode.Intersect); g.SmoothingMode = SmoothingMode.AntiAlias;
-        using (var path = RoundRect(new Rectangle(all.X + 5, all.Y + 1, Math.Max(20, all.Width - 11), all.Height - 3), 7)) using (var b = new SolidBrush(Select)) g.FillPath(b, path);
+        using (var path = RoundRect(new Rectangle(all.X + 5, all.Y + 1, Math.Max(20, all.Width - 11), all.Height - 3), 10)) using (var b = new SolidBrush(Select)) g.FillPath(b, path);
         g.SmoothingMode = SmoothingMode.Default; g.Clip = old;
     }
 
@@ -494,7 +511,7 @@ internal static class Theme
                 g.Clear(_c.Parent?.BackColor ?? Ink);   // the corners outside the rounded face take the window's colour
                 var b = Rectangle.FromLTRB(info.Button.Left, info.Button.Top, info.Button.Right, info.Button.Bottom);
                 if (b.Width < 4) b = _c.RightToLeft == RightToLeft.Yes ? new Rectangle(0, 0, 28, _c.Height) : new Rectangle(_c.Width - 28, 0, 28, _c.Height);
-                using var face = RoundRect(new Rectangle(0, 0, _c.Width - 1, _c.Height - 1), 8);
+                using var face = RoundRect(new Rectangle(0, 0, _c.Width - 1, _c.Height - 1), 11);
                 using (var fill = new SolidBrush(_c.Enabled ? Ink3 : Ink)) g.FillPath(fill, face);
                 int cx = b.X + b.Width / 2, cy = b.Y + b.Height / 2;
                 using (var chev = new Pen(_c.Enabled ? Paper2 : Paper3, 1.6f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round }) g.DrawLines(chev, [new Point(cx - 4, cy - 2), new Point(cx, cy + 2), new Point(cx + 4, cy - 2)]);

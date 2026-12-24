@@ -83,7 +83,7 @@ internal sealed class ColorForm : Popup
         public Patch(Color c, bool current) { _color = c; _current = current; SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer, true); }
         protected override void OnPaint(PaintEventArgs e)
         {
-            var g = e.Graphics; g.Clear(Parent?.BackColor ?? Theme.Ink); g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias; using var path = Theme.RoundRect(new Rectangle(1, 1, Width - 3, Height - 3), 6);
+            var g = e.Graphics; Theme.Bare(g, ClientRectangle, Parent?.BackColor ?? Theme.Ink); g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias; using var path = Theme.RoundRect(new Rectangle(1, 1, Width - 3, Height - 3), 6);
             using (var b = new SolidBrush(_color)) g.FillPath(b, path); bool on = _current || Focused && ShowFocusCues; using var pen = new Pen(on ? Text1 : Line, on ? 2 : 1); g.DrawPath(pen, path);
         }
     }

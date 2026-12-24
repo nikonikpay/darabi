@@ -20,7 +20,7 @@ internal sealed class SpaceForm : Popup
 
     public SpaceForm()
     {
-        Text = TrayText.Space; ShowInTaskbar = true; StartPosition = FormStartPosition.Manual; KeyPreview = true; MinimumSize = new Size(900, 520);
+        Glassy = false; Text = TrayText.Space; ShowInTaskbar = true; StartPosition = FormStartPosition.Manual; KeyPreview = true; MinimumSize = new Size(900, 520);
         var bar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(10, 8, 10, 6), RightToLeft = TrayText.Dir, WrapContents = true };
         _drive = new ComboBox { Width = 400, Margin = new Padding(4, 5, 4, 4), RightToLeft = TrayText.Dir }; Theme.Combo(_drive);
         _find = new TextBox { PlaceholderText = TrayText.SpaceFind + (TrayText.Fa ? "\u200F" : ""), AccessibleName = TrayText.SpaceFind, RightToLeft = RightToLeft.No }; var find = Theme.Boxed(_find, 300, 32); find.Margin = new Padding(4, 5, 4, 4);

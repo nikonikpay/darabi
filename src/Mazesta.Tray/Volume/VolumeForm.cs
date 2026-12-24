@@ -122,7 +122,7 @@ internal sealed class VolumeForm : Popup
             _muted = muted; Glyph(); _name.ForeColor = playing ? Text1 : Dim;
         }
 
-        private void Glyph() { _mute.Text = _muted ? "" : ""; _mute.ForeColor = _muted ? Color.FromArgb(240, 110, 100) : Text1; _slider.Dim = _muted; }
+        private void Glyph() { _mute.Text = _muted ? "" : ""; _mute.ForeColor = _muted ? Theme.Fail : Text1; _slider.Dim = _muted; }
     }
 
     /// <summary>A flat slider in the app's yellow: drag or click, the wheel or the arrows move it by 2, Page Up/Down by 10.</summary>
@@ -139,13 +139,13 @@ internal sealed class VolumeForm : Popup
 
         protected override void OnPaint(PaintEventArgs e)
         {
-            var g = e.Graphics; g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias; g.Clear(Parent?.BackColor ?? BackColor);
+            var g = e.Graphics; g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias; Theme.Bare(g, ClientRectangle, Parent?.BackColor ?? BackColor);
             int r = Height / 4, y = Height / 2, x0 = r, x1 = Width - r, at = x0 + (int)((x1 - x0) * _value);
             using (var p = new Pen(Track, 4) { StartCap = System.Drawing.Drawing2D.LineCap.Round, EndCap = System.Drawing.Drawing2D.LineCap.Round }) g.DrawLine(p, x0, y, x1, y);
-            var fill = _dim ? Color.FromArgb(120, 120, 128) : Fill;
+            var fill = _dim ? Theme.Paper3 : Fill;
             using (var p = new Pen(fill, 4) { StartCap = System.Drawing.Drawing2D.LineCap.Round, EndCap = System.Drawing.Drawing2D.LineCap.Round }) g.DrawLine(p, x0, y, Math.Max(x0, at), y);
             using (var b = new SolidBrush(fill)) g.FillEllipse(b, at - r, y - r, r * 2, r * 2);
-            if (Focused) using (var p = new Pen(Color.FromArgb(200, 200, 210), 1)) g.DrawEllipse(p, at - r - 2, y - r - 2, r * 2 + 4, r * 2 + 4);
+            if (Focused) using (var p = new Pen(Theme.Paper2, 1)) g.DrawEllipse(p, at - r - 2, y - r - 2, r * 2 + 4, r * 2 + 4);
         }
 
         private void Slide(float v) { v = Math.Clamp(v, 0f, 1f); if (Math.Abs(v - _value) < 0.001f) return; Value = v; Changed?.Invoke(v); }
