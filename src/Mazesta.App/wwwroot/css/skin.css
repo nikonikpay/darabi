@@ -11,6 +11,9 @@
 
 body { background:var(--ink); }
 .app { z-index:1; } .stage { background:transparent; }
+/* the menu stays on the right in English too (the owner's wish): only the order of the columns, each column still reads left to right */
+[dir="ltr"] .app { direction:rtl; } [dir="ltr"] .app > * { direction:ltr; } [dir="ltr"] .app > .index { margin-inline:0 12px; } [dir="ltr"] .app > .asst { border-inline-start:0; border-inline-end:1px solid var(--rule); }
+@media (max-width:1199px) { [dir="ltr"] .app > .index { margin-inline:0; border-inline-width:1px 0; } [dir="ltr"] .app[data-asst="open"] > .asst { inset-inline:0 auto; } }
 .page-title { font-size:28px; font-weight:700; letter-spacing:0; }
 .panel-title, .h3, .h2, .section-title { font-weight:650; }
 svg .duo { fill:currentColor !important; fill-opacity:.2; stroke:none !important; }
