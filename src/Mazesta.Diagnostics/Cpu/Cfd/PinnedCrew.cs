@@ -29,7 +29,7 @@ public sealed class PinnedCrew : IDisposable
     /// <summary>For tools/CfdMeasure only (the app never sets it): crews made while this is true run with denormal numbers flushed to zero
     /// (docs/cpu-bench-runs/13900K-denormals.md).</summary>
     internal static bool FlushDenormals;
-    private readonly bool _flush;
+    private readonly bool _flush = FlushDenormals;
     [DllImport("ucrtbase.dll", CallingConvention = CallingConvention.Cdecl)] private static extern int _controlfp_s(out uint current, uint value, uint mask);
 
     /// <summary>Every logical processor Windows reports, core by core and group by group, so neighbouring shares run on neighbouring cores.</summary>
@@ -40,10 +40,9 @@ public sealed class PinnedCrew : IDisposable
     /// second threads add little to this kind of work and, left free, take the other programs.</summary>
     public static IReadOnlyList<(ushort Group, ulong Mask)> OnePerCore() => [.. CpuTopology.Cores.Select(c => (c.Group, c.FirstThreadMask))];
 
-    /// <param name="flush">Denormal numbers count as zero in these threads: they cost some cores several times what others pay for them.</param>
-    public PinnedCrew(IReadOnlyList<(ushort Group, ulong Mask)>? processors = null, bool flush = false)
+    public PinnedCrew(IReadOnlyList<(ushort Group, ulong Mask)>? processors = null)
     {
-        _flush = flush || FlushDenormals; _processors = [.. processors ?? OnePerCore()];
+        _processors = [.. processors ?? OnePerCore()];
         int n = _processors.Length;
         _taken = new int[2 * n * Apart]; _passes = new int[n * Apart];
         _go = new Barrier(n + 1); _done = new Barrier(n + 1); _step = new SpinBarrier(n);

@@ -2,7 +2,7 @@ using System.Diagnostics; using Mazesta.Core.Hardware; using Mazesta.Core.Invent
 namespace Mazesta.Diagnostics.Gpu.Cfd;
 
 /// <summary>
-/// A heavy simulation as a benchmark, one row each: an explosion, or water. Each is a fixed amount of work, the same on
+/// A heavy simulation as a benchmark, one row each: an explosion, or water filling the logo. Each is a fixed amount of work, the same on
 /// every machine - whole rounds of steps from the same start - solved on every logical processor with its picture beside it, for as long as
 /// that takes; the number is all the work over all the time spent solving it (the picture is drawn between blocks of steps and not timed).
 /// It counts only if the solver proves itself: its small check case must come out the same bits on all threads as on one, before and

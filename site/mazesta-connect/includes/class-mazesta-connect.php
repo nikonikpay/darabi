@@ -496,7 +496,7 @@ final class Mazesta_Connect
     /** A run as the app logs it, or false when it is not one. */
     /** The benchmarks' names as the app shows them, for the ones known when this was written; the app sends its own with its runs. */
     private static $bench_names = array(
-        'bench.cpu.multi' => 'پردازنده — چندرشته (همه رشته‌ها)', 'bench.cpu.single' => 'پردازنده — تک‌رشته', 'bench.cpu.7zip' => '7-Zip (فشرده‌سازی)', 'bench.cpu.blast' => 'CFD · شبیه‌سازی انفجار', 'bench.cpu.water' => 'CFD · شبیه‌سازی آب', 'bench.gpu.video' => 'گرافیک — دکود و انکود ویدیو', 'bench.memory' => 'پهنای‌باند حافظه',
+        'bench.cpu.multi' => 'پردازنده — چندرشته (همه رشته‌ها)', 'bench.cpu.single' => 'پردازنده — تک‌رشته', 'bench.cpu.7zip' => '7-Zip (فشرده‌سازی)', 'bench.cpu.blast' => 'CFD · شبیه‌سازی انفجار', 'bench.cpu.water' => 'CFD · پر شدن لوگو با آب', 'bench.gpu.video' => 'گرافیک — دکود و انکود ویدیو', 'bench.memory' => 'پهنای‌باند حافظه',
         'bench.storage' => 'ذخیره‌سازی (ترتیبی و تصادفی، بدون کش)', 'bench.gpu.d3d' => 'گرافیک — رندر Direct3D 12', 'bench.gpu.rt' => 'گرافیک — ری‌تریسینگ (DXR)',
         'bench.gpu.ai' => 'گرافیک — هوش مصنوعی (DirectML)', 'bench.gpu.scene.d3d' => 'گرافیک — باغ ایرانی (Direct3D 12)', 'bench.gpu.scene.rt' => 'گرافیک — باغ ایرانی با ری‌تریسینگ (DXR)', 'bench.gpu.fur' => 'دمای گرافیک',
         'bench.ai.llm' => 'مدل زبانی هوش مصنوعی (llama.cpp)', 'bench.network.internet' => 'شبکه — سرعت اینترنت',
@@ -592,7 +592,6 @@ final class Mazesta_Connect
             elseif (preg_match('/^resolution=(\d+)x(\d+)$/', $pair, $f)) { $words[] = 'رزولوشن ' . (int) $f[1] . '×' . (int) $f[2]; }
             elseif (preg_match('/^quality=(\d)$/', $pair, $f)) { $words[] = self::quality_words($benchmark, (int) $f[1]); }
             elseif (preg_match('/^duration=(\d+)$/', $pair, $f)) { $words[] = self::duration_words($benchmark, (int) $f[1]); }
-            elseif ($pair === 'size=pro') { $words[] = 'اندازه: حرفه‌ای'; }
             elseif ($pair === 'size=light') { $words[] = 'اندازه: سبک'; }
             elseif ($pair === 'size=heavy') { $words[] = 'اندازه: سنگین'; }
             elseif ($pair === 'threads=all') { $words[] = 'همه رشته‌ها'; }

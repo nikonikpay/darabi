@@ -11,9 +11,6 @@ internal sealed class Canvas3D(int width, int height)
     public int Width { get; } = width;
     public int Height { get; } = height;
     public uint[] Pixels { get; } = new uint[width * height];
-    /// <summary>When set, a triangle leaves its own colour, unlit, in the picture and here its normal (towards the eye) and what it is made
-    /// of, for a scene that lights its surfaces itself.</summary>
-    public Vector4[]? Surface { get; init; }
     private readonly float[] _depth = new float[width * height];   // 1/distance: larger is nearer
     private Vector3 _eye, _right, _up, _forward; private float _focal;
     // The band of rows the calling thread draws in while Bands runs (end 0: none, the whole picture).
@@ -36,11 +33,6 @@ internal sealed class Canvas3D(int width, int height)
     public float Focal => _focal;
     /// <summary>The direction of the ray through a pixel.</summary>
     public Vector3 Ray(float x, float y) => Vector3.Normalize(_forward + _right * ((x - Width / 2f) / _focal) - _up * ((y - Height / 2f) / _focal));
-
-    /// <summary>A direction given as the camera sees it (x right, y down, z away) in the picture's world.</summary>
-    public Vector3 World(Vector3 seen) => _right * seen.X - _up * seen.Y + _forward * seen.Z;
-    /// <summary>How deep in the picture the surface drawn at a pixel stands; very far where nothing is drawn.</summary>
-    public float Depth(int pixel) => _depth[pixel] > 0 ? 1 / _depth[pixel] : float.MaxValue;
 
     public void Clear() { int from = Top * Width, count = (End - Top) * Width; Array.Fill(Pixels, Back, from, count); Array.Fill(_depth, 0, from, count); }
 
@@ -65,15 +57,14 @@ internal sealed class Canvas3D(int width, int height)
     }
 
     /// <summary>A triangle lit from above and in front, the nearest surface winning.</summary>
-    public void Triangle(Vector3 va, Vector3 vb, Vector3 vc, uint colour, float matter = 0)
+    public void Triangle(Vector3 va, Vector3 vb, Vector3 vc, uint colour)
     {
         if (!Project(va, out var a) || !Project(vb, out var b) || !Project(vc, out var c)) return;
         float area = (b.X - a.X) * (c.Y - a.Y) - (b.Y - a.Y) * (c.X - a.X);
         if (MathF.Abs(area) < 1e-3f) return;
         var normal = Vector3.Cross(vb - va, vc - va);
         float lit = normal.LengthSquared() > 0 ? MathF.Abs(Vector3.Dot(Vector3.Normalize(normal), Vector3.Normalize(new Vector3(-0.55f, 0.65f, 0.52f)))) : 0;
-        uint shade = Surface is null ? Mix(Back, colour, 0.3f + 0.7f * lit) : colour;
-        if (Surface is not null) { normal = Vector3.Normalize(normal); if (Vector3.Dot(normal, va - _eye) > 0) normal = -normal; }
+        uint shade = Mix(Back, colour, 0.3f + 0.7f * lit);
         int x0 = Math.Max(0, (int)MathF.Min(a.X, MathF.Min(b.X, c.X))), x1 = Math.Min(Width - 1, (int)MathF.Max(a.X, MathF.Max(b.X, c.X)));
         int y0 = Math.Max(Top, (int)MathF.Min(a.Y, MathF.Min(b.Y, c.Y))), y1 = Math.Min(End - 1, (int)MathF.Max(a.Y, MathF.Max(b.Y, c.Y)));
         for (int y = y0; y <= y1; y++)
@@ -83,16 +74,16 @@ internal sealed class Canvas3D(int width, int height)
                 float u = ((b.X - px) * (c.Y - py) - (b.Y - py) * (c.X - px)) / area, v = ((c.X - px) * (a.Y - py) - (c.Y - py) * (a.X - px)) / area, w = 1 - u - v;
                 if (u < -1e-3f || v < -1e-3f || w < -1e-3f) continue;
                 float near = u * a.Z + v * b.Z + w * c.Z; int at = y * Width + x;
-                if (near > _depth[at]) { _depth[at] = near; Pixels[at] = shade; if (Surface is not null) Surface[at] = new(normal, matter); }
+                if (near > _depth[at]) { _depth[at] = near; Pixels[at] = shade; }
             }
     }
 
-    public void Mesh(Vector3[] vertices, uint[] indices, uint colour, Func<Vector3, Vector3>? place = null, float matter = 0)
+    public void Mesh(Vector3[] vertices, uint[] indices, uint colour, Func<Vector3, Vector3>? place = null)
     {
         for (int t = 0; t + 2 < indices.Length; t += 3)
         {
             Vector3 a = vertices[indices[t]], b = vertices[indices[t + 1]], c = vertices[indices[t + 2]];
-            if (place is null) Triangle(a, b, c, colour, matter); else Triangle(place(a), place(b), place(c), colour, matter);
+            if (place is null) Triangle(a, b, c, colour); else Triangle(place(a), place(b), place(c), colour);
         }
     }
 

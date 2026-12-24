@@ -198,8 +198,3 @@ Gpairs/s. Stress test light explosion, 40 s: passed. Water stress test and the 9
 Later the same day: the readout moved to a column beside the picture (`CpuReadout`, shared with the CPU renderer and its stress test),
 shows P-core and E-core threads apart, and the simulations default to light. 270K Plus: render (own engine) 7.74 and 7.70 Mrays/s
 with the readout, 7.70 without. The water stress test and the single-thread render with the readout were not run.
-
-## Professional size (2026-12-24)
-
-Both simulations now default to `size=pro` (16.06 million cells; 1,222,382 particles), with records and lists of its own; heavy and light are
-unchanged. Method, checks and scaling: `VERIFICATION-CFD.md`. Not run on a hybrid Intel processor or above 32 threads.

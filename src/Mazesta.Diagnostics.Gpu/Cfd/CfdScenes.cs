@@ -33,8 +33,7 @@ internal interface ICfdScene : IDisposable
 /// every machine solves the same steps from the same start and is timed over all of them.</param>
 internal sealed record CfdKind(string Id, long Bytes, Func<IReadOnlyList<(ushort, ulong)>, ICfdScene> Create, Func<ulong> Reference, Func<IReadOnlyList<(ushort, ulong)>, ulong> Check, string SpeedKey, string SpeedUnit, int Round, int PictureWide = 1280, int PictureHigh = 720)
 {
-    /// <summary>The size's name in the window.</summary>
-    public string SizeName { get; init; } = "HEAVY";
+    public bool Light { get; init; }
     public const string ThreadsOption = "threads";
     /// <summary>The choice of how many threads a simulation runs on, for the benchmarks and the tests alike. All logical processors by
     /// default: measured in the app, within a tenth of one a core, and the whole processor is seen at work.</summary>
@@ -46,26 +45,22 @@ internal sealed record CfdKind(string Id, long Bytes, Func<IReadOnlyList<(ushort
     public static CfdKind BlastAt(float scale)
     {
         var (x, y, z) = BlastScene.Size(scale);
-        return new("blast", PyroSolver.Bytes(x, y, z), on => new BlastScene(on, scale), CfdCases.PyroReference, CfdCases.PyroCheck, "Bench_Blast_Mcups", "MCUPS", BlastScene.Period, BlastScene.PictureWide, BlastScene.PictureHigh) { SizeName = scale < BlastScene.FullScale ? "LIGHT" : "HEAVY" };
+        return new("blast", PyroSolver.Bytes(x, y, z), on => new BlastScene(on, scale), CfdCases.PyroReference, CfdCases.PyroCheck, "Bench_Blast_Mcups", "MCUPS", BlastScene.Period, BlastScene.PictureWide, BlastScene.PictureHigh) { Light = scale < BlastScene.FullScale };
     }
-    /// <summary>The professional sizes: scenes of their own, solved more exactly and made to spread over many cores (their data is worked in
-    /// blocks that stay in each core's own cache), with checks of their own.</summary>
-    internal static readonly CfdKind ProBlast = new("blast", PyroSolver.Bytes(BlastStage.Nx, BlastStage.Ny, BlastStage.Nz, true), on => new BlastStage(on), CfdCases.FinePyroReference, CfdCases.FinePyroCheck, "Bench_Blast_Mcups", "MCUPS", BlastStage.Period, BlastScene.PictureWide, BlastScene.PictureHigh) { SizeName = "PRO" };
     public static readonly CfdKind Water = WaterAt(1);
     private static CfdKind WaterAt(float scale) => new("water", 384L << 20,
         on => new WaterScene(on, scale), CfdCases.WaterReference, CfdCases.WaterCheck, "Bench_Water_Pairs", "Gpairs/s", (int)(WaterScene.Round * scale));
-    internal static readonly CfdKind ProWater = new("water", WaterStage.Bytes, on => new WaterStage(on), CfdCases.TankReference, CfdCases.TankCheck, "Bench_Water_Pairs", "Gpairs/s", WaterStage.Round, BlastScene.PictureWide, BlastScene.PictureHigh) { SizeName = "PRO" };
 
-    /// <summary>The size of a simulation: professional (the default); light, a smaller grid or vessel solved by the heavy one's code; heavy, the
-    /// one the earlier records were made with (left out of their keys). Each has records and comparison lists of its own.</summary>
-    public const string SizeOption = "size", HeavySize = "heavy", LightSize = "light", ProSize = "pro";
-    public static readonly TestOption Size = new(SizeOption, "Test_Option_CfdSize", TestOptionKind.Choice, ProSize, () => [new(ProSize, "Test_Cfd_Pro", true), new(HeavySize, "Test_Cfd_Heavy", true), new(LightSize, "Test_Cfd_Light", true)]);
+    /// <summary>The size of a simulation: light (the default), a smaller grid or vessel solved by the same code, with records and comparison
+    /// lists of its own; heavy, the one the earlier records were made with (left out of their keys).</summary>
+    public const string SizeOption = "size", HeavySize = "heavy", LightSize = "light";
+    public static readonly TestOption Size = new(SizeOption, "Test_Option_CfdSize", TestOptionKind.Choice, LightSize, () => [new(HeavySize, "Test_Cfd_Heavy", true), new(LightSize, "Test_Cfd_Light", true)]);
     /// <summary>The light explosion's grid fineness (tools/BlastBench's) and the light water's vessel, over the heavy one's.</summary>
     public const float LightBlast = 1f, LightWater = 0.8f;
-    private static readonly CfdKind LightBlastKind = BlastAt(LightBlast), LightWaterKind = WaterAt(LightWater) with { SizeName = "LIGHT" };
+    private static readonly CfdKind LightBlastKind = BlastAt(LightBlast), LightWaterKind = WaterAt(LightWater) with { Light = true };
     /// <summary>This kind at the size the request asks for.</summary>
     public CfdKind Sized(TestExecutionRequest request, TestDefinition definition)
-        => (request.Options ?? TestOptions.None(definition)).Get(SizeOption) switch { ProSize => Id == "water" ? ProWater : ProBlast, LightSize => Id == "water" ? LightWaterKind : LightBlastKind, _ => this };
+        => (request.Options ?? TestOptions.None(definition)).Get(SizeOption) != LightSize ? this : Id == "water" ? LightWaterKind : LightBlastKind;
 
     internal static string Hardware(PinnedCrew crew, string width) => $"{width}, {crew.Count} threads, one pinned to each {(crew.Count == CpuTopology.Cores.Count ? "physical core" : "logical processor")} ({crew.Pinned} pinned), {crew.Coverage.Describe(CpuTopology.Cores)}";
     internal static string Inv(FormattableString s) => s.ToString(CultureInfo.InvariantCulture);

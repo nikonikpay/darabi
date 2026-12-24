@@ -82,47 +82,6 @@ What this says: the equations are solved as they are written, at the grade of fi
 solver drives the divergence left over far lower, keeps the sound speed at ten times the fastest flow (here 16 against 7.5 at the
 fastest particle, about twice), and is validated against experiments, which these are not.
 
-## The professional size (`0d8a32cc`, `7e68b0fd`, 2026-12-24): the default from now on
-
-The options are now professional, heavy and light. Heavy and light keep their code, their bits (the tests' hashes are unchanged), records
-and lists; professional has its own (`size=pro`), so nothing starts over.
-
-| | Explosion | Water |
-|---|---|---|
-| Work of a round | 320×224×224 = 16.06 million cells, 200 steps, 80 pressure sweeps a step | 1,222,382 particles, 5000 steps |
-| Method | third-order Runge-Kutta paths, cubic interpolation over 64 cells held within its neighbours; pressure by over-relaxed (Chebyshev) sweeps in blocks of a core's own cache | the same weakly compressible SPH as before, in a tank with solid bodies standing in it |
-| Scene | a charge behind the golden logo standing on the ground | a dam bursting over the golden logo |
-
-Checks (`CfdMeasure.exe accuracy dam|blast-pro`; not timed):
-
-- Dam break against Martin and Moyce's measured one (1952, a column twice as high as wide): the front's time at 1.89 to 7.0 widths off by +2.2 to −4.4 %,
-  1.9 % on average; its fastest speed 1.75 against 1.71 measured. The height at the back wall is worse: 11.1 % on average, from −11 to
-  +18.8 % (the last two points late).
-- Explosion: divergence left after the solve 2.1 % at step 1, 0.84 % at 10, 0.48 % at 20, 0.39 % at 30.
-- Same bits on one and on all threads; a full water round lost no particle, density at most 1.17 of that at rest. The fastest water particles
-  touch the speed limit of 8 around steps 1900 to 2900 (a few of them): there the limit, not the equations, sets their speed.
-
-Speed against more cores (3950X, DDR4-2133, one thread a core, one quiet run each, 7 to 10 % other load):
-
-| | 4 cores | 16 cores | gain | the older sizes |
-|---|---|---|---|---|
-| Water | 0.42 Gpairs/s | 1.44 | **3.4 times** | 2.9 |
-| Explosion | 4.37 MCUPS | 11.21 | **2.6 times** | 2.1 |
-
-The aim was 2.9 for both: **the explosion misses it.** Its advection gains 3.6 times, its pressure solve 1.5: that part still waits for the
-memory. Other block sizes (32 to 96 cells wide, 16 or 32 deep), 8 sweeps a block and another block order were each tried: none was faster
-beyond the noise. Fewer sweeps cost the accuracy: 56 leave up to 3.2 % of the divergence and 40 up to 9.6 %, against 2.1 % (0.4 % later on)
-with 80, so 80 stay. With all 32 threads this computer is no faster than with 16 in the explosion (9.98 against 10.32 MCUPS, one after the
-other, about 30 % other load) and little in the water (1.55 against 1.44, quiet). A machine with more memory channels is held back less. Still not physical: what the list above says, and it has **not been run on
-any other processor, nor on more than 32 threads.**
-
-In the published app (`40455977`, 3950X, all 32 threads, one round each, with a browser using about a quarter of the processor just before):
-explosion **9.51 MCUPS** (336 s solving; advection 36 %, pressure 53 %, rest 11 %; 2.8 GB on average), water **1.36 Gpairs/s** (312 s; density
-and forces 89 %; 1.2 GB), check pictures equal before and after. Stress tests, 60 s each: both passed, 0 errors, one repeat compared.
-Not run: a round on a quiet computer, three or five rounds, the English page.
-
-Size: solvers +8,704 bytes (`0d8a32cc`), scenes, size and texts about +26 KB (`7e68b0fd`), before packing. No new packages or assets.
-
 ## The benchmarks' length (`c57d4a1`)
 
 A run is a fixed work, not a time: one round from the same start (240 steps of the explosion, 7500 of the water; three or five rounds can

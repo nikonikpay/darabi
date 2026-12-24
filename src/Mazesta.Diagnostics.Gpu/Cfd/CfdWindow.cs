@@ -49,7 +49,7 @@ internal sealed class CfdWindow(CfdKind kind, CancellationToken ct, PollingEngin
         var rows = scene.Computing().ToList();
         // What the explosion holds is allocated once and known exactly; the water's figure is a budget, so it is not shown.
         if (kind.Id != "water") rows.Add(new("MEM", SceneOverlay.RamHue, [new((kind.Bytes >> 20).ToString(System.Globalization.CultureInfo.InvariantCulture), "MB HELD BY THE SIMULATION")]));
-        return new($"MAZESTA · CPU CFD · {(kind.Id == "water" ? "WATER" : "EXPLOSION")} · {kind.SizeName}", scene.What, p.Speed, kind.SpeedUnit, p.Average, p.Fraction, p.Stage,
+        return new($"MAZESTA · CPU CFD · {(kind.Id == "water" ? "WATER" : "EXPLOSION")} · {(kind.Light ? "LIGHT" : "HEAVY")}", scene.What, p.Speed, kind.SpeedUnit, p.Average, p.Fraction, p.Stage,
             rows, scene.Shares().Replace("time solving: ", "").Replace("%, ", "%|").Split('|'));
     }
 

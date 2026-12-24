@@ -1,28 +1,12 @@
 // The explosion's solver on a fixed number of steps with different thread sets, so MCUPS per thread and the memory limit show. On a hybrid Intel
 // processor the sets are picked by efficiency class (P and E cores). Run idle, non-elevated, windowless:
-//   CfdMeasure.exe [steps=16] [kind=blast|water|blast-pro|water-pro] [set names with ;  e.g. "all;cores", or "" for every set] [as-built|ftz|both]
-//   CfdMeasure.exe frames <kind> <folder> <steps with ;>   (the pictures, and the solver's state at each)
-//   CfdMeasure.exe accuracy still|slosh|dam|water|blast|blast-light|blast-pro   (against known answers; not timed, see Accuracy.cs)
+//   CfdMeasure.exe [steps=16] [kind=blast|water] [set names with ;  e.g. "all;cores", or "" for every set] [as-built|ftz|both]
+//   CfdMeasure.exe accuracy still|slosh|water|blast|blast-light   (against known answers; not timed, see Accuracy.cs)
 // ftz = denormal numbers flushed to zero in the solver's threads; both = each set as built, then with it.
 using System.Globalization; using Mazesta.Diagnostics.Cpu; using Mazesta.Diagnostics.Cpu.Cfd; using Mazesta.Diagnostics.Gpu.Cfd;
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 if (args.Length > 0 && args[0] == "accuracy") { foreach (string what in args.Skip(1)) Accuracy.Run(what, x => Console.WriteLine($"{what}: {x}")); return; }
-if (args.Length > 0 && args[0] == "frames")
-{
-    // The scene's pictures at the steps asked for, as raw 24-bit BMP files, and how the solver stands at each.
-    string into = args[2]; Directory.CreateDirectory(into); using var shown = Named(args[1]).Create(PinnedCrew.OnePerCore());
-    foreach (int at in args[3].Split(';').Select(int.Parse))
-    {
-        var took = shown.Step((int)(at - shown.StepsDone)); var clock = System.Diagnostics.Stopwatch.StartNew(); var c = shown.Draw(); double drawn = clock.Elapsed.TotalSeconds;
-        using var f = new BinaryWriter(File.Create(Path.Combine(into, $"{args[1]}-{at:D5}.bmp"))); int size = c.Width * c.Height * 4;
-        f.Write((byte)'B'); f.Write((byte)'M'); f.Write(54 + size); f.Write(0); f.Write(54); f.Write(40); f.Write(c.Width); f.Write(-c.Height); f.Write((short)1); f.Write((short)32); f.Write(0); f.Write(size); f.Write(0L); f.Write(0L);
-        f.Write(System.Runtime.InteropServices.MemoryMarshal.AsBytes(c.Pixels.AsSpan()));
-        Console.WriteLine($"step {at}: solved in {took.TotalSeconds:F1} s, drawn in {drawn:F2} s; {(shown as BlastStage)?.Solver.Measure()}{(shown as WaterScene)?.Solver.Measure()}{(shown as WaterStage)?.Solver.Measure()} {shown.Wrong()}");
-    }
-    Console.WriteLine(shown.Shares()); return;
-}
-int steps = args.Length > 0 ? int.Parse(args[0]) : 16; var kind = Named(args.Length > 1 ? args[1] : "");
-static CfdKind Named(string name) => name switch { "water" => CfdKind.Water, "blast-pro" => CfdKind.ProBlast, "water-pro" => CfdKind.ProWater, _ => CfdKind.Blast };
+int steps = args.Length > 0 ? int.Parse(args[0]) : 16; var kind = args.Length > 1 && args[1] == "water" ? CfdKind.Water : CfdKind.Blast;
 var only = args.Length > 2 && args[2].Length > 0 ? args[2].Split(';') : [];
 bool[] modes = args.Length > 3 && args[3] == "both" ? [false, true] : [args.Length > 3 && args[3] == "ftz"];
 var cores = CpuTopology.Cores; var report = new List<string>(); string file = Path.Combine(AppContext.BaseDirectory, $"cfd-measure-{Environment.MachineName}-{kind.Id}-{steps}-{(args.Length > 3 ? args[3] : "as-built")}.txt");
@@ -48,6 +32,6 @@ foreach (var (key, name, procs) in sets)
         PinnedCrew.FlushDenormals = flush;
         using var scene = kind.Create(procs); scene.Step(2);
         double before = scene.Work, took = scene.Step(steps).TotalSeconds;
-        double rate = (scene.Work - before) / took; Say($"{name,-45} {procs.Count,3} thr  {(flush ? "ftz     " : "as built")} {rate,8:F2} {kind.SpeedUnit}  {rate / procs.Count,6:F3} per thread  {took:F1} s; {scene.Shares()}");
+        double rate = (scene.Work - before) / took; Say($"{name,-45} {procs.Count,3} thr  {(flush ? "ftz     " : "as built")} {rate,8:F2} {kind.SpeedUnit}  {rate / procs.Count,6:F3} per thread  {took:F1} s");
     }
 }
