@@ -42,6 +42,7 @@ public static partial class OverlayRenderer
                 "orbit" => OrbitPlus(), "cards" => Cards(), "column" => Column(), "heat" => Heat(), "frametime" => RacingPlus(), "bar" => Bar(), "performance" => Performance(), "table" => Table(), "thermals" => Thermals(), "sensors" => Sensors(),
                 "vector" => Studio(Look.Vector), "ledger" => Studio(Look.Ledger), "relay" => Studio(Look.Relay), "mosaic" => Studio(Look.Mosaic), "twin" => Studio(Look.Twin), "compare" => Studio(Look.Compare),
                 "inline" => Inline(), "sprint" => Sprint(),
+                "case-dark" => Case(CaseDark), "case-light" => Case(CaseLight),
                 "strip-light" => Strip(Cream, CreamInk, CreamGrey, Rust, Rust, null, false),
                 "strip-dark" => Strip(Hex("#15171C"), Color.White, Soft, Yellow, Yellow, null, true),
                 _ => Strip(Color.Transparent, Color.White, Soft, Hex("#7CEBD3"), Hex("#5FF0CF"), Hex("#12262B"), false),

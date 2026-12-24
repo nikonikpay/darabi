@@ -5221,4 +5221,6 @@ Cancel: stop.</value></data>
   <data name="Help_Home_Help_Title" xml:space="preserve"><value>The usual problems in plain words, on the first page. Each one takes you to the page that checks or fixes it.</value></data>
   <data name="HelpHow_Home_Help_Title" xml:space="preserve"><value>Open the home page and find the problem that is closest to yours.|Click it; the right page opens.|Not sure? Run the full check of the computer.</value></data>
   <data name="Ask_Title" xml:space="preserve"><value>Are you sure?</value></data>
+  <data name="Overlay_Look_case-dark" xml:space="preserve"><value>Mazesta, dark</value></data>
+  <data name="Overlay_Look_case-light" xml:space="preserve"><value>Mazesta, light</value></data>
 </root>

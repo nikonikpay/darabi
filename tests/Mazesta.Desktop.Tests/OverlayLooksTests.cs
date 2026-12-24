@@ -13,7 +13,8 @@ public class OverlayLooksTests
         return new(hid, kind, HardwareVendor.Unknown, name, null, true, [.. sensors.Select((s, i) => new SensorDefinition(SensorId.Create(hid, s.Path), hid, s.Path, SensorKind.Temperature, s.Unit, s.Role, i))]);
     }
 
-    private static OverlayViewModel Build(string layout, bool english)
+    private static readonly string[] Styles = ["line", "bars", "ring"];
+    private static OverlayViewModel Build(string layout, bool english, bool charts = false)
     {
         var c = new FakeClock(DateTimeOffset.UnixEpoch); var p = new FakeSensorProvider();
         p.Nodes.Add(Node(HardwareKind.Gpu, "gpu/0", "NVIDIA GeForce RTX 3060", ("t", SensorRole.GpuCoreTemp, Unit.Celsius), ("l", SensorRole.GpuLoad3D, Unit.Percent), ("c", SensorRole.GpuCoreClock, Unit.MegaHertz),
@@ -26,7 +27,7 @@ public class OverlayLooksTests
         string[] ids = ["fps", "low1", "low01", "frametime", "fps.avg", "fps.min", "fps.max", "fgx", "appfps", "appft", "inputlag", "res", "upscaler", "fgtech",
             "gpu.temp", "gpu.load", "gpu.clock", "gpu.power", "gpu.voltage", "gpu.vram", "cpu.temp", "cpu.load", "cpu.power", "cpu.clock", "ram.used", "net.down", "net.up"];
         var frames = new FrameRateReading(82, 22, 12.3, 1, "game", 15, 27.3, 3) { InputLagMs = 48, OutputResolution = "1920×1080", Upscaler = "DLSS / FSR", FrameGenTech = "DLSS FG / FSR FG" };
-        var vm = new OverlayViewModel(e, a => { a(); return null!; }, [.. ids.Select(i => new OverlayChoice(i, false))], new Frames(frames), 0.9, 1, layout, null, english);
+        var vm = new OverlayViewModel(e, a => { a(); return null!; }, [.. ids.Select((i, n) => new OverlayChoice(i, charts, charts ? Styles[n % 3] : null))], new Frames(frames), 0.9, 1, layout, null, english);
         vm.SetActive(true); for (int i = 0; i < 6; i++) e.TickOnce();
         return vm;
     }
@@ -40,5 +41,13 @@ public class OverlayLooksTests
         using var bmp = OverlayRenderer.Render(vm, rtl: !english, 2f);
         Assert.InRange(bmp.Width, 150, 6000); Assert.InRange(bmp.Height, 60, 3200);
         if (Environment.GetEnvironmentVariable("MAZESTA_OVERLAY_PNG") is { Length: > 0 } dir) { Directory.CreateDirectory(dir); bmp.Save(Path.Combine(dir, $"{layout}-{(english ? "en" : "fa")}.png")); }
+    }
+
+    [Theory] [InlineData("case-dark", true)] [InlineData("case-dark", false)] [InlineData("case-light", true)] [InlineData("case-light", false)]
+    public void The_app_s_own_looks_draw_every_kind_of_chart(string layout, bool english)
+    {
+        using var plain = OverlayRenderer.Render(Build(layout, english), !english, 1f); using var bmp = OverlayRenderer.Render(Build(layout, english, charts: true), !english, 1f);
+        Assert.Equal(plain.Size, bmp.Size);   // a chart takes room from its own line, never from the panel
+        if (Environment.GetEnvironmentVariable("MAZESTA_OVERLAY_PNG") is { Length: > 0 } dir) { Directory.CreateDirectory(dir); bmp.Save(Path.Combine(dir, $"{layout}-{(english ? "en" : "fa")}-charts.png")); }
     }
 }

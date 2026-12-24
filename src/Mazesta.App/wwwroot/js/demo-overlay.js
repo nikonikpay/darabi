@@ -40,7 +40,7 @@ function resolve(hw, [, part, , roles, agg = "First", device]) {
 }
 
 export function overlay(m, p, hw, strings, emit) {
-  const state = () => ({ looks: ["orbit", "frametime", "list", "columns", "line", "compact"].map((v) => ({ value: v, label: strings[`Overlay_Look_${v}`] || v })), visible, corner, opacity, scale, preset, layout, english, userPresets: [...userPresets].map(([name, items]) => ({ id: "user:" + name, name, count: items.length })), hotkey: "Ctrl+Shift+O", refresh, lookFixed: false, lookCharts: [], frameProblem: null, pingTarget,
+  const state = () => ({ looks: ["orbit", "frametime", "list", "columns", "line", "compact", "case-dark", "case-light"].map((v) => ({ value: v, label: strings[`Overlay_Look_${v}`] || v })), visible, corner, opacity, scale, preset, layout, english, userPresets: [...userPresets].map(([name, items]) => ({ id: "user:" + name, name, count: items.length })), hotkey: "Ctrl+Shift+O", refresh, lookFixed: false, lookCharts: [], frameProblem: null, pingTarget,
     corners: ["TopLeft", "TopRight", "BottomLeft", "BottomRight"].map((c) => ({ value: c, label: strings[`Overlay_Corner_${c}`] })),
     presets: Object.entries(PRESETS).map(([id, spec]) => ({ id, count: parse(spec).length })), order: chosen.map((c) => c.id),
     items: [...CATALOG, ...drives(hw)].map((c) => { const sensors = resolve(hw, c), ch = chosen.find((x) => x.id === c[0]);
