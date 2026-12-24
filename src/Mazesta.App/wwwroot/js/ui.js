@@ -123,14 +123,16 @@ export function roll(el, text) {
   el.classList.remove("missing");
   const chars = String(text).split("");
   let box = el.querySelector(".roll");
-  if (!box || box.childElementCount !== chars.length || el.dataset.v === "") { clear(el); box = h("span", { class: "roll" }); el.prepend(box); build(box, chars); }
+  if (!box || el.dataset.v === "" || shape(el.dataset.v) !== shape(text)) { clear(el); box = h("span", { class: "roll" }); el.prepend(box); build(box, chars); }
   [...box.children].forEach((d, i) => {
     const c = chars[i];
-    if (/\d/.test(c)) { if (!d.classList.contains("d")) return; d.firstChild.style.transform = `translateY(calc(-${+c} * var(--dh)))`; }
+    if (/\d/.test(c)) d.firstChild.style.transform = `translateY(calc(-${+c} * var(--dh)))`;
     else d.textContent = c;
   });
   el.dataset.v = text;
 }
+// where the digits are: 1.1 and 550 are equally long, but their columns are not the same
+const shape = (v) => String(v).replace(/\d/g, "0");
 function build(box, chars) {
   for (const c of chars) {
     if (/\d/.test(c)) {
