@@ -5216,7 +5216,7 @@ Cancel: stop.</value></data>
   <data name="Step_Result" xml:space="preserve"><value>Result</value></data>
   <data name="Pal_Hint" xml:space="preserve"><value>Type the name of a page or tool</value></data>
   <data name="Home_Machine_Title" xml:space="preserve"><value>The computer in 3D</value></data>
-  <data name="Help_Home_Machine_Title" xml:space="preserve"><value>Your computer in 3D on the first page, with the live readings of its parts around it. Each reading is joined to its part by a line.</value></data>
+  <data name="Help_Home_Machine_Title" xml:space="preserve"><value>Your computer in 3D on the first page, with the live readings of its parts around it. Each reading is joined to its part by a line. Its lights show the colour and effect you set on the lighting page; a part whose lights were not found stays dark.</value></data>
   <data name="HelpHow_Home_Machine_Title" xml:space="preserve"><value>Drag the picture to turn it.|Click a part, or its reading, to open its page.|Click a fan for the fan settings, and the motherboard for its specification.</value></data>
   <data name="Help_Home_Help_Title" xml:space="preserve"><value>The usual problems in plain words, on the first page. Each one takes you to the page that checks or fixes it.</value></data>
   <data name="HelpHow_Home_Help_Title" xml:space="preserve"><value>Open the home page and find the problem that is closest to yours.|Click it; the right page opens.|Not sure? Run the full check of the computer.</value></data>

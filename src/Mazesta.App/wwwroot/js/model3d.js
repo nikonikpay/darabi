@@ -24,6 +24,8 @@ const ID = size(1), TAU = Math.PI * 2;
 const PLASTIC = [0, .5], SATIN = [.35, .42], METAL = [1, .3], DULL = [1, .5], GOLD = [1, .26], RUBBER = [0, .85], BOARD = [.1, .48];
 const C = { black: 0x0f1115, ink: 0x1b1f24, dark: 0x2b3037, mid: 0x474e57, steel: 0x9aa2a9, silver: 0xc9cdd0, white: 0xe9e7e0, gold: 0xe7b24a, copper: 0xc77b4a, pcb: 0x1a1f25, yellow: 0xffd533 };
 const FLOATS = 15;   // place 3, normal 3, colour 3, metalness, roughness, kind, part, u, v
+// The light strips' rows: on the tower each part that lights up has its own (four memory sticks, three case fans); any other model is all in row 0.
+export const LANE = { board: 0, ram: 1, cpu: 5, gpu: 6, fans: 7 }; const LANES = 10;
 
 function builder() {
   const data = [], rotors = [], parts = new Map();
@@ -35,7 +37,7 @@ function builder() {
     data.push(M[0] * px + M[4] * py + M[8] * pz + M[12], M[1] * px + M[5] * py + M[9] * pz + M[13], M[2] * px + M[6] * py + M[10] * pz + M[14], x / l, y / l, z / l, c[0], c[1], c[2], m[0], m[1], kind, partId, uv ? uv[0] : 0, uv ? uv[1] : 0);
   };
   const quad = (p, n, c, m, uv) => { for (const i of [0, 1, 2, 2, 3, 0]) vert(p[i], n.length === 4 ? n[i] : n[0], c, m, uv?.[i]); };
-  const b = {
+  const b = { lane: 0,
     data, rotors, parts,
     at(T, f) { const keep = M; M = mul(M, T); f(); M = keep; },
     as(k, f) { const keep = kind; kind = k; f(); kind = keep; },
@@ -88,7 +90,7 @@ function builder() {
     // a printed piece: region [u0,v0,u1,v1] of the atlas, over a base colour
     print(x, y, z, w, h, reg, col = C.ink, mat = PLASTIC) { b.as(2, () => quad([[x - w / 2, y - h / 2, z], [x + w / 2, y - h / 2, z], [x + w / 2, y + h / 2, z], [x - w / 2, y + h / 2, z]], [[0, 0, 1]], lin(col), mat, [[reg[0], reg[3]], [reg[2], reg[3]], [reg[2], reg[1]], [reg[0], reg[1]]])); },
     // piece i of n of the light strip
-    glow(i, n, x, y, z, w, h, d) { const f = data.length; b.as(1, () => b.box(x, y, z, w, h, d, 0xffffff, PLASTIC, 0)); for (let k = f; k < data.length; k += FLOATS) data[k + 13] = (i + .5) / n; },
+    glow(i, n, x, y, z, w, h, d) { const f = data.length; b.as(1, () => b.box(x, y, z, w, h, d, 0xffffff, PLASTIC, 0)); for (let k = f; k < data.length; k += FLOATS) [data[k + 13], data[k + 14]] = [(i + .5) / n, (b.lane + .5) / LANES]; },
     lamp(x, y, z, w, h, d, col) { b.as(3, () => b.box(x, y, z, w, h, d, col, PLASTIC, Math.min(w, h, d) * .3)); },
     screw(x, y, z, r = .055, col = C.steel) { b.cyl(x, y, z, r, .03, col, METAL, 14); b.box(x, y, z + .013, r * 1.2, r * .28, .012, C.black, PLASTIC, 0); b.box(x, y, z + .013, r * .28, r * 1.2, .012, C.black, PLASTIC, 0); },
     pins(n, x, y, z, step, w, h, d, skip = -1) { for (let i = 0; i < n; i++) if (i !== skip) b.box(x + i * step, y, z, w, h, d, C.gold, GOLD, 0); },
@@ -282,15 +284,15 @@ function tower(b, sticks) {
   const by = .47, pcb = move(-1.12, by, -D / 2 + .13);
   b.part("board", () => b.at(mul(pcb, size(1.08)), () => board(b, { low: true })));
   const filled = (i) => sticks >= 4 || (sticks === 3 ? i < 3 : sticks === 2 ? i % 2 === 1 : i === 1);
-  b.part("ram", () => { for (let i = 0; i < 4; i++) if (filled(i)) b.at(mul(pcb, mul(move((.52 + i * .19) * 1.08, 1.1, .5), mul(turn("z", Math.PI / 2), mul(turn("x", Math.PI / 2), size(.33))))), () => ramStick(b, { low: true })); });
-  b.part("cpu", () => b.at(mul(pcb, move(-.45, 1.06, 0)), () => {
+  b.part("ram", () => { for (let i = 0; i < 4; i++) if (filled(i)) { b.lane++; b.at(mul(pcb, mul(move((.52 + i * .19) * 1.08, 1.1, .5), mul(turn("z", Math.PI / 2), mul(turn("x", Math.PI / 2), size(.33))))), () => ramStick(b, { low: true })); } });
+  b.lane = LANE.cpu; b.part("cpu", () => b.at(mul(pcb, move(-.45, 1.06, 0)), () => {
     b.box(0, 0, .3, .62, .62, .14, 0xc3c8ca, [1, .3]); for (let i = 0; i < 11; i++) b.box(0, 0, .42 + i * .052, 1.42, 1.42, .018, C.silver, [1, .32], 0);
     for (const x of [-.45, -.15, .15, .45]) for (const s of [-1, 1]) b.tube([[x, s * .2, .36], [x, s * .64, .4], [x, s * .66, .95]], .04, C.copper, [1, .2], 8);
     b.at(move(0, 0, 1.14), () => caseFan(b, { r: .66, speed: 6, struts: false }));
   }));
   b.part("storage", () => b.at(mul(pcb, mul(move(-.45, -.1, .2), mul(turn("z", Math.PI / 2), size(.5)))), () => m2(b)));
-  b.part("gpu", () => b.at(mul(move(-1.02, y0 + 1.62, .42), size(.66)), () => gpu(b, { low: true })));
-  b.part("fans", () => { b.box(2.12, .43, -D / 2 + .22, 1.86, 4.7, .3, 0x1b1f24, [.6, .45], .03); for (const y of [1.98, .43, -1.12]) b.at(move(2.12, y, -D / 2 + .56), () => caseFan(b, { r: .68, struts: false })); });
+  b.lane = LANE.gpu; b.part("gpu", () => b.at(mul(move(-1.02, y0 + 1.62, .42), size(.66)), () => gpu(b, { low: true })));
+  b.lane = LANE.fans; b.part("fans", () => { b.box(2.12, .43, -D / 2 + .22, 1.86, 4.7, .3, 0x1b1f24, [.6, .45], .03); for (const y of [1.98, .43, -1.12]) b.at(move(2.12, y, -D / 2 + .56), () => { caseFan(b, { r: .68, struts: false }); b.lane++; }); });
   // sleeved cables from the cover to the board
   for (let i = 0; i < 6; i++) { const x = .72 + i * .055, y = by + .52 + i * .075; b.tube([[x + .5, y0 + .8, -.8], [x + .56, -1.2, -.72], [x + .5, .2, -.78], [x + .2, y - .05, -.8], [.62, y, -.98]], .026, i % 3 === 1 ? C.yellow : C.dark, RUBBER, 7); }
 }
@@ -331,7 +333,7 @@ float hash(vec2 v){return fract(sin(dot(v,vec2(127.1,311.7)))*43758.5453);}
 float shade(){vec3 s=S.xyz*.5+.5;if(s.x<0.||s.x>1.||s.y<0.||s.y>1.||s.z>1.)return 1.;float a=0.;for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)a+=texture(sh,vec3(s.xy+vec2(i,j)*px*1.5,s.z-.0025));return a/9.;}
 void main(){int k=int(T.z+.5);if(k==5){o=vec4(0.,0.,0.,lift*pow(max(0.,1.-length(U-.5)*2.),1.7));return;}
  vec3 V=normalize(eye-W),n=normalize(N);if(dot(n,V)<0.)n=-n;vec3 b=B;float me=T.x,g=T.y;vec3 em=vec3(0.);
- if(k==1){vec3 s=texture(strip,vec2(U.x,.5)).rgb;em=s*s*1.15;b=vec3(.12);}
+ if(k==1){vec3 s=texture(strip,U).rgb;em=s*s*1.15;b=vec3(.12);}
  if(k==2){vec4 t=texture(decal,U);b=mix(b,t.rgb*t.rgb,t.a);if(me>.9)me=mix(me,.1,t.a);}
  if(k==3)em=b*1.6;
  if(k==7){float q=hash(vec2(floor(O.y*90.),floor(O.z*90.)));g=clamp(g+(q-.5)*.12,.1,1.);b*=.95+.1*q;}
@@ -348,7 +350,7 @@ precision mediump float;void main(){}`;
 
 const built = new Map();   // a model's points, kept: the same part is shown again on every visit to its page
 
-// name (the part's own), socket, ram (name on the sticks), colors() (live light colours), modules (sticks), onPick(part), onHover(part or null), onFrame(project)
+// name (the part's own), socket, ram (name on the sticks), colors(lane, seconds) (live light colours, see LANE; null = not known), modules (sticks), onPick(part), onHover(part or null), onFrame(project)
 export function model3d(host, kind, { name = "", socket = "AM4", ram = "", colors = null, modules = 0, onPick = null, onHover = null, onFrame = null } = {}) {
   const doc = host.ownerDocument, canvas = doc.createElement("canvas");
   canvas.style.cssText = "width:100%;height:100%;display:block;cursor:grab;touch-action:none";
@@ -407,13 +409,16 @@ export function model3d(host, kind, { name = "", socket = "AM4", ram = "", color
   build();
   if ((kind === "ram" || kind === "pc") && !modules) ramModules().then((n) => { if (n > 0 && Math.min(4, n) !== sticks && !stopped) { sticks = Math.min(4, n); build(); draw(); } });
 
-  // the strip's colours now: the real ones when the caller has them, else a slow run of hues (warm white in the tower)
-  const pixels = new Uint8Array(512);
+  // the strips' colours now, a row for each lane: the real ones when the caller has them, else a slow run of hues (warm white in the tower)
+  const pixels = new Uint8Array(512 * LANES);
   function lights(t) {
-    const own = colors?.(), hue = (h, n) => { const k = (n + h / 30) % 12; return 255 * (.52 - .48 * Math.max(-1, Math.min(k - 3, 9 - k, 1))); };
-    for (let j = 0; j < 128; j++) { const q = j / 128, hex = own?.length ? own[Math.min(own.length - 1, Math.floor(q * own.length))] : null, w = .5 + .5 * Math.sin(q * TAU + t * .0007), h = ((q * .35 + t * .00006) % 1) * 360;
-      const c = /^#[0-9a-f]{6}$/i.test(hex || "") ? [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) : kind === "pc" ? [255, 176 + 44 * w, 40 + 110 * w] : [hue(h, 0), hue(h, 8), hue(h, 4)];
-      pixels.set([...c, 255], j * 4); }
+    const seconds = still ? .7 : t / 1000, hue = (h, n) => { const k = (n + h / 30) % 12; return 255 * (.52 - .48 * Math.max(-1, Math.min(k - 3, 9 - k, 1))); };
+    for (let lane = 0; lane < (kind === "pc" ? LANES : 1); lane++) {
+      const own = colors?.(lane, seconds)?.map((hex) => /^#[0-9a-f]{6}$/i.test(hex) ? [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) : null);
+      for (let j = 0; j < 128; j++) { const q = j / 128, w = .5 + .5 * Math.sin(q * TAU + t * .0007), h = ((q * .35 + t * .00006) % 1) * 360;
+        const c = own?.[Math.floor(q * own.length)] || (kind === "pc" ? [255, 176 + 44 * w, 40 + 110 * w] : [hue(h, 0), hue(h, 8), hue(h, 4)]);
+        pixels.set([...c, 255], (lane * 128 + j) * 4); }
+    }
   }
   function draw(now = performance.now()) {
     const q = Math.min(2, Math.max(1.5, devicePixelRatio || 1)), w = Math.round(canvas.clientWidth * q), h = Math.round(canvas.clientHeight * q); if (!w || !h || stopped) return;
@@ -422,15 +427,15 @@ export function model3d(host, kind, { name = "", socket = "AM4", ram = "", color
     const t = still ? 0 : now, D = dist / zoom, r = mesh.radius, f = 1 / Math.tan(FOV / 2), near = Math.max(.1, D - r * 1.4), far = D + r * 1.6;
     R = view(a + (grab || still ? 0 : SWING * Math.sin(t * .00045)), tilt);
     PV = mul([f / asp, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, 2 * far * near / (near - far), 0], move(0, 0, -D));
-    if (!gl) { flat(w, h); onFrame?.(project); return; }
-    lights(t); gl.bindVertexArray(vao);
+    lights(t); if (!gl) { flat(w, h); onFrame?.(project); return; }
+    gl.bindVertexArray(vao);
     // the key light's own view, looking down KEY at the middle
     const z = KEY, x = unit(cross([0, 1, 0], z)), y = cross(z, x), s = 1 / (r * 1.02), L = [x[0] * s, y[0] * s, -z[0] * s, 0, x[1] * s, y[1] * s, -z[1] * s, 0, x[2] * s, y[2] * s, -z[2] * s, 0, 0, 0, 0, 1];
     const run = (u, from, n, angle) => { gl.uniform1f(u.rt, angle); if (n > 0) gl.drawArrays(gl.TRIANGLES, from, n); };
     const pass = (u) => { let from = 0; for (const o of mesh.rotors) { run(u, from, o.from - from, 0); gl.uniform3fv(u.ro, o.o); gl.uniform3fv(u.ra, o.ax); run(u, o.from, o.count, (t * .001 * o.speed) % TAU || .001); from = o.from + o.count; } run(u, from, mesh.solid - from, 0); };
     gl.disable(gl.BLEND); gl.useProgram(dprog); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, null); gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, SH, SH); gl.clear(gl.DEPTH_BUFFER_BIT); gl.uniformMatrix4fv(DU.R, false, R); gl.uniformMatrix4fv(DU.P, false, L); gl.uniformMatrix4fv(DU.L, false, L); pass(DU);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.useProgram(prog);
-    gl.bindTexture(gl.TEXTURE_2D, shadowTex); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, strip); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 128, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, pixels); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.bindTexture(gl.TEXTURE_2D, shadowTex); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, strip); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 128, LANES, 0, gl.RGBA, gl.UNSIGNED_BYTE, pixels); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.uniform1i(U.decal, 0); gl.uniform1i(U.strip, 1); gl.uniform1i(U.sh, 2); gl.uniformMatrix4fv(U.R, false, R); gl.uniformMatrix4fv(U.P, false, PV); gl.uniformMatrix4fv(U.L, false, L); gl.uniform3f(U.eye, 0, 0, D); gl.uniform3fv(U.key, KEY); gl.uniform2f(U.px, 1 / SH, 1 / SH); gl.uniform1f(U.hot, hot); gl.uniform1f(U.lift, doc.documentElement.dataset.theme === "light" ? .42 : .62);
     pass(U);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); run(U, mesh.solid, 6, 0); gl.depthMask(true);
@@ -443,7 +448,7 @@ export function model3d(host, kind, { name = "", socket = "AM4", ram = "", color
     for (let i = 0; i < mesh.solid * FLOATS; i += FLOATS * 3) {
       const n = dir(R, [d[i + 3], d[i + 4], d[i + 5]]); if (n[2] < 0) continue;
       const pts = [0, 1, 2].map((k) => { const j = i + k * FLOATS, q = apply(R, [d[j], d[j + 1], d[j + 2]]), s = apply4(PV, q); return [(s[0] / s[3] + 1) * w / 2, (1 - s[1] / s[3]) * h / 2, q[2]]; }), l = .35 + .65 * Math.max(0, n[0] * KEY[0] + n[1] * KEY[1] + n[2] * KEY[2]);
-      faces.push([pts[0][2] + pts[1][2] + pts[2][2], pts, `rgb(${[6, 7, 8].map((k) => Math.round(255 * Math.min(1, d[i + k] ** .4545 * l))).join()})`]); }
+      faces.push([pts[0][2] + pts[1][2] + pts[2][2], pts, `rgb(${[6, 7, 8].map((k) => d[i + 11] === 1 ? pixels[(Math.floor(d[i + 14] * LANES) * 128 + Math.floor(d[i + 13] * 128)) * 4 + k - 6] : Math.round(255 * Math.min(1, d[i + k] ** .4545 * l))).join()})`]); }
     for (const [, p, c] of faces.sort((x, y) => x[0] - y[0])) { g.fillStyle = g.strokeStyle = c; g.beginPath(); p.forEach((q) => g.lineTo(q[0], q[1])); g.closePath(); g.fill(); g.stroke(); }
   }
   // where a part stands on the picture, in shares of its width and height
@@ -482,6 +487,6 @@ export function model3d(host, kind, { name = "", socket = "AM4", ram = "", color
     timer = setTimeout(() => { frame = requestAnimationFrame(tick); }, rest ? 400 : pace - 8);
   }
   function stop() { stopped = true; clearTimeout(timer); cancelAnimationFrame(frame); ro.disconnect(); watch.disconnect(); if (gl) setTimeout(() => gl.getExtension("WEBGL_lose_context")?.loseContext(), 400); }   // after the next page is up: letting go of the card takes a moment
-  host.light = light; tick(performance.now());
+  host.light = light; host.redraw = () => { if (still) draw(); }; tick(performance.now());
   return stop;
 }

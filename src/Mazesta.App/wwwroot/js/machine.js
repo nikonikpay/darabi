@@ -5,6 +5,8 @@ import { t } from "./i18n.js";
 import { go } from "./app.js";
 import { mark } from "./search.js";
 import { model3d } from "./model3d.js";
+import { call } from "./bridge.js";
+import { rigLights } from "./rig-lights.js";
 
 const S = (tag, a = {}, ...kids) => { const el = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const [k, v] of Object.entries(a)) el.setAttribute(k, v); el.append(...kids); return el; };
 const open = (page, box) => { go(page); if (box) mark(box); };
@@ -38,7 +40,18 @@ export function machine(tiles, boardName) {
       n.g.firstChild.setAttribute("d", `M${x0} ${y0}H${x0 + (n.end ? 1 : -1) * 34}L${x1} ${y1}`); n.g.lastChild.setAttribute("cx", x1); n.g.lastChild.setAttribute("cy", y1);
     });
   };
-  model3d(host, "pc", { onPick: (part) => nodes.find((n) => n.part === part)?.el.click(), onHover: show, onFrame: frame });
+  let light = () => null;
+  model3d(host, "pc", { onPick: (part) => nodes.find((n) => n.part === part)?.el.click(), onHover: show, onFrame: frame, colors: (lane, seconds) => light(lane, seconds) });
+  // the lights as they are set: asked again soon while they are still being looked for, and now and then after that, since the tray's menu changes them too
+  let seen = "";
+  (async function ask() {
+    let wait = 15000;
+    if (!document.hidden && document.getElementById("app")?.dataset.visible !== "false") try {
+      const s = await call("rgb.look"), now = JSON.stringify(s); if (s.waiting) wait = 2500;
+      if (now !== seen) { seen = now; light = rigLights(s.connected ? s.devices : null); host.redraw?.(); }
+    } catch { /* the picture keeps the lights it has */ }
+    if (host.isConnected) setTimeout(() => host.isConnected && ask(), wait);
+  })();
   return el;
 }
 

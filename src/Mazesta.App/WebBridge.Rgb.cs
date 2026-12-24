@@ -57,6 +57,7 @@ public sealed partial class WebBridge
                 color = d.Colors.Count > 0 ? d.Colors[0].Hex : null, colors = d.Colors.Take(MostLedsShown).Select(c => c.Hex), perLed = d.LedCount > 0 && d.LedCount <= MostLedsShown && d.Modes.Any(m => m.PerLed),
                 zones = d.Zones.Select(z => new { index = z.Index, name = z.Name, leds = z.LedsCount, counted = !z.Resizable || scene.Counted.Contains(RgbScene.ZoneKey(d.Vendor, d.Name, d.Location, z.Name)), min = z.LedsMin, max = z.LedsMax, resizable = z.Resizable, width = z.MatrixWidth, matrix = z.Matrix }),
                 ledNames = d.Kind == RgbKind.Keyboard ? d.LedNames : null,   // the keys' legends for the drawing
+                shown = RgbShown.Of(d, scene),   // what the 3D computer plays on this part
                 modes = d.Modes.Select((m, i) => new
                 {
                     index = i, name = m.Name, color = m.PerLed || m.ModeColors, speed = m.Flags.HasFlag(RgbModeFlags.Speed), brightness = m.Flags.HasFlag(RgbModeFlags.Brightness),
@@ -141,6 +142,20 @@ public sealed partial class WebBridge
         };
         SystemEvents.PowerModeChanged += wake; _cleanup.Add(() => SystemEvents.PowerModeChanged -= wake);
 
+        // The home page's 3D computer: what each part is lit with, and nothing else. It neither connects nor waits for a call in hand; the scene is read again because the tray changes it too.
+        Method("rgb.look", _ =>
+        {
+            var kept = RgbSceneStore.Read(_paths);
+            return new
+            {
+                connected = client.Connected, waiting = !client.Connected && (Volatile.Read(ref starting) != 0 || kept.Enabled && RgbAutoStart.Allowed(kept)),
+                devices = client.Devices.Select(d => new
+                {
+                    key = RgbScene.DeviceKey(d.Vendor, d.Name, d.Location), kind = d.Kind.ToString(), leds = d.LedCount, colors = d.Colors.Take(MostLedsShown).Select(c => c.Hex), shown = RgbShown.Of(d, kept),
+                    zones = d.Zones.Select(z => new { name = z.Name, leds = z.LedsCount, resizable = z.Resizable }),
+                }),
+            };
+        });
         MethodAsync("rgb.state", _ => Guard(() => Connect(false, false), shareBusy: true));
         MethodAsync("rgb.start", p => Guard(() =>
         {
