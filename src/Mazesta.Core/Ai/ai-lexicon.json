@@ -138,6 +138,7 @@
     "tools/hibernate": ["هایبرنیت", "هایبرنت", "fast startup", "فست استارتاپ", "hibernate"],
     "tools/vm": ["حافظه مجازی", "پیج فایل", "page file", "pagefile", "virtual memory"],
     "tools/hosts": ["hosts", "هاست", "فایل هاست"],
+    "tools/latency": ["خش خش صدا", "قطع و وصل صدا", "قطع شدن صدا", "تاخیر درایور", "تاخیر dpc", "dpc latency", "latencymon", "latency mon", "sound crackling", "audio dropouts"],
     "tools/duplicates": ["فایل تکراری", "فایل های تکراری", "فایلهای تکراری", "عکس تکراری", "عکس های تکراری", "duplicate file", "duplicates"],
     "tools/space": ["فضای دیسک", "فضای هارد", "فضای درایو", "فضای ذخیره", "هارد پر", "هاردم پر", "درایو پر", "درایو سی پر", "درایو c پر", "حجم پوشه", "حجم پوشه ها", "حجم فولدر", "اندازه پوشه", "فضا کجا رفت", "چی فضا رو گرفته", "چی جا گرفته", "disk space", "drive is full", "disk full", "folder size", "what is taking space", "space analyzer", "treesize", "windirstat"],
     "tools/images": ["کوچک کردن عکس", "کوچیک کردن عکس", "کم کردن حجم عکس", "حجم عکس", "اندازه عکس", "تغییر اندازه عکس", "تغییر سایز عکس", "سایز عکس", "ریسایز", "کوچک کردن تصویر", "حجم تصویر", "resize image", "resize photo", "image resizer", "compress photo", "make pictures smaller"],

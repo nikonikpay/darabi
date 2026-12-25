@@ -5302,4 +5302,33 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Files_Dup_Note" xml:space="preserve"><value>فایل‌ها با محتوایشان مقایسه می‌شوند، نه با نام. پوشه‌های ویندوز و برنامه‌ها جست‌وجو نمی‌شوند. چیزی بدون تأیید شما پاک نمی‌شود و از هر فایل همیشه یک نسخه می‌ماند.</value></data>
   <data name="Help_Files_Dup_Title" xml:space="preserve"><value>فایل‌هایی را که چند جا عین هم ذخیره شده‌اند پیدا می‌کند تا نسخه‌های اضافه را به سطل زباله بفرستید.</value></data>
   <data name="HelpHow_Files_Dup_Title" xml:space="preserve"><value>پوشه یا درایو را انتخاب کنید و «پیدا کن» را بزنید.|نسخه‌های اضافه را تیک بزنید یا «از هر کدام یکی بماند» را بزنید.|دکمهٔ انتقال به سطل زباله را بزنید و بعد سطل زباله را خالی کنید.</value></data>
+  <data name="Lat_Title" xml:space="preserve"><value>علت لگ و قطع‌ووصل صدا</value></data>
+  <data name="Lat_Sub" xml:space="preserve"><value>درایوری را پیدا می‌کند که پردازنده را بیش از حد نگه می‌دارد</value></data>
+  <data name="Lat_Start" xml:space="preserve"><value>شروع (۱ دقیقه)</value></data>
+  <data name="Lat_Note" xml:space="preserve"><value>وقتی قطعات سالم‌اند ولی صدا خش‌خش می‌کند یا ماوس و بازی یک لحظه گیر می‌کند، معمولاً یک درایور مقصر است. دکمه را بزنید و در همان یک دقیقه کاری را بکنید که مشکل در آن پیش می‌آید. چیزی نصب نمی‌شود و تنظیمی تغییر نمی‌کند.</value></data>
+  <data name="Lat_Listening" xml:space="preserve"><value>در حال گوش دادن… {0} ثانیه مانده. همان کاری را بکنید که لگ در آن پیش می‌آید.</value></data>
+  <data name="Lat_Good" xml:space="preserve"><value>در این مدت هیچ درایوری پردازنده را بیش از حد نگه نداشت. اگر مشکل در این یک دقیقه پیش نیامد، هنگام بروز آن دوباره امتحان کنید.</value></data>
+  <data name="Lat_Fair" xml:space="preserve"><value>بیشترین تأخیر از {0} بود ({1} میلی‌ثانیه). معمولاً حس نمی‌شود.</value></data>
+  <data name="Lat_Bad" xml:space="preserve"><value>{0} پردازنده را تا {1} میلی‌ثانیه نگه داشت. این اندازه تأخیر می‌تواند باعث لگ یا قطع صدا شود.</value></data>
+  <data name="Lat_Lost" xml:space="preserve"><value>Windows {0} رویداد را از قلم انداخت؛ نتیجه کامل نیست.</value></data>
+  <data name="Lat_Driver" xml:space="preserve"><value>درایور</value></data>
+  <data name="Lat_Max" xml:space="preserve"><value>بیشترین تأخیر</value></data>
+  <data name="Lat_Often" xml:space="preserve"><value>بیش از ۱ میلی‌ثانیه</value></data>
+  <data name="Lat_Times" xml:space="preserve"><value>{0} بار</value></data>
+  <data name="Lat_State_Bad" xml:space="preserve"><value>مشکوک</value></data>
+  <data name="Lat_State_Fair" xml:space="preserve"><value>قابل توجه</value></data>
+  <data name="Lat_State_Good" xml:space="preserve"><value>خوب</value></data>
+  <data name="Lat_Fix_gpu" xml:space="preserve"><value>درایور کارت گرافیک را از صفحهٔ «درایورها» به‌روز کنید؛ اگر بعد از آپدیت شروع شده، نسخهٔ قبلی را نصب کنید.</value></data>
+  <data name="Lat_Fix_net" xml:space="preserve"><value>درایور کارت شبکه یا Wi‑Fi را به‌روز کنید. برای اطمینان، شبکه را چند دقیقه قطع کنید و دوباره آزمایش بگیرید.</value></data>
+  <data name="Lat_Fix_audio" xml:space="preserve"><value>درایور صدا را از سایت سازندهٔ مادربرد به‌روز کنید.</value></data>
+  <data name="Lat_Fix_storage" xml:space="preserve"><value>درایور کنترلر دیسک و فریم‌ور SSD را به‌روز کنید و سلامت درایو را ببینید.</value></data>
+  <data name="Lat_Fix_usb" xml:space="preserve"><value>دستگاه‌های USB را یکی‌یکی جدا کنید و دوباره آزمایش بگیرید؛ هاب و پورت دیگر را هم امتحان کنید.</value></data>
+  <data name="Lat_Fix_camera" xml:space="preserve"><value>وب‌کم یا کارت کپچر باعث آن است. برنامه‌ای را که از آن استفاده می‌کند ببندید یا دستگاه را به پورت USB دیگری وصل کنید.</value></data>
+  <data name="Lat_Fix_bluetooth" xml:space="preserve"><value>درایور بلوتوث را به‌روز کنید یا آن را موقتاً خاموش کنید و دوباره آزمایش بگیرید.</value></data>
+  <data name="Lat_Fix_bios" xml:space="preserve"><value>بایوس مادربرد را به‌روز کنید و طرح برق ویندوز را روی High performance بگذارید.</value></data>
+  <data name="Lat_Fix_windows" xml:space="preserve"><value>این فایلِ خود ویندوز است و درایور دیگری از راه آن کار می‌کند که این بار دیده نشد. یک بار دیگر آزمایش بگیرید.</value></data>
+  <data name="Lat_Fix_other" xml:space="preserve"><value>درایور این قطعه یا برنامه را به‌روز یا حذف کنید و دوباره آزمایش بگیرید.</value></data>
+  <data name="Help_Lat_Title" xml:space="preserve"><value>وقتی قطعات سالم‌اند ولی صدا قطع می‌شود یا سیستم یک لحظه گیر می‌کند، نام درایور مقصر را می‌گوید.</value></data>
+  <data name="HelpHow_Lat_Title" xml:space="preserve"><value>«شروع» را بزنید.|در همان یک دقیقه کاری را بکنید که لگ یا قطع صدا در آن پیش می‌آید.|نام درایور مشکوک و کاری که باید بکنید نشان داده می‌شود. بعد از اصلاح، دوباره آزمایش بگیرید.</value></data>
+  <data name="Lat_NoEvents" xml:space="preserve"><value>Windows در این مدت هیچ رویدادی گزارش نکرد؛ چیزی اندازه گرفته نشد.</value></data>
 </root>

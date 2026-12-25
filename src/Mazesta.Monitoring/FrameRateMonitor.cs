@@ -1,5 +1,5 @@
 using System.Diagnostics; using System.Runtime.InteropServices;
-using Mazesta.Core.Overlay; using Microsoft.Extensions.Logging;
+using Mazesta.Core.Overlay; using Microsoft.Extensions.Logging; using static Mazesta.Monitoring.Etw;
 namespace Mazesta.Monitoring;
 
 /// <summary>Where the overlay gets the frame rate from.</summary>
@@ -39,7 +39,6 @@ public sealed class FrameRateMonitor(ILogger log) : IFrameRateSource, IDisposabl
     private readonly Dictionary<int, Queue<double>> _appFrames = [];
     private const ushort DxgiPresentStart = 42, D3D9PresentStart = 1, DxgKrnlPresent = 184;
     private const ulong DxgKrnlPresentKeyword = 0x8000000;
-    private const int PropertiesSize = 120, NameBytes = 1024;
     private readonly object _lock = new();
     private readonly Dictionary<int, Queue<double>> _presents = [], _kernelPresents = [];
     private readonly Dictionary<int, string?> _names = [];
@@ -96,20 +95,7 @@ public sealed class FrameRateMonitor(ILogger log) : IFrameRateSource, IDisposabl
 
     private uint StartSession() => StartTraceW(out _session, SessionName, Properties());
 
-    /// <summary>EVENT_TRACE_PROPERTIES for a real-time session with the name after it, written at the documented offsets (x64).</summary>
-    private IntPtr Properties()
-    {
-        var p = _props;
-        for (int i = 0; i < PropertiesSize + NameBytes; i += 4) Marshal.WriteInt32(p, i, 0);
-        Marshal.WriteInt32(p, 0, PropertiesSize + NameBytes);   // Wnode.BufferSize
-        Marshal.WriteInt32(p, 40, 2);                           // Wnode.ClientContext: system time
-        Marshal.WriteInt32(p, 44, WnodeFlagTracedGuid);         // Wnode.Flags
-        Marshal.WriteInt32(p, 48, 64);                          // BufferSize (KB)
-        Marshal.WriteInt32(p, 64, EventTraceRealTimeMode);      // LogFileMode
-        Marshal.WriteInt32(p, 68, 1);                           // FlushTimer: a second, so frames arrive about a second late at most
-        Marshal.WriteInt32(p, 116, PropertiesSize);             // LoggerNameOffset
-        return p;
-    }
+    private IntPtr Properties() => FillProperties(_props, clock: 2);   // system time
 
     private void OnEvent(IntPtr record)
     {
@@ -283,39 +269,6 @@ public sealed class FrameRateMonitor(ILogger log) : IFrameRateSource, IDisposabl
 
     public void Dispose() => Stop();
 
-    // ——— Windows event tracing ———
-    private const uint ErrorAlreadyExists = 183, ErrorAccessDenied = 5, ErrorCancelled = 1223, ControlStop = 1, EnableProvider = 1;
-    private const int WnodeFlagTracedGuid = 0x20000, EventTraceRealTimeMode = 0x100;
-    private const uint ProcessTraceModeRealTime = 0x100, ProcessTraceModeEventRecord = 0x10000000;
-    private const ulong InvalidHandle = ulong.MaxValue;
-
-    [UnmanagedFunctionPointer(CallingConvention.StdCall)] private delegate void EventRecordCallback(IntPtr record);
-
-    [StructLayout(LayoutKind.Sequential)] private struct EventTraceHeader { public ushort Size; public ushort FieldTypeFlags; public uint Version; public uint ThreadId; public uint ProcessId; public long TimeStamp; public Guid Guid; public uint KernelTime; public uint UserTime; }
-    [StructLayout(LayoutKind.Sequential)] private struct EventTrace { public EventTraceHeader Header; public uint InstanceId; public uint ParentInstanceId; public Guid ParentGuid; public IntPtr MofData; public uint MofLength; public uint ClientContext; }
-    [StructLayout(LayoutKind.Sequential)] private struct SystemTime { public ushort Year, Month, DayOfWeek, Day, Hour, Minute, Second, Milliseconds; }
-    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] private struct TimeZoneInformation
-    {
-        public int Bias; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string StandardName; public SystemTime StandardDate; public int StandardBias;
-        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string DaylightName; public SystemTime DaylightDate; public int DaylightBias;
-    }
-    [StructLayout(LayoutKind.Sequential)] private struct TraceLogfileHeader
-    {
-        public uint BufferSize, Version, ProviderVersion, NumberOfProcessors; public long EndTime; public uint TimerResolution, MaximumFileSize, LogFileMode, BuffersWritten;
-        public Guid LogInstanceGuid; public IntPtr LoggerName, LogFileName; public TimeZoneInformation TimeZone; public long BootTime, PerfFreq, StartTime; public uint ReservedFlags, BuffersLost;
-    }
-    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] private struct EventTraceLogfile
-    {
-        public string? LogFileName; public string LoggerName; public long CurrentTime; public uint BuffersRead; public uint ProcessTraceMode; public EventTrace CurrentEvent;
-        public TraceLogfileHeader LogfileHeader; public IntPtr BufferCallback; public uint BufferSize, Filled, EventsLost; public IntPtr EventRecordCallback; public uint IsKernelTrace; public IntPtr Context;
-    }
-
-    [DllImport("advapi32.dll", CharSet = CharSet.Unicode)] private static extern uint StartTraceW(out ulong handle, string name, IntPtr properties);
-    [DllImport("advapi32.dll", CharSet = CharSet.Unicode)] private static extern uint ControlTraceW(ulong handle, string? name, IntPtr properties, uint code);
-    [DllImport("advapi32.dll")] private static extern uint EnableTraceEx2(ulong handle, ref Guid provider, uint controlCode, byte level, ulong matchAny, ulong matchAll, uint timeout, IntPtr parameters);
-    [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)] private static extern ulong OpenTraceW(ref EventTraceLogfile logfile);
-    [DllImport("advapi32.dll")] private static extern uint ProcessTrace(ulong[] handles, uint count, IntPtr start, IntPtr end);
-    [DllImport("advapi32.dll")] private static extern uint CloseTrace(ulong handle);
     private const uint ErrorInsufficientBuffer = 122;
     [StructLayout(LayoutKind.Sequential)] private struct PropertyDataDescriptor { public ulong PropertyName; public uint ArrayIndex, Reserved; }
     [DllImport("tdh.dll")] private static extern uint TdhGetEventInformation(IntPtr record, uint contextCount, IntPtr context, IntPtr buffer, ref uint size);

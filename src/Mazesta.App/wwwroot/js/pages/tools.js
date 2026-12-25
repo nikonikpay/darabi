@@ -9,6 +9,7 @@ import { box } from "../groups.js";
 import { dnsBox } from "./dns.js";
 import { netfixBox } from "./netfix.js";
 import { crashesBox } from "./crashes.js";
+import { latencyBox } from "../latency.js";
 import { lockBox, spaceBox, dupBox, imageBox, renameBox, colorBox, searchBox, mixerBox, wheelBox, convertBox } from "./files.js";
 
 // neighbours never share a colour
@@ -64,7 +65,7 @@ export function mount(el) {
   el.append(h("header", { class: "page-head" }, h("div", {}, h("h1", { class: "page-title" }, t("Nav_WindowsTools")), h("p", { class: "page-lede" }, t("Web_Tools_Note")))),
     section("Tools_Sec_Network", "net", "#5ba8ff", dnsBox(0), netfixBox(0)),
     section("Tools_Sec_Repair", "wrench", "#4fd68a",
-      crashesBox(3),
+      crashesBox(3), latencyBox(3, (ev, fn) => offs.push(on(ev, fn))),
       box({ cls: "p-tool", ico: "win", title: t("Tools_Repair"), sub: t("Tools_Repair_Sub"), wide: true, i: 3, a: "repair",
         body: [h("div", { class: "btn-row", style: { marginTop: 0 } }, repair, h("span", { class: "grow" }), cancel), status, h("div", { style: { margin: "10px 0 14px" } }, bar)],
         more: [h("p", { class: "note", style: { marginTop: 0 } }, t("Web_Tools_RepairNote")), consoleEl] }),

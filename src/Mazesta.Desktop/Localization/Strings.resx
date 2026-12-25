@@ -5302,4 +5302,33 @@ Cancel: stop.</value></data>
   <data name="Files_Dup_Note" xml:space="preserve"><value>Files are compared by content, not by name. Windows's and the programs' folders are passed over. Nothing goes without your confirmation, and one copy of each always stays.</value></data>
   <data name="Help_Files_Dup_Title" xml:space="preserve"><value>Finds files saved more than once so the extra copies can go to the recycle bin.</value></data>
   <data name="HelpHow_Files_Dup_Title" xml:space="preserve"><value>Choose a folder or drive and press Find.|Tick the extra copies, or press Keep one of each.|Press the recycle bin button, then empty the bin.</value></data>
+  <data name="Lat_Title" xml:space="preserve"><value>What causes hitches and sound drop-outs</value></data>
+  <data name="Lat_Sub" xml:space="preserve"><value>Finds the driver that keeps the processor for too long</value></data>
+  <data name="Lat_Start" xml:space="preserve"><value>Start (1 minute)</value></data>
+  <data name="Lat_Note" xml:space="preserve"><value>When the parts are healthy but the sound crackles or the mouse or a game hitches for a moment, a driver is usually the cause. Press the button and, during that minute, do what brings the trouble on. Nothing is installed and no setting is changed.</value></data>
+  <data name="Lat_Listening" xml:space="preserve"><value>Listening… {0} seconds left. Do what brings the hitch on.</value></data>
+  <data name="Lat_Good" xml:space="preserve"><value>No driver held the processor for too long in this time. If the trouble did not show in this minute, try again while it does.</value></data>
+  <data name="Lat_Fair" xml:space="preserve"><value>The longest delay came from {0} ({1} ms). It is usually not felt.</value></data>
+  <data name="Lat_Bad" xml:space="preserve"><value>{0} held the processor for up to {1} ms. A delay this long can cause hitches or sound drop-outs.</value></data>
+  <data name="Lat_Lost" xml:space="preserve"><value>Windows dropped {0} events; the result is not complete.</value></data>
+  <data name="Lat_Driver" xml:space="preserve"><value>Driver</value></data>
+  <data name="Lat_Max" xml:space="preserve"><value>Longest delay</value></data>
+  <data name="Lat_Often" xml:space="preserve"><value>Over 1 ms</value></data>
+  <data name="Lat_Times" xml:space="preserve"><value>{0} times</value></data>
+  <data name="Lat_State_Bad" xml:space="preserve"><value>Suspect</value></data>
+  <data name="Lat_State_Fair" xml:space="preserve"><value>Notable</value></data>
+  <data name="Lat_State_Good" xml:space="preserve"><value>Good</value></data>
+  <data name="Lat_Fix_gpu" xml:space="preserve"><value>Update the graphics driver from the Drivers page; if it began after an update, install the earlier version.</value></data>
+  <data name="Lat_Fix_net" xml:space="preserve"><value>Update the network or Wi‑Fi driver. To be sure, disconnect the network for a few minutes and test again.</value></data>
+  <data name="Lat_Fix_audio" xml:space="preserve"><value>Update the sound driver from the board maker's site.</value></data>
+  <data name="Lat_Fix_storage" xml:space="preserve"><value>Update the drive controller's driver and the SSD's firmware, and look at the drive's health.</value></data>
+  <data name="Lat_Fix_usb" xml:space="preserve"><value>Unplug the USB devices one at a time and test again; try another port, without a hub.</value></data>
+  <data name="Lat_Fix_camera" xml:space="preserve"><value>A webcam or capture card is behind it. Close the program that uses it, or move it to another USB port.</value></data>
+  <data name="Lat_Fix_bluetooth" xml:space="preserve"><value>Update the Bluetooth driver, or switch it off for now and test again.</value></data>
+  <data name="Lat_Fix_bios" xml:space="preserve"><value>Update the board's BIOS and set the Windows power plan to High performance.</value></data>
+  <data name="Lat_Fix_windows" xml:space="preserve"><value>This is Windows' own file; another driver worked through it and was not seen this time. Test once more.</value></data>
+  <data name="Lat_Fix_other" xml:space="preserve"><value>Update or remove this part's or program's driver and test again.</value></data>
+  <data name="Help_Lat_Title" xml:space="preserve"><value>When the parts are healthy but the sound breaks up or the computer hitches, it names the driver behind it.</value></data>
+  <data name="HelpHow_Lat_Title" xml:space="preserve"><value>Press Start.|During that minute, do what brings the hitch or drop-out on.|The suspect driver and what to do about it are shown. After fixing it, test again.</value></data>
+  <data name="Lat_NoEvents" xml:space="preserve"><value>Windows reported no events in this time; nothing was measured.</value></data>
 </root>

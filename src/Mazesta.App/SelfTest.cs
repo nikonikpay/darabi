@@ -48,6 +48,12 @@ internal static class SelfTest
                 finally { File.Delete(zip); }
                 Say("DONE"); return;
             }
+            if (kind.StartsWith("latency", StringComparison.Ordinal))   // latency[seconds]: which driver holds the processors, from the kernel's own trace
+            {
+                var r = await Mazesta.Monitoring.LatencyTrace.RunAsync(TimeSpan.FromSeconds(int.TryParse(kind[7..], out int secs) ? secs : 30), null, default); Say($"{r.Seconds:F0} s, {r.Events} events, {r.Lost} lost");
+                foreach (var d in r.Drivers) Say($"{d.Hold.Verdict} {d.Hold.File} max {d.Hold.MaxMs:F3} ms, >1ms {d.Hold.Over1Ms}, >2ms {d.Hold.Over2Ms}, n {d.Hold.Count}, total {d.Hold.TotalMs:F1} ms | {d.Area ?? "-"} | {d.Company} | {d.Description} | {d.Version} | {d.Path}");
+                Say("DONE"); return;
+            }
             if (kind == "duplicates")   // the copies in a real folder (the user's Downloads; only read), then three made here sent to the recycle bin for real
             {
                 var clock = System.Diagnostics.Stopwatch.StartNew(); string home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads"), own = Path.Combine(paths.DataRoot, "selftest-dup");

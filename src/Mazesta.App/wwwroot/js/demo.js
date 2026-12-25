@@ -316,6 +316,10 @@ export async function call(m, p, emit) {
       units: { Celsius: "°C", MegaHertz: "MHz", Percent: "%", Volt: "V", Ampere: "A", Watt: "W", WattHour: "Wh", Rpm: "RPM", Gigabyte: "GB", Megabyte: "MB", BytesPerSecond: "B/s", Seconds: "s", Hertz: "Hz", None: "" } };
     case "app.hardware": return HW;
     case "app.navReady": return true;
+    case "latency.state": case "latency.start": return { running: false, done: true, error: null, left: 0, part: 1, lost: 0, verdict: "Bad", drivers: [
+      { file: "usbvideo.sys", name: "USB Video Class Driver", company: "Microsoft Corporation", version: "10.0.26100.10248", area: "camera", max: 5.65, over: 36, state: "Bad" },
+      { file: "nvlddmkm.sys", name: "NVIDIA Windows Kernel Mode Driver", company: "NVIDIA Corporation", version: "32.0.16.2101", area: "gpu", max: 1.38, over: 2, state: "Fair" },
+      { file: "tcpip.sys", name: "TCP/IP Driver", company: "Microsoft Corporation", version: "10.0.26100.10068", area: "net", max: 0.34, over: 0, state: "Good" }] };
     case "dup.state": case "dup.find": return { running: false, step: "", part: 0, done: true, seen: 48210, unreadable: 3, total: 2, wasted: 4831838208, groups: [
       { size: 2147483648, files: [{ path: "D:\\Films\\trip.mp4", date: "1404/05/02" }, { path: "D:\\Desktop old\\trip (1).mp4", date: "1404/08/11" }, { path: "E:\\Backup\\trip.mp4", date: "1405/01/20" }] },
       { size: 5242880, files: [{ path: "D:\\Photos\\IMG_2041.jpg", date: "1405/02/02" }, { path: "D:\\Photos\\New folder\\IMG_2041.jpg", date: "1405/03/09" }] }] };

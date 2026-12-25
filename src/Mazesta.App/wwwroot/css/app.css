@@ -2125,3 +2125,4 @@ div.findings { max-height: none; overflow: visible; }
 /* files kept twice: a folded group for each */
 .dup-list { display: grid; gap: 6px; max-height: 520px; overflow: auto; margin-block-start: 10px; }
 .dup-group { border: 1px solid var(--rule); border-radius: var(--r-panel); padding: 8px 12px; } .dup-group summary { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; justify-content: space-between; cursor: pointer; overflow-wrap: anywhere; }
+.lat-row { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; justify-content: flex-end; }
