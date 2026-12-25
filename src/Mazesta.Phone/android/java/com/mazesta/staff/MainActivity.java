@@ -70,7 +70,7 @@ public class MainActivity extends Activity {
     private void oldEngine() {
         android.content.pm.PackageInfo p = WebView.getCurrentWebViewPackage(); String name = p == null ? "com.google.android.webview" : p.packageName; int pad = (int) (24 * getResources().getDisplayMetrics().density);
         LinearLayout box = new LinearLayout(this); box.setOrientation(LinearLayout.VERTICAL); box.setGravity(Gravity.CENTER); box.setPadding(pad, pad, pad, pad); box.setLayoutDirection(android.view.View.LAYOUT_DIRECTION_RTL);
-        TextView say = new TextView(this); say.setText(R.string.old_webview); say.setTextSize(17); say.setPadding(0, 0, 0, pad); box.addView(say);
+        TextView say = new TextView(this); say.setText(getString(R.string.old_webview, p == null ? "Android System WebView" : p.applicationInfo.loadLabel(getPackageManager()))); say.setTextDirection(android.view.View.TEXT_DIRECTION_RTL); say.setTextSize(17); say.setPadding(0, 0, 0, pad); box.addView(say);   // Android 8 draws pages with Chrome itself: the name to look for in the shop
         Button go = new Button(this); go.setText(R.string.update); box.addView(go);
         go.setOnClickListener(v -> { for (String u : new String[]{"market://details?id=", "https://play.google.com/store/apps/details?id="}) try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(u + name))); return; } catch (android.content.ActivityNotFoundException e) { /* no shop on this phone: its page in the browser */ } });
         setContentView(box);
