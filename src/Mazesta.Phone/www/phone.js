@@ -234,7 +234,11 @@ async function viewHome(p) {
   const q = h('input', { type: 'search', placeholder: 'نام، موبایل، شماره یا یک فرمان…', value: p.get('q') || '', autocomplete: 'off', enterkeyhint: 'search' }), out = h('div'), rest = h('div'), live = h('div', { class: 'live' }, waiting()); let turn = 0;
   const find = debounce(async () => {
     const v = digits(q.value).trim(), mine = ++turn; rest.hidden = v.length >= 2; if (v.length < 2) return clear(out);
-    try { const r = await recent('staff/find' + qs({ q: v })); if (mine !== turn) return; clear(out); const g = [['مشتری‌ها', r.customers.map(custCard)], ['سیستم‌ها', r.builds.map(buildCard)], ['سرویس‌ها', r.jobs.map(jobCard)]].filter(x => x[1].length); out.append(...g.map(([t, c]) => h('div', {}, h('h3', {}, t), h('div', { class: 'cards' }, c)))); if (!g.length) out.append(h('p', { class: 'muted empty' }, 'چیزی پیدا نشد.')); } catch (e) { fail(e); }
+    try {
+      const c = voiceCommand(v), w = c.q && (!c.place || c.place.find !== undefined && mayGo(c.place.area)) ? lookups(c)[0] : null, l = w ? await nearest({ place: w.place, qs: [w.cat ? partIn(c.q).q : c.q], cat: w.cat }, 2) : []; if (mine !== turn) return; clear(out);
+      const g = [['customer', 'مشتری‌ها'], ['build', 'سیستم‌ها'], ['job', 'سرویس‌ها'], ['product', 'کالاها'], ['', 'نزدیک‌ترین‌ها']].map(([k, t]) => [t, l.filter(o => k ? o.kind === k : !['customer', 'build', 'job', 'product'].includes(o.kind))]).filter(x => x[1].length); out.append(...g.map(([t, x]) => h('div', {}, h('h3', {}, t), h('div', { class: 'cards' }, x.map(o => nearCard(o))))));
+      if (!g.length) out.append(h('p', { class: 'muted empty' }, c.place && !c.q ? 'برای باز شدن، Enter را بزنید.' : 'چیزی پیدا نشد؛ با Enter جستجوی بیشتری می‌شود.'));
+    } catch (e) { fail(e); }
   }, 600); q.addEventListener('input', find); q.addEventListener('keydown', e => { if (e.key === 'Enter' && q.value.trim()) { q.blur(); obey([q.value]).catch(fail); } }); if (q.value) find();
   const tiles = (counts, kind, title, map) => counts[kind] ? h('div', {}, h('h3', {}, title), h('div', { class: 'tiles' }, Object.entries(map).filter(([k]) => k !== 'cancelled' && k !== 'delivered').map(([k, t]) => h('a', { class: 'tile', href: `#/${kind}?status=${k}` }, lat(counts[kind][k] || 0), h('span', {}, t))))) : null;
   const kept = drafts().filter(d => d.at.startsWith('#/'));
@@ -326,7 +330,7 @@ async function buildForm(id, q) {
   return h('div', {}, head(isNew ? 'سیستم نو' : ['سیستم ', lat(b.number || '#' + b.id)]), d.watch(form, isNew ? 'سیستم نو' : 'سیستم ' + (b.number || '#' + b.id), () => Object.assign(body(), who.state())));
 }
 
-function viewProducts(q) { return h('div', {}, head('کالاها'), can('stock') ? h('a', { class: 'btn big', href: '#/purchases' }, 'فاکتورهای خرید') : null, listView('staff/products', { q: q.get('q') || '' }, productCard, 'نام، برند یا بارکد').el, can('stock', 2) ? h('a', { class: 'btn primary big', href: '#/product/new' }, '+ کالای تازه') : null); }
+function viewProducts(q) { return h('div', {}, head('کالاها', S.cfg.categories[q.get('category')] ? ' · ' + S.cfg.categories[q.get('category')] : ''), can('stock') ? h('a', { class: 'btn big', href: '#/purchases' }, 'فاکتورهای خرید') : null, listView('staff/products', { q: q.get('q') || '', category: q.get('category') }, productCard, 'نام، برند یا بارکد').el, can('stock', 2) ? h('a', { class: 'btn primary big', href: '#/product/new' }, '+ کالای تازه') : null); }
 async function viewProduct(id, q) {
   if (id === 'new' || q.get('edit')) return productForm(id, q);
   const r = await soon('staff/products/' + id), p = r.product;
@@ -387,7 +391,7 @@ async function route(still) {
   if (!S.me) return; keepDrafts(); if (DRAFT.open.some(d => d.get && d.old && $('#view').contains(d.form))) toast('نوشته‌ها ماند؛ از «خانه» ادامه‌اش دهید.'); DRAFT.open = []; const mine = ++routing, [path, query] = (location.hash || '#/').slice(2).split('?'), [at, id] = path.split('/'), q = new URLSearchParams(query || ''), view = $('#view');
   document.querySelectorAll('.backdrop, .cal').forEach(x => x.remove()); view.setAttribute('aria-busy', 'true'); const top = still === true ? view.scrollTop : 0, slow = shown === location.hash ? 0 : setTimeout(() => { if (mine === routing) { shown = null; clear(view).append(waiting()); } }, 80); tabs({ customer: 'customers', product: 'products', purchase: 'products', purchases: 'products', task: 'tasks' }[at] || at);
   try {
-    const P = { '': () => viewHome(q), code: () => viewCode(q), customers: () => viewCustomers(q), customer: () => viewCustomer(id, q), jobs: () => viewList('jobs', 'سرویس‌ها', S.cfg.jobStatuses, jobCard, q), job: () => viewJob(id, q), builds: () => viewList('builds', 'سیستم‌های نو', S.cfg.buildStatuses, buildCard, q), build: () => viewBuild(id, q), products: () => viewProducts(q), product: () => viewProduct(id, q), tasks: () => viewTasks(q), task: () => viewTask(id),
+    const P = { '': () => viewHome(q), near: () => viewNear(q), code: () => viewCode(q), customers: () => viewCustomers(q), customer: () => viewCustomer(id, q), jobs: () => viewList('jobs', 'سرویس‌ها', S.cfg.jobStatuses, jobCard, q), job: () => viewJob(id, q), builds: () => viewList('builds', 'سیستم‌های نو', S.cfg.buildStatuses, buildCard, q), build: () => viewBuild(id, q), products: () => viewProducts(q), product: () => viewProduct(id, q), tasks: () => viewTasks(q), task: () => viewTask(id),
       purchases: () => viewPurchases(q), purchase: () => viewPurchase(id, q), shortages: () => viewShortages(q), ships: () => viewShips(q), ship: () => viewShip(id, q) };
     const page = await (P[at] || P[''])(); if (mine !== routing || !S.me) return; clear(view).append(page); view.scrollTop = top; shown = location.hash;
   } catch (e) { if (mine === routing && S.me) clear(view).append(h('div', {}, head('باز نشد'), area_('', h('p', {}, e.message), btn('دوباره', route, 'primary big')))); }
