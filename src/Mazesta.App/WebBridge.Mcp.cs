@@ -69,6 +69,8 @@ public sealed partial class WebBridge
             if (Str(p, "field") == "noAsk") _config.McpRunWithoutAsking = value;
             else if (_config.McpEnabled != value)
             {
+                // the flash-drive copy has no tray exe, so there is nothing for an AI program to start
+                if (value && !File.Exists(Path.Combine(AppContext.BaseDirectory, "MazestaTray.exe"))) throw new InvalidOperationException(Loc.Get("Settings_Tray_ExeNotFound"));
                 _config.McpEnabled = value; if (value) Start(); else { Stop(); try { File.Delete(file); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } }
             }
             _store.Save(_config); return State();
