@@ -54,6 +54,8 @@ public sealed class HealthTrend
         if (enough.Count < 2) return new(TrendState.TooLittle, null, null, null);
         var (first, last) = (enough[0], enough[^1]); double change = last.Average - first.Average;
         double limit = life ? 3 : fan ? first.Average * 0.2 : 6;
+        // a month too thin to start from still speaks against a change: when it was already at today's level, the first full month was the odd one
+        if (Math.Abs(change) >= limit && months.TakeWhile(m => m != first).Any(m => Math.Abs(last.Average - m.Average) < limit)) return new(TrendState.TooLittle, null, null, null);
         // hotter is worse; a fan that turns slower at the same load and a drive with less life left are worse too
         var state = Math.Abs(change) < limit || limit <= 0 ? TrendState.Steady : (life || fan ? change < 0 : change > 0) ? TrendState.Worse : TrendState.Better;
         return new(state, change, first.Month, last.Month);

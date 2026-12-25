@@ -42,4 +42,9 @@ public class HealthTrendTests
         Assert.Equal([("cpu-idle|X", 45d)], At(244, 45, 5));
         Assert.Equal([("cpu-idle|X", 44d)], At(3900, 44, 5)); // the resting copy's hourly reading
     }
+
+    /// <summary>Seen on a real PC: 71 degrees on three readings, one cool month, then 70 again is not a computer that got 13 degrees hotter.</summary>
+    [Theory, InlineData(70.6, TrendState.TooLittle), InlineData(55, TrendState.Worse)]
+    public void A_thin_month_already_as_hot_speaks_against_the_change(double thin, TrendState expected)
+        => Assert.Equal(expected, HealthTrend.Judge("cpu-load", [new("1", thin, 3, 2), new("2", 56.8, 523, 2), new("3", 69.5, 77, 7)]).State);
 }
