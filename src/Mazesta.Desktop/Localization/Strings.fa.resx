@@ -5277,4 +5277,29 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Drivers_Backup_Restored" xml:space="preserve"><value>{0} درایور نصب شد، {1} درایور به ویندوز اضافه شد ولی قطعه‌ای به آن نیاز نداشت، {2} خطا.</value></data>
   <data name="Help_Drivers_Backup_Title" xml:space="preserve"><value>همهٔ درایورهای کامپیوتر را در یک فایل ذخیره می‌کند و بعد از نصب ویندوز جدید، از همان فایل نصبشان می‌کند؛ بدون اینترنت.</value></data>
   <data name="HelpHow_Drivers_Backup_Title" xml:space="preserve"><value>پیش از عوض کردن ویندوز، «ذخیرهٔ همهٔ درایورها» را بزنید و فایل را روی فلش بگذارید.|در ویندوز جدید برنامه را باز کنید و آدرس فایل را بدهید.|«برگرداندن درایورها» را بزنید و در پایان کامپیوتر را ری‌استارت کنید.</value></data>
+  <data name="Files_Dup_Title" xml:space="preserve"><value>فایل‌های تکراری</value></data>
+  <data name="Files_Dup_Sub" xml:space="preserve"><value>فایل‌هایی که چند نسخهٔ یکسان دارند و فضا را هدر می‌دهند</value></data>
+  <data name="Files_Dup_Min" xml:space="preserve"><value>کمترین اندازه</value></data>
+  <data name="Files_Dup_All" xml:space="preserve"><value>همهٔ اندازه‌ها</value></data>
+  <data name="Files_Dup_1" xml:space="preserve"><value>از ۱ مگابایت</value></data>
+  <data name="Files_Dup_10" xml:space="preserve"><value>از ۱۰ مگابایت</value></data>
+  <data name="Files_Dup_100" xml:space="preserve"><value>از ۱۰۰ مگابایت</value></data>
+  <data name="Files_Dup_Run" xml:space="preserve"><value>پیدا کن</value></data>
+  <data name="Files_Dup_KeepOne" xml:space="preserve"><value>از هر کدام یکی بماند</value></data>
+  <data name="Files_Dup_None" xml:space="preserve"><value>برداشتن همهٔ تیک‌ها</value></data>
+  <data name="Files_Dup_Delete" xml:space="preserve"><value>انتقال {0} فایل به سطل زباله ({1})</value></data>
+  <data name="Files_Dup_Ask" xml:space="preserve"><value>{0} فایل ({1}) به سطل زباله برود؟ از هر فایل یک نسخه می‌ماند.</value></data>
+  <data name="Files_Dup_Done" xml:space="preserve"><value>{0} فایل به سطل زباله رفت. {1} با خالی کردن سطل زباله آزاد می‌شود.</value></data>
+  <data name="Files_Dup_Left" xml:space="preserve"><value>به {0} فایل دست نخورد (تغییر کرده، باز است یا آخرین نسخه بود).</value></data>
+  <data name="Files_Dup_Copies" xml:space="preserve"><value>{0} نسخه</value></data>
+  <data name="Files_Dup_OneStays" xml:space="preserve"><value>یک نسخه باید بماند.</value></data>
+  <data name="Files_Dup_Show" xml:space="preserve"><value>نمایش در پوشه</value></data>
+  <data name="Files_Dup_Comparing" xml:space="preserve"><value>مقایسهٔ محتوای فایل‌ها… {0}٪</value></data>
+  <data name="Files_Dup_Listing" xml:space="preserve"><value>جست‌وجوی پوشه‌ها… {0} فایل</value></data>
+  <data name="Files_Dup_Found" xml:space="preserve"><value>{0} فایل، نسخهٔ تکراری دارد؛ {1} فضا هدر رفته است.</value></data>
+  <data name="Files_Dup_Nothing" xml:space="preserve"><value>بین {0} فایل، فایل تکراری پیدا نشد.</value></data>
+  <data name="Files_Dup_Unread" xml:space="preserve"><value>{0} مورد قابل خواندن نبود.</value></data>
+  <data name="Files_Dup_Note" xml:space="preserve"><value>فایل‌ها با محتوایشان مقایسه می‌شوند، نه با نام. پوشه‌های ویندوز و برنامه‌ها جست‌وجو نمی‌شوند. چیزی بدون تأیید شما پاک نمی‌شود و از هر فایل همیشه یک نسخه می‌ماند.</value></data>
+  <data name="Help_Files_Dup_Title" xml:space="preserve"><value>فایل‌هایی را که چند جا عین هم ذخیره شده‌اند پیدا می‌کند تا نسخه‌های اضافه را به سطل زباله بفرستید.</value></data>
+  <data name="HelpHow_Files_Dup_Title" xml:space="preserve"><value>پوشه یا درایو را انتخاب کنید و «پیدا کن» را بزنید.|نسخه‌های اضافه را تیک بزنید یا «از هر کدام یکی بماند» را بزنید.|دکمهٔ انتقال به سطل زباله را بزنید و بعد سطل زباله را خالی کنید.</value></data>
 </root>

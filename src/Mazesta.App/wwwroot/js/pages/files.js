@@ -210,3 +210,44 @@ export function spaceBox(i) {
   return box({ ico: "drive", cls: "p-tool", title: t("Files_Space_Title"), sub: t("Files_Space_Sub"), i, a: "space",
     body: [h("div", { class: "btn-row", style: { marginTop: 0 } }, open), msg, h("p", { class: "note" }, t("Files_Space_Note"))] });
 }
+
+// ——— Files kept twice: by content, never by name. The copies ticked go to the recycle bin; the host always keeps one of each ———
+export function dupBox(i, onEvent) {
+  let paths = [], s = null; const picked = new Set();
+  const where = h("p", { class: "fl-picked" }), msg = h("p", { class: "msg", "aria-live": "polite" }), list = h("div", { class: "dup-list" }), bar = h("div", { class: "progress", hidden: true }, h("i"));
+  const min = h("select", { class: "field", "aria-label": t("Files_Dup_Min") }, [[1, "Files_Dup_All"], [1048576, "Files_Dup_1"], [10485760, "Files_Dup_10"], [104857600, "Files_Dup_100"]].map(([v, k]) => h("option", { value: v, selected: v === 1048576 }, t(k))));
+  const run = h("button", { class: "btn primary", disabled: true, onclick: guard(async () => { picked.clear(); render(await call("dup.find", { paths, min: min.value })); }) }, icon("search"), t("Files_Dup_Run"));
+  const stop = h("button", { class: "btn stop", hidden: true, onclick: () => call("dup.cancel") }, icon("stop"), t("Test_Cancel"));
+  const all = h("button", { class: "btn quiet", hidden: true, onclick: () => { for (const g of s.groups) g.files.forEach((f, n) => (n ? picked.add(f.path) : picked.delete(f.path))); draw(); } }, icon("check"), t("Files_Dup_KeepOne"));
+  const none = h("button", { class: "btn quiet", hidden: true, onclick: () => { picked.clear(); draw(); } }, t("Files_Dup_None"));
+  const del = h("button", { class: "btn", hidden: true, onclick: guard(async () => {
+    if (!await ask(t("Files_Dup_Ask", picked.size, bytes(chosen())))) return;
+    const r = await call("dup.remove", { paths: [...picked] }); picked.clear(); render(r.state);
+    msg.className = `msg ${r.left.length ? "" : "ok"}`; msg.textContent = t("Files_Dup_Done", r.removed, bytes(r.freed)) + (r.left.length ? " " + t("Files_Dup_Left", r.left.length) : "");
+  }) });
+  function guard(fn) { return async () => { try { await fn(); } catch (e) { msg.className = "msg fail"; msg.textContent = String(e.message || e); } }; }
+  const chosen = () => (s?.groups || []).reduce((a, g) => a + g.size * g.files.filter((f) => picked.has(f.path)).length, 0);
+  function buttons() { del.hidden = !picked.size; none.hidden = !picked.size; del.replaceChildren(icon("x"), t("Files_Dup_Delete", picked.size, bytes(chosen()))); }
+  function draw() {
+    list.replaceChildren(...(s.groups || []).map((g) => h("details", { class: "dup-group", open: s.groups.length <= 12 },
+      h("summary", {}, h("b", { class: "lat" }, g.files[0].path.split("\\").pop()), h("span", { class: "caption" }, t("Files_Dup_Copies", g.files.length), " · ", lat(bytes(g.size)))),
+      h("ul", { class: "fl-list" }, g.files.map((f) => h("li", {},
+        h("label", { class: "fl-check" }, h("input", { type: "checkbox", class: "check", checked: picked.has(f.path), onchange: (e) => {
+          e.target.checked ? picked.add(f.path) : picked.delete(f.path);
+          if (g.files.every((x) => picked.has(x.path))) { picked.delete(f.path); e.target.checked = false; toast(t("Files_Dup_OneStays")); }
+          buttons();
+        } }), h("span", {}, lat(f.path), h("small", {}, f.date))),
+        h("button", { class: "btn quiet", title: t("Files_Dup_Show"), "aria-label": t("Files_Dup_Show"), onclick: () => call("dup.show", { path: f.path }) }, icon("folder"))))))));
+    buttons();
+  }
+  function render(x) {
+    s = x; run.disabled = x.running || !paths.length; stop.hidden = bar.hidden = !x.running; all.hidden = x.running || !x.groups?.length;
+    if (x.running) { list.replaceChildren(); del.hidden = none.hidden = true; msg.className = "msg"; bar.firstChild.style.setProperty("--p", x.step === "compare" ? x.part : 0); msg.textContent = x.step === "compare" ? t("Files_Dup_Comparing", Math.round(x.part * 100)) : t("Files_Dup_Listing", x.part); return; }
+    if (!x.done) { msg.textContent = ""; list.replaceChildren(); return; }
+    msg.className = `msg ${x.total ? "" : "ok"}`; msg.textContent = (x.total ? t("Files_Dup_Found", x.total, bytes(x.wasted)) : t("Files_Dup_Nothing", x.seen)) + (x.unreadable ? " " + t("Files_Dup_Unread", x.unreadable) : "");
+    draw();
+  }
+  onEvent("dup", render); call("dup.state").then(render).catch(() => {});
+  return box({ ico: "layers", cls: "p-tool", title: t("Files_Dup_Title"), sub: t("Files_Dup_Sub"), i, a: "duplicates", wide: true,
+    body: [h("div", { class: "btn-row", style: { marginTop: 0 } }, pickBtn("folder", "Files_PickFolder", (p) => { paths = p; where.replaceChildren(shown(p)); run.disabled = !!s?.running; }), min, run, stop, h("span", { class: "grow" }), all, none, del), where, msg, bar, list, h("p", { class: "note" }, t("Files_Dup_Note"))] });
+}

@@ -5277,4 +5277,29 @@ Cancel: stop.</value></data>
   <data name="Drivers_Backup_Restored" xml:space="preserve"><value>{0} drivers installed, {1} added to Windows but not needed by any device, {2} failed.</value></data>
   <data name="Help_Drivers_Backup_Title" xml:space="preserve"><value>Saves every driver of the computer in one file and installs them from it after a new Windows, without internet.</value></data>
   <data name="HelpHow_Drivers_Backup_Title" xml:space="preserve"><value>Before changing Windows press Save every driver and keep the file on a flash drive.|On the new Windows open the app and give it the file's path.|Press Put the drivers back and restart the computer at the end.</value></data>
+  <data name="Files_Dup_Title" xml:space="preserve"><value>Duplicate files</value></data>
+  <data name="Files_Dup_Sub" xml:space="preserve"><value>Files kept more than once, wasting space</value></data>
+  <data name="Files_Dup_Min" xml:space="preserve"><value>Smallest size</value></data>
+  <data name="Files_Dup_All" xml:space="preserve"><value>Every size</value></data>
+  <data name="Files_Dup_1" xml:space="preserve"><value>From 1 MB</value></data>
+  <data name="Files_Dup_10" xml:space="preserve"><value>From 10 MB</value></data>
+  <data name="Files_Dup_100" xml:space="preserve"><value>From 100 MB</value></data>
+  <data name="Files_Dup_Run" xml:space="preserve"><value>Find</value></data>
+  <data name="Files_Dup_KeepOne" xml:space="preserve"><value>Keep one of each</value></data>
+  <data name="Files_Dup_None" xml:space="preserve"><value>Clear the ticks</value></data>
+  <data name="Files_Dup_Delete" xml:space="preserve"><value>Move {0} files to the recycle bin ({1})</value></data>
+  <data name="Files_Dup_Ask" xml:space="preserve"><value>Move {0} files ({1}) to the recycle bin? One copy of each stays.</value></data>
+  <data name="Files_Dup_Done" xml:space="preserve"><value>{0} files moved to the recycle bin. {1} is freed when the bin is emptied.</value></data>
+  <data name="Files_Dup_Left" xml:space="preserve"><value>{0} files were left alone (changed, in use, or the last copy).</value></data>
+  <data name="Files_Dup_Copies" xml:space="preserve"><value>{0} copies</value></data>
+  <data name="Files_Dup_OneStays" xml:space="preserve"><value>One copy has to stay.</value></data>
+  <data name="Files_Dup_Show" xml:space="preserve"><value>Show in its folder</value></data>
+  <data name="Files_Dup_Comparing" xml:space="preserve"><value>Comparing the files' content… {0}%</value></data>
+  <data name="Files_Dup_Listing" xml:space="preserve"><value>Going through the folders… {0} files</value></data>
+  <data name="Files_Dup_Found" xml:space="preserve"><value>{0} files have copies; {1} is wasted.</value></data>
+  <data name="Files_Dup_Nothing" xml:space="preserve"><value>No duplicates among {0} files.</value></data>
+  <data name="Files_Dup_Unread" xml:space="preserve"><value>{0} could not be read.</value></data>
+  <data name="Files_Dup_Note" xml:space="preserve"><value>Files are compared by content, not by name. Windows's and the programs' folders are passed over. Nothing goes without your confirmation, and one copy of each always stays.</value></data>
+  <data name="Help_Files_Dup_Title" xml:space="preserve"><value>Finds files saved more than once so the extra copies can go to the recycle bin.</value></data>
+  <data name="HelpHow_Files_Dup_Title" xml:space="preserve"><value>Choose a folder or drive and press Find.|Tick the extra copies, or press Keep one of each.|Press the recycle bin button, then empty the bin.</value></data>
 </root>

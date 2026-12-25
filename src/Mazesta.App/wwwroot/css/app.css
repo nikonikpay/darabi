@@ -2121,3 +2121,7 @@ div.findings { max-height: none; overflow: visible; }
 .trend-legend { display: flex; gap: 16px; margin: 0 0 6px; font-size: 13px; color: var(--paper-2); }
 .trend-legend .key::before { content: ""; display: inline-block; inline-size: 14px; border-block-start: 3px solid var(--hue); margin-inline-end: 6px; vertical-align: middle; } .trend-legend .key.idle::before { border-color: var(--paper-3); border-style: dashed; }
 .trend-table { inline-size: 100%; border-collapse: collapse; font-size: 13px; } .trend-table th, .trend-table td { text-align: start; padding: 6px 8px; border-block-end: 1px solid var(--rule); }
+
+/* files kept twice: a folded group for each */
+.dup-list { display: grid; gap: 6px; max-height: 520px; overflow: auto; margin-block-start: 10px; }
+.dup-group { border: 1px solid var(--rule); border-radius: var(--r-panel); padding: 8px 12px; } .dup-group summary { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; justify-content: space-between; cursor: pointer; overflow-wrap: anywhere; }

@@ -48,6 +48,20 @@ internal static class SelfTest
                 finally { File.Delete(zip); }
                 Say("DONE"); return;
             }
+            if (kind == "duplicates")   // the copies in a real folder (the user's Downloads; only read), then three made here sent to the recycle bin for real
+            {
+                var clock = System.Diagnostics.Stopwatch.StartNew(); string home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads"), own = Path.Combine(paths.DataRoot, "selftest-dup");
+                var real = await Task.Run(() => Mazesta.Diagnostics.Windows.DuplicateFinder.Find([home], 1 << 20, null, default));
+                Say($"{home}: {real.FilesSeen} files, {real.Groups.Count} groups, {real.Groups.Sum(g => g.Wasted) / 1e6:F0} MB wasted, {real.Unreadable} unreadable, {clock.Elapsed.TotalSeconds:F1} s");
+                Directory.CreateDirectory(own); foreach (var n in new[] { "a", "b", "c" }) File.WriteAllBytes(Path.Combine(own, n), new byte[100_000]);
+                try
+                {
+                    var made = Mazesta.Diagnostics.Windows.DuplicateFinder.Find([own], 1, null, default).Groups; var r = Mazesta.Diagnostics.Windows.DuplicateFinder.Remove(made, made[0].Files.Select(f => f.Path).ToHashSet());
+                    Say($"asked for all 3: {r.Removed.Count} to the recycle bin, left {string.Join(", ", r.Left.Select(l => l.Why))}, {Directory.GetFiles(own).Length} still in the folder");
+                }
+                finally { Directory.Delete(own, true); }
+                Say("DONE"); return;
+            }
             if (kind == "trend")   // the trend page's record on this computer, series by series
             {
                 var inv = await services.GetRequiredService<Mazesta.Desktop.Composition.InventoryCache>().GetAsync();

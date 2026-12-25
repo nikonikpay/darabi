@@ -9,7 +9,7 @@ import { box } from "../groups.js";
 import { dnsBox } from "./dns.js";
 import { netfixBox } from "./netfix.js";
 import { crashesBox } from "./crashes.js";
-import { lockBox, spaceBox, imageBox, renameBox, colorBox, searchBox, mixerBox, wheelBox, convertBox } from "./files.js";
+import { lockBox, spaceBox, dupBox, imageBox, renameBox, colorBox, searchBox, mixerBox, wheelBox, convertBox } from "./files.js";
 
 // neighbours never share a colour
 const HUE = { dns: "#5ba8ff", netfix: "#ff78b9", crashes: "#ff6b6b", repair: "#4fd68a", cleanup: "#ff9a4d", hibernate: "#fdd400", vm: "#35d0e0", hosts: "#ff7f6b",
@@ -79,7 +79,7 @@ export function mount(el) {
       box({ cls: "p-host", ico: "net", title: t("Tools_Hosts_Title"), sub: t("Tools_Hosts_Sub"), i: 7, a: "hosts",
         actions: [h("button", { class: "btn quiet", onclick: loadHosts }, icon("refresh"), t("Tools_Hosts_Reload")), h("button", { class: "btn quiet", onclick: () => call("hosts.notepad") }, icon("doc"), t("Tools_Hosts_Notepad"))],
         body: [hostsInfo, hostsMsg], more: [editor, problems, h("div", { class: "btn-row" }, saveBtn, forceBtn, restoreBtn), h("p", { class: "note" }, t("Tools_Hosts_Note"))] })),
-    section("Tools_Sec_Files", "folder", "#ff7f6b", searchBox(7), spaceBox(8), lockBox(9), renameBox(10), imageBox(11, (ev, fn) => offs.push(on(ev, fn))), colorBox(12), mixerBox(13), wheelBox(14), convertBox(15)));
+    section("Tools_Sec_Files", "folder", "#ff7f6b", searchBox(7), spaceBox(8), lockBox(9), renameBox(10), imageBox(11, (ev, fn) => offs.push(on(ev, fn))), colorBox(12), mixerBox(13), wheelBox(14), convertBox(15), dupBox(16, (ev, fn) => offs.push(on(ev, fn)))));
   for (const p of el.querySelectorAll(".tools-sec .panel[data-a]")) if (HUE[p.dataset.a]) p.style.setProperty("--hue", HUE[p.dataset.a]);
   // The design's way of showing it: a chip for each section, a tile for each tool in it, and only the chosen tool's box below.
   const secs = [...el.querySelectorAll(".tools-sec")], chips = h("div", { class: "hy-chips tl-chips", role: "tablist" }), chosen = new Map();
