@@ -38,18 +38,26 @@ public sealed partial class WebBridge
         }
         if (what == "trend")
         {
+            // the verdict goes in words and an unjudged part without its months: the model made its own trend, and its own dates, out of the numbers
+            var fa = CultureInfo.GetCultureInfo("fa-IR").DateTimeFormat;
+            string Month(string key) => Loc.IsRtl ? fa.MonthNames[int.Parse(key[5..], CultureInfo.InvariantCulture) - 1] + " " + key[..4] : key;
+            if (Loc.IsRtl && state?["since"]?.GetValue<string>() is { } since) state["since"] = DateTime.Parse(since, CultureInfo.InvariantCulture).ToString("d MMMM yyyy", fa);
             foreach (var s in state?["series"]?.AsArray() ?? [])
             {
-                // "1405-10" was read as a month of the other calendar: the month goes by its name
-                if (Loc.IsRtl) foreach (var m in s!["months"]!.AsArray()) { var ym = m!["key"]!.GetValue<string>().Split('-'); m["key"] = CultureInfo.GetCultureInfo("fa-IR").DateTimeFormat.MonthNames[int.Parse(ym[1], CultureInfo.InvariantCulture) - 1] + " " + ym[0]; }
-                s!["measures"] = s["kind"]!.GetValue<string>() switch
+                var x = s!.AsObject(); var judged = x["state"]!.GetValue<string>(); var months = x["months"]!.AsArray();
+                foreach (var m in months) m!["key"] = Month(m["key"]!.GetValue<string>());
+                if (judged == "TooLittle") { x["latest"] = months.LastOrDefault()?.DeepClone(); x.Remove("months"); x["verdict"] = "cannot be judged yet: not two full months to compare"; }
+                else x["verdict"] = $"{judged switch { "Steady" => "steady, no real change", "Worse" => "got worse", _ => "got better" }} from {Month(x["from"]!.GetValue<string>())} to {Month(x["to"]!.GetValue<string>())}: {x["change"]!.GetValue<double>().ToString("+0.0;-0.0;0", CultureInfo.InvariantCulture)}";
+                foreach (var k in (string[])["state", "change", "from", "to"]) x.Remove(k);
+                x["measures"] = x["kind"]!.GetValue<string>() switch
                 {
                     "cpu-load" or "gpu-load" => "temperature in °C at full load", "cpu-idle" or "gpu-idle" => "temperature in °C at idle", "drive" => "drive temperature in °C",
                     "life" => "percent of the drive's life left", _ => "fan speed in rpm at full load",
                 };
             }
-            o["note"] = "avg is the month's average of what 'measures' says, never a load. state TooLittle means there are not two full months to compare yet: say that nothing can be judged for that part, not that it is stable or good";
+            o["note"] = "avg is a month's average of what 'measures' says, never a load. Repeat each part's verdict as it stands; never say that a part rose, fell, is stable or is good on your own. After the judged parts say in one sentence that the others cannot be judged yet";
         }
+        if (what == "game_mode") o["note"] = "this is Mazesta's own game mode (it holds back the services listed while on), not the Game Mode of Windows; it is switched here, by set_feature game_mode: offer that, never a command or a Windows setting";
         if (what == "startup") o["note"] = "the services are only those the app knows; names not listed are unknown";
         return o.ToJsonString(Json_);
 
