@@ -74,6 +74,11 @@ window.phoneFlow = async () => {
     }
     // a draft is its owner's alone, and a password is never one
     await open('#/customer/new', () => $('input[name=name]')); set('input[name=name]', 'فقط برای خودم'); keepDrafts(); const me = S.me; S.me = Object.assign({}, me, { id: me.id + 1000 }); const theirs = drafts().length; S.me = me; ok('another person signed in here sees none of them', theirs === 0 && drafts().some(d => d.at === '#/customer/new'), theirs);
+    // speed: with a site that answers nothing yet, home and a page seen before are there at once; a newer answer then takes its place; what a save changed is never shown as it was
+    const job = (await GET('staff/jobs?page=1')).items[0].id; await open('#/job/' + job, () => $('.head')); await new Promise(r => setTimeout(r, 1500)); let free; const held = new Promise(r => { free = r; }), was = bridge.api; bridge.api = async (...x) => { await held; return was(...x); };
+    SEEN.forEach(v => { v.time = 0; }); const stale = SEEN.get('staff/jobs/' + job), oldName = 'نام کهنه ' + n; stale.text = JSON.stringify(Object.assign(JSON.parse(stale.text), { customer_name: oldName })); const at0 = performance.now(); await open('#/', () => $('.brand')); await open('#/job/' + job, () => $('#view').innerText.includes(oldName)); const ms = performance.now() - at0;
+    ok('pages open without waiting for the site', ms < 500 && !$('.wait'), Math.round(ms)); free(); await wait(() => !$('#view').innerText.includes(oldName)); bridge.api = was; ok('the newer answer takes its place', !!$('.head'));
+    await POST('staff/counts-none', {}).catch(() => { }); ok('after a save no record from before it is shown', !SEEN.has('staff/jobs/' + job));
     login(); set('input[name=pass]', 'made-up-' + n); await new Promise(r => setTimeout(r, 600)); ok('a password is never kept', !JSON.stringify(bridge.drafts()).includes('made-up-' + n)); route();
   } catch (e) { out.push('FAIL stopped: ' + e.message + ' at ' + location.hash + ' ' + (e.stack || '').split('\n')[1]); }
   finally { $('#tabs').hidden = false; DRAFT.open = []; drafts().filter(d => !before.includes(d.key)).forEach(d => bridge.draft(d.key, '')); bridge.api = real; bridge.scan = scan; bridge.listen = listen; } return out;
