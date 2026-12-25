@@ -1,5 +1,5 @@
 // The staff's phone pages: scan a label, a barcode or a serial, find people, take in a service, follow the work. h(), field(), modal()… come from the Desk's ui.js, date boxes from its dates.js.
-const S = { me: null, cfg: null }; let dirty = false;   // something typed in a form and not saved yet
+const S = { me: null, cfg: null };
 class ApiError extends Error { constructor(m, status, data) { super(m); this.status = status; this.data = data; } }
 async function api(method, path, body, op) {
   const bad = method === 'POST' && [...document.querySelectorAll('input.date')].find(x => x.bad); if (bad) { bad.focus(); throw new ApiError(BAD_DATE, 0); }
@@ -64,6 +64,22 @@ async function viewCode(q) {
     can('jobs', 2) ? h('a', { class: 'btn big', href: '#/job/new?serial=' + encodeURIComponent(c) }, 'پذیرش دستگاه با این سریال') : null, can('ships', 2) ? h('a', { class: 'btn big', href: '#/ship/new?serial=' + encodeURIComponent(c) }, 'ارسال قطعه‌ای با این سریال به گارانتی') : null);
 }
 
+/* ---------- drafts ---------- */
+/** A form not saved yet stays on the phone as it is typed, so closing the app, a call or a walk to another page loses nothing: opened again, it is as it was left. */
+const DRAFT = { open: [], timer: 0, mine: () => bridge.session().server + '|' + S.me.id + '|' };
+const drafts = () => { const m = DRAFT.mine(); return Object.entries(bridge.drafts()).filter(([k]) => k.startsWith(m)).map(([k, t]) => Object.assign({ key: k, at: k.slice(m.length) }, JSON.parse(t))).sort((a, b) => b.time - a.time); };
+/** A form's record with its draft laid over it. The draft keeps the record's `updated` as it was then (a colleague's change since is still noticed) and the id of a new record (sent twice, it is made once). */
+function draftOf(rec, at) {
+  keepDrafts(); at = at || location.hash; const old = drafts().find(d => d.at === at), d = { key: DRAFT.mine() + at, op: old ? old.op : newOp(), old: !!old, rec: old ? Object.assign({}, rec, old.data) : rec };
+  d.watch = (form, title, get) => { Object.assign(d, { form, title, get }); DRAFT.open.push(d); if (old) form.prepend(h('div', { class: 'draft' }, h('span', {}, 'نوشته‌های قبلی شما برگشت؛ هنوز ذخیره نشده.'), btn('از نو', async () => { if (await ask('نوشته‌های ذخیره‌نشدهٔ این فرم پاک شود؟', 'پاک کن')) { d.done(); route(); } }, 'sm'))); return form; };
+  d.done = () => { d.get = null; bridge.draft(d.key, ''); }; return d;
+}
+function keepDrafts() { clearTimeout(DRAFT.timer); DRAFT.timer = 0; DRAFT.open.forEach(d => { if (d.get && d.changed) { d.changed = false; d.old = true; bridge.draft(d.key, JSON.stringify({ time: Date.now(), title: d.title, op: d.op, data: d.get() })); } }); }
+/** Something in a form changed: the form given, else the page's own (a part picked, a serial scanned). */
+function touched(form) { const d = DRAFT.open.find(x => x.get && (form ? x.form === form : $('#view').contains(x.form))); if (!d) return; d.changed = true; if (!DRAFT.timer) DRAFT.timer = setTimeout(keepDrafts, 400); }
+document.addEventListener('input', e => touched(e.target.closest('form') || {}));
+document.addEventListener('visibilitychange', keepDrafts); window.addEventListener('pagehide', keepDrafts);
+
 /* ---------- pieces ---------- */
 const head = (...t) => h('header', { class: 'head' }, h('button', { type: 'button', class: 'back', 'aria-label': 'برگشت', onclick: () => phoneBack() || go('#/') }, '›'), h('h2', {}, t), micBtn());
 const card = (href, title, sub, extra, tag) => h(typeof href === 'function' ? 'button' : href ? 'a' : 'div', typeof href === 'function' ? { type: 'button', class: 'card', onclick: href } : { class: 'card', href }, h('div', {}, h('b', { dir: 'auto' }, title), tag || null), sub ? h('div', { dir: 'auto' }, sub) : null, extra ? h('small', { class: 'muted', dir: 'auto' }, extra) : null);
@@ -88,17 +104,20 @@ function chips(opts, value, pick) {
   draw(value); return row;
 }
 /** Saves once: the button waits for the answer, an error stays on the page with what was typed. */
-const saving = (form, work) => async e => { e.preventDefault(); const b = form().querySelector('.btn.save'); if (b.disabled) return; b.disabled = true; try { await work(); } catch (x) { fail(x); } finally { b.disabled = false; } };
+const saving = (form, work) => async e => { e.preventDefault(); const b = form().querySelector('.btn.save'); if (b.disabled) return; b.disabled = true; keepDrafts(); try { await work(); } catch (x) { fail(x); } finally { b.disabled = false; } };
 /** Stays at the bottom of the screen while the form scrolls: one box changed is saved from where one is. */
 const saveBtn = (t, ...beside) => h('div', { class: 'savebar' }, beside, h('button', { class: 'btn primary save' }, t || 'ذخیره'));
 
-function custPicker(cur, known) {
-  let sel = cur; const box = h('div'), mobile = text('c_mobile', '', { dir: 'ltr', inputmode: 'tel', placeholder: '09121234567' }), name = text('c_name', '', { placeholder: 'نام مشتری' }), found = h('div', { class: 'cards' }); let turn = 0;
-  const look = debounce(async v => { const mine = ++turn; if (!can('customers') || v.length < 3) return clear(found); try { const r = await GET('staff/customers' + qs({ q: v, per: 5 })); if (mine === turn) clear(found).append(...r.items.map(c => h('button', { type: 'button', class: 'card', onclick: () => { sel = c; dirty = true; draw(); } }, h('b', {}, c.name || 'بی‌نام'), ' ', lat(c.mobile)))); } catch (e) { } }, 300);
+function custPicker(cur, known, was = {}) {
+  let sel = cur; const box = h('div'), mobile = text('c_mobile', was.c_mobile, { dir: 'ltr', inputmode: 'tel', placeholder: '09121234567' }), name = text('c_name', was.c_name, { placeholder: 'نام مشتری' }), found = h('div', { class: 'cards' }); let turn = 0;
+  const look = debounce(async v => { const mine = ++turn; if (!can('customers') || v.length < 3) return clear(found); try { const r = await GET('staff/customers' + qs({ q: v, per: 5 })); if (mine === turn) clear(found).append(...r.items.map(c => h('button', { type: 'button', class: 'card', onclick: () => { sel = c; touched(); draw(); } }, h('b', {}, c.name || 'بی‌نام'), ' ', lat(c.mobile)))); } catch (e) { } }, 300);
   mobile.addEventListener('input', () => look(digits(mobile.value).trim())); name.addEventListener('input', () => look(name.value.trim()));
-  const draw = () => { clear(box); clear(found); if (sel) box.append(h('div', { class: 'chosen' }, h('b', {}, sel.name || 'بی‌نام'), ' ', lat(sel.mobile), btn('تغییر', () => { sel = null; dirty = true; draw(); }, 'sm'))); else box.append(field('موبایل مشتری', mobile), field('نام مشتری', name, !known && can('customers', 2) ? 'اگر ثبت نشده باشد، با ذخیره ساخته می‌شود.' : ''), found); };
-  draw(); return { el: box, error: () => sel || digits(mobile.value).trim() ? '' : 'مشتری را انتخاب کنید یا موبایلش را بنویسید.', body: () => sel ? { customer_id: sel.id } : { c_mobile: digits(mobile.value).trim(), c_name: name.value.trim() } };
+  const draw = () => { clear(box); clear(found); if (sel) box.append(h('div', { class: 'chosen' }, h('b', {}, sel.name || 'بی‌نام'), ' ', lat(sel.mobile), btn('تغییر', () => { sel = null; touched(); draw(); }, 'sm'))); else box.append(field('موبایل مشتری', mobile), field('نام مشتری', name, !known && can('customers', 2) ? 'اگر ثبت نشده باشد، با ذخیره ساخته می‌شود.' : ''), found); };
+  draw(); return { el: box, error: () => sel || digits(mobile.value).trim() ? '' : 'مشتری را انتخاب کنید یا موبایلش را بنویسید.', state: () => sel ? { customer_id: sel.id, customer_name: sel.name, customer_mobile: sel.mobile } : { customer_id: 0, c_mobile: mobile.value, c_name: name.value }, body: () => sel ? { customer_id: sel.id } : { c_mobile: digits(mobile.value).trim(), c_name: name.value.trim() } };
 }
+
+/** The customer of a record or its draft; a new one may be opened for a customer already chosen (?cid=). */
+const custOf = async (r, q) => custPicker(r.customer_id ? { id: r.customer_id, name: r.customer_name, mobile: r.customer_mobile } : r.c_mobile == null && q.get('cid') ? (await GET('staff/customers/' + q.get('cid'))).customer : null, false, r);
 
 /** The ticks of what came in with a device (and the checks before it leaves), for the device type chosen. */
 function ticks(rec, dtype, lists) {
@@ -112,9 +131,9 @@ function partsEditor(rows, key, o) {
   const { money: priced, changed = () => { } } = o || {};
   const list = rows.map(r => Object.assign({}, r)), box = h('div', { class: 'cards' });
   const draw = () => { clear(box); list.forEach((r, i) => { const sn = text('serial', r.serial, { dir: 'ltr', placeholder: 'سریال', oninput: e => { r.serial = e.target.value; } });
-    box.append(h('div', { class: 'card' }, h('div', {}, h('b', { dir: 'auto' }, r[key]), h('button', { type: 'button', class: 'x', 'aria-label': 'برداشتن ' + r[key], onclick: async () => { if (await ask('«' + r[key] + '» از فهرست برداشته شود؟', 'بردار')) { list.splice(i, 1); dirty = true; draw(); changed(); } } }, '×')), key === 'name' ? partCost(r, priced) : null, scanBox(sn, 'سریال'),
+    box.append(h('div', { class: 'card' }, h('div', {}, h('b', { dir: 'auto' }, r[key]), h('button', { type: 'button', class: 'x', 'aria-label': 'برداشتن ' + r[key], onclick: async () => { if (await ask('«' + r[key] + '» از فهرست برداشته شود؟', 'بردار')) { list.splice(i, 1); touched(); draw(); changed(); } } }, '×')), key === 'name' ? partCost(r, priced) : null, scanBox(sn, 'سریال'),
       key === 'model' ? h('div', { class: 'row' }, h('label', { class: 'tick' }, h('input', { type: 'checkbox', checked: !!r.qc, onchange: e => { r.qc = e.target.checked; } }), 'تست شد'), h('label', { class: 'tick' }, h('input', { type: 'checkbox', checked: !!r.has_box, onchange: e => { r.has_box = e.target.checked; } }), 'جعبه دارد')) : null)); }); };
-  const add = p => { list.push(Object.assign({ [key]: p.name, serial: '' }, p.id ? { product_id: p.id, warranty_months: p.warranty_months } : {}, key === 'model' ? { category: p.category || 'other' } : { qty: 1 }, priced && p.sell_price != null ? { unit_price: p.sell_price } : {})); dirty = true; draw(); changed(); };
+  const add = p => { list.push(Object.assign({ [key]: p.name, serial: '' }, p.id ? { product_id: p.id, warranty_months: p.warranty_months } : {}, key === 'model' ? { category: p.category || 'other' } : { qty: 1 }, priced && p.sell_price != null ? { unit_price: p.sell_price } : {})); touched(); draw(); changed(); };
   draw(); return { el: h('div', {}, box, btn('+ قطعه', () => pickProduct(add), 'big')), get: () => list };
 }
 /** How many of a service's part, and what the customer pays for one (only for who may set prices; a price left empty is the product's own, by the site). */
@@ -125,8 +144,8 @@ function partCost(r, priced) {
 /** A list of small cards that grows and shrinks: what the customer handed over, the programs asked for, the money received. draw(row) gives a card's boxes and writes into the row. */
 function cardList(rows, draw, addLabel, add, changed) {
   const list = (rows || []).map(r => Object.assign({}, r)), box = h('div', { class: 'cards' });
-  const paint = () => { clear(box); list.forEach((r, i) => box.append(h('div', { class: 'card' }, h('div', { class: 'row between' }, h('b', {}, addLabel.replace('+ ', '') + ' ' + (i + 1)), h('button', { type: 'button', class: 'x', 'aria-label': 'برداشتن ' + addLabel.replace('+ ', '') + ' ' + (i + 1), onclick: async () => { if (Object.values(r).some(Boolean) && !await ask('این ردیف برداشته شود؟', 'بردار')) return; list.splice(list.indexOf(r), 1); dirty = true; paint(); changed && changed(); } }, '×')), draw(r)))); };
-  const put = r => { list.push(r); dirty = true; paint(); }; paint();
+  const paint = () => { clear(box); list.forEach((r, i) => box.append(h('div', { class: 'card' }, h('div', { class: 'row between' }, h('b', {}, addLabel.replace('+ ', '') + ' ' + (i + 1)), h('button', { type: 'button', class: 'x', 'aria-label': 'برداشتن ' + addLabel.replace('+ ', '') + ' ' + (i + 1), onclick: async () => { if (Object.values(r).some(Boolean) && !await ask('این ردیف برداشته شود؟', 'بردار')) return; list.splice(list.indexOf(r), 1); touched(); paint(); changed && changed(); } }, '×')), draw(r)))); };
+  const put = r => { list.push(r); touched(); paint(); }; paint();
   return { el: h('div', {}, box, btn(addLabel, () => add ? add(put, list) : (put({}), box.lastChild.querySelector('input').focus()), 'big')), get: () => list };
 }
 const into = (r, k, o) => text(k, r[k], Object.assign({ oninput: e => { r[k] = e.target.value; } }, o)), tick = (r, k, label) => h('label', { class: 'tick' }, h('input', { type: 'checkbox', name: k, checked: !!r[k], onchange: e => { r[k] = e.target.checked; } }), label);
@@ -170,7 +189,12 @@ function statusBox(kind, r, map, allowed) {
   return field('وضعیت', s);
 }
 const custLine = r => r.customer_id ? h('div', { class: 'row between' }, can('customers') ? h('a', { href: '#/customer/' + r.customer_id }, r.customer_name) : h('b', {}, r.customer_name), r.customer_mobile ? h('a', { class: 'btn sm', href: 'tel:' + r.customer_mobile }, 'تماس ', lat(r.customer_mobile)) : null) : null;
-const conflict = async e => { if (e.status === 409 && e.data && e.data.current) { toast(e.message, 'err'); if (await ask('نسخهٔ تازه باز شود؟ آنچه نوشته‌اید از بین می‌رود.', 'باز کن')) route(); return; } throw e; };
+/** Somebody else saved the record first. `merge(more)` sends the same save as a late one, which the site puts together with theirs, field by field; with no merge only the new version can be opened. */
+const conflict = async (e, d, merge) => {
+  if (e.status !== 409 || !e.data || !e.data.current) throw e;
+  if (merge) { if (await ask(e.message + ' نوشته‌های شما با تغییر او یکی شود؟', 'یکی کن')) return merge({ offline_at: new Date().toISOString().replace(/\.\d+/, '') }); return; }
+  toast(e.message, 'err'); if (await ask('نسخهٔ تازه باز شود؟ آنچه نوشته‌اید از بین می‌رود.', 'باز کن')) { d.done(); route(); }
+};
 
 const askPart = (kind, r) => btn('درخواست قطعه برای این پرونده', () => shortageAsk(new URLSearchParams({ kind, ref: r.number || '', cid: r.customer_id || '' })), 'big');
 
@@ -183,9 +207,11 @@ async function viewHome(p) {
   }, 300); q.addEventListener('input', find); q.addEventListener('keydown', e => { if (e.key === 'Enter' && q.value.trim()) { q.blur(); obey([q.value]).catch(fail); } }); if (q.value) find();
   const [counts, tasks] = await Promise.all([GET('staff/counts'), GET('staff/tasks?box=mine&per=5')]);
   const tiles = (kind, title, map) => counts[kind] ? h('div', {}, h('h3', {}, title), h('div', { class: 'tiles' }, Object.entries(map).filter(([k]) => k !== 'cancelled' && k !== 'delivered').map(([k, t]) => h('a', { class: 'tile', href: `#/${kind}?status=${k}` }, lat(counts[kind][k] || 0), h('span', {}, t))))) : null;
+  const kept = drafts().filter(d => d.at.startsWith('#/'));
+  if (kept.length) rest.append(h('div', {}, h('h3', {}, 'فرم‌های ذخیره‌نشده'), h('div', { class: 'cards' }, kept.map(d => { const x = d.data, el = h('div', { class: 'keptrow' }, card(d.at, d.title, x.customer_name || x.c_name || x.c_mobile || x.part_name || x.name || x.vendor_name || (d.title.includes(x.invoice_no) ? '' : x.invoice_no) || '', new Date(d.time).toLocaleString('fa-IR', { dateStyle: 'short', timeStyle: 'short' })), h('button', { type: 'button', class: 'x', 'aria-label': 'پاک کردن ' + d.title, onclick: async () => { if (await ask('نوشته‌های ذخیره‌نشدهٔ «' + d.title + '» پاک شود؟', 'پاک کن')) { bridge.draft(d.key, ''); route(); } } }, '×')); return el; }))));
   rest.append(h('div', { class: 'row grow' }, can('jobs', 2) ? h('a', { class: 'btn primary', href: '#/job/new' }, 'پذیرش سرویس') : null, can('customers', 2) ? h('a', { class: 'btn', href: '#/customer/new' }, 'مشتری تازه') : null, can('builds', 2) ? h('a', { class: 'btn', href: '#/build/new' }, 'سیستم نو') : null, can('stock', 2) ? h('a', { class: 'btn', href: '#/purchase/new' }, 'فاکتور خرید') : null, h('a', { class: 'btn', href: '#/shortages' }, 'درخواست قطعه‌ها'), can('ships') ? h('a', { class: 'btn', href: '#/ships' }, 'گارانتی') : null),
     ...[tasks.items.length ? h('div', {}, h('h3', {}, 'نوبت من'), h('div', { class: 'cards' }, tasks.items.map(taskCard))) : null, tiles('jobs', 'سرویس‌ها', S.cfg.jobStatuses), tiles('builds', 'سیستم‌های نو', S.cfg.buildStatuses)].filter(Boolean),
-    h('div', { class: 'row between foot' }, h('span', { class: 'muted' }, S.me.name), btn('خروج', async () => { if (await ask('از حساب خارج می‌شوید؟', 'خروج')) { await bridge.logout(); S.me = null; login(); } }, 'sm')));
+    h('div', { class: 'row between foot' }, h('span', { class: 'muted' }, S.me.name), btn('خروج', async () => { const left = drafts(); if (await ask('از حساب خارج می‌شوید؟' + (left.length ? ' ' + left.length + ' فرم ذخیره‌نشده از این گوشی پاک می‌شود.' : ''), 'خروج')) { left.forEach(d => bridge.draft(d.key, '')); await bridge.logout(); S.me = null; login(); } }, 'sm')));
   return h('div', {}, h('div', { class: 'brand' }, h('h1', { class: 'logo', role: 'img', 'aria-label': 'مازستا' }), micBtn()), q, out, rest);
 }
 
@@ -198,14 +224,13 @@ async function viewCustomer(id, q) {
     r.jobs.length ? h('div', {}, h('h3', {}, 'سرویس‌ها'), h('div', { class: 'cards' }, r.jobs.map(jobCard))) : null, r.builds.length ? h('div', {}, h('h3', {}, 'سیستم‌ها'), h('div', { class: 'cards' }, r.builds.map(buildCard))) : null);
 }
 async function customerForm(id) {
-  const isNew = id === 'new', c = isNew ? { group: 'customer', mobiles: [] } : (await GET('staff/customers/' + id)).customer, op = newOp();
+  const isNew = id === 'new', d = draftOf(isNew ? { group: 'customer', mobiles: [] } : (await GET('staff/customers/' + id)).customer), c = d.rec, op = d.op;
   const f = { name: text('name', c.name, { required: true }), mobile: text('mobile', c.mobiles[0] || c.mobile, { dir: 'ltr', inputmode: 'tel', required: true }), mobile2: text('mobile2', c.mobiles[1] || '', { dir: 'ltr', inputmode: 'tel' }), phone: text('phone', c.phone, { dir: 'ltr', inputmode: 'tel' }), group: select('group', S.cfg.groups, c.group), address: area('address', c.address), notes: area('notes', c.notes) };
-  const form = h('form', { class: 'panel', onsubmit: saving(() => form, async () => {
-    // the site takes the whole record: what this page has no box for goes back as it came
-    const body = Object.assign({}, isNew ? {} : { id: c.id, updated: c.updated, national_id: c.national_id, email: c.email }, { name: f.name.value.trim(), mobiles: [f.mobile.value, f.mobile2.value].map(x => digits(x).trim()).concat(c.mobiles.slice(2)).filter(Boolean), phone: digits(f.phone.value), group: f.group.value, address: f.address.value, notes: f.notes.value }); body.mobile = body.mobiles[0];
-    try { const r = await POST('staff/customers', body, isNew ? op : ''); toast('ذخیره شد.'); leave('#/customer/' + r.id); } catch (e) { await conflict(e); }
-  }) }, field('نام', f.name), field('موبایل', f.mobile), field('موبایل دوم', f.mobile2), field('تلفن ثابت', f.phone), field('گروه', f.group), field('نشانی', f.address), field('یادداشت', f.notes), saveBtn());
-  return h('div', {}, head(isNew ? 'مشتری تازه' : 'ویرایش مشتری'), form);
+  // the site takes the whole record: what this page has no box for goes back as it came
+  const body = () => { const b = Object.assign({}, isNew ? {} : { id: c.id, updated: c.updated, national_id: c.national_id, email: c.email }, { name: f.name.value.trim(), mobiles: [f.mobile.value, f.mobile2.value].map(x => digits(x).trim()).concat(c.mobiles.slice(2)).filter(Boolean), phone: digits(f.phone.value), group: f.group.value, address: f.address.value, notes: f.notes.value }); b.mobile = b.mobiles[0]; return b; };
+  const send = async more => { try { const r = await POST('staff/customers', Object.assign(body(), more), isNew ? op : ''); d.done(); toast('ذخیره شد.'); leave('#/customer/' + r.id); } catch (e) { await conflict(e, d, send); } };
+  const form = h('form', { class: 'panel', onsubmit: saving(() => form, () => send()) }, field('نام', f.name), field('موبایل', f.mobile), field('موبایل دوم', f.mobile2), field('تلفن ثابت', f.phone), field('گروه', f.group), field('نشانی', f.address), field('یادداشت', f.notes), saveBtn());
+  return h('div', {}, head(isNew ? 'مشتری تازه' : 'ویرایش مشتری'), d.watch(form, isNew ? 'مشتری تازه' : 'ویرایش مشتری', body));
 }
 
 function viewList(kind, title, map, draw, q) {
@@ -224,24 +249,25 @@ async function viewJob(id, q) {
 const jobMoney = j => { if (!can('payments')) return null; const m = v => v ? money(v) : '', parts = j.parts.reduce((n, p) => n + p.qty * p.unit_price, 0), got = j.pays.reduce((n, p) => n + p.amount, 0), total = parts + j.labor_price - j.discount;
   return total || got || j.paid ? area_('هزینه‌ها', line('قطعات', m(parts)), line('خدمات', m(j.labor_price)), line('تخفیف', m(j.discount)), line('هزینهٔ نهایی', money(total)), line('دریافت‌شده', m(got)), line('خرج خودمان', m(j.paid))) : null; };
 async function jobForm(id, q) {
-  const isNew = id === 'new', j = isNew ? { device_type: 'system', device_serial: q.get('serial') || '', parts: [], received_at: today() } : await GET('staff/jobs/' + id), op = newOp();
-  const who = custPicker(!isNew ? { id: j.customer_id, name: j.customer_name, mobile: j.customer_mobile } : q.get('cid') ? (await GET('staff/customers/' + q.get('cid'))).customer : null);
+  const isNew = id === 'new', d = draftOf(isNew ? { device_type: 'system', device_serial: q.get('serial') || '', parts: [], received_at: today() } : await GET('staff/jobs/' + id)), j = d.rec, op = d.op;
+  const who = await custOf(j, q);
   const f = { type: select('device_type', S.cfg.deviceTypes, j.device_type || 'system'), device: text('device', j.device, { placeholder: 'مثلاً ASUS TUF F15' }), serial: text('device_serial', j.device_serial, { dir: 'ltr' }), complaint: area('complaint', j.complaint, { rows: 3, required: isNew }), work: area('work_done', j.work_done, { rows: 3 }), due: h('input', { type: 'date', value: j.due_at || '' }),
     notes: area('notes', j.notes, { rows: 2 }), maz: check('is_mazesta', j.is_mazesta, 'از مازستا خریده شده'), war: check('has_warranty', j.has_warranty, 'گارانتی دارد') }, t = ticks(j, f.type, isNew ? [['recv', 'لوازم دریافتی']] : [['recv', 'لوازم دریافتی'], ['check', 'بررسی پیش از تحویل']]), priced = can('payments', 2), recv = recvEditor(j.recv), soft = softEditor(j), cost = isNew || !priced ? null : costEditor(j, () => parts.get()), parts = isNew ? null : partsEditor(j.parts, 'name', { money: priced, changed: () => cost && cost.sum() });
   Object.assign(f, { status: isNew ? null : select('status', S.cfg.jobStatuses, j.status), recv: h('input', { type: 'date', value: j.received_at || today() }), inv: text('invoice_no', j.invoice_no, { dir: 'ltr' }), media: area('media', (j.media || []).join('\n'), { dir: 'ltr', rows: 2, placeholder: 'https://t.me/…' }) });
   // a computer is known by its service number; only a laptop or a part needs its model and serial
   const dev = h('div', {}, field('مدل دستگاه', f.device), field('سریال دستگاه', scanBox(f.serial, 'سریال دستگاه'))), devShow = () => { dev.hidden = f.type.value === 'system' && !f.device.value && !f.serial.value; }; f.type.addEventListener('change', devShow); devShow();
+  const body = () => Object.assign(isNew ? {} : { id: j.id, updated: j.updated, status: f.status.value, work_done: f.work.value, parts: parts.get() }, who.body(), soft.body(), cost ? cost.body() : {}, { received_at: f.recv.value, invoice_no: digits(f.inv.value).trim(), media: f.media.value.split(/\s+/).filter(Boolean), recv: recv.get(), device_type: f.type.value, device: f.device.value.trim(), device_serial: digits(f.serial.value).trim(), complaint: f.complaint.value, due_at: f.due.value, notes: f.notes.value, is_mazesta: $('input', f.maz).checked, has_warranty: $('input', f.war).checked, checks: t.body() });
+  const send = async more => { try { const r = await POST('staff/jobs', Object.assign(body(), more), isNew ? op : ''); d.done(); toast(isNew ? 'ثبت شد: ' + r.service_no : 'ذخیره شد.'); leave('#/job/' + r.id); } catch (e) { await conflict(e, d, send); } };
   const form = h('form', { class: 'panel', onsubmit: saving(() => form, async () => {
     const bad = who.error(); if (bad) throw new Error(bad);
     // the site leaves out a row without its name or amount: said here, so nothing typed is lost quietly
     if (recv.get().some(r => !(r.name || '').trim() && (r.serial || r.has_box))) throw new Error('نام قطعهٔ تحویلی را بنویسید.');
     if (cost && cost.body().pays.some(p => !+p.amount && (p.account || p.tx || p.holder))) throw new Error('مبلغ دریافتی را بنویسید.');
-    const body = Object.assign(isNew ? {} : { id: j.id, updated: j.updated, status: f.status.value, work_done: f.work.value, parts: parts.get() }, who.body(), soft.body(), cost ? cost.body() : {}, { received_at: f.recv.value, invoice_no: digits(f.inv.value).trim(), media: f.media.value.split(/\s+/).filter(Boolean), recv: recv.get(), device_type: f.type.value, device: f.device.value.trim(), device_serial: digits(f.serial.value).trim(), complaint: f.complaint.value, due_at: f.due.value, notes: f.notes.value, is_mazesta: $('input', f.maz).checked, has_warranty: $('input', f.war).checked, checks: t.body() });
-    try { const r = await POST('staff/jobs', body, isNew ? op : ''); toast(isNew ? 'ثبت شد: ' + r.service_no : 'ذخیره شد.'); leave('#/job/' + r.id); } catch (e) { await conflict(e); }
+    await send();
   }) }, who.el, isNew ? field('نوع دستگاه', f.type) : h('div', { class: 'pair even' }, field('وضعیت', f.status), field('نوع دستگاه', f.type)), dev, field('ایراد از زبان مشتری', f.complaint), isNew ? null : field('کار انجام‌شده', f.work), t.el, h('div', { class: 'checks' }, f.maz, f.war), h('div', { class: 'pair even' }, field('تاریخ پذیرش', f.recv), field('موعد تحویل', f.due)), parts ? h('div', {}, h('h3', {}, 'قطعه‌های اضافه‌شده'), parts.el) : null, cost ? cost.total : null, cost ? fold('هزینه‌ها و دریافتی‌ها', j.pays.length, cost.el) : null,
     fold('قطعه‌هایی که مشتری تحویل داده', (j.recv || []).length, recv.el), fold('نرم‌افزارهای درخواستی', (j.software || []).length, soft.el), fold('شمارهٔ فاکتور و لینک عکس‌ها', (j.media || []).length, field('شمارهٔ فاکتور', f.inv), field('لینک عکس و فیلم (هر خط یکی)', f.media)), field('یادداشت داخلی', f.notes), saveBtn(isNew ? 'ثبت پذیرش' : 'ذخیره'));
   if (cost) { form.addEventListener('input', cost.sum); cost.sum(); }
-  return h('div', {}, head(isNew ? 'پذیرش سرویس' : ['سرویس ', lat(j.number)]), form);
+  return h('div', {}, head(isNew ? 'پذیرش سرویس' : ['سرویس ', lat(j.number)]), d.watch(form, isNew ? 'پذیرش سرویس' : 'سرویس ' + j.number, () => Object.assign(body(), who.state())));
 }
 
 async function viewBuild(id, q) {
@@ -252,16 +278,16 @@ async function viewBuild(id, q) {
     w ? h('a', { class: 'btn primary big', href: `#/build/${id}?edit=1` }, 'ویرایش و ثبت سریال‌ها') : null, receiptBtn('build', b), askPart('build', b), await tasksOf('build', id));
 }
 async function buildForm(id, q) {
-  const isNew = id === 'new', b = isNew ? { device_type: 'system', parts: [], sold_at: today() } : await GET('staff/builds/' + id), op = newOp();
-  const who = custPicker(!isNew ? { id: b.customer_id, name: b.customer_name, mobile: b.customer_mobile } : q.get('cid') ? (await GET('staff/customers/' + q.get('cid'))).customer : null);
+  const isNew = id === 'new', d = draftOf(isNew ? { device_type: 'system', parts: [], sold_at: today() } : await GET('staff/builds/' + id)), b = d.rec, op = d.op;
+  const who = await custOf(b, q);
   const f = { inv: text('invoice_no', b.invoice_no, { dir: 'ltr', inputmode: 'numeric', required: isNew }), sold: h('input', { type: 'date', value: b.sold_at || '' }), type: select('device_type', S.cfg.deviceTypes, b.device_type || 'system'), notes: area('notes', b.notes, { rows: 2 }) }, parts = partsEditor(b.parts, 'model'), t = ticks(b, f.type, [['check', 'چک کلی']]), soft = softEditor(b);
-  const send = async force => {
-    const body = Object.assign(isNew ? {} : { id: b.id, updated: b.updated }, who.body(), { invoice_no: digits(f.inv.value).trim(), sold_at: f.sold.value, device_type: f.type.value, notes: f.notes.value, parts: parts.get(), checks: t.body(), force }, soft.body());
-    try { const r = await POST('staff/builds', body, isNew ? op : ''); toast('ذخیره شد.'); (r.warnings || []).forEach(x => toast(x, 'err')); leave('#/build/' + r.id); }
-    catch (e) { if (e.status === 409 && e.data && e.data.duplicate) { if (await ask(e.message + ' با همین شماره ثبت شود؟', 'ثبت کن')) return send(true); return; } await conflict(e); }
+  const body = () => Object.assign(isNew ? {} : { id: b.id, updated: b.updated }, who.body(), { invoice_no: digits(f.inv.value).trim(), sold_at: f.sold.value, device_type: f.type.value, notes: f.notes.value, parts: parts.get(), checks: t.body() }, soft.body());
+  const send = async more => {
+    try { const r = await POST('staff/builds', Object.assign(body(), more), isNew ? op : ''); d.done(); toast('ذخیره شد.'); (r.warnings || []).forEach(x => toast(x, 'err')); leave('#/build/' + r.id); }
+    catch (e) { if (e.status === 409 && e.data && e.data.duplicate) { if (await ask(e.message + ' با همین شماره ثبت شود؟', 'ثبت کن')) return send(Object.assign({}, more, { force: true })); return; } await conflict(e, d, x => send(Object.assign({}, more, x))); }
   };
-  const form = h('form', { class: 'panel', onsubmit: saving(() => form, async () => { const bad = who.error(); if (bad) throw new Error(bad); await send(false); }) }, who.el, field('شمارهٔ فاکتور', f.inv), field('تاریخ فروش', f.sold), field('نوع دستگاه', f.type), h('h3', {}, 'قطعه‌ها'), parts.el, t.el, fold('نرم‌افزارهای درخواستی', (b.software || []).length, soft.el), field('یادداشت', f.notes), saveBtn());
-  return h('div', {}, head(isNew ? 'سیستم نو' : ['سیستم ', lat(b.number || '#' + b.id)]), form);
+  const form = h('form', { class: 'panel', onsubmit: saving(() => form, async () => { const bad = who.error(); if (bad) throw new Error(bad); await send(); }) }, who.el, field('شمارهٔ فاکتور', f.inv), field('تاریخ فروش', f.sold), field('نوع دستگاه', f.type), h('h3', {}, 'قطعه‌ها'), parts.el, t.el, fold('نرم‌افزارهای درخواستی', (b.software || []).length, soft.el), field('یادداشت', f.notes), saveBtn());
+  return h('div', {}, head(isNew ? 'سیستم نو' : ['سیستم ', lat(b.number || '#' + b.id)]), d.watch(form, isNew ? 'سیستم نو' : 'سیستم ' + (b.number || '#' + b.id), () => Object.assign(body(), who.state())));
 }
 
 function viewProducts(q) { return h('div', {}, head('کالاها'), can('stock') ? h('a', { class: 'btn big', href: '#/purchases' }, 'فاکتورهای خرید') : null, listView('staff/products', { q: q.get('q') || '' }, productCard, 'نام، برند یا بارکد').el, can('stock', 2) ? h('a', { class: 'btn primary big', href: '#/product/new' }, '+ کالای تازه') : null); }
@@ -272,14 +298,13 @@ async function viewProduct(id, q) {
     btn('درخواست این کالا', () => shortageAsk(new URLSearchParams({ name: p.name })), 'big'));
 }
 async function productForm(id, q) {
-  const isNew = id === 'new', p = isNew ? { category: 'other', sku: q.get('sku') || '' } : (await GET('staff/products/' + id)).product, op = newOp(), pay = can('payments', 2);
+  const isNew = id === 'new', d = draftOf(isNew ? { category: 'other', sku: q.get('sku') || '' } : (await GET('staff/products/' + id)).product), p = d.rec, op = d.op, pay = can('payments', 2);
   const price = text('sell_price', p.sell_price == null ? '' : p.sell_price, { dir: 'ltr', inputmode: 'numeric' }), words = moneyInput(price);
   const f = { name: text('name', p.name, { required: true, dir: 'auto' }), sku: text('sku', p.sku, { dir: 'ltr' }), category: select('category', S.cfg.categories, p.category), brand: text('brand', p.brand, { dir: 'auto' }), war: text('warranty_months', p.warranty_months == null ? '' : p.warranty_months, { dir: 'ltr', inputmode: 'numeric' }), notes: area('notes', p.notes, { rows: 2 }) };
-  const form = h('form', { class: 'panel', onsubmit: saving(() => form, async () => {
-    const body = Object.assign(isNew ? {} : { id: p.id, updated: p.updated }, { name: f.name.value.trim(), sku: f.sku.value.trim(), category: f.category.value, brand: f.brand.value.trim(), warranty_months: digits(f.war.value), notes: f.notes.value }, pay ? { sell_price: digits(price.value).replace(/\D/g, '') } : {});
-    try { const r = await POST('staff/products', body, isNew ? op : ''); toast('ذخیره شد.'); leave('#/product/' + r.id); } catch (e) { await conflict(e); }
-  }) }, field('نام کالا', f.name), field('بارکد / پارت‌نامبر', scanBox(f.sku, 'بارکد کالا')), field('دسته', f.category), field('برند', f.brand), pay ? h('div', {}, field('قیمت فروش (تومان)', price), words) : null, field('گارانتی (ماه)', f.war), field('یادداشت', f.notes), saveBtn());
-  return h('div', {}, head(isNew ? 'کالای تازه' : 'ویرایش کالا'), form);
+  const body = () => Object.assign(isNew ? {} : { id: p.id, updated: p.updated }, { name: f.name.value.trim(), sku: f.sku.value.trim(), category: f.category.value, brand: f.brand.value.trim(), warranty_months: digits(f.war.value), notes: f.notes.value }, pay ? { sell_price: digits(price.value).replace(/\D/g, '') } : {});
+  const send = async more => { try { const r = await POST('staff/products', Object.assign(body(), more), isNew ? op : ''); d.done(); toast('ذخیره شد.'); leave('#/product/' + r.id); } catch (e) { await conflict(e, d, send); } };
+  const form = h('form', { class: 'panel', onsubmit: saving(() => form, () => send()) }, field('نام کالا', f.name), field('بارکد / پارت‌نامبر', scanBox(f.sku, 'بارکد کالا')), field('دسته', f.category), field('برند', f.brand), pay ? h('div', {}, field('قیمت فروش (تومان)', price), words) : null, field('گارانتی (ماه)', f.war), field('یادداشت', f.notes), saveBtn());
+  return h('div', {}, head(isNew ? 'کالای تازه' : 'ویرایش کالا'), d.watch(form, isNew ? 'کالای تازه' : 'ویرایش کالا', body));
 }
 
 const taskCard = t => card('#/task/' + t.id, t.title, (t.steps[t.step] || {}).title, [t.customer_name, t.due_at_j ? 'تا ' + t.due_at_j : ''].filter(Boolean).join(' · '), pill(t.statusText, t.status));
@@ -288,8 +313,8 @@ function viewTasks(q) { const box = q.get('box') || 'mine', l = listView('staff/
 async function viewTask(id) {
   const t = await GET('staff/tasks/' + id), step = t.steps[t.step] || {};
   const act = (action, title, need) => modal(title, (b, close) => {
-    const note = area('note', '', { rows: 3 }), pr = action === 'progress' ? h('input', { type: 'range', min: 0, max: 100, step: 5, value: t.progress, 'aria-label': 'درصد پیشرفت', oninput: () => { out.textContent = pr.value + '٪'; } }) : null, out = lat(t.progress + '٪'), op = newOp();
-    const form = h('form', { onsubmit: saving(() => form, async () => { if (need && !note.value.trim()) throw new Error('توضیح را بنویسید.'); try { await POST('staff/tasks/act', Object.assign({ task: t.id, action, step: t.step, note: note.value.trim() }, pr ? { progress: +pr.value } : {}), op); close(); toast('ثبت شد.'); route(); } catch (e) { if (e.status === 409) { close(); route(); } throw e; } }) }, pr ? h('div', { class: 'row' }, pr, out) : null, field(need ? 'توضیح' : 'توضیح (اختیاری)', note), saveBtn('ثبت')); b.append(form);
+    const d = draftOf({ note: '', progress: t.progress }, ['task', t.id, action, t.step].join(':')), note = area('note', d.rec.note, { rows: 3 }), pr = action === 'progress' ? h('input', { type: 'range', min: 0, max: 100, step: 5, value: d.rec.progress, 'aria-label': 'درصد پیشرفت', oninput: () => { out.textContent = pr.value + '٪'; } }) : null, out = lat(d.rec.progress + '٪'), op = d.op;
+    const form = h('form', { onsubmit: saving(() => form, async () => { if (need && !note.value.trim()) throw new Error('توضیح را بنویسید.'); try { await POST('staff/tasks/act', Object.assign({ task: t.id, action, step: t.step, note: note.value.trim() }, pr ? { progress: +pr.value } : {}), op); d.done(); close(); toast('ثبت شد.'); route(); } catch (e) { if (e.status === 409) { close(); route(); } throw e; } }) }, pr ? h('div', { class: 'row' }, pr, out) : null, field(need ? 'توضیح' : 'توضیح (اختیاری)', note), saveBtn('ثبت')); b.append(d.watch(form, title, () => Object.assign({ note: note.value }, pr ? { progress: +pr.value } : {})));
   });
   return h('div', {}, head(t.title), area_('', h('div', { class: 'row between' }, pill(t.statusText, t.status), lat(t.percent + '٪')), line('مرحله', step.title), step.hint ? h('p', { class: 'pre' }, step.hint) : null, t.body ? h('p', { class: 'pre' }, t.body) : null, line('از', t.who), line('موعد', t.due_at_j), t.ref_label ? h('a', { href: `#/${t.ref_kind}/${t.ref_id}` }, t.ref_label) : null),
     t.can_act ? h('div', { class: 'row grow' }, btn('انجام شد', () => act('done', 'مرحله انجام شد'), 'primary'), btn('پیشرفت', () => act('progress', 'پیشرفت کار')), btn('انجام نشد', () => act('fail', 'چرا انجام نشد؟', true)), t.step > 0 ? btn('برگردان', () => act('back', 'برگشت به مرحلهٔ قبل', true)) : null) : null,
@@ -314,16 +339,12 @@ function tabs(at) {
 }
 /** After a save: the form's page is replaced, so "back" does not open the form again. */
 const leave = to => { location.replace(to); if (location.hash === to) return; };
-/** What was typed and not saved is not lost to one wrong tap: the tabs are right under the save button. */
-const mayLeave = async () => !dirty || !!await ask('آنچه نوشته‌اید ذخیره نشده است. از این صفحه بروید؟', 'برو');   // dirty is cleared by the next page (route), so a scan called off still leaves the form guarded
-document.addEventListener('input', e => { if (e.target.closest('#view form')) dirty = true; });
-$('#tabs').addEventListener('click', async e => { const t = e.target.closest('a, button'); if (!t || !dirty) return; e.preventDefault(); e.stopPropagation(); if (await mayLeave()) { dirty = false; t.click(); dirty = true; } }, true);
 /** The phone's back button: closes a dialog, else goes a page back. False on the first page (the app closes). */
-window.phoneBack = () => { const d = [...document.querySelectorAll('.backdrop')].pop(); if (d) { d.querySelector('.x').click(); return true; } if (!S.me || ['', '#/'].includes(location.hash)) return false; mayLeave().then(y => { if (y) history.back(); }); return true; };
+window.phoneBack = () => { const d = [...document.querySelectorAll('.backdrop')].pop(); if (d) { d.querySelector('.x').click(); return true; } if (!S.me || ['', '#/'].includes(location.hash)) return false; history.back(); return true; };
 
 let routing = 0;
 async function route() {
-  if (!S.me) return; dirty = false; const mine = ++routing, [path, query] = (location.hash || '#/').slice(2).split('?'), [at, id] = path.split('/'), q = new URLSearchParams(query || ''), view = $('#view');
+  if (!S.me) return; keepDrafts(); if (DRAFT.open.some(d => d.get && d.old && $('#view').contains(d.form))) toast('نوشته‌ها ماند؛ از «خانه» ادامه‌اش دهید.'); DRAFT.open = []; const mine = ++routing, [path, query] = (location.hash || '#/').slice(2).split('?'), [at, id] = path.split('/'), q = new URLSearchParams(query || ''), view = $('#view');
   document.querySelectorAll('.backdrop, .cal').forEach(x => x.remove()); view.setAttribute('aria-busy', 'true'); tabs({ customer: 'customers', product: 'products', purchase: 'products', purchases: 'products', task: 'tasks' }[at] || at);
   try {
     const P = { '': () => viewHome(q), code: () => viewCode(q), customers: () => viewCustomers(q), customer: () => viewCustomer(id, q), jobs: () => viewList('jobs', 'سرویس‌ها', S.cfg.jobStatuses, jobCard, q), job: () => viewJob(id, q), builds: () => viewList('builds', 'سیستم‌های نو', S.cfg.buildStatuses, buildCard, q), build: () => viewBuild(id, q), products: () => viewProducts(q), product: () => viewProduct(id, q), tasks: () => viewTasks(q), task: () => viewTask(id),
@@ -334,7 +355,7 @@ async function route() {
 }
 async function start() {
   if (!bridge.session().signedIn) return login();
-  try { [S.me, S.cfg] = await Promise.all([GET('staff/me'), GET('staff/config')]); route(); }
+  try { [S.me, S.cfg] = await Promise.all([GET('staff/me'), GET('staff/config')]); if (location.hash.length > 2 && history.length === 1) { const at = location.hash; history.replaceState(null, '', '#/'); history.pushState(null, '', at); } route(); }   // the app opened again on an inner page: back still goes home
   catch (e) { S.me = null; if (e.status === 401 || !bridge.session().signedIn) return login(); clear($('#view')).append(area_('', h('p', {}, e.message), btn('دوباره', start, 'primary big'))); }
 }
 window.addEventListener('hashchange', route); start();

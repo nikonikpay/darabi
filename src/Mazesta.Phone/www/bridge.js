@@ -19,6 +19,9 @@
     },
     logout: async () => nat ? send(id => nat.logout(id)) : (await devCall('POST', 'staff/logout', '{}'), sessionStorage.removeItem('mzt')),
     session: () => nat ? JSON.parse(nat.session()) : { server: dev || '', signedIn: !!sessionStorage.getItem('mzt') },
+    /** Forms not saved yet, kept on this phone: {key: text}. draft(key, '') removes one. */
+    drafts: () => nat ? JSON.parse(nat.drafts()) : Object.fromEntries(Object.entries(localStorage)),
+    draft: (key, text) => nat ? nat.draft(key, text) : text ? localStorage.setItem(key, text) : localStorage.removeItem(key),
     setServer: s => nat ? nat.setServer(s) : true,
     /** The text of the QR or barcode the person points at; '' when they turned back. */
     scan: async what => nat ? send(id => nat.scan(id, what)) : (prompt(what) || ''),

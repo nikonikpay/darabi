@@ -65,6 +65,6 @@ async function obey(readings) {
   toast('«' + c.q + '» پیدا نشد.', 'err');
 }
 const micBtn = () => h('button', { type: 'button', class: 'mic', 'aria-label': 'فرمان صوتی', onclick: async () => {
-  if (!await mayLeave()) return; const said = await bridge.listen();
+  const said = await bridge.listen();
   if (!said) return toast('این گوشی تشخیص گفتار ندارد؛ فرمان را در جستجوی خانه بنویسید و Enter بزنید.', 'err'); if (said.length) try { await obey(said); } catch (e) { fail(e); }
 }, html: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 00-3 3v6a3 3 0 006 0V6a3 3 0 00-3-3zM5 11a7 7 0 0014 0M12 18v3"/></svg>' });
