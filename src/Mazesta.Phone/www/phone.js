@@ -405,4 +405,17 @@ async function start() {
   try { const now = await Promise.all([GET('staff/me'), GET('staff/config')]), t = JSON.stringify(now); if (old && !S.me || t === old) return; [S.me, S.cfg] = now; bridge.draft('start', t); old ? redraw() : first(); }
   catch (e) { if (old && e.status !== 401) return; S.me = null; if (e.status === 401 || !bridge.session().signedIn) return login(); clear($('#view')).append(area_('', h('p', {}, e.message), btn('دوباره', start, 'primary big'))); }
 }
+/** The long boxes (what is wrong, what was done, notes) can be spoken: each gets a button that writes at the end of what is there. */
+const SPOKEN = 'textarea:not([dir=ltr]), input[name=note], input[name=ans_note], input[name=paid_note]';
+async function dictate(box) {
+  const said = await bridge.listen('بگویید تا نوشته شود');
+  if (!said) return toast('این گوشی تشخیص گفتار ندارد.', 'err'); if (!said.length) return;
+  if (!box.isConnected) box = document.querySelector('[name="' + box.name + '"]'); if (!box) return toast('فرم دوباره باز شد؛ یک بار دیگر بگویید.', 'err');
+  box.value = (box.value.trim() ? box.value.replace(/\s+$/, '') + ' ' : '') + said[0]; box.dispatchEvent(new Event('input', { bubbles: true }));
+}
+const giveMics = () => document.querySelectorAll(SPOKEN).forEach(box => {
+  if (box.readOnly || box.nextElementSibling && box.nextElementSibling.matches('.dictate')) return;
+  box.after(h('button', { type: 'button', class: 'dictate', onclick: () => dictate(box).catch(fail) }, micIcon(), ' گفتن'));
+});
+new MutationObserver(giveMics).observe(document.body, { childList: true, subtree: true });
 window.addEventListener('hashchange', route); start();

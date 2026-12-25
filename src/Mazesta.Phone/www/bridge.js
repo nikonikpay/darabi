@@ -26,6 +26,6 @@
     /** The text of the QR or barcode the person points at; '' when they turned back. */
     scan: async what => nat ? send(id => nat.scan(id, what)) : (prompt(what) || ''),
     /** What the person said, in the phone's few readings of it (the likeliest first); [] when nothing was said, null when the phone has no speech recognition. */
-    listen: async () => nat ? (nat.listen ? send(id => nat.listen(id)) : null) : [prompt('فرمان')].filter(Boolean),
+    listen: async ask => nat ? (nat.listen ? send(id => nat.listen(id, ask || '')) : null) : [prompt('فرمان')].filter(Boolean),
   };
 })();

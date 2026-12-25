@@ -74,7 +74,8 @@ function lookups(c) {
   if (part.cat && (place === 'products' || !c.place && seesStock())) return [{ place: 'products', cat: part.cat }].concat(c.place ? [] : { place: '' });
   if (c.place || !seesStock() || /^\d{9,}$/.test(c.q)) return [{ place }]; const goods = { place: 'products' }; return wordsOf(c.q).some(t => t.old) ? [goods, { place }] : [{ place }, goods];
 }
+const micIcon = () => h('span', { html: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 00-3 3v6a3 3 0 006 0V6a3 3 0 00-3-3zM5 11a7 7 0 0014 0M12 18v3"/></svg>' });
 const micBtn = () => h('button', { type: 'button', class: 'mic', 'aria-label': 'فرمان صوتی', onclick: async () => {
   const said = await bridge.listen();
   if (!said) return toast('این گوشی تشخیص گفتار ندارد؛ فرمان را در جستجوی خانه بنویسید و Enter بزنید.', 'err'); if (said.length) try { await obey(said); } catch (e) { fail(e); }
-}, html: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 00-3 3v6a3 3 0 006 0V6a3 3 0 00-3-3zM5 11a7 7 0 0014 0M12 18v3"/></svg>' });
+} }, micIcon());

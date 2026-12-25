@@ -136,9 +136,9 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void scan(int id, String title) { runOnUiThread(() -> { scanId = id; startActivityForResult(new Intent(MainActivity.this, ScanActivity.class).putExtra("title", title), SCAN); }); }
 
         /** The phone's own speech recognition (its dialog asks for the microphone, this app does not); null when the phone has none. */
-        @JavascriptInterface public void listen(int id) {
+        @JavascriptInterface public void listen(int id, String ask) {
             runOnUiThread(() -> {
-                listenId = id; Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM).putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fa-IR").putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5).putExtra(RecognizerIntent.EXTRA_PROMPT, getString(R.string.say));
+                listenId = id; Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM).putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fa-IR").putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5).putExtra(RecognizerIntent.EXTRA_PROMPT, ask.isEmpty() ? getString(R.string.say) : ask);
                 try { startActivityForResult(i, LISTEN); } catch (android.content.ActivityNotFoundException e) { reply(id, "null"); }
             });
         }
