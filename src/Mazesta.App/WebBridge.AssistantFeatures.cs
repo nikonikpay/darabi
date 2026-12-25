@@ -39,11 +39,15 @@ public sealed partial class WebBridge
         if (what == "trend")
         {
             foreach (var s in state?["series"]?.AsArray() ?? [])
+            {
+                // "1405-10" was read as a month of the other calendar: the month goes by its name
+                if (Loc.IsRtl) foreach (var m in s!["months"]!.AsArray()) { var ym = m!["key"]!.GetValue<string>().Split('-'); m["key"] = CultureInfo.GetCultureInfo("fa-IR").DateTimeFormat.MonthNames[int.Parse(ym[1], CultureInfo.InvariantCulture) - 1] + " " + ym[0]; }
                 s!["measures"] = s["kind"]!.GetValue<string>() switch
                 {
                     "cpu-load" or "gpu-load" => "temperature in °C at full load", "cpu-idle" or "gpu-idle" => "temperature in °C at idle", "drive" => "drive temperature in °C",
                     "life" => "percent of the drive's life left", _ => "fan speed in rpm at full load",
                 };
+            }
             o["note"] = "avg is the month's average of what 'measures' says, never a load. state TooLittle means there are not two full months to compare yet: say that nothing can be judged for that part, not that it is stable or good";
         }
         if (what == "startup") o["note"] = "the services are only those the app knows; names not listed are unknown";
