@@ -50,9 +50,11 @@ export function mount(el) {
   function show(r) {
     const judged = r.series.filter((x) => x.state !== "TooLittle"), worse = judged.filter((x) => x.state === "Worse"), better = judged.filter((x) => x.state === "Better");
     const line = (cls, ico, text) => h("p", { class: `trend-line ${cls}` }, icon(ico), h("span", {}, text));
+    // the good news names the parts it is about: a part not compared yet has not passed
+    const names = (l) => [...new Set(l.map((x) => x.part))], known = names(judged), yet = names(r.series).filter((p) => !known.includes(p)), list = (l) => l.map((p) => `\u2068${p}\u2069`).join(" · ");
     say.replaceChildren(...[
       ...worse.map((x) => line("warn", "alert", sentence(x))), ...better.map((x) => line("ok", "check", sentence(x))),
-      judged.length && !worse.length ? line("ok", "check", t("Trend_AllSteady")) : null, judged.length ? null : line("", "clock", t("Trend_TooLittle", fa(r.days)))].filter(Boolean));
+      judged.length && !worse.length ? line("ok", "check", t("Trend_AllSteady", list(known))) : null, judged.length && yet.length ? line("", "clock", t("Trend_NotYet", list(yet))) : null, judged.length ? null : line("", "clock", t("Trend_TooLittle", fa(r.days)))].filter(Boolean));
     const of = (kind, part) => r.series.find((x) => x.kind === kind && x.part === part);
     const parts = (kinds) => [...new Set(r.series.filter((x) => kinds.includes(x.kind)).map((x) => x.part))];
     const table = (lines, unit) => h("table", { class: "trend-table" }, h("thead", {}, h("tr", {}, h("th", {}, t("Trend_Month")), ...lines.map((l) => h("th", {}, l.name)))),

@@ -5231,7 +5231,8 @@ Cancel: stop.</value></data>
   <data name="Nav_Trend" xml:space="preserve"><value>Month by month</value></data>
   <data name="Trend_Lede" xml:space="preserve"><value>This computer's temperatures, fan speeds and drive health over the months. Temperatures are only compared at a similar load: idle with idle, full load with full load.</value></data>
   <data name="Trend_Reading" xml:space="preserve"><value>Reading the record…</value></data>
-  <data name="Trend_AllSteady" xml:space="preserve"><value>Nothing worrying has changed since the earlier months.</value></data>
+  <data name="Trend_AllSteady" xml:space="preserve"><value>Nothing worrying has changed since the earlier months: {0}</value></data>
+  <data name="Trend_NotYet" xml:space="preserve"><value>Not enough recorded yet to compare: {0}</value></data>
   <data name="Trend_TooLittle" xml:space="preserve"><value>Too early to compare ({0} days recorded). The app records by itself every day and says here what changed once there are two months.</value></data>
   <data name="Trend_Load_Worse" xml:space="preserve"><value>{0} runs {1} degrees hotter at full load than in {2}. Usually dust or dried thermal paste; allow for a warmer room too.</value></data>
   <data name="Trend_Load_Better" xml:space="preserve"><value>{0} runs {1} degrees cooler at full load than in {2}.</value></data>

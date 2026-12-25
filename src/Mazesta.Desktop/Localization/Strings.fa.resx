@@ -5231,7 +5231,8 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Nav_Trend" xml:space="preserve"><value>روند ماهانه</value></data>
   <data name="Trend_Lede" xml:space="preserve"><value>دما، دور فن و سلامت درایوهای این سیستم در طول ماه‌ها. دما فقط با بار مشابه مقایسه می‌شود: بیکار با بیکار، بار کامل با بار کامل.</value></data>
   <data name="Trend_Reading" xml:space="preserve"><value>در حال خواندن سابقه…</value></data>
-  <data name="Trend_AllSteady" xml:space="preserve"><value>نسبت به ماه‌های قبل، تغییر نگران‌کننده‌ای دیده نمی‌شود.</value></data>
+  <data name="Trend_AllSteady" xml:space="preserve"><value>نسبت به ماه‌های قبل، تغییر نگران‌کننده‌ای دیده نمی‌شود: {0}</value></data>
+  <data name="Trend_NotYet" xml:space="preserve"><value>هنوز دادهٔ کافی برای مقایسه نیست: {0}</value></data>
   <data name="Trend_TooLittle" xml:space="preserve"><value>هنوز برای مقایسه زود است ({0} روز ثبت شده). برنامه خودش هر روز ثبت می‌کند و بعد از دو ماه نتیجه را همین‌جا می‌گوید.</value></data>
   <data name="Trend_Load_Worse" xml:space="preserve"><value>{0} با بار کامل {1} درجه داغ‌تر از {2} شده. معمولاً گرد و غبار یا خشک شدن خمیر حرارتی است؛ گرم‌تر شدن اتاق را هم در نظر بگیرید.</value></data>
   <data name="Trend_Load_Better" xml:space="preserve"><value>{0} با بار کامل {1} درجه خنک‌تر از {2} است.</value></data>
