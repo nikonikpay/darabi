@@ -1,5 +1,5 @@
 // The staff's phone pages: scan a label, a barcode or a serial, find people, take in a service, follow the work. h(), field(), modal()… come from the Desk's ui.js, date boxes from its dates.js.
-const S = { me: null, cfg: null };
+const S = { me: null, cfg: null }; let dirty = false;   // something typed in a form and not saved yet
 class ApiError extends Error { constructor(m, status, data) { super(m); this.status = status; this.data = data; } }
 async function api(method, path, body, op) {
   const bad = method === 'POST' && [...document.querySelectorAll('input.date')].find(x => x.bad); if (bad) { bad.focus(); throw new ApiError(BAD_DATE, 0); }
@@ -89,7 +89,8 @@ function chips(opts, value, pick) {
 }
 /** Saves once: the button waits for the answer, an error stays on the page with what was typed. */
 const saving = (form, work) => async e => { e.preventDefault(); const b = form().querySelector('.btn.save'); if (b.disabled) return; b.disabled = true; try { await work(); } catch (x) { fail(x); } finally { b.disabled = false; } };
-const saveBtn = t => h('button', { class: 'btn primary big save' }, t || 'ذخیره');
+/** Stays at the bottom of the screen while the form scrolls: one box changed is saved from where one is. */
+const saveBtn = (t, ...beside) => h('div', { class: 'savebar' }, beside, h('button', { class: 'btn primary save' }, t || 'ذخیره'));
 
 function custPicker(cur) {
   let sel = cur; const box = h('div'), mobile = text('c_mobile', '', { dir: 'ltr', inputmode: 'tel', placeholder: '09121234567' }), name = text('c_name', '', { placeholder: 'نام مشتری' }), found = h('div', { class: 'cards' }); let turn = 0;
@@ -261,12 +262,16 @@ function tabs(at) {
 }
 /** After a save: the form's page is replaced, so "back" does not open the form again. */
 const leave = to => { location.replace(to); if (location.hash === to) return; };
+/** What was typed and not saved is not lost to one wrong tap: the tabs are right under the save button. */
+const mayLeave = async () => !dirty || !!await ask('آنچه نوشته‌اید ذخیره نشده است. از این صفحه بروید؟', 'برو');   // dirty is cleared by the next page (route), so a scan called off still leaves the form guarded
+document.addEventListener('input', e => { if (e.target.closest('#view form')) dirty = true; });
+$('#tabs').addEventListener('click', async e => { const t = e.target.closest('a, button'); if (!t || !dirty) return; e.preventDefault(); e.stopPropagation(); if (await mayLeave()) { dirty = false; t.click(); dirty = true; } }, true);
 /** The phone's back button: closes a dialog, else goes a page back. False on the first page (the app closes). */
-window.phoneBack = () => { const d = [...document.querySelectorAll('.backdrop')].pop(); if (d) { d.querySelector('.x').click(); return true; } if (!S.me || ['', '#/'].includes(location.hash)) return false; history.back(); return true; };
+window.phoneBack = () => { const d = [...document.querySelectorAll('.backdrop')].pop(); if (d) { d.querySelector('.x').click(); return true; } if (!S.me || ['', '#/'].includes(location.hash)) return false; mayLeave().then(y => { if (y) history.back(); }); return true; };
 
 let routing = 0;
 async function route() {
-  if (!S.me) return; const mine = ++routing, [path, query] = (location.hash || '#/').slice(2).split('?'), [at, id] = path.split('/'), q = new URLSearchParams(query || ''), view = $('#view');
+  if (!S.me) return; dirty = false; const mine = ++routing, [path, query] = (location.hash || '#/').slice(2).split('?'), [at, id] = path.split('/'), q = new URLSearchParams(query || ''), view = $('#view');
   document.querySelectorAll('.backdrop, .cal').forEach(x => x.remove()); view.setAttribute('aria-busy', 'true'); tabs({ customer: 'customers', product: 'products', task: 'tasks' }[at] || at);
   try {
     const P = { '': viewHome, code: () => viewCode(q), customers: () => viewCustomers(q), customer: () => viewCustomer(id, q), jobs: () => viewList('jobs', 'سرویس‌ها', S.cfg.jobStatuses, jobCard, q), job: () => viewJob(id, q), builds: () => viewList('builds', 'سیستم‌های نو', S.cfg.buildStatuses, buildCard, q), build: () => viewBuild(id, q), products: viewProducts, product: () => viewProduct(id, q), tasks: () => viewTasks(q), task: () => viewTask(id) };
