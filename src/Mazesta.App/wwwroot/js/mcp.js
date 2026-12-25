@@ -11,7 +11,7 @@ export function mcpBox(i) {
   const noAsk = h("input", { type: "checkbox", class: "switch", "aria-label": t("Mcp_NoAsk"), onchange: flip("noAsk") });
   const setup = h("div", {}), status = h("p", { class: "caption", "aria-live": "polite" });
   const copy = (text) => h("button", { class: "btn", type: "button", onclick: async () => { try { await navigator.clipboard.writeText(text); toast(t("Mcp_Copied")); } catch (e) { toast(String(e.message || e), "fail"); } } }, t("Mcp_Copy"));
-  const step = (title, how, text) => [h("h3", { class: "h3 set-group" }, title), h("p", { class: "caption" }, how), h("pre", { class: "lat as-out", dir: "ltr" }, text), h("div", { class: "btn-row" }, copy(text))];
+  const step = (title, how, text) => [h("h3", { class: "h3" }, title), h("p", { class: "caption" }, how), h("pre", { class: "lat as-out", dir: "ltr" }, text), h("div", { class: "btn-row" }, copy(text))];
   let exe = "";
   function show(s) {
     power.checked = s.on; noAsk.checked = s.noAsk; setup.hidden = !s.on; status.hidden = !s.on;

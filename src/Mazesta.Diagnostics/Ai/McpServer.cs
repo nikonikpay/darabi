@@ -73,7 +73,7 @@ public sealed class McpServer(string version, string instructions, IReadOnlyList
             if (name == "cancel_job") job.Stop.Cancel();
             return await Wait(job).ConfigureAwait(false);
         }
-        if (tools.All(t => t.Name != name)) return McpStdio.Error(id, -32602, "Unknown tool: " + name);
+        if (tools.All(t => t.Name != name)) return McpStdio.Error(id, -32602, tools.Count == 0 ? instructions : "Unknown tool: " + name)   /* (switched off: a tool known from before is told why) */;
         onCall?.Invoke(name);
         // The work has its own stop: given a number, it goes on after this call is answered. Until then, a caller that goes away takes it along.
         var stop = new CancellationTokenSource(); string args = p?["arguments"]?.ToJsonString() ?? "{}";

@@ -50,6 +50,7 @@ public class McpServerTests
         var off = McpServer.Offline(Server(TimeSpan.FromSeconds(1), Sensors).Describe(), "open Mazesta");
         Assert.Equal(3, (await Ask(off, "tools/list"))["result"]!["tools"]!.AsArray().Count); var r = await Ask(off, "tools/call", """{"name":"get_sensors"}"""); Assert.Contains("open Mazesta", Text(r)); Assert.True((bool)r["result"]!["isError"]!);
         foreach (var broken in new[] { null, "{", "[]", "{}" }) Assert.NotNull((await Ask(McpServer.Offline(broken, "off"), "initialize"))["result"]);
+        Assert.Equal("off", (string?)(await Ask(McpServer.Offline(null, "off"), "tools/call", """{"name":"get_sensors"}"""))["error"]!["message"]);
     }
 
     [Fact] public async Task The_stdio_side_answers_a_line_with_a_line_and_drops_a_cancelled_request()

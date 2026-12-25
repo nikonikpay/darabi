@@ -117,6 +117,11 @@ internal sealed class DeskUpdater
         Log($"Applying {staging} to {appDir}");
         try { using var old = Process.GetProcessById(pid); if (!old.WaitForExit(60_000)) Log("The old program did not end within a minute; trying anyway"); }
         catch (ArgumentException) { }   // already gone
+        // an AI program's connection (--mcp) runs from the same exe and may stay open for days: it would keep the replaced files in use for the next update too
+        foreach (var p in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(ExeName)))
+            using (p)
+                try { if (p.MainModule?.FileName.StartsWith(appDir + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) == true && p.Id != Environment.ProcessId) { p.Kill(); p.WaitForExit(5000); } }
+                catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException) { Log($"An AI connection was not closed: {e.Message}"); }
         bool ok;
         try { ok = UpdateInstaller.Apply(staging, appDir, Path.Combine(data, "cache", "update", "previous"), Log); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Log($"Update failed: {e.Message}"); ok = false; }
