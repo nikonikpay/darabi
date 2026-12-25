@@ -3114,9 +3114,9 @@
     "semantic_hash": ""
   },
   "src/Mazesta.App/wwwroot/js/demo-strings.json": {
-    "mtime": 1798158490.6055255,
-    "seen": 1798159792.3563046,
-    "ast_hash": "9df52ed6937ad002f0e1c3a2ab28e851",
+    "mtime": 1798160494.947775,
+    "seen": 1798161771.5391135,
+    "ast_hash": "06b7a8ff84e14ed9aa7f6d22c8e9d578",
     "semantic_hash": ""
   },
   "src/Mazesta.App/wwwroot/js/demo.js": {
@@ -3630,9 +3630,9 @@
     "semantic_hash": ""
   },
   "docs/BUILD.md": {
-    "mtime": 1798159602.6458056,
-    "seen": 1798159792.3587525,
-    "ast_hash": "4261648b5c654c67490cd759aa11dc42",
+    "mtime": 1798161517.2376962,
+    "seen": 1798161771.5404992,
+    "ast_hash": "c3620dd9fd0aa3f193f5d247893c2d9e",
     "semantic_hash": ""
   },
   "docs/PHOENIX-REVIEW.md": {
@@ -4512,9 +4512,9 @@
     "semantic_hash": ""
   },
   "src/Mazesta.Desk/wwwroot/js/selftest.js": {
-    "mtime": 1798159106.5604517,
-    "seen": 1798159792.35678,
-    "ast_hash": "5bf7ec16678956f7a1277502196d154d",
+    "mtime": 1798160363.5233073,
+    "seen": 1798161771.5394566,
+    "ast_hash": "0cbf4a60d066c3a8ae0bc88dc5a1c866",
     "semantic_hash": ""
   },
   "src/Mazesta.Desk/wwwroot/js/ui.js": {
@@ -7500,9 +7500,9 @@
     "semantic_hash": ""
   },
   "src/Mazesta.App/wwwroot/js/pages/trend.js": {
-    "mtime": 1798157255.3300848,
-    "seen": 1798159792.3563957,
-    "ast_hash": "5b8c823e92588aebfa9f2b6b22e2667f",
+    "mtime": 1798160494.9782975,
+    "seen": 1798161771.5391798,
+    "ast_hash": "cdfe2213bbdf4c0c878bb3c9dc21687e",
     "semantic_hash": ""
   },
   "src/Mazesta.Core/Health/DriverLatency.cs": {
@@ -7512,9 +7512,9 @@
     "semantic_hash": ""
   },
   "src/Mazesta.Core/Health/HealthTrend.cs": {
-    "mtime": 1798157274.0375037,
-    "seen": 1798159792.356576,
-    "ast_hash": "22785a8c13a2471973b476842bfff5b5",
+    "mtime": 1798160078.0932062,
+    "seen": 1798161771.5393128,
+    "ast_hash": "5122f829def43df29ec78c9dbb41bb7e",
     "semantic_hash": ""
   },
   "src/Mazesta.Diagnostics/Drivers/DriverBackup.cs": {
@@ -7542,45 +7542,45 @@
     "semantic_hash": ""
   },
   "src/Mazesta.Phone/android/java/com/mazesta/staff/Decoder.java": {
-    "mtime": 1798159585.3286066,
-    "seen": 1798159792.3578515,
+    "mtime": 1798161517.1706715,
+    "seen": 1798161771.5399313,
     "ast_hash": "652b3c0737b8b378ad77fdcf1d729183",
     "semantic_hash": ""
   },
   "src/Mazesta.Phone/android/java/com/mazesta/staff/MainActivity.java": {
-    "mtime": 1798159585.2978244,
-    "seen": 1798159792.3578534,
-    "ast_hash": "7005c7702617a7b31a40a896795cda23",
+    "mtime": 1798161517.1686494,
+    "seen": 1798161771.5399327,
+    "ast_hash": "2e17cac54410bdbe74463ed23c647c4a",
     "semantic_hash": ""
   },
   "src/Mazesta.Phone/android/java/com/mazesta/staff/ScanActivity.java": {
-    "mtime": 1798159585.3905363,
-    "seen": 1798159792.3578556,
+    "mtime": 1798161517.1701708,
+    "seen": 1798161771.5399342,
     "ast_hash": "c5dbb7f91e1ac06844a442f0f207f34b",
     "semantic_hash": ""
   },
   "src/Mazesta.Phone/android/test/DecoderTest.java": {
-    "mtime": 1798159585.4268408,
-    "seen": 1798159792.3578575,
+    "mtime": 1798161517.1721766,
+    "seen": 1798161771.5399358,
     "ast_hash": "3bad1349b61bcd1a8e5f75ea44db2ddc",
     "semantic_hash": ""
   },
   "src/Mazesta.Phone/flow-test.js": {
-    "mtime": 1798159378.225742,
-    "seen": 1798159792.3578591,
-    "ast_hash": "b38f0b932be6c1e06fc8fefe398f282e",
+    "mtime": 1798161658.917977,
+    "seen": 1798161771.5399375,
+    "ast_hash": "bbe118ceb2cd492d81c487eae630f92b",
     "semantic_hash": ""
   },
   "src/Mazesta.Phone/www/bridge.js": {
-    "mtime": 1798159196.8336923,
-    "seen": 1798159792.3578608,
-    "ast_hash": "8c8e6300aa7ce853a60b747950e01879",
+    "mtime": 1798161517.1636052,
+    "seen": 1798161771.539941,
+    "ast_hash": "c060d473012f19456717dc433028bde3",
     "semantic_hash": ""
   },
   "src/Mazesta.Phone/www/phone.js": {
-    "mtime": 1798159441.6950607,
-    "seen": 1798159792.3578627,
-    "ast_hash": "a024e98346995f4f1bbd35d756d79ad3",
+    "mtime": 1798161658.9169748,
+    "seen": 1798161771.5399425,
+    "ast_hash": "b39730d0f757e9550d4fd7456e062889",
     "semantic_hash": ""
   },
   "src/Mazesta.Reporting/ReportLook.cs": {
@@ -7596,9 +7596,9 @@
     "semantic_hash": ""
   },
   "tests/Mazesta.Core.Tests/HealthTrendTests.cs": {
-    "mtime": 1798157274.038542,
-    "seen": 1798159792.358104,
-    "ast_hash": "33ca77940e499367f7c94fe06be67272",
+    "mtime": 1798160078.0937078,
+    "seen": 1798161771.5400894,
+    "ast_hash": "5004f45dd68f314542db64ca1f4702ca",
     "semantic_hash": ""
   },
   "tests/Mazesta.Diagnostics.Tests/DriverBackupTests.cs": {
@@ -7620,9 +7620,27 @@
     "semantic_hash": ""
   },
   "src/Mazesta.Phone/www/index.html": {
-    "mtime": 1798159196.7987895,
-    "seen": 1798159792.3589184,
-    "ast_hash": "dca2e1bc538324ab0931fa7601c2f982",
+    "mtime": 1798161517.1651251,
+    "seen": 1798161771.5406034,
+    "ast_hash": "6640d7df8703f8df1277cc11392756d8",
+    "semantic_hash": ""
+  },
+  "src/Mazesta.Phone/voice-test.js": {
+    "mtime": 1798161517.1626031,
+    "seen": 1798161771.5399394,
+    "ast_hash": "08860a530d4f14b9fed638124b6ca8e5",
+    "semantic_hash": ""
+  },
+  "src/Mazesta.Phone/www/stock.js": {
+    "mtime": 1798161658.9174764,
+    "seen": 1798161771.5399437,
+    "ast_hash": "77fe3352c10b94ae25d5b4d70a0e9a04",
+    "semantic_hash": ""
+  },
+  "src/Mazesta.Phone/www/voice.js": {
+    "mtime": 1798161517.1671326,
+    "seen": 1798161771.5399446,
+    "ast_hash": "b7113d795cb5bd9e9001b3e6285190c2",
     "semantic_hash": ""
   }
 }
