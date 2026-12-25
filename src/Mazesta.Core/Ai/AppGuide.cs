@@ -152,6 +152,7 @@ public static class AppGuide
         P("help", "Nav_Help", "the in-app help: what every page and box does, with a search"),
         P("messages", "Nav_Messages", "messages from the shop to this computer's owner"),
         P("settings", "Nav_Settings", "the app's settings: language, units, render mode, the tray monitor and its temperature warnings, data folder"),
+        T("settings", "mcp", "Mcp_Title", "connects AI programs on this computer (Claude, Claude Code, Codex) to this app over MCP, so they read its sensors and reports and run its tests; off until switched on", null),
         T("play", "gameboost", "GameBoost_Title", "game mode: stops background services a game does not need (Windows Update, downloads, telemetry, search indexing) while it is on, with a tick per service; switching it off puts them back", null),
         T("tools", "netfix", "NetFix_Title", "internet connection troubleshooter: checks adapter, router, internet, DNS, a web page and the proxy, then clears the proxy, sets the DNS, empties the DNS cache or resets the network", null),
         T("tools", "crashes", "Bsod_Title", "blue screens (stop errors): lists the ones Windows recorded, with the stop code, its name, its parameters and the likely causes to check", null),

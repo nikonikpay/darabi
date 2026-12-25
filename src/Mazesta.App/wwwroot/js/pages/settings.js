@@ -5,6 +5,7 @@ import { t } from "../i18n.js";
 import { h, icon, toast } from "../ui.js";
 import { setField } from "./tests.js";
 import { box } from "../groups.js";
+import { mcpBox } from "../mcp.js";
 import { boot } from "../app.js";
 import { isLight, setTheme } from "../theme.js";
 
@@ -55,6 +56,7 @@ export function mount(el) {
   } });
   const showKeys = (s) => { if (s?.keys) for (const [name] of KEYS) if (document.activeElement !== keyBoxes[name] || keyBoxes[name].value !== s.keys[name]) keyBoxes[name].value = s.keys[name]; };
   const nameRow = boot.staff ? [] : row(t("Settings_DisplayName"), [input("displayName", "field"), h("small", { class: "caption", style: { display: "block", textAlign: "start" } }, t("Settings_DisplayName_Hint"))]);
+  const mcp = mcpBox(4);
   el.append(h("header", { class: "page-head" }, h("div", {}, h("h1", { class: "page-title" }, t("Nav_Settings")))),
     h("div", { class: "panels flow", style: { marginTop: 0 } },
       box({ kind: "Cpu", ico: "win", title: t("Web_Settings_General"), sub: t("Web_Settings_General_Sub"), i: 0,
@@ -90,7 +92,8 @@ export function mount(el) {
         body: [h("p", { class: "caption set-note" }, t("Settings_Keys_Note")),
           h("dl", { class: "kv" }, ...KEYS.map(([name, label]) => row(t(label), keyBoxes[name]))),
           h("div", { class: "btn-row" }, h("button", { class: "btn", onclick: async () => { for (const [name] of KEYS) { try { await call("overlay.set", { field: "key." + name, value: DEFAULT_KEYS[name] }); } catch { /* one that is taken stays; the rest still go back */ } } call("overlay.state").then(showKeys); } }, t("Settings_Keys_Reset")))] }),
-      box({ kind: "Motherboard", ico: "folder", title: t("Settings_DataFolder"), i: 4,
+      mcp.node,
+      box({ kind: "Motherboard", ico: "folder", title: t("Settings_DataFolder"), i: 5,
         body: [folder, h("div", { class: "btn-row" }, h("button", { class: "btn", onclick: () => call("settings.exec", { cmd: "openFolder" }) }, t("Settings_OpenFolder"))), h("p", { class: "note" }, version)] })));
   // The design's way: the boxes as a list at the side, one shown at a time; search and the assistant open the one holding what they point at.
   const stage = el.querySelector(":scope > .panels"), boxes = [...stage.children], nav = h("nav", { class: "set-nav", "aria-label": t("Nav_Settings") });
@@ -122,5 +125,5 @@ export function mount(el) {
     logs.textContent = d.logs;
   });
   const offKeys = on("overlayState", showKeys), offSettings = on("settings", update);
-  return () => { offKeys?.(); offSettings?.(); };
+  return () => { offKeys?.(); offSettings?.(); mcp.off?.(); };
 }

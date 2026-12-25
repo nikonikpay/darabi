@@ -81,8 +81,10 @@ public sealed class TrayController : ITrayController
     private static void Stop()
     {
         int wallpaper = Mazesta.Persistence.WallpaperStore.State(Mazesta.Persistence.AppPaths.Detect())?.ProcessId ?? 0;
-        foreach (var p in Process.GetProcessesByName(ProcessName)) using (p) if (p.Id != wallpaper) { p.Kill(); p.WaitForExit(3000); }
+        foreach (var p in Process.GetProcessesByName(ProcessName)) using (p) if (p.Id != wallpaper && !IsRelay(p.Id)) { p.Kill(); p.WaitForExit(3000); }
     }
+
+    private static bool IsRelay(int id) { if (!Mutex.TryOpenExisting(OverlaySignals.RelayMutex + id, out var m)) return false; m.Dispose(); return true; }
 
     private static (int ExitCode, string Output) RunSchtasks(string arguments)
     {

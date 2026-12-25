@@ -51,6 +51,10 @@ public sealed class AppConfig : IVersionedDocument
     public string RadialMenuKey { get; set; } = Mazesta.Core.Tray.FileSearchSignals.DefaultWheelKey;
     /// <summary>The searches' and the round menu's shortcuts are left to the game while one (a full-screen program) is in front.</summary>
     public bool MenusOffInGames { get; set; } = true;
+    /// <summary>AI programs on this computer may use the app's tools (Model Context Protocol). Off until the user switches it on.</summary>
+    public bool McpEnabled { get; set; }
+    /// <summary>They may start tests and benchmarks without the question on the screen; a change is always asked about.</summary>
+    public bool McpRunWithoutAsking { get; set; }
     /// <summary>How often the tray checks while a health rule is building towards an alert (HealthAlerts.IsWatching).</summary>
     public int TrayWatchIntervalSeconds { get; set; } = 60;
     /// <summary>How often the tray reads the drives' health (SMART / Windows' verdict, wear, uncorrected errors). Absent in older files, so 30.</summary>

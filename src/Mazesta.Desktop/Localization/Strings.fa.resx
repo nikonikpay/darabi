@@ -5347,4 +5347,27 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Assist_Set_power_plan" xml:space="preserve"><value>طرح برق: {0}</value></data>
   <data name="Assist_Set_on" xml:space="preserve"><value>روشن</value></data>
   <data name="Assist_Set_off" xml:space="preserve"><value>خاموش</value></data>
+  <data name="Mcp_Title" xml:space="preserve"><value>اتصال هوش مصنوعی (MCP)</value></data>
+  <data name="Mcp_Sub" xml:space="preserve"><value>Claude، Codex و برنامه‌های هوش مصنوعی دیگرِ همین کامپیوتر</value></data>
+  <data name="Mcp_Note" xml:space="preserve"><value>با این اتصال، برنامه‌ی هوش مصنوعیِ روی همین کامپیوتر همان کارهای دستیار مازستا را انجام می‌دهد: سنسورها، گزارش‌ها و سلامت قطعات را می‌خواند و تست و بنچمارک می‌گیرد. تا وقتی پنجره‌ی مازستا باز است کار می‌کند. هرچه هوش مصنوعی از اینجا بخواند برای شرکت سازنده‌اش فرستاده می‌شود.</value></data>
+  <data name="Mcp_On" xml:space="preserve"><value>اجازه‌ی اتصال به برنامه‌های هوش مصنوعی</value></data>
+  <data name="Mcp_On_Sub" xml:space="preserve"><value>فقط برنامه‌های همین کاربر ویندوز روی همین کامپیوتر؛ چیزی روی شبکه باز نمی‌شود.</value></data>
+  <data name="Mcp_NoAsk" xml:space="preserve"><value>اجرای تست و بنچمارک بدون پرسیدن</value></data>
+  <data name="Mcp_NoAsk_Sub" xml:space="preserve"><value>اگر خاموش باشد، پیش از هر اجرا همین‌جا پرسیده می‌شود و بعد از دو دقیقه بی‌جوابی اجرا نمی‌شود. تغییر تنظیمات و فرمان‌های ویندوز همیشه پرسیده می‌شود.</value></data>
+  <data name="Mcp_Copy" xml:space="preserve"><value>کپی</value></data>
+  <data name="Mcp_Copied" xml:space="preserve"><value>کپی شد</value></data>
+  <data name="Mcp_Claude" xml:space="preserve"><value>Claude (برنامه‌ی دسکتاپ)</value></data>
+  <data name="Mcp_Claude_How" xml:space="preserve"><value>در Claude: بخش Settings، بعد Developer، بعد Edit Config. این متن را در فایل بگذارید (اگر mcpServers از قبل هست، فقط بخش mazesta را اضافه کنید)؛ بعد Claude را کامل ببندید و دوباره باز کنید.</value></data>
+  <data name="Mcp_Code_How" xml:space="preserve"><value>این فرمان را یک بار در ترمینال اجرا کنید:</value></data>
+  <data name="Mcp_Codex_How" xml:space="preserve"><value>این متن را به فایل ‎.codex\config.toml‎ در پوشه‌ی کاربری خود اضافه کنید:</value></data>
+  <data name="Mcp_Cloud" xml:space="preserve"><value>سرویس‌های داخل مرورگر (مثل سایت ChatGPT) به این کامپیوتر دسترسی ندارند؛ باید برنامه‌ای باشد که همین‌جا نصب است.</value></data>
+  <data name="Mcp_Last" xml:space="preserve"><value>آخرین استفاده: {0}، ساعت {1}</value></data>
+  <data name="Mcp_NoneYet" xml:space="preserve"><value>آماده است. از وقتی برنامه باز شده، هیچ هوش مصنوعی از آن استفاده نکرده.</value></data>
+  <data name="Mcp_Failed" xml:space="preserve"><value>اتصال باز نشد: {0}</value></data>
+  <data name="Mcp_Ask_Run" xml:space="preserve"><value>یک برنامه‌ی هوش مصنوعی می‌خواهد تست بگیرد</value></data>
+  <data name="Mcp_Ask_Command" xml:space="preserve"><value>یک برنامه‌ی هوش مصنوعی می‌خواهد فرمان ویندوز اجرا کند</value></data>
+  <data name="Mcp_Ask_Change" xml:space="preserve"><value>یک برنامه‌ی هوش مصنوعی می‌خواهد تنظیمی را تغییر دهد</value></data>
+  <data name="Mcp_Ask_Text" xml:space="preserve"><value>اگر تا دو دقیقه جواب ندهید، انجام نمی‌شود.</value></data>
+  <data name="Help_Mcp_Title" xml:space="preserve"><value>برنامه‌های هوش مصنوعیِ همین کامپیوتر را به مازستا وصل می‌کند تا از آن‌ها بخواهید سنسورها را بخوانند، گزارشی را توضیح دهند یا همین‌جا تست بگیرند.</value></data>
+  <data name="HelpHow_Mcp_Title" xml:space="preserve"><value>در تنظیمات، «اتصال هوش مصنوعی» را باز و روشن کنید.|متن مخصوص برنامه‌ی هوش مصنوعی خود را کپی کنید و جایی بگذارید که بالای آن نوشته شده.|برنامه‌ی هوش مصنوعی را ببندید و باز کنید و مثلاً بگویید «با مازستا دمای این سیستم را بخوان».|پیش از هر تست یا تغییر، به پرسش داخل پنجره‌ی مازستا جواب بدهید.</value></data>
 </root>

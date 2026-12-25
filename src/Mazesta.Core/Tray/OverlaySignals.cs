@@ -27,6 +27,8 @@ public static class OverlaySignals
     public const string TrayProcess = "MazestaTray";
     /// <summary>Held by the running tray. The process name alone would not say: the live wallpaper runs from the same exe.</summary>
     public const string TrayMutex = @"Local\MazestaTray";
+    /// <summary>Held by each relay of the AI connection (the tray's exe with --mcp), its process id at the end: it is not the tray, and stopping the tray leaves it running.</summary>
+    public const string RelayMutex = @"Local\Mazesta.Mcp.Relay.";
     public static bool TrayIsRunning()
     {
         if (!Mutex.TryOpenExisting(TrayMutex, out var m)) return false;

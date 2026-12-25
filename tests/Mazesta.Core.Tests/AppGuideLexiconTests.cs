@@ -84,6 +84,8 @@ public class AppGuideLexiconTests
         Assert.Equal(AiIntent.Tests, r.Intent); Assert.Equal(["storage.sustained"], r.TestIds); Assert.DoesNotContain("storage", r.Areas ?? []);
         Assert.Null(R("تست هارد رو انجام بده").TestIds);
     }
+    [Theory, InlineData("تنظیمات mcp کجاست؟"), InlineData("چطور هوش مصنوعی رو وصل کنم به برنامه؟"), InlineData("کلاد رو چطور به مازستا وصل کنم"), InlineData("how do I connect claude to this app")]
+    public void The_ai_connection_is_found_by_name(string text) { var r = R(text); Assert.True(r.Place is { Page: "settings", Target: "mcp" }, $"{text}: {r.Intent} {r.Place?.Page}/{r.Place?.Target}"); }
     [Fact] public void Every_place_has_words_in_the_lexicon_and_no_word_is_blank()
     {
         Assert.All(AppGuide.Places, p => Assert.All(p.Words, w => Assert.False(string.IsNullOrWhiteSpace(w))));

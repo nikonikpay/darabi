@@ -174,6 +174,8 @@ public sealed partial class WebBridge
         // Files the assistant made in this session; only these may be opened from the chat.
         var offered = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var tools = AssistantTools(() => lastSnapshot, Ask, Running, Ui, WithoutModel, (page, target) => this.Push("assistantNav", new { page, target }), SoftPc, path => { lock (offered) offered.Add(path); });
+        // The same tools for the AI programs on this computer, with their own question on the screen (see WebBridge.Mcp)
+        RegisterMcp(AssistantTools(() => lastSnapshot, AskForMcp, Running, Ui, WithoutModel, (page, target) => this.Push("assistantNav", new { page, target }), SoftPc, _ => { }));
 
         async Task Start()
         {

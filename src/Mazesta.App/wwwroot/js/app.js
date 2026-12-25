@@ -235,6 +235,7 @@ async function start() {
   if (info.updated) toast(t("AppUpd_Done", info.version));
   if (info.welcome) welcome();
   import("./failures.js").then((m) => m.start(boot)).catch((e) => report(String(e && e.stack || e)));
+  import("./mcp.js").then((m) => m.start()).catch((e) => report(String(e && e.stack || e)));
   import("./testdone.js").then((m) => m.start(boot)).catch((e) => report(String(e && e.stack || e)));
   import("./updatenotice.js").then((m) => m.start(boot)).catch((e) => report(String(e && e.stack || e)));
   // The pages read the hardware list once; they wait until the sensor scan has settled, as the WPF edition does.
