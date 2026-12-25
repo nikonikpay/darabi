@@ -43,3 +43,16 @@ dotnet test  Mazesta.sln -c Release --no-build --filter "Category!=Hardware"
 ## نسخه‌ی فلش (برای تکنسین)
 
 `pwsh tools/publish.ps1` پوشه‌ی `artifacts/Mazesta-Flash` را هم می‌سازد: فقط برنامه‌ی اصلی نسخه‌ی مازستایی (بدون Tray)، با کلید سایت در `flash.json` (از تنظیمات `Mazesta-Admin` همین سیستم برداشته می‌شود). کل پوشه را روی فلش کپی کنید و `Mazesta-Admin.exe` را از فلش اجرا کنید (دسترسی ادمین خودش گرفته می‌شود). دیتا را از برنامه‌ی نصب‌شده‌ی مشتری می‌خواند (پروفایل کاربر `%LocalAppData%\Mazesta Test\Data`، یا Data کنار نسخه‌ی تک‌کاربره‌ی قدیمی از ورودی Installed apps)؛ اگر نصب نبود، `Data` خودِ فلش را می‌سازد. لاگ و کش روی فلش (`Local`) می‌ماند و کلید هرگز در فایل‌های مشتری نوشته نمی‌شود. به‌روزرسانی خودکار در این نسخه خاموش است.
+
+## اپ اندروید کارمندان
+
+`pwsh tools/build-phone.ps1 -Version 1.0.0 -Code 1` فایل `artifacts/Mazesta-Phone/mazesta-staff-<نسخه>.apk` را می‌سازد (بدون Gradle و Android Studio). برای هر نسخه‌ی بعدی `-Code` را یکی بالا ببرید. کلید امضا یک بار در `artifacts/Mazesta-Phone/Keys` ساخته می‌شود؛ در گیت نیست، **یک کپی جای دیگری نگه دارید**: بدون آن گوشی‌ها نسخه‌ی تازه را روی قبلی نصب نمی‌کنند.
+
+ابزارها یک بار در `%LocalAppData%\mazesta-devtools\android` باز می‌شوند:
+
+- `jdk-17*` از https://aka.ms/download-jdk/microsoft-jdk-17-windows-x64.zip
+- `build-tools/35.0.0` از https://dl.google.com/android/repository/build-tools_r35_windows.zip
+- `platforms/android-35` از https://dl.google.com/android/repository/platform-35_r02.zip
+- `zxing-core-3.5.3.jar` از https://repo1.maven.org/maven2/com/google/zxing/core/3.5.3/core-3.5.3.jar
+
+صفحه‌ها در `src/Mazesta.Phone/www` هستند و در مرورگر هم با `index.html?dev=<سایت آزمایشی محلی>` باز می‌شوند؛ `src/Mazesta.Phone/flow-test.js` همان‌جا همه‌ی کارهای اصلی را مثل یک کاربر انجام می‌دهد (فقط روی سایت محلی، چون رکورد می‌سازد).
