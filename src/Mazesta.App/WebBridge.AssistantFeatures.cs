@@ -31,7 +31,21 @@ public sealed partial class WebBridge
         Strip(state);
         var o = new JsonObject { ["feature"] = what, ["state"] = state };
         if (state is JsonArray { Count: 0 }) o["note"] = what == "battery" ? "Windows reports no battery (a desktop computer)" : "nothing was found";
-        if (what == "driver_latency" && state?["done"]?.GetValue<bool>() != true) o["note"] = "not measured yet: say so; set_feature driver_latency start measures it";
+        if (what == "driver_latency" && state is JsonObject lat && lat["done"]?.GetValue<bool>() != true)
+        {
+            lat.Remove("verdict"); lat.Remove("lost");   // the box's starting values, not a finding
+            o["note"] = "not measured yet: say so; set_feature driver_latency start measures it";
+        }
+        if (what == "trend")
+        {
+            foreach (var s in state?["series"]?.AsArray() ?? [])
+                s!["measures"] = s["kind"]!.GetValue<string>() switch
+                {
+                    "cpu-load" or "gpu-load" => "temperature in °C at full load", "cpu-idle" or "gpu-idle" => "temperature in °C at idle", "drive" => "drive temperature in °C",
+                    "life" => "percent of the drive's life left", _ => "fan speed in rpm at full load",
+                };
+            o["note"] = "avg is the month's average of what 'measures' says, never a load. state TooLittle means there are not two full months to compare yet: say that nothing can be judged for that part, not that it is stable or good";
+        }
         if (what == "startup") o["note"] = "the services are only those the app knows; names not listed are unknown";
         return o.ToJsonString(Json_);
 
@@ -62,8 +76,14 @@ public sealed partial class WebBridge
                 var builtin = s["profiles"]!["builtin"]!.AsArray().Select(x => x!.GetValue<string>()).ToList();
                 if (builtin.Concat(s["profiles"]!["custom"]!.AsArray().Select(x => x!.GetValue<string>())).FirstOrDefault(x => x.Equals(value, StringComparison.OrdinalIgnoreCase)) is not { } name)
                     return Fail("no such profile; the profiles are " + string.Join(", ", builtin));
-                return await Change(!builtin.Contains(name) ? name : Loc.Get(name == "auto" ? "Fans_Profile_auto" : "Fans_Preset_" + name), async () =>
+                // Settings made by hand and never saved would be gone with the profile: they are kept under a name of their own first, so there is a way back.
+                string? kept = s["profile"]?.GetValue<string>() == "custom" ? Loc.Format("Assist_Set_Kept", DateTime.Now.ToString("yyyy-MM-dd HH-mm-ss", CultureInfo.InvariantCulture)) : null;
+                string label = !builtin.Contains(name) ? name : Loc.Get(name == "auto" ? "Fans_Profile_auto" : "Fans_Preset_" + name);
+                return await Change(kept is null ? label : Loc.Format("Assist_Set_KeptAs", label, kept), async () =>
                 {
+                    if (kept is not null)
+                        try { await CallFeature(prefix + ".profile.save", new { name = kept }, ui).ConfigureAwait(false); }
+                        catch (ArgumentException) { return Loc.Get("Assist_Set_NotKept"); }   // a graphics card's fixed speed can not be a profile
                     var after = await CallFeature(prefix + ".profile", new { name }, ui).ConfigureAwait(false);
                     return after?["error"]?.GetValue<string>() ?? (after?["profile"]?.GetValue<string>() == name ? null : Loc.Get("Assist_Set_NotTaken"));
                 }).ConfigureAwait(false);

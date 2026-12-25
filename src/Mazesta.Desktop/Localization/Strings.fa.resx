@@ -5341,6 +5341,9 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Assist_Set_Failed" xml:space="preserve"><value>انجام نشد: {0}</value></data>
   <data name="Assist_Set_NoServices" xml:space="preserve"><value>هیچ سرویسی برای حالت بازی تیک نخورده یا ویندوز هیچ‌کدام را متوقف نکرد</value></data>
   <data name="Assist_Set_NotTaken" xml:space="preserve"><value>تنظیم اعمال نشد</value></data>
+  <data name="Assist_Set_Kept" xml:space="preserve"><value>قبلی {0}</value></data>
+  <data name="Assist_Set_KeptAs" xml:space="preserve"><value>{0} (تنظیم دستیِ فعلی با نام «{1}» در پروفایل‌ها نگه داشته می‌شود)</value></data>
+  <data name="Assist_Set_NotKept" xml:space="preserve"><value>فن دستی روی دور ثابت است و نمی‌شود آن را به‌صورت پروفایل نگه داشت؛ از صفحهٔ خودش عوضش کنید</value></data>
   <data name="Assist_Set_fans" xml:space="preserve"><value>فن‌های کیس: {0}</value></data>
   <data name="Assist_Set_gpu_fan" xml:space="preserve"><value>فن کارت گرافیک: {0}</value></data>
   <data name="Assist_Set_game_mode" xml:space="preserve"><value>حالت بازی: {0}</value></data>

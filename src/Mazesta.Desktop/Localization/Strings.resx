@@ -5341,6 +5341,9 @@ Cancel: stop.</value></data>
   <data name="Assist_Set_Failed" xml:space="preserve"><value>It was not done: {0}</value></data>
   <data name="Assist_Set_NoServices" xml:space="preserve"><value>no service is ticked for game mode, or Windows did not stop any</value></data>
   <data name="Assist_Set_NotTaken" xml:space="preserve"><value>the setting was not taken</value></data>
+  <data name="Assist_Set_Kept" xml:space="preserve"><value>Before {0}</value></data>
+  <data name="Assist_Set_KeptAs" xml:space="preserve"><value>{0} (the present hand-made setting is kept as the profile "{1}")</value></data>
+  <data name="Assist_Set_NotKept" xml:space="preserve"><value>the fan is set by hand to a fixed speed that can not be kept as a profile; change it on its own page</value></data>
   <data name="Assist_Set_fans" xml:space="preserve"><value>Case fans: {0}</value></data>
   <data name="Assist_Set_gpu_fan" xml:space="preserve"><value>Graphics card fan: {0}</value></data>
   <data name="Assist_Set_game_mode" xml:space="preserve"><value>Game mode: {0}</value></data>
