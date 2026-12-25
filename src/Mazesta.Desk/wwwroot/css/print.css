@@ -41,6 +41,8 @@
 .label { box-sizing: border-box; background: #fff; border: 1px dashed #999; padding: 2.5mm 3mm; overflow: hidden; color: #000; font-family: var(--pfont); font-size: var(--psize); line-height: 1.35; display: flex; flex-direction: column; gap: 1.2mm; }
 .label .lhead { display: flex; align-items: center; justify-content: space-between; gap: 2mm; } .label .lnum { font-size: 17pt; font-weight: 700; } .label .lqr { width: 15mm; height: 15mm; flex: none; } .label .lqr svg { width: 100%; height: 100%; }
 .label dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 0 3mm; } .label dt { color: #333; } .label dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+/* the device's card on the back of the case: more lines, a QR a phone reads from a distance */
+.label.case { padding: 3mm 4mm; gap: 1.5mm; } .label.case .lqr { width: 24mm; height: 24mm; } .label.case .lnum { font-size: 14pt; } .label.case .cshop { font-size: 1.3em; font-weight: 700; } .label.case dl { flex: 1; min-height: 0; overflow: hidden; align-content: start; } .label.case .cfoot { margin: 0; border-top: .3mm solid #000; padding-top: 1mm; } .label.case .n { unicode-bidi: isolate; direction: ltr; }
 
 #printArea { display: none; }
 @media print {

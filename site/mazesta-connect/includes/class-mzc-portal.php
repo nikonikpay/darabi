@@ -18,6 +18,15 @@ final class MZC_Portal
         add_shortcode('mazesta_portal', array(__CLASS__, 'shortcode'));
         add_action('rest_api_init', array(__CLASS__, 'routes'));
         add_action('init', array(__CLASS__, 'photo'));
+        add_action('template_redirect', array(__CLASS__, 'case_label'));
+    }
+
+    /** The QR on the back of a case (?mz=b:number): the customer's page, wherever it is now - the label outlives a moved page. Nothing of the record is said before the sign-in there. */
+    public static function case_label()
+    {
+        if (!isset($_GET['mz'])) { return; }
+        $c = Mazesta_Connect::read('config'); $url = isset($c['staffCfg']['portalUrl']) ? (string) $c['staffCfg']['portalUrl'] : '';
+        nocache_headers(); wp_safe_redirect($url !== '' ? $url : home_url('/')); exit;
     }
 
     public static function routes()

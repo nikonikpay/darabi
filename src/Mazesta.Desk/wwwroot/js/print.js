@@ -11,6 +11,7 @@ const SHEETS = {
   assembly: { name: 'برگهٔ اسمبل (بدون قیمت)', d: Object.assign({}, BASE, { size: 11, logo: true, no: false, cat: true, serials: true, address: false, tick: true, notes: true, sign: true }) },
   receipt: { name: 'رسید پذیرش', d: Object.assign({}, BASE, { paper: 'A5', size: 10.5, logo: true, qr: true, notes: true, sign: true }) },
   label: { name: 'برچسب', d: { w: 70, h: 50, font: 'Segoe UI', size: 9, fa: false } },
+  case: { name: 'شناسنامهٔ دستگاه (پشت کیس)', d: { w: 100, h: 70, font: 'Segoe UI', size: 8.5, fa: false } },
   addr: { name: 'برچسب آدرس بسته', d: { w: 80, h: 200, font: '', size: 11, fa: true } },
 };
 const FLAGS = { logo: 'لوگو', seller: 'مشخصات فروشنده', buyer: 'مشخصات خریدار', no: 'شمارهٔ فاکتور', cat: 'ستون نوع کالا', serials: 'سریال‌ها', warranty: 'گارانتی', words: 'مبلغ به حروف', pays: 'دریافتی‌ها و مانده', pay: 'اطلاعات واریز', address: 'نشانی مشتری', tick: 'ستون تیک مونتاژ', qr: 'کد QR', notes: 'توضیحات', sign: 'جای امضا' };
@@ -133,7 +134,7 @@ function printWindow(titleText, spec) {
   modal(titleText, body => {
     const side = h('div', { class: 'pside' }), stage = h('div', { class: 'pstage' });
     const draw = () => {
-      const o = sheetOpts(key), label = key === 'label' || key === 'addr';
+      const o = sheetOpts(key), label = ['label', 'case', 'addr'].includes(key);
       const node = spec.build(key, o, { extra: (spec.extra || []).filter(p => picks.extra.has(p.id)), skip: picks.skip, notes: printNotes().filter(n => picks.notes.has(n.id)).map(n => n.text) });
       const [w, hh] = label ? [o.w, o.h] : o.land ? PAPER[o.paper].slice().reverse() : PAPER[o.paper], margin = label ? 0 : o.margin;
       node.style.setProperty('--pfont', cssFont(o.font) + ', "Segoe UI", Tahoma, sans-serif'); node.style.setProperty('--psize', o.size + 'pt'); if (o.color) node.style.setProperty('--pc', o.color);
@@ -141,8 +142,12 @@ function printWindow(titleText, spec) {
       // the other margin boxes are set empty so the print window does not write its own date, title and address in them
       const count = o.fa ? ',persian' : '', pages = margin >= 5 ? `@top-left{content:""}@top-center{content:""}@top-right{content:""}@bottom-left{content:""}@bottom-right{content:""}@bottom-center{content:counter(page${count}) " از " counter(pages${count});font:7pt Tahoma;color:#666}` : '';
       document.getElementById('printcss')?.remove(); document.head.append(h('style', { id: 'printcss' }, `@page{size:${w}mm ${hh}mm;margin:${margin}mm;${pages}}`));
-      document.getElementById('printArea')?.remove(); document.body.append(h('div', { id: 'printArea' }, node.cloneNode(true)));
       clear(stage).append(node);
+      if (key === 'case') {   // every part is on the card: the letters shrink until they fit, and a card too small for them says so
+        const list = node.querySelector('dl'); let s = o.size; while (s > 5 && list.scrollHeight > list.clientHeight) node.style.setProperty('--psize', (s -= .25) + 'pt');
+        if (list.scrollHeight > list.clientHeight) toast('همهٔ قطعات روی این اندازهٔ برچسب جا نمی‌شود؛ ارتفاع را بیشتر کنید.', 'err');
+      }
+      document.getElementById('printArea')?.remove(); document.body.append(h('div', { id: 'printArea' }, node.cloneNode(true)));
       const room = stage.clientWidth - 32; if (room > 0 && node.offsetWidth) node.style.zoom = Math.min(label ? 2.5 : 1, room / node.offsetWidth);
     };
     const keep = (k, v) => { const t = printCfg().tpl; setPrint({ tpl: Object.assign(t, { [key]: Object.assign({}, t[key], { [k]: v }) }) }); draw(); };
@@ -150,7 +155,7 @@ function printWindow(titleText, spec) {
     const flip = (set, id) => on => { if (on) set.add(id); else set.delete(id); draw(); };
     const print = async dialog => { draw(); await document.fonts.ready; bridge.print(dialog); };
     const controls = () => {
-      const o = sheetOpts(key), label = key === 'label' || key === 'addr';
+      const o = sheetOpts(key), label = ['label', 'case', 'addr'].includes(key);
       const num = (k, min, max, step) => h('input', { type: 'number', name: k, value: o[k], min, max, step: step || 1, dir: 'ltr', onchange: e => { const x = parseFloat(e.target.value), v = Math.min(max, Math.max(min, Number.isFinite(x) ? x : SHEETS[key].d[k])); e.target.value = v; keep(k, v); } });
       const tpl = spec.keys.length > 1 ? field('قالب', select('tpl', Object.fromEntries(spec.keys.map(k => [k, SHEETS[k].name])), key, { onchange: e => { key = e.target.value; setPrint({ last: Object.assign(printCfg().last, { [spec.kind]: key }) }); picks.notes = ticked(); controls(); draw(); } })) : null;
       const notes = o.notes ? printNotes() : [];
@@ -197,11 +202,24 @@ function printReceipt(j) {
   printWindow('رسید ' + j.service_no, { kind: 'receipt', keys: ['receipt'], build: (key, o, more) => receiptSheet(j, o, more) });
 }
 
+/**
+ * The device's own card, stuck on the back of the case for years: what is inside, when it was sold or serviced and a QR. No customer name or number: anyone can read it. The QR is an
+ * address of the site (?mz=b:number or j:number): a customer's phone opens their history there after signing in, the staff app opens the record.
+ */
+function caseLabel(kind, r, o, server) {
+  const N = numbers(o), s = shopInfo(), build = kind === 'build', url = server.replace(/\/+$/, '') + '/?mz=' + (build ? 'b:' : 'j:') + encodeURIComponent(r.number);
+  const parts = build ? r.parts.filter(p => p.model).map(p => [(S.cfg.categories || {})[p.category] || 'قطعه', p.model]) : [['دستگاه', r.device], ['سریال', r.device_serial]].concat(r.parts.filter(p => p.name).map(p => ['قطعهٔ تعویضی', p.name]));
+  return h('div', { class: 'label case' }, h('div', { class: 'lhead' }, h('div', {}, h('div', { class: 'cshop' }, s.name), h('div', { class: 'lnum lat' }, r.number), h('div', {}, build ? 'تاریخ فروش: ' : 'تاریخ سرویس: ', N.n((build ? r.sold_at_j : r.received_at_j) || '—'))), h('div', { class: 'lqr', html: qrSvg(url) })),
+    h('dl', {}, parts.filter(p => p[1]).map(p => [h('dt', {}, p[0]), h('dd', {}, h('bdi', {}, p[1]))])),
+    h('p', { class: 'cfoot' }, 'سوابق و گزارش تست: کد را اسکن کنید', s.phone ? [' — ', N.n(s.phone)] : null));
+}
+
 async function printLabel(kind, id) {
   if (isTemp(id)) return toast('این پرونده هنوز شماره ندارد؛ بعد از رسیدن به سایت این کار شدنی است.', 'err');
   try {
     const d = await GET(`staff/label/${kind}/${id}`);
-    printWindow('برچسب ' + d.number, { kind: 'label', keys: ['label'], build: () => h('div', { class: 'label' }, h('div', { class: 'lhead' }, h('div', { class: 'lnum lat' }, d.number), h('div', { class: 'lqr', html: qrSvg(d.qr) })),
+    const rec = await GET(`staff/${kind}s/${id}`), ses = await bridge.session(), server = (ses.data && ses.data.server) || 'https://www.dfmrendering.com';
+    printWindow('برچسب ' + d.number, { kind: 'label', keys: ['label', 'case'], build: (key, o) => key === 'case' ? caseLabel(kind, rec.build || rec.job || rec, o, server) : h('div', { class: 'label' }, h('div', { class: 'lhead' }, h('div', { class: 'lnum lat' }, d.number), h('div', { class: 'lqr', html: qrSvg(d.qr) })),
       h('dl', {}, d.lines.filter(l => l.key !== 'service_no' && l.value).map(l => [h('dt', {}, l.label), h('dd', {}, l.value)]))) });
   } catch (e) { fail(e); }
 }
