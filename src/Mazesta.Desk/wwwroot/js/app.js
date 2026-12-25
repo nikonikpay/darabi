@@ -773,11 +773,28 @@ function accountsEditor() {
   return { el, get: () => [...list.querySelectorAll('input')].map(i => ({ name: i.value.trim(), was: i.dataset.was })).filter(r => r.name) };
 }
 
+/* ---------- the connection for AI programs (MCP): the site's address for the ones on the web, this program's own command for the ones on this PC ---------- */
+function aiBox(session) {
+  const box = h('details', { class: 'wide aibox' }, h('summary', {}, 'اتصال هوش مصنوعی (MCP)'));
+  const one = (title, how, value) => box.append(h('h4', {}, title), h('p', { class: 'muted' }, how), h('pre', { dir: 'ltr' }, value),
+    h('button', { type: 'button', class: 'btn sm', onclick: async () => { try { await navigator.clipboard.writeText(value); toast('کپی شد.'); } catch (e) { fail(e); } } }, 'کپی'));
+  box.append(h('p', { class: 'muted' }, 'هوش مصنوعی می‌تواند با دسترسی خود شما مشتری، سرویس، انبار، فاکتور و آمار را بخواند و ثبت کند. هرچه بخواند برای شرکت سازنده‌اش فرستاده می‌شود.'));
+  session.then(r => {
+    const d = r.data || {}, server = d.server || 'https://www.dfmrendering.com';
+    one('ChatGPT و Claude (سایت و موبایل)', 'در بخش Connectors یک اتصال تازه بسازید و این نشانی را بدهید؛ بعد با نام کاربری و رمز همین برنامه وارد شوید.', server + '/wp-json/mazesta/v1/mcp');
+    if (!d.exe) return;
+    one('Claude (برنامهٔ دسکتاپ)', 'در Claude: ‏Settings، بعد Developer، بعد Edit Config. این متن را در فایل بگذارید (اگر mcpServers از قبل هست فقط بخش mazesta-desk را اضافه کنید) و Claude را کامل ببندید و باز کنید. با ورود همین برنامه کار می‌کند.', JSON.stringify({ mcpServers: { 'mazesta-desk': { command: d.exe, args: ['--mcp'] } } }, null, 2));
+    one('Claude Code', 'این فرمان را یک بار در ترمینال اجرا کنید.', 'claude mcp add --scope user mazesta-desk -- "' + d.exe + '" --mcp');
+    one('Codex', 'این متن را به فایل ‎.codex\\config.toml‎ در پوشهٔ کاربری خود اضافه کنید.', "[mcp_servers.mazesta-desk]\ncommand = '" + d.exe + "'\nargs = [\"--mcp\"]");
+  });
+  return box;
+}
+
 /* ---------- settings ---------- */
 function settingsDialog() {
   const p = prefs.get(), srv = text('server', '', { dir: 'ltr', placeholder: 'https://www.dfmrendering.com' });
   const accDays = can('accounting', 2) ? { valid: text('valid_days', (S.cfg.acc || {}).valid_days || 1, { dir: 'ltr' }), settle: text('settle_remind', (S.cfg.acc || {}).settle_remind == null ? 4 : S.cfg.acc.settle_remind, { dir: 'ltr' }) } : null;
-  bridge.session().then(r => { if (r.data) srv.value = r.data.server; });
+  const session = bridge.session(); session.then(r => { if (r.data) srv.value = r.data.server; });
   const accounts = accDays && (S.cfg.acc || {}).accountsEdit ? accountsEditor() : null, accountsWere = accounts && JSON.stringify(accounts.get());
   modal('تنظیمات', (b, close) => {
     // the font list comes from Windows (the program only); a choice shows on the sample line at once and on the screens after saving
@@ -787,6 +804,7 @@ function settingsDialog() {
     b.append(h('div', { class: 'grid' }, field('نشانی سایت', srv, bridge.dev ? 'در حالت آزمایشی مرورگر این بخش اثری ندارد.' : 'با عوض شدن سایت باید دوباره وارد شوید.', 'wide'), field('فونت برنامه', fontPick, 'از فونت‌های نصب‌شدهٔ ویندوز؛ فونت چاپ در پیش‌نمایش چاپ انتخاب می‌شود.', 'wide'), sample,
       typeof printSetup === 'function' ? h('div', { class: 'wide' }, h('button', { type: 'button', class: 'btn', onclick: () => printSetup() }, 'سرفاکتور و توضیحات آمادهٔ چاپ…')) : null,
       updateBox(),
+      aiBox(session),
       can('accounting', 2) ? [field('اعتبار فاکتور ذخیره‌شده (روز)', accDays.valid, 'بعد از این مدت اگر قطعی نشود، خودکار به بایگانی می‌رود.'), field('یادآوری موعد تسویهٔ فاکتور خرید (روز قبل)', accDays.settle, 'روی سایت برای همه ذخیره می‌شود.'), accounts ? accounts.el : null] : null),
       h('div', { class: 'row end' }, h('button', { class: 'btn primary', onclick: async () => {
         prefs.set({ font: fontPick.value }); applyFont(fontPick.value);

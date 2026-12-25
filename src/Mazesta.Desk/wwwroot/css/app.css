@@ -37,6 +37,7 @@ input[readonly], textarea[readonly] { background: #f2f4f6; } input[type=checkbox
 .btn.big { padding: 10px; font-size: 15px; width: 100%; } .btn.sm { padding: 3px 10px; font-size: 13px; margin-top: 6px; } .btn:disabled { opacity: .55; cursor: default; }
 .who .acts { display: flex; gap: 22px; margin-top: 6px; }
 .upddot { display: inline-block; width: 8px; height: 8px; margin-inline-start: 5px; border-radius: 50%; background: #f5c542; } .upddot[hidden] { display: none; }
+.aibox summary { cursor: pointer; font-weight: 600; } .aibox h4 { margin: 12px 0 2px; } .aibox pre { margin: 6px 0; padding: 8px 10px; background: #f4f5f7; border-radius: 6px; font-size: 12px; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }
 .updline { white-space: pre-line; margin: 2px 0 8px; font-size: 13.5px; }
 .updbar { height: 6px; margin: 0 0 10px; border-radius: 99px; background: #e3e8e5; overflow: hidden; position: relative; } .updbar[hidden] { display: none; }
 .updbar i { display: block; height: 100%; width: 0; background: #1f7a57; border-radius: inherit; transition: width .6s ease-out; }

@@ -78,7 +78,7 @@ internal sealed class MainForm : Form
                 case "sync": { await SyncWithLimitAsync(); if (!_site.State.Supported) _ = _site.WarmAsync(_closing.Token); reply = new { status = 200, data = _site.State }; break; }
                 case "sync-state": reply = new { status = 200, data = _site.State }; break;
                 case "logout": await _site.LogoutAsync(_closing.Token); reply = new { status = 200 }; break;
-                case "session": reply = new { status = 200, data = new { server = _site.Server.GetLeftPart(UriPartial.Authority), signedIn = _site.SignedIn, machine = Environment.MachineName } }; break;
+                case "session": reply = new { status = 200, data = new { server = _site.Server.GetLeftPart(UriPartial.Authority), signedIn = _site.SignedIn, machine = Environment.MachineName, exe = Environment.ProcessPath } }; break;
                 case "server": reply = _site.SetServer(Str("server")) ? new { status = 200, data = new { server = _site.Server.GetLeftPart(UriPartial.Authority) } } : new { status = 400, error = "نشانی سایت درست نیست (باید https باشد)." }; break;
                 case "backup": reply = new { status = 200, data = _backup.State() }; break;
                 case "backup-set": { string e = _backup.Set(Str("dir"), msg.TryGetProperty("keep", out var kp) && kp.TryGetInt32(out int kk) ? kk : 14); reply = e.Length == 0 ? (object)new { status = 200, data = _backup.State() } : new { status = 422, data = _backup.State(), error = e }; break; }
