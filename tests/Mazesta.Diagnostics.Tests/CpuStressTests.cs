@@ -2,6 +2,7 @@ using Xunit;
 using Mazesta.Diagnostics.Cpu; using Mazesta.Diagnostics.Memory; using Mazesta.Diagnostics.Tests.Fakes;
 namespace Mazesta.Diagnostics.Tests;
 
+[Collection("Simulations")]   // alone: its runs are timed and take every processor
 public class CpuStressTests
 {
     private static readonly DateTimeOffset T0 = new(2026, 9, 28, 0, 0, 0, TimeSpan.Zero);

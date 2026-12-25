@@ -1,6 +1,7 @@
 using Xunit; using Mazesta.Diagnostics.Storage; using Mazesta.Diagnostics.Tests.Fakes;
 namespace Mazesta.Diagnostics.Tests;
 
+[Collection("Simulations")]   // alone: its runs are timed, and beside the processor tests a phase may not get its turn
 public class StorageTests : IDisposable
 {
     private static readonly DateTimeOffset T0 = new(2026, 9, 19, 0, 0, 0, TimeSpan.Zero);
