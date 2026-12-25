@@ -11,7 +11,7 @@ public sealed record AppPlace(string Page, string? Target, string TitleKey, stri
 
 /// <summary>What a message asks for, when that is plain enough to act on without the model: the model reads words badly (it opened the overlay
 /// for "graphics overclock"), so the app decides these itself and the model only words the answer from what the app read.</summary>
-public enum AiIntent { None, Navigate, HowTo, Specs, Sensors, Software, SoftwareList, Report, ReportFile, Tests, Overlay, Dns, Games, TestsInfo, Help, Complaint, Tray, Alert, WinOpen, WinCommand, WinCommandUnknown, Drivers, Benchmarks, PcieErrors, Crashes, Checkup, BitLocker, DriveHealth, GpuTuning }
+public enum AiIntent { None, Navigate, HowTo, Specs, Sensors, Software, SoftwareList, Report, ReportFile, Tests, Overlay, Dns, Games, TestsInfo, Help, Complaint, Tray, Alert, WinOpen, WinCommand, WinCommandUnknown, Drivers, Benchmarks, PcieErrors, Crashes, Checkup, BitLocker, DriveHealth, GpuTuning, Feature, FeatureSet }
 
 /// <param name="Part">For <see cref="AiIntent.Specs"/>: cpu, ram, gpu, vram, storage, board, os, or all; for <see cref="AiIntent.Sensors"/>: the part
 /// whose readings are asked for (cpu, gpu, memory, storage, network), or null for every part.</param>
@@ -38,6 +38,9 @@ public sealed record AiRoute(AiIntent Intent, AppPlace? Place = null, string? Pa
     public int? Seconds { get; init; }
     /// <summary>For <see cref="AiIntent.Tests"/>: <see cref="Seconds"/> is the whole run's, shared by the load tests ("به ترتیب در ۵ دقیقه"), not each one's.</summary>
     public bool Total { get; init; }
+    /// <summary>For <see cref="AiIntent.Feature"/> and <see cref="AiIntent.FeatureSet"/>: which of <see cref="AppGuide.Features"/>; for the latter with the value asked for.</summary>
+    public string? Feature { get; init; }
+    public string? FeatureValue { get; init; }
 }
 
 /// <summary>
@@ -253,6 +256,20 @@ public static class AppGuide
     // The newer features asked about by name: the hot spot, BitLocker, a drive's health, the card's tuning; «شده / is my» asks for a state.
     private static readonly string[] HotSpotWords = Lex.List("HotSpotWords"), BitLockerWords = Lex.List("BitLockerWords"), TuningWords = Lex.List("TuningWords"), FailWords = Lex.List("FailWords"), IsWords = Lex.List("IsWords");
 
+    private static readonly string[] FeatureWords = Lex.List("FeatureWords"), CheckWords = Lex.List("CheckWords");
+    private static readonly (string Id, string[] Words)[] FanProfiles = Lex.Group("FanProfiles");
+
+    /// <summary>What the assistant can read as the app's own boxes show it, by the page (and the box, "*" for every one of the page) a message names. The bridge
+    /// has a handler for each (see <c>WebBridge.AssistantFeatures</c>); one with no place is the model's to ask for.</summary>
+    public static readonly IReadOnlyList<(string Id, string? Page, string? Target)> Features =
+    [
+        ("battery", "checks", "battery"), ("usb", "checks", "usb"), ("drive_age", "storage", "driveage"), ("fans", "fans", "*"), ("gpu_fan", "tuning", "fan"), ("gpu_fan", "tuning", "fancurve"),
+        ("game_mode", "play", "gameboost"), ("power_plan", "play", "power"), ("driver_latency", "tools", "latency"), ("internet", "tools", "netfix"), ("hibernate_and_page_file", "tools", "hibernate"),
+        ("hibernate_and_page_file", "tools", "vm"), ("wake", "wake", "*"), ("startup", "autorun", "*"), ("trend", "trend", "*"), ("windows_update", "updates", "*"), ("app_update", "appupdate", null),
+        ("driver_backup", "drivers", "backup"), ("lights", null, null), ("windows_tweaks", null, null),
+    ];
+    internal static string? FeatureOf(AppPlace p) => Features.FirstOrDefault(f => f.Page == p.Page && (f.Target == "*" || f.Target == p.Target)).Id;
+
     /// <summary>What a message asks for, when it is plain; <see cref="AiIntent.None"/> leaves it to the model. The order matters: a question of
     /// "how" is answered, not acted on; the reports and the programs have their own words; a part's figure is a question about this computer;
     /// a test of the keyboard or the microphone is the hands-on page, a test of a part is a run; last, a page named with a word of going there.</summary>
@@ -287,7 +304,7 @@ public static class AppGuide
         }
 
         // Drivers ("درایور" also starts with "درایو", a drive): the app checks them and answers; the page is opened to install.
-        if ((Has(s, "درایور") || Has(s, "driver") || Has(s, "گیم ردی") || Has(s, "game ready")) && !Any(s, CommandWords) && !(go || page))
+        if ((Has(s, "درایور") || Has(s, "driver") || Has(s, "گیم ردی") || Has(s, "game ready")) && !Any(s, CommandWords) && !(go || page) && place is not { Page: "tools", Target: "latency" })
             return FindPlace(s) is { Page: "drivers", Target: not null } box ? new(AiIntent.Navigate, Place: box) : new(AiIntent.Drivers);   // the backup box has its own name; the rest is the check
 
         // "Is BitLocker on", "is my drive encrypted": each drive letter's state, read now; a bare "بیت لاکر" still opens Windows' own window.
@@ -354,6 +371,19 @@ public static class AppGuide
         // Blue screens ("چرا سیستمم بلو اسکرین میده"): what Windows recorded is read, with the usual causes of each stop code.
         if (Any(s, CrashWords) && !go) return new(AiIntent.Crashes);
 
+        // A feature asked to be set to a state that has a name ("فن رو روی سایلنت بذار", "حالت بازی رو خاموش کن"), or asked how it stands ("باتری چند درصده"):
+        // set after the user's yes, or read now. Asked only to be shown, its page is opened as before.
+        if (place is not null && !go && !page && !not && FeatureOf(place) is { } feature)
+        {
+            bool command = doIt || s.Split(' ', StringSplitOptions.RemoveEmptyEntries).Any(CommandTokens.Contains);
+            bool fans = feature is "fans" or "gpu_fan";
+            if (command && fans && FanProfiles.FirstOrDefault(f => Any(s, f.Words)).Id is { } profile)
+                return new(AiIntent.FeatureSet, place) { Feature = Any(s, TestAreas.First(a => a.Area == "gpu").Words) ? "gpu_fan" : feature, FeatureValue = profile };
+            if (command && feature == "game_mode" && (Any(s, OnWords) || Any(s, OffWords))) return new(AiIntent.FeatureSet, place) { Feature = feature, FeatureValue = Any(s, OffWords) ? "off" : "on" };
+            // ("what speed do the fans run at" is the sensors')
+            if (fans && !Has(s, "پروفایل") && !Has(s, "profile")) { }
+            else if (Any(s, CheckWords) || !command && (ask || Any(s, StateWords) || Any(s, IsWords) || Any(s, FeatureWords))) return new(AiIntent.Feature, place) { Feature = feature };
+        }
         bool test = Any(s, TestWords);
         // A reading now (a temperature, a fan, a load) is the sensors', not the specification's.
         if (!go && !test && SensorKinds[0].Words.Any(w => Has(s, w)) && Any(s, MaxWords) && Any(s, PastWords))

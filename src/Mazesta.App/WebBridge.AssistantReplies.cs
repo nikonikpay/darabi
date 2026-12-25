@@ -17,6 +17,14 @@ internal static class AssistantReplies
     private static string N(double v) => v.ToString(v % 1 == 0 ? "0" : "0.#", Inv);
     private static string Gb(double? v) => v is { } x ? N(x) + " GB" : "—";
 
+        /// <summary>What <c>set_feature</c> did, from its own result: done as read back, declined, or not taken and why.</summary>
+        public static string FeatureSet(string json)
+        {
+            using var d = JsonDocument.Parse(json); var r = d.RootElement;
+            return r.TryGetProperty("now", out var now) ? Loc.Format("Assist_Set_Done", now.GetString() ?? "") : r.TryGetProperty("declined", out _) ? Loc.Get("Assist_Set_Declined")
+                : Loc.Format("Assist_Set_Failed", r.TryGetProperty("error", out var e) ? e.GetString() ?? "" : "");
+        }
+
     /// <summary>The drivers as the drivers page found them: the card's driver against NVIDIA's newest of each line and the suggested line, and the
     /// devices without a working driver. Installing is the page's (a button and a confirmation).</summary>
     public static string Drivers(string json)

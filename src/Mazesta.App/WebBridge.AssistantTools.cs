@@ -645,6 +645,14 @@ public sealed partial class WebBridge
                         });
                     }
                 }),
+            new("read_feature", "Reads what one of the app's own boxes shows now: battery, usb (devices on the ports), drive_age (new or used drive), fans and gpu_fan (speeds, active profile, profile names), game_mode, power_plan, " +
+                "driver_latency (the last trace), internet (tests the connection step by step), hibernate_and_page_file, wake (what wakes the computer from sleep), startup (programs and services), trend (health month by month), " +
+                "windows_update, app_update, driver_backup, lights, windows_tweaks.",
+                FeatureSchema, async (a, _) => await ReadFeature(Text(a, "what") ?? "", ui).ConfigureAwait(false)),
+            new("set_feature", "Sets one thing the user can undo with one click, after the user confirmed on the page: fans or gpu_fan to a profile (auto, silent, standard, performance, full or a saved name), game_mode on or off, " +
+                "power_plan to a plan's name from read_feature; or driver_latency start: listens for one minute for the driver that causes hitches and returns what it found. Tell only what the result says.",
+                """{"type":"object","properties":{"what":{"type":"string","enum":["fans","gpu_fan","game_mode","power_plan","driver_latency"]},"value":{"type":"string"}},"required":["what","value"]}""",
+                (a, ct) => SetFeature(Text(a, "what") ?? "", Text(a, "value") ?? "", ask, running, ui, ct)),
         ];
     }
 

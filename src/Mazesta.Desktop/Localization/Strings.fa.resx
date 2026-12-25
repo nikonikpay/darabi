@@ -5332,4 +5332,19 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Help_Lat_Title" xml:space="preserve"><value>وقتی قطعات سالم‌اند ولی صدا قطع می‌شود یا سیستم یک لحظه گیر می‌کند، نام درایور مقصر را می‌گوید.</value></data>
   <data name="HelpHow_Lat_Title" xml:space="preserve"><value>«شروع» را بزنید.|در همان یک دقیقه کاری را بکنید که لگ یا قطع صدا در آن پیش می‌آید.|نام درایور مشکوک و کاری که باید بکنید نشان داده می‌شود. بعد از اصلاح، دوباره آزمایش بگیرید.</value></data>
   <data name="Lat_NoEvents" xml:space="preserve"><value>Windows در این مدت هیچ رویدادی گزارش نکرد؛ چیزی اندازه گرفته نشد.</value></data>
+  <data name="Assist_Tool_read_feature" xml:space="preserve"><value>وضعیت قابلیت</value></data>
+  <data name="Assist_Tool_set_feature" xml:space="preserve"><value>تغییر تنظیم</value></data>
+  <data name="Assist_Confirm_Change" xml:space="preserve"><value>این تغییر انجام شود؟</value></data>
+  <data name="Assist_Confirm_ChangeText" xml:space="preserve"><value>دستیار می‌خواهد همین حالا این را تنظیم کند. از صفحهٔ خودش با یک کلیک به حالت قبل برمی‌گردد.</value></data>
+  <data name="Assist_Set_Done" xml:space="preserve"><value>انجام شد: {0}</value></data>
+  <data name="Assist_Set_Declined" xml:space="preserve"><value>تأیید نشد و چیزی تغییر نکرد.</value></data>
+  <data name="Assist_Set_Failed" xml:space="preserve"><value>انجام نشد: {0}</value></data>
+  <data name="Assist_Set_NoServices" xml:space="preserve"><value>هیچ سرویسی برای حالت بازی تیک نخورده یا ویندوز هیچ‌کدام را متوقف نکرد</value></data>
+  <data name="Assist_Set_NotTaken" xml:space="preserve"><value>تنظیم اعمال نشد</value></data>
+  <data name="Assist_Set_fans" xml:space="preserve"><value>فن‌های کیس: {0}</value></data>
+  <data name="Assist_Set_gpu_fan" xml:space="preserve"><value>فن کارت گرافیک: {0}</value></data>
+  <data name="Assist_Set_game_mode" xml:space="preserve"><value>حالت بازی: {0}</value></data>
+  <data name="Assist_Set_power_plan" xml:space="preserve"><value>طرح برق: {0}</value></data>
+  <data name="Assist_Set_on" xml:space="preserve"><value>روشن</value></data>
+  <data name="Assist_Set_off" xml:space="preserve"><value>خاموش</value></data>
 </root>

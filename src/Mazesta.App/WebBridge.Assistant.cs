@@ -378,6 +378,16 @@ public sealed partial class WebBridge
                 if (route.Intent == AiIntent.BitLocker && !ct.IsCancellationRequested) this.Push("assistantNav", new { page = "storage", target = "bitlocker" });
                 return true;
             }
+            // A state with a name asked for ("fans on silent"): set after the user's yes, and told by what the feature itself reads back.
+            if (route.Intent == AiIntent.FeatureSet)
+            {
+                string args = JsonSerializer.Serialize(new { what = route.Feature, value = route.FeatureValue });
+                var (result, ok) = await AiAgent.InvokeAsync(tools, new ToolCall("direct", "set_feature", args), ct).ConfigureAwait(true);
+                reply.Tools.Add(new("set_feature", args, result, ok));
+                reply.Text = AssistantReplies.FeatureSet(result);
+                if (route.Place is { } at && !ct.IsCancellationRequested) this.Push("assistantNav", new { page = at.Page, target = at.Target });
+                return true;
+            }
             // A question with one right answer, from what the app reads: the app writes the answer (see AssistantReplies).
             if (route.Intent is AiIntent.Specs or AiIntent.Sensors or AiIntent.Software or AiIntent.SoftwareList or AiIntent.Report or AiIntent.Dns && First(route, "") is { } calls)
             {
@@ -406,7 +416,7 @@ public sealed partial class WebBridge
                 return true;
             }
             // "How do I…": the place is opened as well as explained, so what the answer says is on the screen.
-            if (route.Intent == AiIntent.HowTo && route.Place is { } where) this.Push("assistantNav", new { page = where.Page, target = where.Target });
+            if (route.Intent is AiIntent.HowTo or AiIntent.Feature && route.Place is { } where) this.Push("assistantNav", new { page = where.Page, target = where.Target });
             return false;
         }
 
@@ -427,6 +437,7 @@ public sealed partial class WebBridge
                 AiIntent.Report => [C("list_reports", new { limit = 5 }), C("get_report", new { index = route.Index })],
                 AiIntent.Tests when route.Areas is { Count: > 0 } || route.TestIds is { Count: > 0 } => [C("run_tests", new { areas = route.Areas, tests = route.TestIds, all = route.All, together = route.Together, seconds = route.Total ? null : route.Seconds, total_seconds = route.Total ? route.Seconds : null })],
                 AiIntent.Benchmarks when route.Areas is { Count: > 0 } benchmarks => [C("run_benchmark", new { benchmarks })],
+                AiIntent.Feature => [C("read_feature", new { what = route.Feature })],
                 AiIntent.HowTo => [C("find_in_app", new { query = text })],
                 _ => null,
             };

@@ -5332,4 +5332,19 @@ Cancel: stop.</value></data>
   <data name="Help_Lat_Title" xml:space="preserve"><value>When the parts are healthy but the sound breaks up or the computer hitches, it names the driver behind it.</value></data>
   <data name="HelpHow_Lat_Title" xml:space="preserve"><value>Press Start.|During that minute, do what brings the hitch or drop-out on.|The suspect driver and what to do about it are shown. After fixing it, test again.</value></data>
   <data name="Lat_NoEvents" xml:space="preserve"><value>Windows reported no events in this time; nothing was measured.</value></data>
+  <data name="Assist_Tool_read_feature" xml:space="preserve"><value>Feature state</value></data>
+  <data name="Assist_Tool_set_feature" xml:space="preserve"><value>Setting</value></data>
+  <data name="Assist_Confirm_Change" xml:space="preserve"><value>Make this change?</value></data>
+  <data name="Assist_Confirm_ChangeText" xml:space="preserve"><value>The assistant wants to set this now. It can be put back from its own page with one click.</value></data>
+  <data name="Assist_Set_Done" xml:space="preserve"><value>Done: {0}</value></data>
+  <data name="Assist_Set_Declined" xml:space="preserve"><value>Not confirmed, so nothing was changed.</value></data>
+  <data name="Assist_Set_Failed" xml:space="preserve"><value>It was not done: {0}</value></data>
+  <data name="Assist_Set_NoServices" xml:space="preserve"><value>no service is ticked for game mode, or Windows did not stop any</value></data>
+  <data name="Assist_Set_NotTaken" xml:space="preserve"><value>the setting was not taken</value></data>
+  <data name="Assist_Set_fans" xml:space="preserve"><value>Case fans: {0}</value></data>
+  <data name="Assist_Set_gpu_fan" xml:space="preserve"><value>Graphics card fan: {0}</value></data>
+  <data name="Assist_Set_game_mode" xml:space="preserve"><value>Game mode: {0}</value></data>
+  <data name="Assist_Set_power_plan" xml:space="preserve"><value>Power plan: {0}</value></data>
+  <data name="Assist_Set_on" xml:space="preserve"><value>on</value></data>
+  <data name="Assist_Set_off" xml:space="preserve"><value>off</value></data>
 </root>
