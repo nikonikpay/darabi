@@ -8,6 +8,7 @@ import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.speech.RecognizerIntent;
 import android.view.WindowInsets;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
@@ -21,9 +22,11 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -32,9 +35,9 @@ import org.json.JSONObject;
  * loads nothing from anywhere else.
  */
 public class MainActivity extends Activity {
-    private static final String HOST = "app.mazesta.invalid", SITE = "https://www.dfmrendering.com"; private static final int SCAN = 1;
+    private static final String HOST = "app.mazesta.invalid", SITE = "https://www.dfmrendering.com"; private static final int SCAN = 1, LISTEN = 2;
     private final ExecutorService net = Executors.newFixedThreadPool(4);
-    private WebView web; private SharedPreferences store; private int scanId;
+    private WebView web; private SharedPreferences store; private int scanId, listenId;
 
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved); store = getSharedPreferences("session", MODE_PRIVATE);
@@ -50,7 +53,10 @@ public class MainActivity extends Activity {
 
     @Override public void onBackPressed() { web.evaluateJavascript("window.phoneBack ? phoneBack() : false", v -> { if (!"true".equals(v)) moveTaskToBack(true); }); }
     @Override protected void onDestroy() { net.shutdown(); web.destroy(); super.onDestroy(); }
-    @Override protected void onActivityResult(int request, int result, Intent data) { if (request == SCAN) reply(scanId, JSONObject.quote(result == RESULT_OK && data != null ? data.getStringExtra("text") : "")); }
+    @Override protected void onActivityResult(int request, int result, Intent data) {
+        if (request == SCAN) reply(scanId, JSONObject.quote(result == RESULT_OK && data != null ? data.getStringExtra("text") : ""));
+        if (request == LISTEN) { ArrayList<String> said = result == RESULT_OK && data != null ? data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS) : null; reply(listenId, said == null ? "[]" : new JSONArray(said).toString()); }
+    }
 
     private void reply(int id, String json) { runOnUiThread(() -> { if (!isDestroyed()) web.evaluateJavascript("nativeReply(" + id + "," + json + ")", null); }); }
     private boolean debug() { return (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0; }
@@ -96,6 +102,14 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void logout(int id) { net.execute(() -> { call(true, "staff/logout", "{}", "", null); store.edit().remove("token").apply(); reply(id, "null"); }); }
 
         @JavascriptInterface public void scan(int id, String title) { runOnUiThread(() -> { scanId = id; startActivityForResult(new Intent(MainActivity.this, ScanActivity.class).putExtra("title", title), SCAN); }); }
+
+        /** The phone's own speech recognition (its dialog asks for the microphone, this app does not); null when the phone has none. */
+        @JavascriptInterface public void listen(int id) {
+            runOnUiThread(() -> {
+                listenId = id; Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM).putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fa-IR").putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5).putExtra(RecognizerIntent.EXTRA_PROMPT, "چه چیزی را بیاورم؟");
+                try { startActivityForResult(i, LISTEN); } catch (android.content.ActivityNotFoundException e) { reply(id, "null"); }
+            });
+        }
     }
 
     /** One request to the site: {"status":…,"data":…}, status 0 when it was not reached. Redirects are not followed, so the token goes to the chosen address only. */
