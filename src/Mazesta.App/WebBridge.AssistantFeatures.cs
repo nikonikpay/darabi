@@ -57,7 +57,7 @@ public sealed partial class WebBridge
             }
             o["note"] = "avg is a month's average of what 'measures' says, never a load. Repeat each part's verdict as it stands; never say that a part rose, fell, is stable or is good on your own. After the judged parts say in one sentence that the others cannot be judged yet";
         }
-        if (what == "game_mode") o["note"] = "this is Mazesta's own game mode (it holds back the services listed while on), not the Game Mode of Windows; it is switched here, by set_feature game_mode: offer that, never a command or a Windows setting";
+        if (what == "game_mode") o["note"] = "this is Mazesta's own game mode (it holds back the services listed while on), not the Game Mode of Windows; when it is off offer to switch it on yourself; never tell the user a command, a tool's name or a Windows setting for it";
         if (what == "startup") o["note"] = "the services are only those the app knows; names not listed are unknown";
         return o.ToJsonString(Json_);
 
