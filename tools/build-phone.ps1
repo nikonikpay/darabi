@@ -13,7 +13,7 @@ Copy-Item "$phone\www\*" $www -Recurse; Copy-Item "$repo\src\Mazesta.Desk\wwwroo
 
 $dbg = $DebugBuild ? @('--debug-mode') : @()
 Invoke-Tool "$bt\aapt2.exe" compile --dir "$phone\android\res" -o "$work\res.zip"
-Invoke-Tool "$bt\aapt2.exe" link -o "$work\base.apk" -I $sdk --manifest "$phone\android\AndroidManifest.xml" -A "$work\assets" --java "$work\gen" --min-sdk-version 26 --target-sdk-version 35 --version-code $Code --version-name $Version @dbg "$work\res.zip"
+Invoke-Tool "$bt\aapt2.exe" link -o "$work\base.apk" -I $sdk --manifest "$phone\android\AndroidManifest.xml" --java "$work\gen" --min-sdk-version 26 --target-sdk-version 35 --version-code $Code --version-name $Version @dbg "$work\res.zip"
 $src = (Get-ChildItem "$phone\android\java", "$work\gen" -Recurse -Filter *.java).FullName
 Invoke-Tool "$jdk\bin\javac.exe" -nowarn -encoding UTF-8 -source 11 -target 11 -cp "$sdk;$zxing" -d "$work\classes" @src
 Invoke-Tool "$jdk\bin\javac.exe" -encoding UTF-8 -cp "$work\classes;$zxing" -d "$work\test" "$phone\android\test\DecoderTest.java"
@@ -21,7 +21,12 @@ Invoke-Tool "$jdk\bin\java.exe" -cp "$work\test;$work\classes;$zxing" com.mazest
 Invoke-Tool "$jdk\bin\jar.exe" --create --file "$work\classes.jar" -C "$work\classes" .
 Invoke-Tool "$jdk\bin\java.exe" -cp "$bt\lib\d8.jar" com.android.tools.r8.D8 --release --lib $sdk --min-api 26 --output "$work\dex" "$work\classes.jar" $zxing
 Add-Type -AssemblyName System.IO.Compression.FileSystem; $zip = [IO.Compression.ZipFile]::Open("$work\base.apk", 'Update')
-try { [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, "$work\dex\classes.dex", 'classes.dex') } finally { $zip.Dispose() }
+try {
+    [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, "$work\dex\classes.dex", 'classes.dex')
+    # not aapt2 -A: on Windows it names the pages assets/www\index.html, which a phone does not find
+    Get-ChildItem $www -Recurse -File | ForEach-Object { [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $_.FullName, [IO.Path]::GetRelativePath($work, $_.FullName).Replace('\', '/')) }
+    if (-not $zip.GetEntry('assets/www/index.html') -or ($zip.Entries.FullName -match '\\')) { throw 'The pages are not where the phone looks for them.' }
+} finally { $zip.Dispose() }
 
 # The key is made once and kept out of git. Lose it and phones refuse the next version until the app is removed: keep a copy elsewhere.
 $keys = "$out\Keys"; $store = "$keys\mazesta-staff.p12"; $pass = "$keys\password.txt"
