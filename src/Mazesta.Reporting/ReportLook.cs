@@ -63,7 +63,7 @@ internal static class ReportLook
         $"@font-face{{font-family:'{f.Family}';font-weight:700;src:url(data:font/ttf;base64,{Convert.ToBase64String(f.Bold)}) format('truetype')}}")
         + "body{font-family:" + (f is null ? "" : $"'{f.Family}',") + "Tahoma,'Segoe UI',sans-serif}" + Base;
 
-    /// <summary>Cream on screen; on paper the sheet itself is white and only the panels keep their tint.</summary>
+    /// <summary>Cream on screen; on paper the sheet itself is white and only the panels keep their tint (the summary, made to be printed, has them white as well).</summary>
     private const string Base = """
 
 :root{--ground:#e2dfd3;--sheet:#fdfcf7;--panel:#f3f1e8;--inner:#e9e6db;--line:#dcd8ca;--ink:#1c2024;--soft:#3b4046;--mute:#595e63;--yellow:#ffd533;--gold:#765000;--dark:#1d1d1b;--ok:#0a6b54;--ok-b:#e3f0e8;--bad:#a82f17;--bad-b:#f9e4dd;--warn:#7d5200;--warn-b:#fbeec9}
