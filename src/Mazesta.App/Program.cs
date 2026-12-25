@@ -23,6 +23,8 @@ internal sealed class Program : ApplicationContext
     internal static UsageUploader? Uploader { get; private set; }
     internal static MessageInbox? Inbox { get; private set; }
     internal static AccessService? Access { get; private set; }
+    /// <summary>The months-long record of temperatures, fans and drives; it listens from the start, so the resting copy records too.</summary>
+    internal static TrendRecorder? Trend { get; private set; }
     /// <summary>Started by the update that has just put this release in place (the page says so once).</summary>
     private static bool JustUpdated { get; set; }
     internal static bool TakeJustUpdated() { bool b = JustUpdated; JustUpdated = false; return b; }
@@ -228,6 +230,7 @@ internal sealed class Program : ApplicationContext
             else if (s.Timestamp - shared < TimeSpan.FromSeconds(5)) return;
             shared = s.Timestamp;
             try { HealthShare.Publish(Mazesta.Core.Health.HealthSampler.From(engine.Hardware, s.Readings)); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } };
+        Trend = new TrendRecorder(engine, paths, log);
         engine.Start();
         if (SelfTest.Requested() is { } selfTest) SelfTest.Run(selfTest, _services, paths, _ui, log);
         if (!overlayOnly && config.TrayWithApp) StartTray(log);
@@ -376,7 +379,7 @@ internal sealed class Program : ApplicationContext
         _activateWait?.Unregister(null); _activate?.Dispose();
         _toggleWait?.Unregister(null); _toggle?.Dispose(); _moveWait?.Unregister(null); _move?.Dispose(); _layoutWait?.Unregister(null); _layout?.Dispose(); _presetWait?.Unregister(null); _preset?.Dispose(); _menuWait?.Unregister(null); _menuSignal?.Dispose(); _shown?.Dispose(); _busy?.Reset(); _busy?.Dispose();
         if (_config is not null) _store?.Save(_config);   // the overlay's last state, when the app ended from the tray with no window to save it
-        _usageUploader?.SendAsync().Wait(TimeSpan.FromSeconds(4)); _usageUploader?.Dispose(); Inbox?.Dispose();   // what is left is sent on the way out, if the site answers quickly
+        _usageUploader?.SendAsync().Wait(TimeSpan.FromSeconds(4)); _usageUploader?.Dispose(); Inbox?.Dispose(); Trend?.Dispose();   // what is left is sent on the way out, if the site answers quickly
         StopTests();   // before anything a running test reads or writes is taken away under it
         _fans?.Dispose(); _gpuFan?.Dispose(); Recorder?.Dispose();
         if (_services is not null) { _services.GetRequiredService<PollingEngine>().Dispose(); _services.Dispose(); }

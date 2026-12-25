@@ -5228,4 +5228,33 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Overlay_Look_case-line-light" xml:space="preserve"><value>مازستا خطی، روشن</value></data>
   <data name="Web_Overlay_Columns" xml:space="preserve"><value>ستون‌ها</value></data>
   <data name="Web_Overlay_Wide" xml:space="preserve"><value>نمایش در یک خط کامل</value></data>
+  <data name="Nav_Trend" xml:space="preserve"><value>روند ماهانه</value></data>
+  <data name="Trend_Lede" xml:space="preserve"><value>دما، دور فن و سلامت درایوهای این سیستم در طول ماه‌ها. دما فقط با بار مشابه مقایسه می‌شود: بیکار با بیکار، بار کامل با بار کامل.</value></data>
+  <data name="Trend_Reading" xml:space="preserve"><value>در حال خواندن سابقه…</value></data>
+  <data name="Trend_AllSteady" xml:space="preserve"><value>نسبت به ماه‌های قبل، تغییر نگران‌کننده‌ای دیده نمی‌شود.</value></data>
+  <data name="Trend_TooLittle" xml:space="preserve"><value>هنوز برای مقایسه زود است ({0} روز ثبت شده). برنامه خودش هر روز ثبت می‌کند و بعد از دو ماه نتیجه را همین‌جا می‌گوید.</value></data>
+  <data name="Trend_Load_Worse" xml:space="preserve"><value>{0} با بار کامل {1} درجه داغ‌تر از {2} شده. معمولاً گرد و غبار یا خشک شدن خمیر حرارتی است؛ گرم‌تر شدن اتاق را هم در نظر بگیرید.</value></data>
+  <data name="Trend_Load_Better" xml:space="preserve"><value>{0} با بار کامل {1} درجه خنک‌تر از {2} است.</value></data>
+  <data name="Trend_Idle_Worse" xml:space="preserve"><value>{0} در حالت بیکار {1} درجه داغ‌تر از {2} است. اگر در بار کامل هم داغ‌تر شده، تمیزکاری لازم است؛ وگرنه برنامه‌های پس‌زمینه یا گرمای اتاق را ببینید.</value></data>
+  <data name="Trend_Idle_Better" xml:space="preserve"><value>{0} در حالت بیکار {1} درجه خنک‌تر از {2} است.</value></data>
+  <data name="Trend_Drive_Worse" xml:space="preserve"><value>دمای درایو {0} نسبت به {2} {1} درجه بالاتر رفته. جریان هوای کیس را ببینید.</value></data>
+  <data name="Trend_Drive_Better" xml:space="preserve"><value>دمای درایو {0} نسبت به {2} {1} درجه پایین‌تر آمده.</value></data>
+  <data name="Trend_Fan_Worse" xml:space="preserve"><value>فن {0} با بار کامل {1} دور کندتر از {2} می‌چرخد. اگر تنظیم فن را عوض نکرده‌اید، ممکن است فن فرسوده یا کثیف شده باشد.</value></data>
+  <data name="Trend_Fan_Better" xml:space="preserve"><value>فن {0} با بار کامل {1} دور تندتر از {2} می‌چرخد.</value></data>
+  <data name="Trend_Life_Worse" xml:space="preserve"><value>عمر باقی‌ماندهٔ درایو {0} از {2} تا حالا {1} درصد کم شده.</value></data>
+  <data name="Trend_Life_Better" xml:space="preserve"><value>عمر باقی‌ماندهٔ درایو {0} نسبت به {2} {1} درصد بیشتر گزارش می‌شود (احتمالاً درایو عوض شده).</value></data>
+  <data name="Trend_Cpu" xml:space="preserve"><value>دمای پردازنده</value></data>
+  <data name="Trend_Gpu" xml:space="preserve"><value>دمای کارت گرافیک</value></data>
+  <data name="Trend_CpuFan" xml:space="preserve"><value>فن پردازنده در بار کامل</value></data>
+  <data name="Trend_GpuFan" xml:space="preserve"><value>فن کارت گرافیک در بار کامل</value></data>
+  <data name="Trend_Drive" xml:space="preserve"><value>درایو</value></data>
+  <data name="Trend_AtLoad" xml:space="preserve"><value>بار کامل</value></data>
+  <data name="Trend_AtIdle" xml:space="preserve"><value>بیکار</value></data>
+  <data name="Trend_Temp" xml:space="preserve"><value>دما</value></data>
+  <data name="Trend_Life" xml:space="preserve"><value>عمر باقی‌مانده</value></data>
+  <data name="Trend_LifeLeft" xml:space="preserve"><value>عمر باقی‌ماندهٔ درایو: {0} درصد</value></data>
+  <data name="Trend_Month" xml:space="preserve"><value>ماه</value></data>
+  <data name="Trend_Readings" xml:space="preserve"><value>{0} دقیقه ثبت‌شده</value></data>
+  <data name="Help_Nav_Trend" xml:space="preserve"><value>نشان می‌دهد دمای پردازنده و کارت گرافیک، دور فن‌ها و درایوها ماه به ماه چه تغییری کرده و اگر سیستم نسبت به چند ماه پیش داغ‌تر شده، علت محتمل را می‌گوید.</value></data>
+  <data name="HelpHow_Nav_Trend" xml:space="preserve"><value>لازم نیست کاری بکنید؛ برنامه (و نشان کنار ساعت) خودش ثبت می‌کند.|جمله‌های بالای صفحه نتیجه را می‌گویند؛ نمودارها ماه به ماه را نشان می‌دهند.|با نگه داشتن ماوس روی هر ماه، عدد دقیق آن را ببینید.</value></data>
 </root>

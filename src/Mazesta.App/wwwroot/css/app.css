@@ -2106,3 +2106,18 @@ div.findings { max-height: none; overflow: visible; }
 .spec-alert.fail { color: var(--fail); } .spec-alert.warn { color: var(--warn); }
 .spec-alert li { color: var(--paper); } .spec-alert li.lv-Fail::marker { color: var(--fail); } .spec-alert li.lv-Watch::marker { color: var(--warn); }
 @media (prefers-reduced-motion: reduce) { .spec-bar i, .spec-open svg { transition: none; } }
+
+/* the trend page: months as points, full load in the part's hue, idle in the quiet ink */
+.trend-say { display: grid; gap: 8px; margin: 0 0 16px; }
+.trend-line { display: flex; gap: 10px; align-items: flex-start; margin: 0; line-height: 1.8; }
+.trend-line svg { inline-size: 20px; block-size: 20px; flex: none; margin-block-start: 4px; stroke: currentColor; }
+.trend-line.warn svg { color: var(--warn); } .trend-line.ok svg { color: var(--pass); }
+.trend-chart { display: block; inline-size: 100%; block-size: auto; }
+.trend-chart .grid { stroke: var(--rule); stroke-width: 1; } .trend-chart .tick { fill: var(--paper-3); font-size: 12px; font-family: var(--fa); } .trend-chart .tick.lat, .trend-chart .val { font-family: var(--lat); }
+.trend-chart .val { fill: var(--paper); font-size: 13px; font-weight: 600; }
+.trend-chart .line { fill: none; stroke: var(--hue); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; } .trend-chart .dot { fill: var(--hue); stroke: var(--ink-2); stroke-width: 2; }
+.trend-chart .line.idle { stroke: var(--paper-3); stroke-dasharray: 5 4; } .trend-chart .dot.idle { fill: var(--paper-3); }
+.trend-chart .hit { fill: transparent; } .trend-chart .hit:hover { fill: rgb(var(--w) / 0.05); }
+.trend-legend { display: flex; gap: 16px; margin: 0 0 6px; font-size: 13px; color: var(--paper-2); }
+.trend-legend .key::before { content: ""; display: inline-block; inline-size: 14px; border-block-start: 3px solid var(--hue); margin-inline-end: 6px; vertical-align: middle; } .trend-legend .key.idle::before { border-color: var(--paper-3); border-style: dashed; }
+.trend-table { inline-size: 100%; border-collapse: collapse; font-size: 13px; } .trend-table th, .trend-table td { text-align: start; padding: 6px 8px; border-block-end: 1px solid var(--rule); }

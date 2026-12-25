@@ -80,6 +80,7 @@ public static class AppGuide
         P("checkup", "Nav_Checkup", "one-click smart diagnosis: runs the benchmarks and judges the computer from them (the assistant can run it itself and tell the findings)"),
         T("checkup", "run", "Checkup_Run", "start the diagnosis", null),
         P("checks", "Nav_Checks", "hands-on checks a person judges: screen, keyboard, mouse, speakers, microphone, and the laptop battery's health"),
+        P("trend", "Nav_Trend", "how the computer's temperatures (idle and full load), fan speeds and drive life changed month by month, on charts, and whether it runs hotter than some months ago (dust, dried thermal paste)"),
         T("checks", "send", "Checks_Send_Title", "sends the hands-on checks, with a note each, into the site's service form as before or after the service", null),
         T("checks", "usb", "Checks_Usb", "USB ports of the case or laptop: each port where a newly plugged flash drive, disk or other device is recognised gets a tick", null),
         T("checks", "display", "Checks_Display", "full-screen colours for dead or stuck pixels", null),

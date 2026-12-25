@@ -23,6 +23,7 @@ export const PAGES = [
   { id: "games", key: "Nav_Games", load: () => import("./pages/games.js") },
   { id: "ai", key: "Nav_Ai", load: () => import("./pages/ai.js") },
   { id: "checks", key: "Nav_Checks", load: () => import("./pages/checks.js") },
+  { id: "trend", key: "Nav_Trend", load: () => import("./pages/trend.js") },
   { id: "gpu", key: "Nav_Gpu", load: () => import("./pages/component.js"), arg: "Gpu" },
   { id: "cpu", key: "Nav_Cpu", load: () => import("./pages/component.js"), arg: "Cpu" },
   { id: "network", key: "Nav_Network", load: () => import("./pages/component.js"), arg: "Network" },
@@ -54,7 +55,7 @@ export const PAGES = [
 export const FAMILIES = [
   { key: "Nav_Dashboard", icon: "home", pages: ["dashboard"] },
   { key: "Nav_Group_Hardware", icon: "cpu", pages: ["monitoring", "system", "cpu", "gpu", "ram", "storage", "network"] },
-  { key: "Nav_Group_Tests", icon: "flask", pages: ["checkup", "tests", "benchmarks", "checks"] },
+  { key: "Nav_Group_Tests", icon: "flask", pages: ["checkup", "tests", "benchmarks", "checks", "trend"] },
   { key: "Nav_Group_Gaming", icon: "gamepad", pages: ["play", "games", "overlay", "tuning"] },
   { key: "Nav_Group_Lights", icon: "fan", pages: ["fans", "lights"] },
   { key: "Nav_Group_Windows", icon: "win", pages: ["tools", "tweaks", "updates", "drivers", "autorun", "wake", "shield", "wallpaper"] },
@@ -64,7 +65,7 @@ export const FAMILIES = [
   { key: "Nav_Settings", icon: "gear", pages: ["settings", "appupdate"] },
   { key: "Nav_Help", icon: "bulb", pages: ["help"] },
 ];
-export const TAB_ICON = { autorun: "play",  monitoring: "pulse", ram: "ram", tests: "flask", benchmarks: "trophy", checkup: "check", ai: "chat", apps: "apps", games: "gamepad", play: "bolt", checks: "eye", system: "board", cpu: "cpu", gpu: "gpu", storage: "drive", network: "net", overlay: "overlay", tuning: "sliders", lights: "bulb", fans: "fan", tools: "wrench", tweaks: "layers", wallpaper: "play", wake: "bolt", shield: "shield", updates: "update", drivers: "board", settings: "gear", appupdate: "update" };
+export const TAB_ICON = { trend: "chart", autorun: "play",  monitoring: "pulse", ram: "ram", tests: "flask", benchmarks: "trophy", checkup: "check", ai: "chat", apps: "apps", games: "gamepad", play: "bolt", checks: "eye", system: "board", cpu: "cpu", gpu: "gpu", storage: "drive", network: "net", overlay: "overlay", tuning: "sliders", lights: "bulb", fans: "fan", tools: "wrench", tweaks: "layers", wallpaper: "play", wake: "bolt", shield: "shield", updates: "update", drivers: "board", settings: "gear", appupdate: "update" };
 const familyOf = (id) => FAMILIES.find((f) => f.pages.includes(id)) || FAMILIES[0];
 const entryOf = (page) => index.querySelector(`a[data-family="${FAMILIES.findIndex((f) => f.pages.includes(page))}"]`);
 const lastInFamily = new Map();   // the page last open in each family, so its entry returns there

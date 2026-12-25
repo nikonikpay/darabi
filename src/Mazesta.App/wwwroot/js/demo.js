@@ -316,6 +316,9 @@ export async function call(m, p, emit) {
       units: { Celsius: "°C", MegaHertz: "MHz", Percent: "%", Volt: "V", Ampere: "A", Watt: "W", WattHour: "Wh", Rpm: "RPM", Gigabyte: "GB", Megabyte: "MB", BytesPerSecond: "B/s", Seconds: "s", Hertz: "Hz", None: "" } };
     case "app.hardware": return HW;
     case "app.navReady": return true;
+    case "trend.get": { const m = (l) => l.map((a, i) => a && ({ key: `1405-0${i + 5}`.replace(/0(\d\d)$/, "$1"), avg: a, n: 40 + i, days: 9 })).filter(Boolean), sr = (kind, part, l, state = "Steady", change = 0) => ({ kind, part, state, change, from: "1405-05", to: "1405-10", months: m(l) });
+      const cpu = "AMD Ryzen 9 3950X", gpu = "NVIDIA GeForce RTX 3090", ssd = "Samsung SSD 980 PRO 1TB";
+      return { since: "2026-08-01", days: 120, series: [sr("cpu-load", cpu, [71, 72.4, null, 76, 78.2, 80.1], "Worse", 9.1), sr("cpu-idle", cpu, [43, 44, 43.5, 45, 46, 46.2]), sr("fan-cpu", cpu, [1510, 1500, 1490, 1500, 1480, 1475]), sr("gpu-load", gpu, [74, 74, 73, 75, 74, 73]), sr("drive", ssd, [48, 47, 46, 44, 43, 41], "Better", -7), sr("life", ssd, [97, 97, 97, 96, 96, 96])] }; }
     case "diag.state": return { findings: ["Motherboard 'ASUS ROG STRIX X570-E GAMING': 1 sensor(s) without a role: 'Temperature #7'", "Storage 'WDC WD20PURZ-85GU6Y0': no used space sensor"],
       notes: ["Storage 'Samsung Portable SSD T7': 'Composite Temperature' reads 0 all the time: the device does not report it (a drive behind a USB bridge gives no temperature)"], polled: true, logs: "D:\\Mazesta-Test\\Data\\logs" };
     case "sys.state": return { power: { hibernate: true, fastStartup: true }, vm: demoVm(), hosts: { path: "C:\\Windows\\System32\\drivers\\etc\\hosts", backup: true } };

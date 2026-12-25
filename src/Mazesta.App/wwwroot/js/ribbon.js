@@ -11,7 +11,7 @@ const KIND = { cpu: ["cpu", "Cpu", "cpu"], gpu: ["gpu", "Gpu", "gpu"], ram: ["ra
   // pages with no part to show: the band without a model
   ai: [null, null, "sparkle"], tools: [null, null, "win"], checkup: [null, null, "pulse"], checks: [null, null, "check"], monitoring: [null, null, "chart"], settings: [null, null, "gear"],
   messages: [null, null, "chat"], help: [null, null, "bulb"], network: ["modem", null, "net"], storage: ["drive", null, "drive"], wallpaper: [null, null, "layers"], tweaks: [null, null, "sliders"],
-  wake: [null, null, "clock"], autorun: [null, null, "play"], shield: [null, null, "shield"], updates: [null, null, "update"], appupdate: [null, null, "update"], overlay: [null, null, "overlay"] };
+  trend: [null, null, "chart"], wake: [null, null, "clock"], autorun: [null, null, "play"], shield: [null, null, "shield"], updates: [null, null, "update"], appupdate: [null, null, "update"], overlay: [null, null, "overlay"] };
 
 export function ribbon(el, id, name) {
   const k = KIND[id]; if (!k) return;

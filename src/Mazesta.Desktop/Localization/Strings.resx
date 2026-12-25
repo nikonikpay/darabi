@@ -5228,4 +5228,33 @@ Cancel: stop.</value></data>
   <data name="Overlay_Look_case-line-light" xml:space="preserve"><value>Mazesta strip, light</value></data>
   <data name="Web_Overlay_Columns" xml:space="preserve"><value>Columns</value></data>
   <data name="Web_Overlay_Wide" xml:space="preserve"><value>A full line of its own</value></data>
+  <data name="Nav_Trend" xml:space="preserve"><value>Month by month</value></data>
+  <data name="Trend_Lede" xml:space="preserve"><value>This computer's temperatures, fan speeds and drive health over the months. Temperatures are only compared at a similar load: idle with idle, full load with full load.</value></data>
+  <data name="Trend_Reading" xml:space="preserve"><value>Reading the record…</value></data>
+  <data name="Trend_AllSteady" xml:space="preserve"><value>Nothing worrying has changed since the earlier months.</value></data>
+  <data name="Trend_TooLittle" xml:space="preserve"><value>Too early to compare ({0} days recorded). The app records by itself every day and says here what changed once there are two months.</value></data>
+  <data name="Trend_Load_Worse" xml:space="preserve"><value>{0} runs {1} degrees hotter at full load than in {2}. Usually dust or dried thermal paste; allow for a warmer room too.</value></data>
+  <data name="Trend_Load_Better" xml:space="preserve"><value>{0} runs {1} degrees cooler at full load than in {2}.</value></data>
+  <data name="Trend_Idle_Worse" xml:space="preserve"><value>{0} idles {1} degrees hotter than in {2}. If it is hotter at full load too it needs cleaning; otherwise look at background programs or the room's heat.</value></data>
+  <data name="Trend_Idle_Better" xml:space="preserve"><value>{0} idles {1} degrees cooler than in {2}.</value></data>
+  <data name="Trend_Drive_Worse" xml:space="preserve"><value>The drive {0} is {1} degrees hotter than in {2}. Look at the case's air flow.</value></data>
+  <data name="Trend_Drive_Better" xml:space="preserve"><value>The drive {0} is {1} degrees cooler than in {2}.</value></data>
+  <data name="Trend_Fan_Worse" xml:space="preserve"><value>The fan of {0} turns {1} RPM slower at full load than in {2}. If the fan setting was not changed, the fan may be worn or dirty.</value></data>
+  <data name="Trend_Fan_Better" xml:space="preserve"><value>The fan of {0} turns {1} RPM faster at full load than in {2}.</value></data>
+  <data name="Trend_Life_Worse" xml:space="preserve"><value>The drive {0} has used {1} percent of its life since {2}.</value></data>
+  <data name="Trend_Life_Better" xml:space="preserve"><value>The drive {0} reports {1} percent more life than in {2} (probably another drive).</value></data>
+  <data name="Trend_Cpu" xml:space="preserve"><value>CPU temperature</value></data>
+  <data name="Trend_Gpu" xml:space="preserve"><value>Graphics card temperature</value></data>
+  <data name="Trend_CpuFan" xml:space="preserve"><value>CPU fan at full load</value></data>
+  <data name="Trend_GpuFan" xml:space="preserve"><value>Graphics card fan at full load</value></data>
+  <data name="Trend_Drive" xml:space="preserve"><value>Drive</value></data>
+  <data name="Trend_AtLoad" xml:space="preserve"><value>Full load</value></data>
+  <data name="Trend_AtIdle" xml:space="preserve"><value>Idle</value></data>
+  <data name="Trend_Temp" xml:space="preserve"><value>Temperature</value></data>
+  <data name="Trend_Life" xml:space="preserve"><value>Life left</value></data>
+  <data name="Trend_LifeLeft" xml:space="preserve"><value>Drive life left: {0} percent</value></data>
+  <data name="Trend_Month" xml:space="preserve"><value>Month</value></data>
+  <data name="Trend_Readings" xml:space="preserve"><value>{0} minutes recorded</value></data>
+  <data name="Help_Nav_Trend" xml:space="preserve"><value>Shows how the temperature of the CPU and graphics card, the fans and the drives changed month by month, and says the likely cause when the computer runs hotter than some months ago.</value></data>
+  <data name="HelpHow_Nav_Trend" xml:space="preserve"><value>Nothing to do: the app (and its tray icon) records by itself.|The sentences at the top say what changed; the charts show it month by month.|Hold the mouse over a month for its exact figures.</value></data>
 </root>
