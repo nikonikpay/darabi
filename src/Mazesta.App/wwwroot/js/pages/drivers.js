@@ -6,17 +6,19 @@ import { call, on } from "../bridge.js";
 import { t, fa, has } from "../i18n.js";
 import { h, icon, toast, ask } from "../ui.js";
 import { box } from "../groups.js";
+import { driverBackupPanel } from "../driverbackup.js";
 
 export function mount(el) {
   const gpuBody = h("div", { class: "drv-gpu" }), boardBody = h("div", { class: "drv-board" }), wuBody = h("div", { class: "drv-wu" }), probBody = h("div", {});
   const checkBtn = h("button", { class: "btn", onclick: () => run("drivers.check") }, icon("refresh"), t("Drivers_Check"));
   const checked = h("span", { class: "caption" });
+  const backup = driverBackupPanel(4);
   el.append(h("header", { class: "page-head" }, h("div", {}, h("h1", { class: "page-title" }, t("Nav_Drivers")), h("p", { class: "page-lede" }, t("Drivers_Lede")))),
     h("div", { class: "panels flow", style: { marginTop: 0 } },
       box({ kind: "Gpu", title: t("Drivers_Gpu_Title"), sub: t("Drivers_Gpu_Sub"), actions: [checked, checkBtn], body: gpuBody, wide: true, i: 0 }),
       box({ kind: "Motherboard", ico: "board", title: t("Drivers_Board_Title"), sub: t("Drivers_Board_Sub"), body: boardBody, wide: true, i: 1 }),
       box({ kind: "Motherboard", ico: "update", title: t("Drivers_Wu_Title"), sub: t("Drivers_Wu_Sub"), body: wuBody, wide: true, i: 2 }),
-      box({ kind: "Storage", ico: "alert", title: t("Drivers_Problems_Title"), sub: t("Drivers_Problems_Sub"), body: probBody, i: 3 })));
+      box({ kind: "Storage", ico: "alert", title: t("Drivers_Problems_Title"), sub: t("Drivers_Problems_Sub"), body: probBody, i: 3 }), backup.panel));
 
   let s = null, line = null, clean = false;
   const picked = new Set();
@@ -184,5 +186,6 @@ export function mount(el) {
     renderGpu(); renderBoard(); renderWu(); renderProblems();
   }
   call("drivers.state").then((x) => { render(x); if (!x.checkedAt && !x.checking) run("drivers.check"); });
-  return on("drivers", render);
+  const off = on("drivers", render);
+  return () => { off(); backup.off(); };
 }

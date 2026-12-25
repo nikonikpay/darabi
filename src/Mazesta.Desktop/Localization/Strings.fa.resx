@@ -5257,4 +5257,24 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Trend_Readings" xml:space="preserve"><value>{0} دقیقه ثبت‌شده</value></data>
   <data name="Help_Nav_Trend" xml:space="preserve"><value>نشان می‌دهد دمای پردازنده و کارت گرافیک، دور فن‌ها و درایوها ماه به ماه چه تغییری کرده و اگر سیستم نسبت به چند ماه پیش داغ‌تر شده، علت محتمل را می‌گوید.</value></data>
   <data name="HelpHow_Nav_Trend" xml:space="preserve"><value>لازم نیست کاری بکنید؛ برنامه (و نشان کنار ساعت) خودش ثبت می‌کند.|جمله‌های بالای صفحه نتیجه را می‌گویند؛ نمودارها ماه به ماه را نشان می‌دهند.|با نگه داشتن ماوس روی هر ماه، عدد دقیق آن را ببینید.</value></data>
+  <data name="Drivers_Backup_Title" xml:space="preserve"><value>پشتیبان درایورها</value></data>
+  <data name="Drivers_Backup_Sub" xml:space="preserve"><value>همهٔ درایورها در یک فایل؛ بعد از نصب ویندوز جدید، از همان فایل برگردانید</value></data>
+  <data name="Drivers_Backup_Save" xml:space="preserve"><value>ذخیرهٔ همهٔ درایورها در یک فایل</value></data>
+  <data name="Drivers_Backup_SaveNote" xml:space="preserve"><value>درایورهایی که خود ویندوز ندارد (گرافیک، صدا، شبکه، چیپست و…) ذخیره می‌شود. فایل را روی فلش یا درایوی غیر از درایو ویندوز نگه دارید.</value></data>
+  <data name="Drivers_Backup_Path" xml:space="preserve"><value>آدرس فایل پشتیبان</value></data>
+  <data name="Drivers_Backup_Pick" xml:space="preserve"><value>انتخاب فایل</value></data>
+  <data name="Drivers_Backup_Restore" xml:space="preserve"><value>برگرداندن درایورها</value></data>
+  <data name="Drivers_Backup_RestoreNote" xml:space="preserve"><value>آدرس فایل را بنویسید یا انتخابش کنید. اینترنت لازم نیست. ویندوز امضای هر درایور را بررسی می‌کند و اگر درایور جدیدتری نصب باشد، به آن دست نمی‌زند.</value></data>
+  <data name="Drivers_Backup_NoFile" xml:space="preserve"><value>فایلی در این آدرس نیست.</value></data>
+  <data name="Drivers_Backup_NotOne" xml:space="preserve"><value>این فایل، پشتیبان درایوری که این برنامه ساخته باشد نیست.</value></data>
+  <data name="Drivers_Backup_Confirm" xml:space="preserve"><value>{0} درایور از پشتیبان کامپیوتر «{1}» (تاریخ {2}) برگردانده شود؟ ممکن است صفحه چند بار خاموش و روشن یا شبکه چند ثانیه قطع شود.</value></data>
+  <data name="Drivers_Backup_Other" xml:space="preserve"><value>توجه: این پشتیبان برای مادربرد دیگری است ({0})؛ فقط درایورهایی نصب می‌شود که به قطعات این کامپیوتر بخورد.</value></data>
+  <data name="Drivers_Backup_Step_export" xml:space="preserve"><value>جمع کردن درایورها از ویندوز… {0}٪</value></data>
+  <data name="Drivers_Backup_Step_pack" xml:space="preserve"><value>ساختن فایل… {0}٪</value></data>
+  <data name="Drivers_Backup_Step_unpack" xml:space="preserve"><value>باز کردن فایل پشتیبان…</value></data>
+  <data name="Drivers_Backup_Step_install" xml:space="preserve"><value>نصب درایورها… {0}٪</value></data>
+  <data name="Drivers_Backup_Saved" xml:space="preserve"><value>{0} درایور ذخیره شد ({1}).</value></data>
+  <data name="Drivers_Backup_Restored" xml:space="preserve"><value>{0} درایور نصب شد، {1} درایور به ویندوز اضافه شد ولی قطعه‌ای به آن نیاز نداشت، {2} خطا.</value></data>
+  <data name="Help_Drivers_Backup_Title" xml:space="preserve"><value>همهٔ درایورهای کامپیوتر را در یک فایل ذخیره می‌کند و بعد از نصب ویندوز جدید، از همان فایل نصبشان می‌کند؛ بدون اینترنت.</value></data>
+  <data name="HelpHow_Drivers_Backup_Title" xml:space="preserve"><value>پیش از عوض کردن ویندوز، «ذخیرهٔ همهٔ درایورها» را بزنید و فایل را روی فلش بگذارید.|در ویندوز جدید برنامه را باز کنید و آدرس فایل را بدهید.|«برگرداندن درایورها» را بزنید و در پایان کامپیوتر را ری‌استارت کنید.</value></data>
 </root>

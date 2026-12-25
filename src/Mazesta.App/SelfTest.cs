@@ -34,6 +34,27 @@ internal static class SelfTest
                 Say("DONE"); return;
             }
             if (kind == "shield") { await SelfTestShield.RunAsync(Say); Say("DONE"); return; }
+            if (kind == "driverbackup")   // every driver into a file and back again from it, on this Windows (where each is in place already, so nothing changes)
+            {
+                string zip = Path.Combine(paths.DataRoot, "selftest-drivers.zip"), work = Path.Combine(paths.DataRoot, "drivers", "backup"); var clock = System.Diagnostics.Stopwatch.StartNew(); string step = "";
+                var told = new Progress<(string Step, double Part)>(p => { if (p.Step != step) Say($"{step = p.Step}"); });
+                try
+                {
+                    var made = await Mazesta.Diagnostics.Drivers.DriverBackup.SaveAsync(zip, null, work, told, default); Say($"saved {made.Packages.Count} packages, {new FileInfo(zip).Length / 1e6:F0} MB in {clock.Elapsed.TotalSeconds:F0} s"); clock.Restart();
+                    Say($"read back: {Mazesta.Diagnostics.Drivers.DriverBackup.Read(zip)?.Packages.Count} packages");
+                    foreach (var g in (await Mazesta.Diagnostics.Drivers.DriverBackup.RestoreAsync(zip, work, told, default)).GroupBy(r => r.Code)) Say($"code {g.Key}: {g.Count()} packages, e.g. {string.Join(", ", g.Take(4).Select(r => r.Package))}");
+                    Say($"restored in {clock.Elapsed.TotalSeconds:F0} s"); Say($"left in the work folder: {(Directory.Exists(work) ? Directory.GetFileSystemEntries(work).Length : 0)}");
+                }
+                finally { File.Delete(zip); }
+                Say("DONE"); return;
+            }
+            if (kind == "trend")   // the trend page's record on this computer, series by series
+            {
+                var inv = await services.GetRequiredService<Mazesta.Desktop.Composition.InventoryCache>().GetAsync();
+                var (series, since, days) = Program.Trend!.Read(d => d.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture), inv.Motherboard?.Product); Say($"since {since}, {days} days");
+                foreach (var (key, months) in series) { var v = Mazesta.Core.Health.HealthTrend.Judge(key[..key.IndexOf('|')], months); Say($"{key}: {v.State} {v.Change:F1} | {string.Join("  ", months.Select(m => $"{m.Month}={m.Average:F1} (n {m.Readings}, {m.Days} d)"))}"); }
+                Say("DONE"); return;
+            }
             if (kind == "gpufan") { await GpuFan(Say); Say("DONE"); return; }
             if (kind == "fans") { await BoardFans(Say); Say("DONE"); return; }
             if (kind == "bitlocker")

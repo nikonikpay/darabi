@@ -137,6 +137,7 @@ public static class AppGuide
         T("autorun", "startup", "Autorun_Start_Title", "the programs that start when you sign in to Windows, each with a switch", null),
         P("shield", "Nav_Shield", "firewall and antivirus: block a program in the Windows firewall (incoming and outgoing), leave a file or folder out of Windows Defender's scans, and put both in Explorer's right-click menu"),
         P("drivers", "Nav_Drivers", "drivers: the graphics card's driver against NVIDIA's newest (Game Ready or Studio, suggested from the installed programs), the drivers Windows Update offers, and the devices without a working driver; download and install each with a button"),
+        T("drivers", "backup", "Drivers_Backup_Title", "every driver of the computer saved into one file, and put back from that file after a new Windows, without internet", null),
         P("updates", "Nav_Updates", "Windows Update: default, recommended (deferred) or off"),
         P("reports", "Nav_Reports", "saved test and benchmark reports: summary (one A4 sheet: the highest temperatures in one row, one line a test with its main figures, the system, drive health, and a note that Mazesta Test is installed on the customer's system), PDF, HTML, before/after comparison; the company's copy needs a service number to send a report to the site, where both the summary and the whole report are kept"),
         T("reports", "compare", "Reports_Compare", "compare two ticked reports, before and after", null),
@@ -284,7 +285,8 @@ public static class AppGuide
         }
 
         // Drivers ("درایور" also starts with "درایو", a drive): the app checks them and answers; the page is opened to install.
-        if ((Has(s, "درایور") || Has(s, "driver") || Has(s, "گیم ردی") || Has(s, "game ready")) && !Any(s, CommandWords) && !(go || page)) return new(AiIntent.Drivers);
+        if ((Has(s, "درایور") || Has(s, "driver") || Has(s, "گیم ردی") || Has(s, "game ready")) && !Any(s, CommandWords) && !(go || page))
+            return FindPlace(s) is { Page: "drivers", Target: not null } box ? new(AiIntent.Navigate, Place: box) : new(AiIntent.Drivers);   // the backup box has its own name; the rest is the check
 
         // "Is BitLocker on", "is my drive encrypted": each drive letter's state, read now; a bare "بیت لاکر" still opens Windows' own window.
         if (Any(s, BitLockerWords) && !go && Words(s) > 2) return new(AiIntent.BitLocker);

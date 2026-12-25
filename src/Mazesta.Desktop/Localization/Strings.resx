@@ -5257,4 +5257,24 @@ Cancel: stop.</value></data>
   <data name="Trend_Readings" xml:space="preserve"><value>{0} minutes recorded</value></data>
   <data name="Help_Nav_Trend" xml:space="preserve"><value>Shows how the temperature of the CPU and graphics card, the fans and the drives changed month by month, and says the likely cause when the computer runs hotter than some months ago.</value></data>
   <data name="HelpHow_Nav_Trend" xml:space="preserve"><value>Nothing to do: the app (and its tray icon) records by itself.|The sentences at the top say what changed; the charts show it month by month.|Hold the mouse over a month for its exact figures.</value></data>
+  <data name="Drivers_Backup_Title" xml:space="preserve"><value>Driver backup</value></data>
+  <data name="Drivers_Backup_Sub" xml:space="preserve"><value>Every driver in one file; put them back from it after a new Windows</value></data>
+  <data name="Drivers_Backup_Save" xml:space="preserve"><value>Save every driver to one file</value></data>
+  <data name="Drivers_Backup_SaveNote" xml:space="preserve"><value>Saves the drivers Windows does not bring itself (graphics, sound, network, chipset and so on). Keep the file on a flash drive or on a drive other than Windows's.</value></data>
+  <data name="Drivers_Backup_Path" xml:space="preserve"><value>Path of the backup file</value></data>
+  <data name="Drivers_Backup_Pick" xml:space="preserve"><value>Choose the file</value></data>
+  <data name="Drivers_Backup_Restore" xml:space="preserve"><value>Put the drivers back</value></data>
+  <data name="Drivers_Backup_RestoreNote" xml:space="preserve"><value>Type the file's path or choose it. No internet is needed. Windows checks each driver's signature and leaves a newer installed driver alone.</value></data>
+  <data name="Drivers_Backup_NoFile" xml:space="preserve"><value>There is no file at this path.</value></data>
+  <data name="Drivers_Backup_NotOne" xml:space="preserve"><value>This file is not a driver backup made by this app.</value></data>
+  <data name="Drivers_Backup_Confirm" xml:space="preserve"><value>Put back {0} drivers from the backup of "{1}" (made {2})? The screen may blink and the network may drop for a few seconds.</value></data>
+  <data name="Drivers_Backup_Other" xml:space="preserve"><value>Note: this backup is of another motherboard ({0}); only drivers that fit this computer's parts are installed.</value></data>
+  <data name="Drivers_Backup_Step_export" xml:space="preserve"><value>Collecting the drivers from Windows… {0}%</value></data>
+  <data name="Drivers_Backup_Step_pack" xml:space="preserve"><value>Making the file… {0}%</value></data>
+  <data name="Drivers_Backup_Step_unpack" xml:space="preserve"><value>Opening the backup…</value></data>
+  <data name="Drivers_Backup_Step_install" xml:space="preserve"><value>Installing the drivers… {0}%</value></data>
+  <data name="Drivers_Backup_Saved" xml:space="preserve"><value>{0} drivers saved ({1}).</value></data>
+  <data name="Drivers_Backup_Restored" xml:space="preserve"><value>{0} drivers installed, {1} added to Windows but not needed by any device, {2} failed.</value></data>
+  <data name="Help_Drivers_Backup_Title" xml:space="preserve"><value>Saves every driver of the computer in one file and installs them from it after a new Windows, without internet.</value></data>
+  <data name="HelpHow_Drivers_Backup_Title" xml:space="preserve"><value>Before changing Windows press Save every driver and keep the file on a flash drive.|On the new Windows open the app and give it the file's path.|Press Put the drivers back and restart the computer at the end.</value></data>
 </root>
