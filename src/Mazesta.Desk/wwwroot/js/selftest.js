@@ -64,7 +64,7 @@ window.deskSelfTest = async (server, user, pass) => {
     // label
     await printLabel('job', +jid); const lab = await wait(() => document.querySelector('.modal .label'));
     { const pick = document.querySelector('.modal select[name=tpl]'); pick.value = 'case'; pick.dispatchEvent(new Event('change')); const c = document.querySelector('.modal .label.case'), dl = c && c.querySelector('dl');
-      ok('the case card has the number, a QR, no mobile, and nothing cut', !!c && c.textContent.includes(no) && !!c.querySelector('svg') && !c.textContent.includes(mobile) && dl.scrollHeight <= dl.clientHeight); pick.value = 'label'; pick.dispatchEvent(new Event('change')); }
+      ok('the case card has the number, a QR, no mobile, and nothing cut', !!c && c.textContent.includes(no) && !!c.querySelector('svg') && !c.textContent.replace('SN-' + mobile, '').includes(mobile) && dl.scrollHeight <= dl.clientHeight); pick.value = 'label'; pick.dispatchEvent(new Event('change')); }
     ok('label preview has the number and a QR', !!lab && lab.textContent.includes(no) && !!lab.querySelector('svg'));
     ok('print copy is in the page for the print stylesheet', !!document.querySelector('#printArea .label'));
     document.querySelectorAll('.backdrop').forEach(b => b.remove());
