@@ -70,11 +70,17 @@ const DRAFT = { open: [], timer: 0, mine: () => bridge.session().server + '|' + 
 const drafts = () => { const m = DRAFT.mine(); return Object.entries(bridge.drafts()).filter(([k]) => k.startsWith(m)).map(([k, t]) => Object.assign({ key: k, at: k.slice(m.length) }, JSON.parse(t))).sort((a, b) => b.time - a.time); };
 /** A form's record with its draft laid over it. The draft keeps the record's `updated` as it was then (a colleague's change since is still noticed) and the id of a new record (sent twice, it is made once). */
 function draftOf(rec, at) {
-  keepDrafts(); at = at || location.hash; const old = drafts().find(d => d.at === at), d = { key: DRAFT.mine() + at, op: old ? old.op : newOp(), old: !!old, rec: old ? Object.assign({}, rec, old.data) : rec };
+  keepDrafts(); at = at || location.hash; const old = drafts().find(d => d.at === at), d = { key: DRAFT.mine() + at, op: old ? old.op : newOp(), old: !!old, sent: old && old.sent, rec: old ? Object.assign({}, rec, old.data) : rec };
   d.watch = (form, title, get) => { Object.assign(d, { form, title, get }); DRAFT.open.push(d); if (old) form.prepend(h('div', { class: 'draft' }, h('span', {}, 'نوشته‌های قبلی شما برگشت؛ هنوز ذخیره نشده.'), btn('از نو', async () => { if (await ask('نوشته‌های ذخیره‌نشدهٔ این فرم پاک شود؟', 'پاک کن')) { d.done(); route(); } }, 'sm'))); return form; };
+  // a new record whose first answer was lost and which was changed since: the site gives back the one it made, so what was changed is saved onto it
+  d.save = async (path, body, isNew) => {
+    if (!isNew) return POST(path, body); const first = d.sent, now = JSON.stringify(body); if (!first) d.sent = now; d.changed = true; keepDrafts();
+    try { const r = await POST(path, body, d.op); return first && first !== now ? await POST(path, Object.assign({}, r, body, { id: r.id, updated: r.updated })) : r; }
+    catch (e) { if (!first && e.status && e.status < 500) { d.sent = null; d.changed = true; keepDrafts(); } throw e; }   // refused: nothing was made
+  };
   d.done = () => { d.get = null; bridge.draft(d.key, ''); }; return d;
 }
-function keepDrafts() { clearTimeout(DRAFT.timer); DRAFT.timer = 0; DRAFT.open.forEach(d => { if (d.get && d.changed) { d.changed = false; d.old = true; bridge.draft(d.key, JSON.stringify({ time: Date.now(), title: d.title, op: d.op, data: d.get() })); } }); }
+function keepDrafts() { clearTimeout(DRAFT.timer); DRAFT.timer = 0; DRAFT.open.forEach(d => { if (d.get && d.changed) { d.changed = false; d.old = true; bridge.draft(d.key, JSON.stringify({ time: Date.now(), title: d.title, op: d.op, sent: d.sent, data: d.get() })); } }); }
 /** Something in a form changed: the form given, else the page's own (a part picked, a serial scanned). */
 function touched(form) { const d = DRAFT.open.find(x => x.get && (form ? x.form === form : $('#view').contains(x.form))); if (!d) return; d.changed = true; if (!DRAFT.timer) DRAFT.timer = setTimeout(keepDrafts, 400); }
 document.addEventListener('input', e => touched(e.target.closest('form') || {}));
@@ -224,11 +230,11 @@ async function viewCustomer(id, q) {
     r.jobs.length ? h('div', {}, h('h3', {}, 'سرویس‌ها'), h('div', { class: 'cards' }, r.jobs.map(jobCard))) : null, r.builds.length ? h('div', {}, h('h3', {}, 'سیستم‌ها'), h('div', { class: 'cards' }, r.builds.map(buildCard))) : null);
 }
 async function customerForm(id) {
-  const isNew = id === 'new', d = draftOf(isNew ? { group: 'customer', mobiles: [] } : (await GET('staff/customers/' + id)).customer), c = d.rec, op = d.op;
+  const isNew = id === 'new', d = draftOf(isNew ? { group: 'customer', mobiles: [] } : (await GET('staff/customers/' + id)).customer), c = d.rec;
   const f = { name: text('name', c.name, { required: true }), mobile: text('mobile', c.mobiles[0] || c.mobile, { dir: 'ltr', inputmode: 'tel', required: true }), mobile2: text('mobile2', c.mobiles[1] || '', { dir: 'ltr', inputmode: 'tel' }), phone: text('phone', c.phone, { dir: 'ltr', inputmode: 'tel' }), group: select('group', S.cfg.groups, c.group), address: area('address', c.address), notes: area('notes', c.notes) };
   // the site takes the whole record: what this page has no box for goes back as it came
   const body = () => { const b = Object.assign({}, isNew ? {} : { id: c.id, updated: c.updated, national_id: c.national_id, email: c.email }, { name: f.name.value.trim(), mobiles: [f.mobile.value, f.mobile2.value].map(x => digits(x).trim()).concat(c.mobiles.slice(2)).filter(Boolean), phone: digits(f.phone.value), group: f.group.value, address: f.address.value, notes: f.notes.value }); b.mobile = b.mobiles[0]; return b; };
-  const send = async more => { try { const r = await POST('staff/customers', Object.assign(body(), more), isNew ? op : ''); d.done(); toast('ذخیره شد.'); leave('#/customer/' + r.id); } catch (e) { await conflict(e, d, send); } };
+  const send = async more => { try { const r = await d.save('staff/customers', Object.assign(body(), more), isNew); d.done(); toast('ذخیره شد.'); leave('#/customer/' + r.id); } catch (e) { await conflict(e, d, send); } };
   const form = h('form', { class: 'panel', onsubmit: saving(() => form, () => send()) }, field('نام', f.name), field('موبایل', f.mobile), field('موبایل دوم', f.mobile2), field('تلفن ثابت', f.phone), field('گروه', f.group), field('نشانی', f.address), field('یادداشت', f.notes), saveBtn());
   return h('div', {}, head(isNew ? 'مشتری تازه' : 'ویرایش مشتری'), d.watch(form, isNew ? 'مشتری تازه' : 'ویرایش مشتری', body));
 }
@@ -249,7 +255,7 @@ async function viewJob(id, q) {
 const jobMoney = j => { if (!can('payments')) return null; const m = v => v ? money(v) : '', parts = j.parts.reduce((n, p) => n + p.qty * p.unit_price, 0), got = j.pays.reduce((n, p) => n + p.amount, 0), total = parts + j.labor_price - j.discount;
   return total || got || j.paid ? area_('هزینه‌ها', line('قطعات', m(parts)), line('خدمات', m(j.labor_price)), line('تخفیف', m(j.discount)), line('هزینهٔ نهایی', money(total)), line('دریافت‌شده', m(got)), line('خرج خودمان', m(j.paid))) : null; };
 async function jobForm(id, q) {
-  const isNew = id === 'new', d = draftOf(isNew ? { device_type: 'system', device_serial: q.get('serial') || '', parts: [], received_at: today() } : await GET('staff/jobs/' + id)), j = d.rec, op = d.op;
+  const isNew = id === 'new', d = draftOf(isNew ? { device_type: 'system', device_serial: q.get('serial') || '', parts: [], received_at: today() } : await GET('staff/jobs/' + id)), j = d.rec;
   const who = await custOf(j, q);
   const f = { type: select('device_type', S.cfg.deviceTypes, j.device_type || 'system'), device: text('device', j.device, { placeholder: 'مثلاً ASUS TUF F15' }), serial: text('device_serial', j.device_serial, { dir: 'ltr' }), complaint: area('complaint', j.complaint, { rows: 3, required: isNew }), work: area('work_done', j.work_done, { rows: 3 }), due: h('input', { type: 'date', value: j.due_at || '' }),
     notes: area('notes', j.notes, { rows: 2 }), maz: check('is_mazesta', j.is_mazesta, 'از مازستا خریده شده'), war: check('has_warranty', j.has_warranty, 'گارانتی دارد') }, t = ticks(j, f.type, isNew ? [['recv', 'لوازم دریافتی']] : [['recv', 'لوازم دریافتی'], ['check', 'بررسی پیش از تحویل']]), priced = can('payments', 2), recv = recvEditor(j.recv), soft = softEditor(j), cost = isNew || !priced ? null : costEditor(j, () => parts.get()), parts = isNew ? null : partsEditor(j.parts, 'name', { money: priced, changed: () => cost && cost.sum() });
@@ -257,7 +263,7 @@ async function jobForm(id, q) {
   // a computer is known by its service number; only a laptop or a part needs its model and serial
   const dev = h('div', {}, field('مدل دستگاه', f.device), field('سریال دستگاه', scanBox(f.serial, 'سریال دستگاه'))), devShow = () => { dev.hidden = f.type.value === 'system' && !f.device.value && !f.serial.value; }; f.type.addEventListener('change', devShow); devShow();
   const body = () => Object.assign(isNew ? {} : { id: j.id, updated: j.updated, status: f.status.value, work_done: f.work.value, parts: parts.get() }, who.body(), soft.body(), cost ? cost.body() : {}, { received_at: f.recv.value, invoice_no: digits(f.inv.value).trim(), media: f.media.value.split(/\s+/).filter(Boolean), recv: recv.get(), device_type: f.type.value, device: f.device.value.trim(), device_serial: digits(f.serial.value).trim(), complaint: f.complaint.value, due_at: f.due.value, notes: f.notes.value, is_mazesta: $('input', f.maz).checked, has_warranty: $('input', f.war).checked, checks: t.body() });
-  const send = async more => { try { const r = await POST('staff/jobs', Object.assign(body(), more), isNew ? op : ''); d.done(); toast(isNew ? 'ثبت شد: ' + r.service_no : 'ذخیره شد.'); leave('#/job/' + r.id); } catch (e) { await conflict(e, d, send); } };
+  const send = async more => { try { const r = await d.save('staff/jobs', Object.assign(body(), more), isNew); d.done(); toast(isNew ? 'ثبت شد: ' + r.service_no : 'ذخیره شد.'); leave('#/job/' + r.id); } catch (e) { await conflict(e, d, send); } };
   const form = h('form', { class: 'panel', onsubmit: saving(() => form, async () => {
     const bad = who.error(); if (bad) throw new Error(bad);
     // the site leaves out a row without its name or amount: said here, so nothing typed is lost quietly
@@ -278,12 +284,12 @@ async function viewBuild(id, q) {
     w ? h('a', { class: 'btn primary big', href: `#/build/${id}?edit=1` }, 'ویرایش و ثبت سریال‌ها') : null, receiptBtn('build', b), askPart('build', b), await tasksOf('build', id));
 }
 async function buildForm(id, q) {
-  const isNew = id === 'new', d = draftOf(isNew ? { device_type: 'system', parts: [], sold_at: today() } : await GET('staff/builds/' + id)), b = d.rec, op = d.op;
+  const isNew = id === 'new', d = draftOf(isNew ? { device_type: 'system', parts: [], sold_at: today() } : await GET('staff/builds/' + id)), b = d.rec;
   const who = await custOf(b, q);
   const f = { inv: text('invoice_no', b.invoice_no, { dir: 'ltr', inputmode: 'numeric', required: isNew }), sold: h('input', { type: 'date', value: b.sold_at || '' }), type: select('device_type', S.cfg.deviceTypes, b.device_type || 'system'), notes: area('notes', b.notes, { rows: 2 }) }, parts = partsEditor(b.parts, 'model'), t = ticks(b, f.type, [['check', 'چک کلی']]), soft = softEditor(b);
   const body = () => Object.assign(isNew ? {} : { id: b.id, updated: b.updated }, who.body(), { invoice_no: digits(f.inv.value).trim(), sold_at: f.sold.value, device_type: f.type.value, notes: f.notes.value, parts: parts.get(), checks: t.body() }, soft.body());
   const send = async more => {
-    try { const r = await POST('staff/builds', Object.assign(body(), more), isNew ? op : ''); d.done(); toast('ذخیره شد.'); (r.warnings || []).forEach(x => toast(x, 'err')); leave('#/build/' + r.id); }
+    try { const r = await d.save('staff/builds', Object.assign(body(), more), isNew); d.done(); toast('ذخیره شد.'); (r.warnings || []).forEach(x => toast(x, 'err')); leave('#/build/' + r.id); }
     catch (e) { if (e.status === 409 && e.data && e.data.duplicate) { if (await ask(e.message + ' با همین شماره ثبت شود؟', 'ثبت کن')) return send(Object.assign({}, more, { force: true })); return; } await conflict(e, d, x => send(Object.assign({}, more, x))); }
   };
   const form = h('form', { class: 'panel', onsubmit: saving(() => form, async () => { const bad = who.error(); if (bad) throw new Error(bad); await send(); }) }, who.el, field('شمارهٔ فاکتور', f.inv), field('تاریخ فروش', f.sold), field('نوع دستگاه', f.type), h('h3', {}, 'قطعه‌ها'), parts.el, t.el, fold('نرم‌افزارهای درخواستی', (b.software || []).length, soft.el), field('یادداشت', f.notes), saveBtn());
@@ -298,11 +304,11 @@ async function viewProduct(id, q) {
     btn('درخواست این کالا', () => shortageAsk(new URLSearchParams({ name: p.name })), 'big'));
 }
 async function productForm(id, q) {
-  const isNew = id === 'new', d = draftOf(isNew ? { category: 'other', sku: q.get('sku') || '' } : (await GET('staff/products/' + id)).product), p = d.rec, op = d.op, pay = can('payments', 2);
+  const isNew = id === 'new', d = draftOf(isNew ? { category: 'other', sku: q.get('sku') || '' } : (await GET('staff/products/' + id)).product), p = d.rec, pay = can('payments', 2);
   const price = text('sell_price', p.sell_price == null ? '' : p.sell_price, { dir: 'ltr', inputmode: 'numeric' }), words = moneyInput(price);
   const f = { name: text('name', p.name, { required: true, dir: 'auto' }), sku: text('sku', p.sku, { dir: 'ltr' }), category: select('category', S.cfg.categories, p.category), brand: text('brand', p.brand, { dir: 'auto' }), war: text('warranty_months', p.warranty_months == null ? '' : p.warranty_months, { dir: 'ltr', inputmode: 'numeric' }), notes: area('notes', p.notes, { rows: 2 }) };
   const body = () => Object.assign(isNew ? {} : { id: p.id, updated: p.updated }, { name: f.name.value.trim(), sku: f.sku.value.trim(), category: f.category.value, brand: f.brand.value.trim(), warranty_months: digits(f.war.value), notes: f.notes.value }, pay ? { sell_price: digits(price.value).replace(/\D/g, '') } : {});
-  const send = async more => { try { const r = await POST('staff/products', Object.assign(body(), more), isNew ? op : ''); d.done(); toast('ذخیره شد.'); leave('#/product/' + r.id); } catch (e) { await conflict(e, d, send); } };
+  const send = async more => { try { const r = await d.save('staff/products', Object.assign(body(), more), isNew); d.done(); toast('ذخیره شد.'); leave('#/product/' + r.id); } catch (e) { await conflict(e, d, send); } };
   const form = h('form', { class: 'panel', onsubmit: saving(() => form, () => send()) }, field('نام کالا', f.name), field('بارکد / پارت‌نامبر', scanBox(f.sku, 'بارکد کالا')), field('دسته', f.category), field('برند', f.brand), pay ? h('div', {}, field('قیمت فروش (تومان)', price), words) : null, field('گارانتی (ماه)', f.war), field('یادداشت', f.notes), saveBtn());
   return h('div', {}, head(isNew ? 'کالای تازه' : 'ویرایش کالا'), d.watch(form, isNew ? 'کالای تازه' : 'ویرایش کالا', body));
 }

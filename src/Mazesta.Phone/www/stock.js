@@ -16,7 +16,7 @@ async function viewPurchase(id, q) {
 function quickProduct(sku, done) {
   modal('کالای تازه', (b, close) => {
     const d = draftOf({ category: 'other' }, 'product:' + sku), f = { name: text('new_name', d.rec.name, { required: true, dir: 'auto' }), category: select('new_category', S.cfg.categories, d.rec.category), brand: text('new_brand', d.rec.brand, { dir: 'auto' }) }, body = () => ({ name: f.name.value.trim(), sku, category: f.category.value, brand: f.brand.value.trim() });
-    const form = h('form', { onsubmit: saving(() => form, async () => { const p = await POST('staff/products', body(), d.op); d.done(); close(); done(p); }) }, h('p', { class: 'muted' }, 'بارکد ', lat(sku), ' هنوز در کالاها نیست.'), field('نام کالا', f.name), field('دسته', f.category), field('برند', f.brand), saveBtn('ثبت و افزودن'));
+    const form = h('form', { onsubmit: saving(() => form, async () => { const p = await d.save('staff/products', body(), true); d.done(); close(); done(p); }) }, h('p', { class: 'muted' }, 'بارکد ', lat(sku), ' هنوز در کالاها نیست.'), field('نام کالا', f.name), field('دسته', f.category), field('برند', f.brand), saveBtn('ثبت و افزودن'));
     b.append(d.watch(form, 'کالای تازه', body)); f.name.focus();
   });
 }
@@ -59,7 +59,7 @@ function purchaseLines(rows) {
 }
 
 async function purchaseForm(id, q) {
-  const isNew = id === 'new', pid = isNew && q.get('pid'), [rec, sup, first] = await Promise.all([isNew ? { vendor_id: 0, bought_at: today(), items: [] } : GET('staff/purchases/' + id), GET('staff/suppliers'), pid ? GET('staff/products/' + pid + '?lite=1') : null]), d = draftOf(rec), u = d.rec, op = d.op;
+  const isNew = id === 'new', pid = isNew && q.get('pid'), [rec, sup, first] = await Promise.all([isNew ? { vendor_id: 0, bought_at: today(), items: [] } : GET('staff/purchases/' + id), GET('staff/suppliers'), pid ? GET('staff/products/' + pid + '?lite=1') : null]), d = draftOf(rec), u = d.rec;
   const sellers = sup.items.filter(v => (v.roles || []).includes('seller') || v.id === u.vendor_id), vendor = select('vendor_id', Object.assign({ 0: '— انتخاب کنید —', new: '+ فروشندهٔ تازه' }, Object.fromEntries(sellers.map(v => [v.id, v.name]))), u.vendor_id), vnew = text('vendor_name', u.vendor_id === 'new' ? u.vendor_name : '', { placeholder: 'نام فروشندهٔ تازه', 'aria-label': 'نام فروشندهٔ تازه' });
   vendor.addEventListener('change', () => { vnew.hidden = vendor.value !== 'new'; if (!vnew.hidden) vnew.focus(); }); vnew.hidden = vendor.value !== 'new';
   const f = { invoice: text('invoice_no', u.invoice_no, { dir: 'ltr' }), date: h('input', { type: 'date', value: u.bought_at || '' }), due: h('input', { type: 'date', value: u.due_at || '' }), settled: check('settled', !!u.settled_at, 'تسویه شد'), notes: area('notes', u.notes, { rows: 2 }) }, lines = purchaseLines(u.items);
@@ -68,7 +68,7 @@ async function purchaseForm(id, q) {
   const send = async force => {
     const body = Object.assign(head_(), { vendor_id: +vendor.value || 0, settled: $('input', f.settled).checked ? 1 : 0, force, items: lines.get() });
     if (!body.vendor_id && !body.vendor_name) { vendor.focus(); throw new Error('فروشنده را انتخاب کنید.'); } if (!body.items.length) throw new Error('هنوز کالایی در فاکتور نیست؛ بارکدش را اسکن کنید.');
-    try { const r = await POST('staff/purchases', body, isNew ? op : ''); d.done(); toast('فاکتور خرید ثبت شد.'); leave('#/purchase/' + r.id); }
+    try { const r = await d.save('staff/purchases', body, isNew); d.done(); toast('فاکتور خرید ثبت شد.'); leave('#/purchase/' + r.id); }
     catch (e) { if (e.status === 409 && e.data && e.data.duplicate) { if (await ask(e.message + ' باز هم ثبت شود؟', 'ثبت کن')) return send(true); return; } await conflict(e, d); }
   };
   // the keyboard's Enter goes to the next box: an invoice half written is not sent by it
@@ -90,7 +90,7 @@ function viewShortages(q) {
 function shortageAsk(q) {
   modal('درخواست قطعه', (b, close) => {
     const d = draftOf({ name: q.get('name'), qty: 1, kind: q.get('kind') || 'other', ref: q.get('ref') }, 'shortage?' + ['kind', 'ref', 'name'].map(k => q.get(k) || '').join(':')), r = d.rec, f = { name: text('name', r.name, { required: true, placeholder: 'مثلاً: پردازندهٔ Ryzen 5 7600' }), qty: text('qty', r.qty, { dir: 'ltr', inputmode: 'numeric' }), kind: select('kind', SHORT_KINDS, r.kind), ref: text('ref', r.ref, { dir: 'ltr' }), note: text('note', r.note, { placeholder: 'مدل دقیق، رنگ، عجله …' }) }, body = () => ({ name: f.name.value.trim(), qty: nums(f.qty.value), kind: f.kind.value, ref: digits(f.ref.value).trim(), note: f.note.value });
-    const form = h('form', { onsubmit: saving(() => form, async () => { await POST('staff/shortages', Object.assign(body(), { customer_id: +q.get('cid') || 0 }), d.op); d.done(); close(); toast('درخواست ثبت شد.'); if (location.hash.startsWith('#/shortages')) leave('#/shortages?t=' + Date.now()); }) },
+    const form = h('form', { onsubmit: saving(() => form, async () => { await d.save('staff/shortages', Object.assign(body(), { customer_id: +q.get('cid') || 0 }), true); d.done(); close(); toast('درخواست ثبت شد.'); if (location.hash.startsWith('#/shortages')) leave('#/shortages?t=' + Date.now()); }) },
       field('قطعه', f.name), h('div', { class: 'pair' }, field('تعداد', f.qty), field('برای', f.kind)), field('شمارهٔ سرویس / سیستم / فاکتور', f.ref), field('یادداشت', f.note), saveBtn('ثبت درخواست')); b.append(d.watch(form, 'درخواست قطعه', body));
   });
 }
@@ -125,12 +125,12 @@ async function viewShip(id, q) {
     can('ships', 2) ? h('a', { class: 'btn primary big', href: `#/ship/${id}?edit=1` }, 'ویرایش و ثبت بازگشت') : null);
 }
 async function shipForm(id, q) {
-  const isNew = id === 'new', [rec, list] = await Promise.all([isNew ? { owner: 'mazesta', sent_at: today(), serial: q.get('serial') || '' } : GET('staff/ships/' + id), GET('staff/ships?per=1')]), d = draftOf(rec), s = d.rec, op = d.op, T = (k, o) => text(k, s[k], o), A = k => area(k, s[k], { rows: 2 }), D = k => h('input', { type: 'date', value: s[k] || '' });
+  const isNew = id === 'new', [rec, list] = await Promise.all([isNew ? { owner: 'mazesta', sent_at: today(), serial: q.get('serial') || '' } : GET('staff/ships/' + id), GET('staff/ships?per=1')]), d = draftOf(rec), s = d.rec, T = (k, o) => text(k, s[k], o), A = k => area(k, s[k], { rows: 2 }), D = k => h('input', { type: 'date', value: s[k] || '' });
   const f = { part_name: T('part_name', { required: true, dir: 'auto' }), serial: T('serial', { dir: 'ltr' }), problem: A('problem'), sent_at: D('sent_at'), tracking: T('tracking', { dir: 'ltr' }), vendor_reply: A('vendor_reply'), received_at: D('received_at'), back_part: T('back_part', { dir: 'auto' }), back_serial: T('back_serial', { dir: 'ltr' }), shelf: T('shelf'), fix_notes: A('fix_notes'), owner: select('owner', { mazesta: 'مال مازستا', customer: 'مال مشتری' }, s.owner), ref: T('ref', { dir: 'ltr' }), customer_reply: A('customer_reply') };
   const vendor = select('vendor_id', Object.assign({ 0: '— انتخاب کنید —', new: '+ شرکت تازه' }, Object.fromEntries(list.vendors.map(v => [v.id, v.name]))), s.vendor_id), vnew = text('vendor_new', s.vendor_new, { placeholder: 'نام شرکت گارانتی', 'aria-label': 'نام شرکت گارانتی تازه' }), picked = check('picked_up', s.picked_up, 'تحویل داده شد'), who = custPicker(s.customer_id ? { id: s.customer_id, name: s.customer_name } : null, true, s), owner = h('div', {}, field('شمارهٔ سرویس / فاکتور', f.ref, can('customers') ? 'یا مشتری را از فهرست انتخاب کنید' : ''), can('customers') ? who.el : null);
   const show = () => { vnew.hidden = vendor.value !== 'new'; owner.hidden = f.owner.value !== 'customer'; }; vendor.addEventListener('change', show); f.owner.addEventListener('change', show); show();
   const body = () => Object.assign(isNew ? {} : { id: s.id, updated: s.updated }, Object.fromEntries(Object.entries(f).map(([k, e]) => [k, /serial|tracking|ref/.test(k) ? digits(e.value).trim() : e.value.trim()])), { vendor_id: +vendor.value || 0, vendor_new: vendor.value === 'new' ? vnew.value.trim() : '', picked_up: $('input', picked).checked }, f.owner.value === 'customer' ? { customer_id: who.body().customer_id || 0 } : {});
-  const send = async more => { try { const r = await POST('staff/ships', Object.assign(body(), more), isNew ? op : ''); d.done(); toast('ثبت شد.'); leave('#/ship/' + r.id); } catch (e) { if (e.status === 409) e.data = { current: true }; await conflict(e, d, send); } };   // the site sends no newer copy of a shipment with its refusal
+  const send = async more => { try { const r = await d.save('staff/ships', Object.assign(body(), more), isNew); d.done(); toast('ثبت شد.'); leave('#/ship/' + r.id); } catch (e) { if (e.status === 409) e.data = { current: true }; await conflict(e, d, send); } };   // the site sends no newer copy of a shipment with its refusal
   const form = h('form', { class: 'panel', onsubmit: saving(() => form, () => send()) }, field('قطعه و مدل', f.part_name), field('سریال', scanBox(f.serial, 'سریال قطعه')), field('خرابی', f.problem), field('گارانتی / تعمیرگاه', vendor), vnew, h('div', { class: 'pair even' }, field('تاریخ ارسال', f.sent_at), field('شمارهٔ پیگیری', f.tracking)), field('مال چه کسی', f.owner), owner,
     isNew ? null : [h('h3', {}, 'جواب و بازگشت'), field('جواب شرکت', f.vendor_reply), h('div', { class: 'pair even' }, field('تاریخ رسیدن', f.received_at), field('قفسه', f.shelf)), field('قطعهٔ برگشتی', f.back_part), field('سریال برگشتی', scanBox(f.back_serial, 'سریال برگشتی')), field('کار انجام‌شده', f.fix_notes), picked, field('جواب به مشتری', f.customer_reply)], saveBtn(isNew ? 'ثبت ارسال' : 'ذخیره'));
   return h('div', {}, head(isNew ? 'ارسال به گارانتی' : 'ویرایش گارانتی'), d.watch(form, isNew ? 'ارسال به گارانتی' : 'ویرایش گارانتی', () => Object.assign(body(), { vendor_id: vendor.value }, who.state())));
