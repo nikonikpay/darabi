@@ -9,20 +9,23 @@ async function api(method, path, body, op) {
   throw new ApiError((d && (d.error || d.message)) || (r.status ? 'سایت پاسخ درستی نداد (' + r.status + ').' : 'به سایت وصل نشد؛ اینترنت گوشی را ببینید.'), r.status, d);
 }
 /** The site takes a second or two for any answer, so its last answers are kept while the app is open (never on the phone's storage): a page seen before opens at once. */
-const SEEN = new Map(); let saves = 0;
+const SEEN = new Map(), ASKED = new Map(); let saves = 0;
+/** The same question is never on its way twice: who asks again before the answer comes gets that answer (not across a save, whose answer may tell what was before it). */
 const GET = async p => {
-  const at = saves, r = await api('GET', p);
-  if (at === saves) { SEEN.delete(p); if (SEEN.size >= 200) SEEN.delete(SEEN.keys().next().value); SEEN.set(p, { text: JSON.stringify(r), time: Date.now() }); }   // asked before a save, it may tell what was before it
-  return r;
+  const at = saves, key = at + ' ' + p; if (!ASKED.has(key)) ASKED.set(key, api('GET', p).then(r => JSON.stringify(r)).finally(() => ASKED.delete(key)));
+  const text = await ASKED.get(key);
+  if (at === saves) { SEEN.delete(p); if (SEEN.size >= 200) SEEN.delete(SEEN.keys().next().value); SEEN.set(p, { text, time: Date.now() }); }
+  return JSON.parse(text);
 };
-/** After a save no record is shown from before it; lists and counts are, until their new answer comes. */
-const POST = (p, b, op) => api('POST', p, b || {}, op).finally(() => { saves++; SEEN.forEach((v, k) => { if (/[?&](page|box)=|counts$/.test(k)) v.time = 0; else SEEN.delete(k); }); });
+/** After a save no record is shown from before it; lists and counts are, until their new answer comes. Tasks change only by their own saves and by a new record. */
+const POST = (p, b, op) => api('POST', p, b || {}, op).finally(() => { saves++; SEEN.forEach((v, k) => { if (b && b.id && k.startsWith('staff/tasks') && !p.startsWith('staff/tasks')) return; if (/[?&](page|box)=|counts$/.test(k)) v.time = 0; else SEEN.delete(k); }); });
 /** For a form: the answer of the last minute, else a new one (the site still refuses a save over a colleague's). */
 const recent = async (p, secs = 60) => { const c = SEEN.get(p); return c && Date.now() - c.time < secs * 1000 ? JSON.parse(c.text) : GET(p); };
-/** For a page: the last answer at once, and when it is older than ten seconds a new one is asked for; `again` draws the page once more if it differs. */
+/** For a page: the last answer at once, and when it is older than a minute (five seconds when its lit tab is tapped: `asked`) a new one is asked for; `again` draws the page once more if it differs. */
+let asked = 0;
 async function soon(p, again = redraw) {
   const c = SEEN.get(p), at = routing; if (!c) return GET(p);
-  if (Date.now() - c.time > 1e4) GET(p).then(r => { if (at === routing && JSON.stringify(r) !== c.text) again(); }, e => { if (at !== routing || !S.me) return; if (e.status >= 400 && e.status < 500) { SEEN.delete(p); again(); } else fail(e); });
+  if (Date.now() - c.time > (asked === at ? 5e3 : 6e4)) GET(p).then(r => { if (at === routing && JSON.stringify(r) !== c.text) again(); }, e => { if (at !== routing || !S.me) return; if (e.status >= 400 && e.status < 500) { SEEN.delete(p); again(); } else fail(e); });
   return JSON.parse(c.text);
 }
 const qs = o => { const s = Object.entries(o).filter(([, v]) => v !== '' && v != null).map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&'); return s ? '?' + s : ''; };
@@ -50,6 +53,12 @@ function scanTarget(raw) {
 }
 const same = (r, n) => [r.number, r.service_no, r.invoice_no].some(x => x && String(x).toLowerCase() === n.toLowerCase());
 async function byNumber(kind, n) { if (!can(kind + 's')) return null; const r = await GET('staff/' + kind + 's' + qs({ q: n, per: 20 })); return r.items.find(x => same(x, n)) || null; }
+/** The service or computer of a plain code, by one question for both; the site gives eight of each, so only a full list is asked for by itself. */
+async function anyNumber(n) {
+  const f = n.length > 1 ? await GET('staff/find' + qs({ q: n })) : null;
+  for (const k of ['job', 'build']) { const l = f && f[k + 's'], r = l && l.find(x => same(x, n)) || (!l || l.length >= 8 ? await byNumber(k, n) : null); if (r) return `#/${k}/${r.id}`; }
+  return '';
+}
 
 /** Scans and opens what the code names; a code nothing knows gets a page of what can be done with it. */
 async function scanOpen() {
@@ -61,7 +70,7 @@ async function scanOpen() {
       const r = await byNumber(t.kind, t.number); return r ? go(`#/${t.kind}/${r.id}`) : toast('پرونده‌ای با شمارهٔ ' + t.number + ' پیدا نشد.', 'err');
     }
     if (!t.code) return;
-    for (const k of ['job', 'build']) { const r = await byNumber(k, t.code); if (r) return go(`#/${k}/${r.id}`); }
+    const at = await anyNumber(t.code); if (at) return go(at);
     if (seesStock()) { const p = await productByCode(t.code); if (p) return go('#/product/' + p.id); }
     go('#/code?c=' + encodeURIComponent(t.code));
   } catch (e) { fail(e); }
@@ -118,7 +127,7 @@ function listView(path, params, draw, hint) {
     try { const p = path + qs(Object.assign({}, params, { page: n })), r = await (n === 1 ? soon(p, () => { if (mine === turn) load(1); }) : GET(p)); if (mine !== turn) return; if (n === 1) clear(box); page = n; box.append(...r.items.map(x => draw(x, r))); if (!r.total) box.append(h('p', { class: 'muted empty' }, 'موردی پیدا نشد.')); more.hidden = n * r.per >= r.total; }
     catch (e) { if (mine === turn) fail(e); } finally { more.disabled = false; }
   };
-  const find = debounce(() => load(1), 300); input.addEventListener('input', () => { params.q = digits(input.value).trim(); find(); }); more.hidden = true; load(1);
+  const find = debounce(() => load(1), 600); input.addEventListener('input', () => { params.q = digits(input.value).trim(); find(); }); more.hidden = true; load(1);
   return { el: [input, box, more], set: o => { Object.assign(params, o); load(1); } };
 }
 function chips(opts, value, pick) {
@@ -132,7 +141,7 @@ const saveBtn = (t, ...beside) => h('div', { class: 'savebar' }, beside, h('butt
 
 function custPicker(cur, known, was = {}) {
   let sel = cur; const box = h('div'), mobile = text('c_mobile', was.c_mobile, { dir: 'ltr', inputmode: 'tel', placeholder: '09121234567' }), name = text('c_name', was.c_name, { placeholder: 'نام مشتری' }), found = h('div', { class: 'cards' }); let turn = 0;
-  const look = debounce(async v => { const mine = ++turn; if (!can('customers') || v.length < 3) return clear(found); try { const r = await GET('staff/customers' + qs({ q: v, per: 5 })); if (mine === turn) clear(found).append(...r.items.map(c => h('button', { type: 'button', class: 'card', onclick: () => { sel = c; touched(); draw(); } }, h('b', {}, c.name || 'بی‌نام'), ' ', lat(c.mobile)))); } catch (e) { } }, 300);
+  const look = debounce(async v => { const mine = ++turn; if (!can('customers') || v.length < 3) return clear(found); try { const r = await recent('staff/customers' + qs({ q: v, per: 5 })); if (mine === turn) clear(found).append(...r.items.map(c => h('button', { type: 'button', class: 'card', onclick: () => { sel = c; touched(); draw(); } }, h('b', {}, c.name || 'بی‌نام'), ' ', lat(c.mobile)))); } catch (e) { } }, 600);
   mobile.addEventListener('input', () => look(digits(mobile.value).trim())); name.addEventListener('input', () => look(name.value.trim()));
   const draw = () => { clear(box); clear(found); if (sel) box.append(h('div', { class: 'chosen' }, h('b', {}, sel.name || 'بی‌نام'), ' ', lat(sel.mobile), btn('تغییر', () => { sel = null; touched(); draw(); }, 'sm'))); else box.append(field('موبایل مشتری', mobile), field('نام مشتری', name, !known && can('customers', 2) ? 'اگر ثبت نشده باشد، با ذخیره ساخته می‌شود.' : ''), found); };
   draw(); return { el: box, error: () => sel || digits(mobile.value).trim() ? '' : 'مشتری را انتخاب کنید یا موبایلش را بنویسید.', state: () => sel ? { customer_id: sel.id, customer_name: sel.name, customer_mobile: sel.mobile } : { customer_id: 0, c_mobile: mobile.value, c_name: name.value }, body: () => sel ? { customer_id: sel.id } : { c_mobile: digits(mobile.value).trim(), c_name: name.value.trim() } };
@@ -225,8 +234,8 @@ async function viewHome(p) {
   const q = h('input', { type: 'search', placeholder: 'نام، موبایل، شماره یا یک فرمان…', value: p.get('q') || '', autocomplete: 'off', enterkeyhint: 'search' }), out = h('div'), rest = h('div'), live = h('div', { class: 'live' }, waiting()); let turn = 0;
   const find = debounce(async () => {
     const v = digits(q.value).trim(), mine = ++turn; rest.hidden = v.length >= 2; if (v.length < 2) return clear(out);
-    try { const r = await GET('staff/find' + qs({ q: v })); if (mine !== turn) return; clear(out); const g = [['مشتری‌ها', r.customers.map(custCard)], ['سیستم‌ها', r.builds.map(buildCard)], ['سرویس‌ها', r.jobs.map(jobCard)]].filter(x => x[1].length); out.append(...g.map(([t, c]) => h('div', {}, h('h3', {}, t), h('div', { class: 'cards' }, c)))); if (!g.length) out.append(h('p', { class: 'muted empty' }, 'چیزی پیدا نشد.')); } catch (e) { fail(e); }
-  }, 300); q.addEventListener('input', find); q.addEventListener('keydown', e => { if (e.key === 'Enter' && q.value.trim()) { q.blur(); obey([q.value]).catch(fail); } }); if (q.value) find();
+    try { const r = await recent('staff/find' + qs({ q: v })); if (mine !== turn) return; clear(out); const g = [['مشتری‌ها', r.customers.map(custCard)], ['سیستم‌ها', r.builds.map(buildCard)], ['سرویس‌ها', r.jobs.map(jobCard)]].filter(x => x[1].length); out.append(...g.map(([t, c]) => h('div', {}, h('h3', {}, t), h('div', { class: 'cards' }, c)))); if (!g.length) out.append(h('p', { class: 'muted empty' }, 'چیزی پیدا نشد.')); } catch (e) { fail(e); }
+  }, 600); q.addEventListener('input', find); q.addEventListener('keydown', e => { if (e.key === 'Enter' && q.value.trim()) { q.blur(); obey([q.value]).catch(fail); } }); if (q.value) find();
   const tiles = (counts, kind, title, map) => counts[kind] ? h('div', {}, h('h3', {}, title), h('div', { class: 'tiles' }, Object.entries(map).filter(([k]) => k !== 'cancelled' && k !== 'delivered').map(([k, t]) => h('a', { class: 'tile', href: `#/${kind}?status=${k}` }, lat(counts[kind][k] || 0), h('span', {}, t))))) : null;
   const kept = drafts().filter(d => d.at.startsWith('#/'));
   if (kept.length) rest.append(h('div', {}, h('h3', {}, 'فرم‌های ذخیره‌نشده'), h('div', { class: 'cards' }, kept.map(d => { const x = d.data, el = h('div', { class: 'keptrow' }, card(d.at, d.title, x.customer_name || x.c_name || x.c_mobile || x.part_name || x.name || x.vendor_name || (d.title.includes(x.invoice_no) ? '' : x.invoice_no) || '', new Date(d.time).toLocaleString('fa-IR', { dateStyle: 'short', timeStyle: 'short' })), h('button', { type: 'button', class: 'x', 'aria-label': 'پاک کردن ' + d.title, onclick: async () => { if (await ask('نوشته‌های ذخیره‌نشدهٔ «' + d.title + '» پاک شود؟', 'پاک کن')) { bridge.draft(d.key, ''); route(); } } }, '×')); return el; }))));
@@ -350,7 +359,7 @@ async function viewTask(id) {
 }
 
 function login(why) {
-  SEEN.clear(); bridge.draft('start', '');
+  saves++; SEEN.clear(); bridge.draft('start', '');
   $('#tabs').hidden = true; const s = bridge.session(), user = text('user', '', { dir: 'ltr', autocomplete: 'username', autocapitalize: 'none', required: true }), pass = h('input', { type: 'password', name: 'pass', dir: 'ltr', autocomplete: 'current-password', required: true }), server = text('server', s.server, { dir: 'ltr', inputmode: 'url' });
   const form = h('form', { class: 'panel login', onsubmit: saving(() => form, async () => {
     if (server.value.trim() !== s.server && !bridge.setServer(server.value.trim())) throw new Error('نشانی سایت باید با https:// شروع شود.');
@@ -363,7 +372,7 @@ function login(why) {
 const TABS = [['#/', 'خانه', () => true, 'M4 11l8-7 8 7v9h-5v-6H9v6H4z'], ['#/customers', 'مشتری‌ها', () => can('customers'), 'M12 12a4 4 0 100-8 4 4 0 000 8zm-8 8c0-4 4-6 8-6s8 2 8 6z'], ['scan', 'اسکن', () => true, 'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M7 9v6M10 9v6M13 9v6M17 9v6'], ['#/products', 'کالاها', seesStock, 'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8'], ['#/tasks', 'کارها', () => true, 'M5 12l4 4L19 6']];
 function tabs(at) {
   const nav = clear($('#tabs')); nav.hidden = false;
-  TABS.filter(t => t[2]()).forEach(([to, label, , d]) => { const icon = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`, on = to === '#/' ? at === '' : to.slice(2) === at; nav.append(to === 'scan' ? h('button', { type: 'button', class: 'scan', onclick: scanOpen }, h('i', { html: icon }), label) : h('a', { href: to, class: on ? 'on' : '', 'aria-current': on ? 'page' : null }, h('i', { html: icon }), label)); });
+  TABS.filter(t => t[2]()).forEach(([to, label, , d]) => { const icon = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`, on = to === '#/' ? at === '' : to.slice(2) === at; nav.append(to === 'scan' ? h('button', { type: 'button', class: 'scan', onclick: scanOpen }, h('i', { html: icon }), label) : h('a', { href: to, onclick: e => { if ((location.hash || '#/') === to) { e.preventDefault(); asked = routing + 1; route(); } }, class: on ? 'on' : '', 'aria-current': on ? 'page' : null }, h('i', { html: icon }), label)); });
 }
 /** After a save: the form's page is replaced, so "back" does not open the form again. */
 const leave = to => { location.replace(to); if (location.hash === to) return; };
