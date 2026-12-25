@@ -73,6 +73,7 @@ public class MainActivity extends Activity {
         @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
             Uri u = r.getUrl(); if (HOST.equals(u.getHost())) return false;
             if ("tel".equals(u.getScheme())) try { startActivity(new Intent(Intent.ACTION_DIAL, u)); } catch (android.content.ActivityNotFoundException e) { /* a tablet with no telephone */ }
+            if ("https".equals(u.getScheme())) try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (android.content.ActivityNotFoundException e) { /* no browser */ }   // a service's photo links
             return true;
         }
     }

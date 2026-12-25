@@ -108,13 +108,52 @@ function ticks(rec, dtype, lists) {
 }
 
 /** The parts of a computer or a service. A row keeps every value it came with (prices, warranty, vendor); the phone changes its name, its serial and its ticks. */
-function partsEditor(rows, key) {
+function partsEditor(rows, key, o) {
+  const { money: priced, changed = () => { } } = o || {};
   const list = rows.map(r => Object.assign({}, r)), box = h('div', { class: 'cards' });
   const draw = () => { clear(box); list.forEach((r, i) => { const sn = text('serial', r.serial, { dir: 'ltr', placeholder: 'سریال', oninput: e => { r.serial = e.target.value; } });
-    box.append(h('div', { class: 'card' }, h('div', {}, h('b', { dir: 'auto' }, r[key]), h('button', { type: 'button', class: 'x', 'aria-label': 'برداشتن ' + r[key], onclick: async () => { if (await ask('«' + r[key] + '» از فهرست برداشته شود؟', 'بردار')) { list.splice(i, 1); dirty = true; draw(); } } }, '×')), scanBox(sn, 'سریال'),
+    box.append(h('div', { class: 'card' }, h('div', {}, h('b', { dir: 'auto' }, r[key]), h('button', { type: 'button', class: 'x', 'aria-label': 'برداشتن ' + r[key], onclick: async () => { if (await ask('«' + r[key] + '» از فهرست برداشته شود؟', 'بردار')) { list.splice(i, 1); dirty = true; draw(); changed(); } } }, '×')), key === 'name' ? partCost(r, priced) : null, scanBox(sn, 'سریال'),
       key === 'model' ? h('div', { class: 'row' }, h('label', { class: 'tick' }, h('input', { type: 'checkbox', checked: !!r.qc, onchange: e => { r.qc = e.target.checked; } }), 'تست شد'), h('label', { class: 'tick' }, h('input', { type: 'checkbox', checked: !!r.has_box, onchange: e => { r.has_box = e.target.checked; } }), 'جعبه دارد')) : null)); }); };
-  const add = p => { list.push(Object.assign({ [key]: p.name, serial: '' }, p.id ? { product_id: p.id, warranty_months: p.warranty_months } : {}, key === 'model' ? { category: p.category || 'other' } : { qty: 1 })); dirty = true; draw(); };
+  const add = p => { list.push(Object.assign({ [key]: p.name, serial: '' }, p.id ? { product_id: p.id, warranty_months: p.warranty_months } : {}, key === 'model' ? { category: p.category || 'other' } : { qty: 1 }, priced && p.sell_price != null ? { unit_price: p.sell_price } : {})); dirty = true; draw(); changed(); };
   draw(); return { el: h('div', {}, box, btn('+ قطعه', () => pickProduct(add), 'big')), get: () => list };
+}
+/** How many of a service's part, and what the customer pays for one (only for who may set prices; a price left empty is the product's own, by the site). */
+function partCost(r, priced) {
+  const qty = text('qty', r.qty || 1, { dir: 'ltr', inputmode: 'numeric', oninput: e => { r.qty = nums(e.target.value); } }); if (!priced) return field('تعداد', qty);
+  const unit = text('unit_price', r.unit_price == null ? '' : r.unit_price, { dir: 'ltr', inputmode: 'numeric', oninput: e => { r.unit_price = nums(e.target.value); } }), words = moneyInput(unit); return h('div', {}, h('div', { class: 'pair' }, field('تعداد', qty), field('قیمت واحد', unit)), words);
+}
+/** A list of small cards that grows and shrinks: what the customer handed over, the programs asked for, the money received. draw(row) gives a card's boxes and writes into the row. */
+function cardList(rows, draw, addLabel, add, changed) {
+  const list = (rows || []).map(r => Object.assign({}, r)), box = h('div', { class: 'cards' });
+  const paint = () => { clear(box); list.forEach((r, i) => box.append(h('div', { class: 'card' }, h('div', { class: 'row between' }, h('b', {}, addLabel.replace('+ ', '') + ' ' + (i + 1)), h('button', { type: 'button', class: 'x', 'aria-label': 'برداشتن ' + addLabel.replace('+ ', '') + ' ' + (i + 1), onclick: async () => { if (Object.values(r).some(Boolean) && !await ask('این ردیف برداشته شود؟', 'بردار')) return; list.splice(list.indexOf(r), 1); dirty = true; paint(); changed && changed(); } }, '×')), draw(r)))); };
+  const put = r => { list.push(r); dirty = true; paint(); }; paint();
+  return { el: h('div', {}, box, btn(addLabel, () => add ? add(put, list) : (put({}), box.lastChild.querySelector('input').focus()), 'big')), get: () => list };
+}
+const into = (r, k, o) => text(k, r[k], Object.assign({ oninput: e => { r[k] = e.target.value; } }, o)), tick = (r, k, label) => h('label', { class: 'tick' }, h('input', { type: 'checkbox', name: k, checked: !!r[k], onchange: e => { r[k] = e.target.checked; } }), label);
+const recvEditor = rows => cardList(rows, r => [field('نام قطعه', into(r, 'name')), scanBox(into(r, 'serial', { dir: 'ltr', placeholder: 'سریال', 'aria-label': 'سریال' }), 'سریال'), tick(r, 'has_box', 'جعبه دارد')], '+ مورد تحویلی');
+/** The programs the customer asked for: tapped from the shop's own list, any other name typed; and the request in words. */
+function softEditor(rec) {
+  const note = area('software_note', rec.software_note, { rows: 2, placeholder: 'نسخه، زبان، تنظیمات…' });
+  const list = cardList(rec.software, r => [h('b', { dir: 'auto' }, r.name), tick(r, 'done', 'نصب و اجرا شد')], '+ نرم‌افزار', (put, have) => modal('نرم‌افزار', b => {
+    const q = h('input', { type: 'search', placeholder: 'نام نرم‌افزار', 'aria-label': 'نام نرم‌افزار' }), box = h('div', { class: 'cards' }), take = name => { if (!have.some(x => x.name === name)) put({ name, done: false }); toast('«' + name + '» اضافه شد.'); q.value = ''; draw(); };
+    const draw = () => { const v = q.value.trim(), left = (S.cfg.software || []).filter(n => !have.some(x => x.name === n) && n.toLowerCase().includes(v.toLowerCase())); clear(box).append(...left.map(n => h('button', { type: 'button', class: 'card', dir: 'auto', onclick: () => take(n) }, n)), v && !left.some(n => n.toLowerCase() === v.toLowerCase()) ? btn('افزودن «' + v + '»', () => take(v), 'big') : ''); };
+    q.addEventListener('input', draw); draw(); b.append(q, box);
+  }, true));
+  return { el: h('div', {}, list.el, field('توضیح درخواست', note)), body: () => ({ software: list.get().map(r => ({ name: r.name, done: !!r.done })), software_note: note.value }) };
+}
+const softLines = r => (r.software || []).length || r.software_note ? area_('نرم‌افزارهای درخواستی', (r.software || []).map(x => line(x.name, x.done ? 'نصب شد' : 'مانده')), r.software_note ? h('p', { class: 'pre' }, r.software_note) : null) : null;
+/** A part of a long form that opens with a tap, so the boxes of every day stay together; `n` says what is already in it. */
+const fold = (title, n, ...kids) => h('details', { class: 'fold' }, h('summary', {}, title, n ? pill(String(n)) : null), h('div', {}, kids));
+/** The receipt SMS goes to the customer, so it is asked first. */
+const receiptBtn = (kind, r) => S.cfg.receiptReady && can('sms', 2) ? btn('پیامک رسید', async () => { if (!await ask('پیامک رسید برای مشتری فرستاده شود؟', 'بفرست')) return; try { const x = await POST('staff/sms/receipt', { kind, id: r.id }); toast('پیامک به ' + x.to + ' فرستاده شد.'); } catch (e) { fail(e); } }, 'big') : null;
+/** A service's money: the customer pays the parts and the services less the discount; what the shop spent is its own and only lowers its profit. */
+function costEditor(j, parts) {
+  const box = {}, one = (k, label, hint) => { const e = box[k] = text(k, j[k] || '', { dir: 'ltr', inputmode: 'numeric' }), w = moneyInput(e); return h('div', {}, field(label, e, hint), w); };
+  const note = text('paid_note', j.paid_note), total = h('b', { class: 'lat' }), got = h('b', { class: 'lat' }), accounts = v => Object.assign({ '': '— حساب / صندوق —' }, Object.fromEntries((S.cfg.accounts || []).concat(v || []).map(n => [n, n])));
+  const pays = cardList(j.pays, r => { const e = into(r, 'amount', { dir: 'ltr', inputmode: 'numeric' }), w = moneyInput(e); return [field('مبلغ (تومان)', e), w, field('حساب', select('account', accounts(r.account), r.account, { onchange: x => { r.account = x.target.value; } })), field('شمارهٔ پیگیری', into(r, 'tx', { dir: 'ltr' })), field('به حساب چه کسی ریخت', into(r, 'holder'))]; }, '+ دریافتی', null, () => sum());
+  const num = v => +nums(v) || 0, sum = () => { total.textContent = money(parts().reduce((n, p) => n + (num(p.qty) || 1) * num(p.unit_price), 0) + num(box.labor_price.value) - num(box.discount.value)); got.textContent = money(pays.get().reduce((n, p) => n + num(p.amount), 0)); };
+  const el = [one('labor_price', 'هزینهٔ خدمات'), one('discount', 'تخفیف'), h('h3', {}, 'دریافت‌های مشتری'), pays.el, h('div', { class: 'line' }, h('span', {}, 'دریافت‌شده'), got), one('paid', 'هزینه‌های پرداخت‌شدهٔ خودمان', 'مشتری نمی‌بیند؛ از سود خدمات کم می‌شود'), field('توضیح هزینه', note)];
+  return { el, sum, total: h('div', { class: 'line' }, h('span', {}, 'هزینهٔ نهایی (از مشتری)'), total), body: () => ({ labor_price: nums(box.labor_price.value), discount: nums(box.discount.value), paid: nums(box.paid.value), paid_note: note.value, pays: pays.get().map(p => Object.assign({}, p, { amount: nums(p.amount) })) }) };
 }
 function pickProduct(done, byName, unknown) {
   modal('افزودن قطعه', (b, close) => {
@@ -178,20 +217,30 @@ async function viewJob(id, q) {
   if (id === 'new' || q.get('edit')) return jobForm(id, q);
   const j = await GET('staff/jobs/' + id), w = can('jobs', 2), lists = (S.cfg.checklists || {}).recv || {}, got = (j.checks.recv || []).map(k => (lists[j.device_type] || {})[k] || k);
   return h('div', {}, head('سرویس ', lat(j.number)), area_('', statusBox('job', j, S.cfg.jobStatuses, w), custLine(j), line('دستگاه', [j.deviceText, j.device].filter(Boolean).join(' · ')), line('سریال', j.device_serial), line('پذیرش', j.received_at_j), line('موعد تحویل', j.due_at_j),
-    line('از مازستا', j.is_mazesta ? 'بله' : ''), line('گارانتی', j.has_warranty ? 'دارد' : ''), can('payments') && j.total ? line('جمع', money(j.total)) : null), area_('ایراد اعلام‌شده', h('p', { class: 'pre' }, j.complaint || '—')), j.work_done ? area_('کار انجام‌شده', h('p', { class: 'pre' }, j.work_done)) : null,
-    got.length || j.checks.note ? area_('لوازم دریافتی', h('p', {}, got.join('، ')), j.checks.note ? h('p', { class: 'pre' }, j.checks.note) : null) : null, j.parts.length ? area_('قطعه‌ها', j.parts.map(p => line(p.name + (p.qty > 1 ? ' × ' + p.qty : ''), p.serial || '—'))) : null, j.notes ? area_('یادداشت', h('p', { class: 'pre' }, j.notes)) : null,
-    w ? h('a', { class: 'btn primary big', href: `#/job/${id}?edit=1` }, 'ویرایش و ثبت کار') : null, askPart('job', j), await tasksOf('job', id));
+    line('از مازستا', j.is_mazesta ? 'بله' : ''), line('گارانتی', j.has_warranty ? 'دارد' : ''), line('شمارهٔ فاکتور', j.invoice_no)), area_('ایراد اعلام‌شده', h('p', { class: 'pre' }, j.complaint || '—')), j.work_done ? area_('کار انجام‌شده', h('p', { class: 'pre' }, j.work_done)) : null,
+    got.length || j.checks.note || j.recv.length ? area_('لوازم دریافتی', got.length ? h('p', {}, got.join('، ')) : null, j.recv.map(p => line(p.name + (p.has_box ? ' (با جعبه)' : ''), p.serial || '—')), j.checks.note ? h('p', { class: 'pre' }, j.checks.note) : null) : null, j.parts.length ? area_('قطعه‌ها', j.parts.map(p => line(p.name + (p.qty > 1 ? ' × ' + p.qty : ''), p.serial || '—'))) : null, softLines(j), jobMoney(j), (j.media || []).length ? area_('عکس و فیلم', h('div', { class: 'row' }, j.media.map((u, i) => h('a', { class: 'btn sm', href: u, target: '_blank', rel: 'noopener' }, 'لینک ' + (i + 1))))) : null, j.notes ? area_('یادداشت', h('p', { class: 'pre' }, j.notes)) : null,
+    w ? h('a', { class: 'btn primary big', href: `#/job/${id}?edit=1` }, 'ویرایش و ثبت کار') : null, receiptBtn('job', j), askPart('job', j), await tasksOf('job', id));
 }
+const jobMoney = j => { if (!can('payments')) return null; const m = v => v ? money(v) : '', parts = j.parts.reduce((n, p) => n + p.qty * p.unit_price, 0), got = j.pays.reduce((n, p) => n + p.amount, 0), total = parts + j.labor_price - j.discount;
+  return total || got || j.paid ? area_('هزینه‌ها', line('قطعات', m(parts)), line('خدمات', m(j.labor_price)), line('تخفیف', m(j.discount)), line('هزینهٔ نهایی', money(total)), line('دریافت‌شده', m(got)), line('خرج خودمان', m(j.paid))) : null; };
 async function jobForm(id, q) {
   const isNew = id === 'new', j = isNew ? { device_type: 'system', device_serial: q.get('serial') || '', parts: [], received_at: today() } : await GET('staff/jobs/' + id), op = newOp();
   const who = custPicker(!isNew ? { id: j.customer_id, name: j.customer_name, mobile: j.customer_mobile } : q.get('cid') ? (await GET('staff/customers/' + q.get('cid'))).customer : null);
   const f = { type: select('device_type', S.cfg.deviceTypes, j.device_type || 'system'), device: text('device', j.device, { placeholder: 'مثلاً ASUS TUF F15' }), serial: text('device_serial', j.device_serial, { dir: 'ltr' }), complaint: area('complaint', j.complaint, { rows: 3, required: isNew }), work: area('work_done', j.work_done, { rows: 3 }), due: h('input', { type: 'date', value: j.due_at || '' }),
-    notes: area('notes', j.notes, { rows: 2 }), maz: check('is_mazesta', j.is_mazesta, 'از مازستا خریده شده'), war: check('has_warranty', j.has_warranty, 'گارانتی دارد') }, t = ticks(j, f.type, isNew ? [['recv', 'لوازم دریافتی']] : [['recv', 'لوازم دریافتی'], ['check', 'بررسی پیش از تحویل']]), parts = isNew ? null : partsEditor(j.parts, 'name');
+    notes: area('notes', j.notes, { rows: 2 }), maz: check('is_mazesta', j.is_mazesta, 'از مازستا خریده شده'), war: check('has_warranty', j.has_warranty, 'گارانتی دارد') }, t = ticks(j, f.type, isNew ? [['recv', 'لوازم دریافتی']] : [['recv', 'لوازم دریافتی'], ['check', 'بررسی پیش از تحویل']]), priced = can('payments', 2), recv = recvEditor(j.recv), soft = softEditor(j), cost = isNew || !priced ? null : costEditor(j, () => parts.get()), parts = isNew ? null : partsEditor(j.parts, 'name', { money: priced, changed: () => cost && cost.sum() });
+  Object.assign(f, { status: isNew ? null : select('status', S.cfg.jobStatuses, j.status), recv: h('input', { type: 'date', value: j.received_at || today() }), inv: text('invoice_no', j.invoice_no, { dir: 'ltr' }), media: area('media', (j.media || []).join('\n'), { dir: 'ltr', rows: 2, placeholder: 'https://t.me/…' }) });
+  // a computer is known by its service number; only a laptop or a part needs its model and serial
+  const dev = h('div', {}, field('مدل دستگاه', f.device), field('سریال دستگاه', scanBox(f.serial, 'سریال دستگاه'))), devShow = () => { dev.hidden = f.type.value === 'system' && !f.device.value && !f.serial.value; }; f.type.addEventListener('change', devShow); devShow();
   const form = h('form', { class: 'panel', onsubmit: saving(() => form, async () => {
     const bad = who.error(); if (bad) throw new Error(bad);
-    const body = Object.assign(isNew ? { received_at: j.received_at } : { id: j.id, updated: j.updated, work_done: f.work.value, parts: parts.get() }, who.body(), { device_type: f.type.value, device: f.device.value.trim(), device_serial: digits(f.serial.value).trim(), complaint: f.complaint.value, due_at: f.due.value, notes: f.notes.value, is_mazesta: $('input', f.maz).checked, has_warranty: $('input', f.war).checked, checks: t.body() });
+    // the site leaves out a row without its name or amount: said here, so nothing typed is lost quietly
+    if (recv.get().some(r => !(r.name || '').trim() && (r.serial || r.has_box))) throw new Error('نام قطعهٔ تحویلی را بنویسید.');
+    if (cost && cost.body().pays.some(p => !+p.amount && (p.account || p.tx || p.holder))) throw new Error('مبلغ دریافتی را بنویسید.');
+    const body = Object.assign(isNew ? {} : { id: j.id, updated: j.updated, status: f.status.value, work_done: f.work.value, parts: parts.get() }, who.body(), soft.body(), cost ? cost.body() : {}, { received_at: f.recv.value, invoice_no: digits(f.inv.value).trim(), media: f.media.value.split(/\s+/).filter(Boolean), recv: recv.get(), device_type: f.type.value, device: f.device.value.trim(), device_serial: digits(f.serial.value).trim(), complaint: f.complaint.value, due_at: f.due.value, notes: f.notes.value, is_mazesta: $('input', f.maz).checked, has_warranty: $('input', f.war).checked, checks: t.body() });
     try { const r = await POST('staff/jobs', body, isNew ? op : ''); toast(isNew ? 'ثبت شد: ' + r.service_no : 'ذخیره شد.'); leave('#/job/' + r.id); } catch (e) { await conflict(e); }
-  }) }, who.el, field('نوع دستگاه', f.type), field('مدل دستگاه', f.device), field('سریال دستگاه', scanBox(f.serial, 'سریال دستگاه')), field('ایراد از زبان مشتری', f.complaint), isNew ? null : field('کار انجام‌شده', f.work), t.el, h('div', { class: 'checks' }, f.maz, f.war), field('موعد تحویل', f.due), parts ? h('div', {}, h('h3', {}, 'قطعه‌های اضافه‌شده'), parts.el) : null, field('یادداشت داخلی', f.notes), saveBtn(isNew ? 'ثبت پذیرش' : 'ذخیره'));
+  }) }, who.el, isNew ? field('نوع دستگاه', f.type) : h('div', { class: 'pair even' }, field('وضعیت', f.status), field('نوع دستگاه', f.type)), dev, field('ایراد از زبان مشتری', f.complaint), isNew ? null : field('کار انجام‌شده', f.work), t.el, h('div', { class: 'checks' }, f.maz, f.war), h('div', { class: 'pair even' }, field('تاریخ پذیرش', f.recv), field('موعد تحویل', f.due)), parts ? h('div', {}, h('h3', {}, 'قطعه‌های اضافه‌شده'), parts.el) : null, cost ? cost.total : null, cost ? fold('هزینه‌ها و دریافتی‌ها', j.pays.length, cost.el) : null,
+    fold('قطعه‌هایی که مشتری تحویل داده', (j.recv || []).length, recv.el), fold('نرم‌افزارهای درخواستی', (j.software || []).length, soft.el), fold('شمارهٔ فاکتور و لینک عکس‌ها', (j.media || []).length, field('شمارهٔ فاکتور', f.inv), field('لینک عکس و فیلم (هر خط یکی)', f.media)), field('یادداشت داخلی', f.notes), saveBtn(isNew ? 'ثبت پذیرش' : 'ذخیره'));
+  if (cost) { form.addEventListener('input', cost.sum); cost.sum(); }
   return h('div', {}, head(isNew ? 'پذیرش سرویس' : ['سرویس ', lat(j.number)]), form);
 }
 
@@ -199,19 +248,19 @@ async function viewBuild(id, q) {
   if (id === 'new' || q.get('edit')) return buildForm(id, q);
   const b = await GET('staff/builds/' + id), w = can('builds', 2);
   return h('div', {}, head('سیستم ', lat(b.number || '#' + b.id)), area_('', statusBox('build', b, S.cfg.buildStatuses, w || can('tests', 2)), custLine(b), line('تاریخ فروش', b.sold_at_j), line('شمارهٔ سرویس', b.service_no), line('گزارش تست', b.report_id ? 'دارد' : 'ندارد')),
-    area_('قطعه‌ها', b.parts.length ? b.parts.map(p => h('div', { class: 'part' }, h('small', { class: 'muted' }, S.cfg.categories[p.category] || ''), h('b', { dir: 'auto' }, p.model), h('span', { class: p.serial ? 'lat' : 'muted' }, p.serial || 'بدون سریال'), p.qc ? pill('تست شد', 'done') : null)) : h('p', { class: 'muted' }, 'قطعه‌ای ثبت نشده است.')), b.notes ? area_('یادداشت', h('p', { class: 'pre' }, b.notes)) : null,
-    w ? h('a', { class: 'btn primary big', href: `#/build/${id}?edit=1` }, 'ویرایش و ثبت سریال‌ها') : null, askPart('build', b), await tasksOf('build', id));
+    area_('قطعه‌ها', b.parts.length ? b.parts.map(p => h('div', { class: 'part' }, h('small', { class: 'muted' }, S.cfg.categories[p.category] || ''), h('b', { dir: 'auto' }, p.model), h('span', { class: p.serial ? 'lat' : 'muted' }, p.serial || 'بدون سریال'), p.qc ? pill('تست شد', 'done') : null)) : h('p', { class: 'muted' }, 'قطعه‌ای ثبت نشده است.')), softLines(b), b.notes ? area_('یادداشت', h('p', { class: 'pre' }, b.notes)) : null,
+    w ? h('a', { class: 'btn primary big', href: `#/build/${id}?edit=1` }, 'ویرایش و ثبت سریال‌ها') : null, receiptBtn('build', b), askPart('build', b), await tasksOf('build', id));
 }
 async function buildForm(id, q) {
   const isNew = id === 'new', b = isNew ? { device_type: 'system', parts: [], sold_at: today() } : await GET('staff/builds/' + id), op = newOp();
   const who = custPicker(!isNew ? { id: b.customer_id, name: b.customer_name, mobile: b.customer_mobile } : q.get('cid') ? (await GET('staff/customers/' + q.get('cid'))).customer : null);
-  const f = { inv: text('invoice_no', b.invoice_no, { dir: 'ltr', inputmode: 'numeric', required: isNew }), sold: h('input', { type: 'date', value: b.sold_at || '' }), type: select('device_type', S.cfg.deviceTypes, b.device_type || 'system'), notes: area('notes', b.notes, { rows: 2 }) }, parts = partsEditor(b.parts, 'model'), t = ticks(b, f.type, [['check', 'چک کلی']]);
+  const f = { inv: text('invoice_no', b.invoice_no, { dir: 'ltr', inputmode: 'numeric', required: isNew }), sold: h('input', { type: 'date', value: b.sold_at || '' }), type: select('device_type', S.cfg.deviceTypes, b.device_type || 'system'), notes: area('notes', b.notes, { rows: 2 }) }, parts = partsEditor(b.parts, 'model'), t = ticks(b, f.type, [['check', 'چک کلی']]), soft = softEditor(b);
   const send = async force => {
-    const body = Object.assign(isNew ? {} : { id: b.id, updated: b.updated }, who.body(), { invoice_no: digits(f.inv.value).trim(), sold_at: f.sold.value, device_type: f.type.value, notes: f.notes.value, parts: parts.get(), checks: t.body(), force });
+    const body = Object.assign(isNew ? {} : { id: b.id, updated: b.updated }, who.body(), { invoice_no: digits(f.inv.value).trim(), sold_at: f.sold.value, device_type: f.type.value, notes: f.notes.value, parts: parts.get(), checks: t.body(), force }, soft.body());
     try { const r = await POST('staff/builds', body, isNew ? op : ''); toast('ذخیره شد.'); (r.warnings || []).forEach(x => toast(x, 'err')); leave('#/build/' + r.id); }
     catch (e) { if (e.status === 409 && e.data && e.data.duplicate) { if (await ask(e.message + ' با همین شماره ثبت شود؟', 'ثبت کن')) return send(true); return; } await conflict(e); }
   };
-  const form = h('form', { class: 'panel', onsubmit: saving(() => form, async () => { const bad = who.error(); if (bad) throw new Error(bad); await send(false); }) }, who.el, field('شمارهٔ فاکتور', f.inv), field('تاریخ فروش', f.sold), field('نوع دستگاه', f.type), h('h3', {}, 'قطعه‌ها'), parts.el, t.el, field('یادداشت', f.notes), saveBtn());
+  const form = h('form', { class: 'panel', onsubmit: saving(() => form, async () => { const bad = who.error(); if (bad) throw new Error(bad); await send(false); }) }, who.el, field('شمارهٔ فاکتور', f.inv), field('تاریخ فروش', f.sold), field('نوع دستگاه', f.type), h('h3', {}, 'قطعه‌ها'), parts.el, t.el, fold('نرم‌افزارهای درخواستی', (b.software || []).length, soft.el), field('یادداشت', f.notes), saveBtn());
   return h('div', {}, head(isNew ? 'سیستم نو' : ['سیستم ', lat(b.number || '#' + b.id)]), form);
 }
 
