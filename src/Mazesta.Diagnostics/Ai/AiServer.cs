@@ -1,5 +1,5 @@
 using System.Diagnostics; using System.Net; using System.Net.Http; using System.Net.Sockets; using System.Text; using System.Text.Json; using System.Text.Json.Nodes;
-using Mazesta.Core.Ai;
+using Mazesta.Core.Ai; using Mazesta.Diagnostics.Windows;
 namespace Mazesta.Diagnostics.Ai;
 
 /// <summary>A message of the chat. An answer keeps the tools it called and what they returned, so a later turn sees that its earlier results came
@@ -26,7 +26,7 @@ public interface IChatModel { Task<ChatReply> CompleteAsync(JsonArray messages, 
 /// </summary>
 public sealed class AiServer(AiFiles files, HttpClient http) : IChatModel, IDisposable
 {
-    private Process? _process; private int _port; private readonly Queue<string> _tail = new();
+    private Process? _process; private ChildJob? _job; private int _port; private readonly Queue<string> _tail = new();
     public AiModel? Model { get; private set; }
     public bool IsRunning => _process is { HasExited: false };
     public DateTime LastUse { get; private set; } = DateTime.UtcNow;
@@ -43,7 +43,7 @@ public sealed class AiServer(AiFiles files, HttpClient http) : IChatModel, IDisp
         var p = new Process { StartInfo = psi };
         void Keep(string? line) { if (line is null) return; lock (_tail) { _tail.Enqueue(line); while (_tail.Count > 6) _tail.Dequeue(); } }
         p.OutputDataReceived += (_, e) => Keep(e.Data); p.ErrorDataReceived += (_, e) => Keep(e.Data);
-        p.Start(); p.BeginOutputReadLine(); p.BeginErrorReadLine(); _process = p; Model = model; LastUse = DateTime.UtcNow;
+        p.Start(); (_job = new ChildJob()).Add(p); p.BeginOutputReadLine(); p.BeginErrorReadLine(); _process = p; Model = model; LastUse = DateTime.UtcNow;
         try
         {
             var limit = DateTime.UtcNow.AddMinutes(3);
@@ -132,7 +132,7 @@ public sealed class AiServer(AiFiles files, HttpClient http) : IChatModel, IDisp
         var p = _process; _process = null; Model = null;
         if (p is null) return;
         try { if (!p.HasExited) { p.Kill(entireProcessTree: true); p.WaitForExit(3000); } } catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { }
-        p.Dispose();
+        p.Dispose(); _job?.Dispose(); _job = null;
     }
 
     public void Dispose() => Stop();
