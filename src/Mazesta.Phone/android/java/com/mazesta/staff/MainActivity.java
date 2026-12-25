@@ -69,7 +69,7 @@ public class MainActivity extends Activity {
             if (HOST.equals(u.getHost()) && !path.contains("..")) try { return new WebResourceResponse(type(path), "utf-8", getAssets().open("www" + path)); } catch (IOException e) { /* not a file of the app */ }
             return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", Collections.emptyMap(), new ByteArrayInputStream(new byte[0]));
         }
-        private String type(String p) { return p.endsWith(".html") ? "text/html" : p.endsWith(".js") ? "text/javascript" : p.endsWith(".css") ? "text/css" : p.endsWith(".woff2") ? "font/woff2" : "application/octet-stream"; }
+        private String type(String p) { return p.endsWith(".html") ? "text/html" : p.endsWith(".js") ? "text/javascript" : p.endsWith(".css") ? "text/css" : p.endsWith(".woff2") ? "font/woff2" : p.endsWith(".ttf") ? "font/ttf" : p.endsWith(".svg") ? "image/svg+xml" : "application/octet-stream"; }
         @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
             Uri u = r.getUrl(); if (HOST.equals(u.getHost())) return false;
             if ("tel".equals(u.getScheme())) try { startActivity(new Intent(Intent.ACTION_DIAL, u)); } catch (android.content.ActivityNotFoundException e) { /* a tablet with no telephone */ }

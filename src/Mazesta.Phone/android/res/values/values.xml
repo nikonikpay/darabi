@@ -1,10 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app">مازستا</string>
-    <color name="brand">#0B6E4F</color>
+    <color name="brand">#FFD400</color>
+    <!-- the page's own ground (phone.css --bg), seen behind the bars and before the page is drawn -->
+    <color name="ground">#EAE7DF</color>
+    <color name="accent">#805500</color>
+    <bool name="light">true</bool>
     <style name="App" parent="@android:style/Theme.DeviceDefault.DayNight">
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowActionBar">false</item>
-        <item name="android:colorAccent">@color/brand</item>
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:windowBackground">@color/ground</item>
+        <item name="android:statusBarColor">@color/ground</item>
+        <item name="android:navigationBarColor">@color/ground</item>
+        <item name="android:windowLightStatusBar">@bool/light</item>
     </style>
 </resources>

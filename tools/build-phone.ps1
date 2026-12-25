@@ -9,7 +9,7 @@ function Invoke-Tool([string]$exe) { & $exe @args; if ($LASTEXITCODE) { throw "$
 
 if (Test-Path $work) { Remove-Item $work -Recurse -Force }
 $www = "$work\assets\www"; New-Item -ItemType Directory -Force "$www\shared", "$www\fonts", "$work\gen", "$work\classes", "$work\test", "$work\dex" | Out-Null
-Copy-Item "$phone\www\*" $www -Recurse; Copy-Item "$repo\src\Mazesta.Desk\wwwroot\js\ui.js", "$repo\src\Mazesta.Desk\wwwroot\js\dates.js" "$www\shared"; Copy-Item "$repo\src\Mazesta.App\wwwroot\fonts\Vazirmatn-Variable.woff2", "$repo\src\Mazesta.App\wwwroot\fonts\Vazirmatn-OFL.txt" "$www\fonts"
+Copy-Item "$phone\www\*" $www -Recurse; Copy-Item "$repo\src\Mazesta.Desk\wwwroot\js\ui.js", "$repo\src\Mazesta.Desk\wwwroot\js\dates.js" "$www\shared"; Copy-Item "$repo\src\Mazesta.App\wwwroot\fonts\Vazirmatn-Variable.woff2", "$repo\src\Mazesta.App\wwwroot\fonts\Vazirmatn-OFL.txt", "$repo\src\Mazesta.App\wwwroot\fonts\Archivo-Variable.ttf", "$repo\src\Mazesta.App\wwwroot\fonts\Archivo-OFL.txt" "$www\fonts"
 
 $dbg = $DebugBuild ? @('--debug-mode') : @()
 Invoke-Tool "$bt\aapt2.exe" compile --dir "$phone\android\res" -o "$work\res.zip"

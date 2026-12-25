@@ -147,7 +147,7 @@ async function viewHome(p) {
   rest.append(h('div', { class: 'row grow' }, can('jobs', 2) ? h('a', { class: 'btn primary', href: '#/job/new' }, 'پذیرش سرویس') : null, can('customers', 2) ? h('a', { class: 'btn', href: '#/customer/new' }, 'مشتری تازه') : null, can('builds', 2) ? h('a', { class: 'btn', href: '#/build/new' }, 'سیستم نو') : null, can('stock', 2) ? h('a', { class: 'btn', href: '#/purchase/new' }, 'فاکتور خرید') : null, h('a', { class: 'btn', href: '#/shortages' }, 'درخواست قطعه‌ها'), can('ships') ? h('a', { class: 'btn', href: '#/ships' }, 'گارانتی') : null),
     ...[tasks.items.length ? h('div', {}, h('h3', {}, 'نوبت من'), h('div', { class: 'cards' }, tasks.items.map(taskCard))) : null, tiles('jobs', 'سرویس‌ها', S.cfg.jobStatuses), tiles('builds', 'سیستم‌های نو', S.cfg.buildStatuses)].filter(Boolean),
     h('div', { class: 'row between foot' }, h('span', { class: 'muted' }, S.me.name), btn('خروج', async () => { if (await ask('از حساب خارج می‌شوید؟', 'خروج')) { await bridge.logout(); S.me = null; login(); } }, 'sm')));
-  return h('div', {}, h('div', { class: 'brand' }, h('span', { class: 'mark' }, 'M'), h('h1', {}, 'مازستا'), micBtn()), q, out, rest);
+  return h('div', {}, h('div', { class: 'brand' }, h('h1', { class: 'logo', role: 'img', 'aria-label': 'مازستا' }), micBtn()), q, out, rest);
 }
 
 const viewCustomers = q => h('div', {}, head('مشتری‌ها'), listView('staff/customers', { q: q.get('q') || '' }, custCard, 'نام، موبایل یا تلفن').el, can('customers', 2) ? h('a', { class: 'btn primary big', href: '#/customer/new' }, '+ مشتری تازه') : null);
@@ -253,7 +253,7 @@ function login(why) {
   const form = h('form', { class: 'panel login', onsubmit: saving(() => form, async () => {
     if (server.value.trim() !== s.server && !bridge.setServer(server.value.trim())) throw new Error('نشانی سایت باید با https:// شروع شود.');
     const r = await bridge.login(user.value.trim(), pass.value); if (r.status !== 200) throw new Error((r.data && (r.data.error || r.data.message)) || 'به سایت وصل نشد؛ اینترنت گوشی را ببینید.'); pass.value = ''; await start();
-  }) }, h('div', { class: 'brand' }, h('span', { class: 'mark' }, 'M'), h('h1', {}, 'مازستا')), why ? h('p', { class: 'err' }, why) : null, field('نام کاربری', user), field('رمز', pass), h('details', {}, h('summary', {}, 'نشانی سایت'), server), saveBtn('ورود'));
+  }) }, h('div', { class: 'brand' }, h('h1', { class: 'logo', role: 'img', 'aria-label': 'مازستا' })), why ? h('p', { class: 'err' }, why) : null, field('نام کاربری', user), field('رمز', pass), h('details', {}, h('summary', {}, 'نشانی سایت'), server), saveBtn('ورود'));
   clear($('#view')).append(form);
 }
 
