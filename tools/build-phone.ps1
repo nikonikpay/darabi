@@ -27,7 +27,7 @@ try { [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, "$work
 $keys = "$out\Keys"; $store = "$keys\mazesta-staff.p12"; $pass = "$keys\password.txt"
 if (-not (Test-Path $store)) {
     New-Item -ItemType Directory -Force $keys | Out-Null; [IO.File]::WriteAllText($pass, [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(24)))
-    Invoke-Tool "$jdk\bin\keytool.exe" -genkeypair -keystore $store -storetype PKCS12 -storepass:file $pass -alias staff -keyalg RSA -keysize 3072 -validity 10950 -dname 'CN=Mazesta'
+    Invoke-Tool "$jdk\bin\keytool.exe" -genkeypair -keystore $store -storetype PKCS12 '-storepass:file' $pass -alias staff -keyalg RSA -keysize 3072 -validity 10950 -dname 'CN=Mazesta'
     Write-Host "A new signing key was made in $keys - keep a copy of that folder elsewhere."
 }
 $apk = "$out\mazesta-staff-$Version$($DebugBuild ? '-debug' : '').apk"

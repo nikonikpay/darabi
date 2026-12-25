@@ -9,12 +9,18 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.speech.RecognizerIntent;
+import android.view.Gravity;
 import android.view.WindowInsets;
 import android.webkit.JavascriptInterface;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -26,6 +32,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -35,35 +43,54 @@ import org.json.JSONObject;
  * loads nothing from anywhere else.
  */
 public class MainActivity extends Activity {
-    private static final String HOST = "app.mazesta.invalid", SITE = "https://www.dfmrendering.com"; private static final int SCAN = 1, LISTEN = 2;
+    private static final String HOST = "app.mazesta.invalid", SITE = "https://www.dfmrendering.com"; private static final int SCAN = 1, LISTEN = 2, CHROME = 87;   // CHROME: the oldest engine that knows what phone.css and ui.js use (inset, flex gap)
     private final ExecutorService net = Executors.newFixedThreadPool(4);
-    private WebView web; private SharedPreferences store; private int scanId, listenId;
+    private WebView web; private SharedPreferences store, drafts; private int scanId, listenId;
 
     @Override protected void onCreate(Bundle saved) {
-        super.onCreate(saved); store = getSharedPreferences("session", MODE_PRIVATE);
-        web = new WebView(this); web.getSettings().setJavaScriptEnabled(true); web.getSettings().setAllowFileAccess(false); web.getSettings().setAllowContentAccess(false);
+        super.onCreate(saved); store = getSharedPreferences("session", MODE_PRIVATE); drafts = getSharedPreferences("drafts", MODE_PRIVATE);
+        Matcher engine = Pattern.compile("Chrome/(\\d+)").matcher(WebSettings.getDefaultUserAgent(this)); if (engine.find() && Integer.parseInt(engine.group(1)) < CHROME) oldEngine(); else show(saved == null ? null : saved.getString("at"));
+    }
+
+    /** The pages, opened where the person was: Android may close the app behind the scanner, a call or another app. What was typed comes back from the drafts. */
+    private void show(String at) {
+        web = new WebView(this); web.setBackgroundColor(getColor(R.color.ground)); web.getSettings().setJavaScriptEnabled(true); web.getSettings().setAllowFileAccess(false); web.getSettings().setAllowContentAccess(false);
         web.setWebViewClient(new Pages()); web.addJavascriptInterface(new Native(), "Native"); setContentView(web);
         // Android 15 draws the app under the bars and the keyboard: the page gets what is left between them
         web.setOnApplyWindowInsetsListener((v, all) -> {
             if (Build.VERSION.SDK_INT >= 30) { Insets i = all.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime()); android.view.ViewGroup.MarginLayoutParams p = (android.view.ViewGroup.MarginLayoutParams) v.getLayoutParams(); p.setMargins(i.left, i.top, i.right, i.bottom); v.setLayoutParams(p); return WindowInsets.CONSUMED; }
             return v.onApplyWindowInsets(all);
         });
-        web.loadUrl("https://" + HOST + "/index.html");
+        web.loadUrl("https://" + HOST + "/index.html" + (at == null ? "" : "#" + at));
+    }
+    private String at() { return web == null || web.getUrl() == null ? null : Uri.parse(web.getUrl()).getEncodedFragment(); }
+    @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putString("at", at()); }
+
+    /** Android 8 phones can carry an engine of 2017: said in words, with the way to its update, in place of a blank page. */
+    private void oldEngine() {
+        android.content.pm.PackageInfo p = WebView.getCurrentWebViewPackage(); String name = p == null ? "com.google.android.webview" : p.packageName; int pad = (int) (24 * getResources().getDisplayMetrics().density);
+        LinearLayout box = new LinearLayout(this); box.setOrientation(LinearLayout.VERTICAL); box.setGravity(Gravity.CENTER); box.setPadding(pad, pad, pad, pad); box.setLayoutDirection(android.view.View.LAYOUT_DIRECTION_RTL);
+        TextView say = new TextView(this); say.setText(R.string.old_webview); say.setTextSize(17); say.setPadding(0, 0, 0, pad); box.addView(say);
+        Button go = new Button(this); go.setText(R.string.update); box.addView(go);
+        go.setOnClickListener(v -> { for (String u : new String[]{"market://details?id=", "https://play.google.com/store/apps/details?id="}) try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(u + name))); return; } catch (android.content.ActivityNotFoundException e) { /* no shop on this phone: its page in the browser */ } });
+        setContentView(box);
     }
 
-    @Override public void onBackPressed() { web.evaluateJavascript("window.phoneBack ? phoneBack() : false", v -> { if (!"true".equals(v)) moveTaskToBack(true); }); }
-    @Override protected void onDestroy() { net.shutdown(); web.destroy(); super.onDestroy(); }
+    @Override public void onBackPressed() { if (web == null) { super.onBackPressed(); return; } web.evaluateJavascript("window.phoneBack ? phoneBack() : false", v -> { if (!"true".equals(v)) moveTaskToBack(true); }); }
+    @Override protected void onDestroy() { net.shutdown(); if (web != null) web.destroy(); super.onDestroy(); }
     @Override protected void onActivityResult(int request, int result, Intent data) {
         if (request == SCAN) reply(scanId, JSONObject.quote(result == RESULT_OK && data != null ? data.getStringExtra("text") : ""));
         if (request == LISTEN) { ArrayList<String> said = result == RESULT_OK && data != null ? data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS) : null; reply(listenId, said == null ? "[]" : new JSONArray(said).toString()); }
     }
 
-    private void reply(int id, String json) { runOnUiThread(() -> { if (!isDestroyed()) web.evaluateJavascript("nativeReply(" + id + "," + json + ")", null); }); }
+    private void reply(int id, String json) { runOnUiThread(() -> { if (!isDestroyed() && web != null) web.evaluateJavascript("nativeReply(" + id + "," + json + ")", null); }); }
     private boolean debug() { return (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0; }
     private String server() { return store.getString("server", SITE); }
 
     /** The app's own files under one https address; anything else gets an empty 404. Telephone links open the dialler. */
     private class Pages extends WebViewClient {
+        /** The engine was stopped (short of memory, or a crash): without this the whole app would be closed with it. */
+        @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { if (v != web || isDestroyed()) return true; String at = at(); ((android.view.ViewGroup) v.getParent()).removeView(v); v.destroy(); show(at); return true; }
         @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
             Uri u = r.getUrl(); String path = u.getPath() == null ? "" : u.getPath();
             if (HOST.equals(u.getHost()) && !path.contains("..")) try { return new WebResourceResponse(type(path), "utf-8", getAssets().open("www" + path)); } catch (IOException e) { /* not a file of the app */ }
@@ -99,6 +126,10 @@ public class MainActivity extends Activity {
             net.execute(() -> { try { reply(id, call(true, "staff/login", new JSONObject().put("username", user).put("password", pass).put("device", Build.MANUFACTURER + " " + Build.MODEL).toString(), "", "login")); } catch (JSONException e) { reply(id, "{\"status\":0,\"data\":null}"); } });
         }
 
+        /** Forms not saved yet, kept on this phone only: written at each pause in typing, so they outlive the app being closed. An empty text removes one, an empty key all. */
+        @JavascriptInterface public void draft(String key, String text) { SharedPreferences.Editor e = drafts.edit(); if (key.isEmpty()) e.clear(); else if (text.isEmpty()) e.remove(key); else e.putString(key, text); e.apply(); }
+        @JavascriptInterface public String drafts() { return new JSONObject(drafts.getAll()).toString(); }
+
         /** Signs out on the site too; with no network the token is still gone from the phone. */
         @JavascriptInterface public void logout(int id) { net.execute(() -> { call(true, "staff/logout", "{}", "", null); store.edit().remove("token").apply(); reply(id, "null"); }); }
 
@@ -107,7 +138,7 @@ public class MainActivity extends Activity {
         /** The phone's own speech recognition (its dialog asks for the microphone, this app does not); null when the phone has none. */
         @JavascriptInterface public void listen(int id) {
             runOnUiThread(() -> {
-                listenId = id; Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM).putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fa-IR").putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5).putExtra(RecognizerIntent.EXTRA_PROMPT, "چه چیزی را بیاورم؟");
+                listenId = id; Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM).putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fa-IR").putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5).putExtra(RecognizerIntent.EXTRA_PROMPT, getString(R.string.say));
                 try { startActivityForResult(i, LISTEN); } catch (android.content.ActivityNotFoundException e) { reply(id, "null"); }
             });
         }

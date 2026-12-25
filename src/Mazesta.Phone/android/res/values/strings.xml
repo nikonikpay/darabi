@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app">مازستا</string>
+    <string name="hold">%s را داخل کادر بگیرید</string>
+    <string name="torch">چراغ</string>
+    <string name="torch_failed">چراغ روشن نشد.</string>
+    <string name="back">برگشت</string>
+    <string name="settings">تنظیمات گوشی</string>
+    <string name="no_camera_right">برای اسکن، در تنظیمات گوشی به مازستا اجازهٔ دوربین بدهید.</string>
+    <string name="camera_failed">دوربین باز نشد؛ شاید برنامهٔ دیگری از آن استفاده می‌کند.</string>
+    <string name="say">چه چیزی را بیاورم؟</string>
+    <string name="old_webview">«Android System WebView» این گوشی قدیمی است و صفحه‌های مازستا در آن درست کار نمی‌کند. یک بار به‌روزش کنید و دوباره برنامه را باز کنید.</string>
+    <string name="update">به‌روزرسانی</string>
+</resources>
