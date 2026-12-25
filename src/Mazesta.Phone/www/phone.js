@@ -65,7 +65,7 @@ async function viewCode(q) {
 }
 
 /* ---------- pieces ---------- */
-const head = (...t) => h('header', { class: 'head' }, h('button', { type: 'button', class: 'back', 'aria-label': 'برگشت', onclick: () => phoneBack() || go('#/') }, '›'), h('h2', {}, t));
+const head = (...t) => h('header', { class: 'head' }, h('button', { type: 'button', class: 'back', 'aria-label': 'برگشت', onclick: () => phoneBack() || go('#/') }, '›'), h('h2', {}, t), micBtn());
 const card = (href, title, sub, extra, tag) => h(typeof href === 'function' ? 'button' : href ? 'a' : 'div', typeof href === 'function' ? { type: 'button', class: 'card', onclick: href } : { class: 'card', href }, h('div', {}, h('b', { dir: 'auto' }, title), tag || null), sub ? h('div', { dir: 'auto' }, sub) : null, extra ? h('small', { class: 'muted', dir: 'auto' }, extra) : null);
 const jobCard = j => card('#/job/' + j.id, j.number, [j.device || j.deviceText, j.received_at_j].filter(Boolean).join(' · '), j.customer_name, pill(j.statusText, j.status));
 const buildCard = b => card('#/build/' + b.id, b.number || '#' + b.id, b.title, [b.customer_name, b.sold_at_j].filter(Boolean).join(' · '), pill(b.statusText, b.status));
@@ -137,17 +137,17 @@ const askPart = (kind, r) => btn('درخواست قطعه برای این پرو
 
 /* ---------- pages ---------- */
 async function viewHome(p) {
-  const q = h('input', { type: 'search', placeholder: 'نام، موبایل، شمارهٔ فاکتور یا سرویس…', value: p.get('q') || '', autocomplete: 'off', enterkeyhint: 'search' }), out = h('div'), rest = h('div'); let turn = 0;
+  const q = h('input', { type: 'search', placeholder: 'نام، موبایل، شماره یا یک فرمان…', value: p.get('q') || '', autocomplete: 'off', enterkeyhint: 'search' }), out = h('div'), rest = h('div'); let turn = 0;
   const find = debounce(async () => {
     const v = digits(q.value).trim(), mine = ++turn; rest.hidden = v.length >= 2; if (v.length < 2) return clear(out);
     try { const r = await GET('staff/find' + qs({ q: v })); if (mine !== turn) return; clear(out); const g = [['مشتری‌ها', r.customers.map(custCard)], ['سیستم‌ها', r.builds.map(buildCard)], ['سرویس‌ها', r.jobs.map(jobCard)]].filter(x => x[1].length); out.append(...g.map(([t, c]) => h('div', {}, h('h3', {}, t), h('div', { class: 'cards' }, c)))); if (!g.length) out.append(h('p', { class: 'muted empty' }, 'چیزی پیدا نشد.')); } catch (e) { fail(e); }
-  }, 300); q.addEventListener('input', find); if (q.value) find();
+  }, 300); q.addEventListener('input', find); q.addEventListener('keydown', e => { if (e.key === 'Enter' && q.value.trim()) { q.blur(); obey([q.value]).catch(fail); } }); if (q.value) find();
   const [counts, tasks] = await Promise.all([GET('staff/counts'), GET('staff/tasks?box=mine&per=5')]);
   const tiles = (kind, title, map) => counts[kind] ? h('div', {}, h('h3', {}, title), h('div', { class: 'tiles' }, Object.entries(map).filter(([k]) => k !== 'cancelled' && k !== 'delivered').map(([k, t]) => h('a', { class: 'tile', href: `#/${kind}?status=${k}` }, lat(counts[kind][k] || 0), h('span', {}, t))))) : null;
   rest.append(h('div', { class: 'row grow' }, can('jobs', 2) ? h('a', { class: 'btn primary', href: '#/job/new' }, 'پذیرش سرویس') : null, can('customers', 2) ? h('a', { class: 'btn', href: '#/customer/new' }, 'مشتری تازه') : null, can('builds', 2) ? h('a', { class: 'btn', href: '#/build/new' }, 'سیستم نو') : null, can('stock', 2) ? h('a', { class: 'btn', href: '#/purchase/new' }, 'فاکتور خرید') : null, h('a', { class: 'btn', href: '#/shortages' }, 'درخواست قطعه‌ها'), can('ships') ? h('a', { class: 'btn', href: '#/ships' }, 'گارانتی') : null),
     ...[tasks.items.length ? h('div', {}, h('h3', {}, 'نوبت من'), h('div', { class: 'cards' }, tasks.items.map(taskCard))) : null, tiles('jobs', 'سرویس‌ها', S.cfg.jobStatuses), tiles('builds', 'سیستم‌های نو', S.cfg.buildStatuses)].filter(Boolean),
     h('div', { class: 'row between foot' }, h('span', { class: 'muted' }, S.me.name), btn('خروج', async () => { if (await ask('از حساب خارج می‌شوید؟', 'خروج')) { await bridge.logout(); S.me = null; login(); } }, 'sm')));
-  return h('div', {}, h('div', { class: 'brand' }, h('span', { class: 'mark' }, 'M'), h('h1', {}, 'مازستا')), q, out, rest);
+  return h('div', {}, h('div', { class: 'brand' }, h('span', { class: 'mark' }, 'M'), h('h1', {}, 'مازستا'), micBtn()), q, out, rest);
 }
 
 const viewCustomers = q => h('div', {}, head('مشتری‌ها'), listView('staff/customers', { q: q.get('q') || '' }, custCard, 'نام، موبایل یا تلفن').el, can('customers', 2) ? h('a', { class: 'btn primary big', href: '#/customer/new' }, '+ مشتری تازه') : null);

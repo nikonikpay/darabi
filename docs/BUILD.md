@@ -55,4 +55,4 @@ dotnet test  Mazesta.sln -c Release --no-build --filter "Category!=Hardware"
 - `platforms/android-35` از https://dl.google.com/android/repository/platform-35_r02.zip
 - `zxing-core-3.5.3.jar` از https://repo1.maven.org/maven2/com/google/zxing/core/3.5.3/core-3.5.3.jar
 
-صفحه‌ها در `src/Mazesta.Phone/www` هستند و در مرورگر هم با `index.html?dev=<سایت آزمایشی محلی>` باز می‌شوند؛ `src/Mazesta.Phone/flow-test.js` همان‌جا همه‌ی کارهای اصلی را مثل یک کاربر انجام می‌دهد (فقط روی سایت محلی، چون رکورد می‌سازد).
+صفحه‌ها در `src/Mazesta.Phone/www` هستند و در مرورگر هم با `index.html?dev=<سایت آزمایشی محلی>` باز می‌شوند؛ `src/Mazesta.Phone/flow-test.js` همان‌جا همه‌ی کارهای اصلی را مثل یک کاربر انجام می‌دهد (فقط روی سایت محلی، چون رکورد می‌سازد). فرمان صوتی سرویس هوش مصنوعی بیرونی ندارد: گفتار را تشخیص گفتار خودِ گوشی به متن می‌کند و جمله‌ها با جدول `PHRASES` در `www/voice.js` فهمیده می‌شوند؛ بررسی آن `node src/Mazesta.Phone/voice-test.js` است.
