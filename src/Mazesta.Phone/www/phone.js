@@ -94,9 +94,9 @@ const saveBtn = (t, ...beside) => h('div', { class: 'savebar' }, beside, h('butt
 
 function custPicker(cur, known) {
   let sel = cur; const box = h('div'), mobile = text('c_mobile', '', { dir: 'ltr', inputmode: 'tel', placeholder: '09121234567' }), name = text('c_name', '', { placeholder: 'نام مشتری' }), found = h('div', { class: 'cards' }); let turn = 0;
-  const look = debounce(async v => { const mine = ++turn; if (!can('customers') || v.length < 3) return clear(found); try { const r = await GET('staff/customers' + qs({ q: v, per: 5 })); if (mine === turn) clear(found).append(...r.items.map(c => h('button', { type: 'button', class: 'card', onclick: () => { sel = c; draw(); } }, h('b', {}, c.name || 'بی‌نام'), ' ', lat(c.mobile)))); } catch (e) { } }, 300);
+  const look = debounce(async v => { const mine = ++turn; if (!can('customers') || v.length < 3) return clear(found); try { const r = await GET('staff/customers' + qs({ q: v, per: 5 })); if (mine === turn) clear(found).append(...r.items.map(c => h('button', { type: 'button', class: 'card', onclick: () => { sel = c; dirty = true; draw(); } }, h('b', {}, c.name || 'بی‌نام'), ' ', lat(c.mobile)))); } catch (e) { } }, 300);
   mobile.addEventListener('input', () => look(digits(mobile.value).trim())); name.addEventListener('input', () => look(name.value.trim()));
-  const draw = () => { clear(box); clear(found); if (sel) box.append(h('div', { class: 'chosen' }, h('b', {}, sel.name || 'بی‌نام'), ' ', lat(sel.mobile), btn('تغییر', () => { sel = null; draw(); }, 'sm'))); else box.append(field('موبایل مشتری', mobile), field('نام مشتری', name, !known && can('customers', 2) ? 'اگر ثبت نشده باشد، با ذخیره ساخته می‌شود.' : ''), found); };
+  const draw = () => { clear(box); clear(found); if (sel) box.append(h('div', { class: 'chosen' }, h('b', {}, sel.name || 'بی‌نام'), ' ', lat(sel.mobile), btn('تغییر', () => { sel = null; dirty = true; draw(); }, 'sm'))); else box.append(field('موبایل مشتری', mobile), field('نام مشتری', name, !known && can('customers', 2) ? 'اگر ثبت نشده باشد، با ذخیره ساخته می‌شود.' : ''), found); };
   draw(); return { el: box, error: () => sel || digits(mobile.value).trim() ? '' : 'مشتری را انتخاب کنید یا موبایلش را بنویسید.', body: () => sel ? { customer_id: sel.id } : { c_mobile: digits(mobile.value).trim(), c_name: name.value.trim() } };
 }
 
@@ -111,9 +111,9 @@ function ticks(rec, dtype, lists) {
 function partsEditor(rows, key) {
   const list = rows.map(r => Object.assign({}, r)), box = h('div', { class: 'cards' });
   const draw = () => { clear(box); list.forEach((r, i) => { const sn = text('serial', r.serial, { dir: 'ltr', placeholder: 'سریال', oninput: e => { r.serial = e.target.value; } });
-    box.append(h('div', { class: 'card' }, h('div', {}, h('b', { dir: 'auto' }, r[key]), h('button', { type: 'button', class: 'x', 'aria-label': 'برداشتن ' + r[key], onclick: async () => { if (await ask('«' + r[key] + '» از فهرست برداشته شود؟', 'بردار')) { list.splice(i, 1); draw(); } } }, '×')), scanBox(sn, 'سریال'),
+    box.append(h('div', { class: 'card' }, h('div', {}, h('b', { dir: 'auto' }, r[key]), h('button', { type: 'button', class: 'x', 'aria-label': 'برداشتن ' + r[key], onclick: async () => { if (await ask('«' + r[key] + '» از فهرست برداشته شود؟', 'بردار')) { list.splice(i, 1); dirty = true; draw(); } } }, '×')), scanBox(sn, 'سریال'),
       key === 'model' ? h('div', { class: 'row' }, h('label', { class: 'tick' }, h('input', { type: 'checkbox', checked: !!r.qc, onchange: e => { r.qc = e.target.checked; } }), 'تست شد'), h('label', { class: 'tick' }, h('input', { type: 'checkbox', checked: !!r.has_box, onchange: e => { r.has_box = e.target.checked; } }), 'جعبه دارد')) : null)); }); };
-  const add = p => { list.push(Object.assign({ [key]: p.name, serial: '' }, p.id ? { product_id: p.id, warranty_months: p.warranty_months } : {}, key === 'model' ? { category: p.category || 'other' } : { qty: 1 })); draw(); };
+  const add = p => { list.push(Object.assign({ [key]: p.name, serial: '' }, p.id ? { product_id: p.id, warranty_months: p.warranty_months } : {}, key === 'model' ? { category: p.category || 'other' } : { qty: 1 })); dirty = true; draw(); };
   draw(); return { el: h('div', {}, box, btn('+ قطعه', () => pickProduct(add), 'big')), get: () => list };
 }
 function pickProduct(done, byName, unknown) {
