@@ -28,7 +28,8 @@ public sealed class MainWindow : Form
         Text = "Mazesta"; BackColor = InkColor; StartPosition = FormStartPosition.CenterScreen;
         // Sized here in device-independent pixels at the screen's scale (no automatic scaling later, so a restored placement is not scaled twice).
         AutoScaleMode = AutoScaleMode.None; float k = DeviceDpi / 96f;
-        Size = new Size((int)(1360 * k), (int)(860 * k)); MinimumSize = new Size((int)(1024 * k), (int)(640 * k));
+        var room = Screen.PrimaryScreen?.WorkingArea.Size ?? new Size(int.MaxValue, int.MaxValue);   // 1560 is wider than a laptop's screen at a high scale
+        Size = new Size(Math.Min((int)(1560 * k), room.Width), Math.Min((int)(860 * k), room.Height)); MinimumSize = new Size((int)(1024 * k), (int)(640 * k));
         Icon = Icon.ExtractAssociatedIcon(Environment.ProcessPath!);
         // Until the page has drawn, a native loading panel: starting the browser on an older machine takes seconds, and a blank window looks hung.
         Controls.Add(_view); Controls.Add(_loading);

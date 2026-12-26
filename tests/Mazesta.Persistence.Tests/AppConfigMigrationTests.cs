@@ -61,4 +61,8 @@ public class AppConfigMigrationTests
         Assert.Equal($"cpu.temp cpu.clock {more} cpu.power", Ids(o["overlayItems"])); Assert.True((bool)o["overlayItems"]![1]!["chart"]!);
         Assert.Equal("fps", Ids(o["overlayCustomItems"])); Assert.Equal($"cpu.load cpu.clock {more} ram.used", Ids(o["overlayUserPresets"]!["mine"]));
     }
+
+    [Theory] [InlineData(1360, false, false)] [InlineData(1598, false, true)] [InlineData(1360, true, true)]
+    public void Only_a_window_still_at_the_old_default_size_takes_the_new_one(double width, bool maximized, bool kept)
+        => Assert.Equal(kept, new Migration9To10().Apply(JsonNode.Parse($$"""{"mainWindow":{"left":5,"top":5,"width":{{width}},"height":860,"maximized":{{(maximized ? "true" : "false")}} } }""")!.AsObject())["mainWindow"] is not null);
 }

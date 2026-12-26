@@ -5,8 +5,8 @@ public sealed record OverlaySetLook(string Layout, double Scale, double Opacity,
 public sealed record ChartWindowConfig(string SensorId, WindowPlacement? Placement, int WindowMinutes);
 public sealed class AppConfig : IVersionedDocument
 {
-    public const int CurrentSchemaVersion = 9;
-    public static IReadOnlyList<IMigration> Migrations { get; } = [new Migration0To1(), new Migration1To2(), new Migration2To3(), new Migration3To4(), new Migration4To5(), new Migration5To6(), new Migration6To7(), new Migration7To8(), new Migration8To9()];
+    public const int CurrentSchemaVersion = 10;
+    public static IReadOnlyList<IMigration> Migrations { get; } = [new Migration0To1(), new Migration1To2(), new Migration2To3(), new Migration3To4(), new Migration4To5(), new Migration5To6(), new Migration6To7(), new Migration7To8(), new Migration8To9(), new Migration9To10()];
     public int SchemaVersion { get; set; } = CurrentSchemaVersion;
     public string Language { get; set; } = "fa";
     /// <summary>Which install's language choice this user's settings have already taken over (see <see cref="SetupChoice"/>); empty for none.</summary>
@@ -226,5 +226,17 @@ public sealed class Migration8To9 : IMigration
         Add(o["overlayItems"]); Add(o["overlayCustomItems"]);
         foreach (var key in new[] { "overlayUserPresets", "overlayThemeItems" }) if (o[key] is JsonObject sets) foreach (var (_, list) in sets) Add(list);
         return o;
+    }
+}
+/// <summary>The window opens 200 wider than it did: one still at the old default size lets go of it, one the user sized stays as it is.</summary>
+public sealed class Migration9To10 : IMigration
+{
+    public int From => 9;
+    public JsonObject Apply(JsonObject d)
+    {
+        var o = (JsonObject)d.DeepClone();
+        if (o["mainWindow"] is JsonObject w && w["maximized"]?.GetValue<bool>() != true && Is(w["width"], 1360) && Is(w["height"], 860)) o.Remove("mainWindow");
+        return o;
+        static bool Is(JsonNode? n, double size) => n is JsonValue v && v.TryGetValue(out double x) && Math.Abs(x - size) <= 1;
     }
 }
