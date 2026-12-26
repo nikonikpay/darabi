@@ -38,6 +38,24 @@ public class OverlayLooksTests
         return vm;
     }
 
+    /// <summary>The moving mode by hand, on a window that is never shown: a box dragged on another part asks for that place, in rows and in columns.</summary>
+    [Theory] [InlineData("case-line-dark", 2)] [InlineData("case-dark", 3)] [InlineData("strip-dark", 2)] [InlineData("columns", 3)]
+    public void A_box_dragged_on_another_part_takes_its_place(string layout, int across)
+    {
+        const System.Reflection.BindingFlags Inner = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        var vm = Build(layout, true, split: across);
+        using var window = new OverlayWindow(vm, false); _ = window.Handle; window.SetEditing(true);
+        object? Field(string n) => typeof(OverlayWindow).GetField(n, Inner)!.GetValue(window);
+        void Mouse(string n, System.Drawing.Point p) => typeof(OverlayWindow).GetMethod(n, Inner)!.Invoke(window, [new System.Windows.Forms.MouseEventArgs(System.Windows.Forms.MouseButtons.Left, 1, p.X, p.Y, 0)]);
+        var spots = (List<OverlayRenderer.Spot>)Field("_spots")!; float size = (float)Field("_size")!; int off = (int)Field("_panelOff")!;
+        System.Drawing.Point At(OverlayPart part) { var r = spots.First(s => s.IsPart && OverlayCatalog.Find(s.Id)?.Part == part).Area; return new((int)((r.X + 4) * size), (int)((r.Y + 4) * size) + off); }
+        (string From, string To)? moved = null; window.Moved += (a, b) => moved = (a, b);
+        var to = At(OverlayPart.Memory);
+        Mouse("OnMouseDown", At(OverlayPart.Cpu)); Mouse("OnMouseMove", to); Assert.True((bool)Field("_dragging")!);
+        Mouse("OnMouseUp", to);
+        Assert.Equal(OverlayPart.Cpu, OverlayCatalog.Find(moved!.Value.From)?.Part); Assert.Equal(OverlayPart.Memory, OverlayCatalog.Find(moved.Value.To)?.Part);
+    }
+
     public static TheoryData<string, bool> Looks() { var d = new TheoryData<string, bool>(); foreach (var l in OverlayViewModel.Layouts) { d.Add(l, true); d.Add(l, false); } return d; }
 
     [Theory] [MemberData(nameof(Looks))]
@@ -47,8 +65,8 @@ public class OverlayLooksTests
         using var bmp = OverlayRenderer.Render(vm, rtl: !english, 2f);
         Assert.InRange(bmp.Width, 150, 6000); Assert.InRange(bmp.Height, 60, 3200);
         if (Environment.GetEnvironmentVariable("MAZESTA_OVERLAY_PNG") is { Length: > 0 } dir) { Directory.CreateDirectory(dir); bmp.Save(Path.Combine(dir, $"{layout}-{(english ? "en" : "fa")}.png")); }
-    }
-
+    }
+
     /// <summary>Every look has the P-cores, the E-cores and the effective clocks of a hybrid processor, and the plain pair of another; none is wider than the picture.</summary>
     [Theory] [MemberData(nameof(Looks))]
     public void Every_look_shows_the_clocks_of_each_kind_of_core(string layout, bool english)
