@@ -436,7 +436,7 @@ async function accountSection(c) {
 }
 
 /** Says when the debts written by hand may be missing or old: the account was worked out on this PC and the site's plugin (before 2.32) does not send them along. */
-const duesNote = r => r.dues_at === undefined ? null : h('p', { class: 'waitnote', role: 'status' }, 'اتصال به سایت نیست. ' + (r.dues_at ? 'بدهی و طلب‌هایی که دستی ثبت شده‌اند تا ' + r.dues_at + ' در این حساب هستند.' : 'اگر برای این شخص بدهی یا طلب دستی ثبت شده باشد، در این حساب نیست.'));
+const duesNote = r => r.unsent ? h('p', { class: 'waitnote', role: 'status' }, 'برای این شخص چیزی در صف ارسال است که هنوز در این مانده حساب نشده؛ بعد از رسیدن به سایت حساب می‌شود.') : r.dues_at === undefined ? null : h('p', { class: 'waitnote', role: 'status' }, 'اتصال به سایت نیست. ' + (r.dues_at ? 'بدهی و طلب‌هایی که دستی ثبت شده‌اند تا ' + r.dues_at + ' در این حساب هستند.' : 'اگر برای این شخص بدهی یا طلب دستی ثبت شده باشد، در این حساب نیست.'));
 /** What the customer owes and is owed, item by item (each invoice and service less its own payments; money tied to none is set off among itself). */
 function debtPanel(c, r) {
   const o = r.open; if (!o) return h('p', { class: 'muted' }, 'برای ریز بدهی و ثبت طلب مشتری، افزونهٔ سایت باید نسخهٔ ۲٫۱۸ یا تازه‌تر باشد.');

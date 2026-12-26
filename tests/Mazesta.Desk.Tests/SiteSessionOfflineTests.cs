@@ -48,6 +48,26 @@ public class SiteSessionOfflineTests : IDisposable
         await serve;
     }
 
+    [Theory, InlineData("customers", "customer_id"), InlineData("suppliers", "vendor_id")]
+    public async Task An_account_this_PC_cannot_work_out_says_that_something_of_that_person_waits(string kind, string key)
+    {
+        int port = FreePort(); using var site = new SiteSession(_dir); Assert.True(site.SetServer($"http://127.0.0.1:{port}")); var ct = CancellationToken.None;
+        using var http = new HttpListener(); http.Prefixes.Add($"http://127.0.0.1:{port}/"); http.Start();
+        _ = Task.Run(async () =>
+        {
+            while (http.IsListening)
+            {
+                HttpListenerContext c; try { c = await http.GetContextAsync(); } catch (Exception e) when (e is HttpListenerException or ObjectDisposedException) { return; }
+                c.Response.ContentType = "application/json"; await c.Response.OutputStream.WriteAsync("{\"balance\":5000,\"ledger\":[]}"u8.ToArray()); c.Response.Close();
+            }
+        });
+        foreach (int id in new[] { 7, 8 }) { var up = await site.CallAsync("GET", $"staff/{kind}/{id}/account", null, ct); Assert.Equal(200, up.Status); Assert.False(up.Data!.Value.TryGetProperty("unsent", out _)); }
+        http.Stop();
+        Assert.Equal(202, (await site.CallAsync("POST", "staff/payments", $$"""{"amount":1000,"direction":"in","{{key}}":7}""", ct)).Status);
+        var his = (await site.CallAsync("GET", $"staff/{kind}/7/account", null, ct)).Data!.Value; Assert.True(his.GetProperty("unsent").GetBoolean()); Assert.Equal(5000, his.GetProperty("balance").GetInt64());
+        Assert.False((await site.CallAsync("GET", $"staff/{kind}/8/account", null, ct)).Data!.Value.TryGetProperty("unsent", out _));
+    }
+
     [Fact]
     public async Task A_site_that_is_down_behind_a_CDN_answers_with_an_error_page_and_counts_as_no_line_and_a_save_goes_once()
     {

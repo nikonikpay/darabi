@@ -99,7 +99,16 @@ internal sealed partial class SiteSession : IDisposable
     private JsonElement? WithPending(string path, JsonElement? data)
     {
         // an account the copy could not give alone (the debts written by hand are not in it before plugin 2.32): with something waiting, or with the site away, it is worked out here from its last answer
-        if (data is { } acc && AccountOf().IsMatch(path)) return acc.TryGetProperty("offline", out _) || Queue.Of(_user, Origin).Count > 0 ? FromCopy(path, JsonNode.Parse(acc.GetRawText()) as JsonObject) ?? data : data;
+        if (data is { } acc && AccountOf().IsMatch(path))
+        {
+            var waits = Queue.Of(_user, Origin); if (!acc.TryGetProperty("offline", out _) && waits.Count == 0) return data;
+            var kept = JsonNode.Parse(acc.GetRawText()) as JsonObject; if (kept is null) return data;
+            if (FromCopy(path, kept) is { } worked) return worked;
+            // someone who takes payments but does not see the accounting has no copy to work it out from: the page says that what waits is not in this sum
+            var at = path.Split('/'); string who = at[1] == "suppliers" ? "vendor_id" : "customer_id";
+            if (waits.Any(q => JsonNode.Parse(q.Body) is JsonObject b && b[who]?.ToString() == at[2])) kept["unsent"] = true;
+            return JsonSerializer.SerializeToElement(kept);
+        }
         if (data is not { } d || OneRecord().Match(path) is not { Success: true } m || JsonNode.Parse(d.GetRawText()) is not JsonObject node) return data;
         var mine = Queue.Of(_user, Origin).Where(q => q.Error is null && q.Path == "staff/" + m.Groups[1].Value && JsonNode.Parse(q.Body) is JsonObject b && b["id"]?.ToString() == m.Groups[2].Value).ToList();
         if (mine.Count == 0) return data;
