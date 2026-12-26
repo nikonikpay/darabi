@@ -34,7 +34,7 @@ const ICONS = {
   invoices: 'M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7', payments: 'M4 8h15l-4-4M20 16H5l4 4', cheques: 'M3 6h18v12H3zM6 10h8M6 14h4M14 15l4-4',
   accounts: 'M4 7h16v13H5a1 1 0 0 1-1-1zM4 7l11-3v3M16 13.5h.01', acc: 'M11 4a8 8 0 1 0 9 9h-9zM15 3.5a7 7 0 0 1 5.5 5.5H15z', ledger: 'M5 4h14v16H7a2 2 0 0 1-2-2zM5 18a2 2 0 0 1 2-2h12M9 8h6',
   stock: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9', purchases: 'M3 4h2l2.5 11h10L20 7H6M9 20h.01M17 20h.01', shortages: 'M12 4l9 16H3zM12 10v4M12 17h.01', outbox: 'M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8',
-  stats: 'M4 3v18h17M8 17v-5M12 17V8M16 17v-9', flows: 'M4 4h6v5H4zM14 15h6v5h-6zM7 9v4a4 4 0 0 0 4 4h3', conflicts: 'M7 3v5a4 4 0 0 0 4 4h2a4 4 0 0 1 4 4v5M17 3v5a4 4 0 0 1-4 4h-2a4 4 0 0 0-4 4v5',
+  forms: 'M5 3h14v18H5zM5 8h14M9 12h6M9 16h3M12 8v0', stats: 'M4 3v18h17M8 17v-5M12 17V8M16 17v-9', flows: 'M4 4h6v5H4zM14 15h6v5h-6zM7 9v4a4 4 0 0 0 4 4h3', conflicts: 'M7 3v5a4 4 0 0 0 4 4h2a4 4 0 0 1 4 4v5M17 3v5a4 4 0 0 1-4 4h-2a4 4 0 0 0-4 4v5',
   backup: 'M12 3c4.4 0 8 1.1 8 2.5S16.4 8 12 8 4 6.9 4 5.5 7.6 3 12 3zM4 5.5v13c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5v-13M4 12c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5',
   'sec-day': 'M4 6h16v15H4zM4 10h16M8 3v5M16 3v5', 'sec-shop': 'M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4',
   'sec-sales': 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.2 1.7 3 2 3 .8 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6v2M12 16v2',
@@ -103,11 +103,11 @@ const NAV_GROUPS = [
   ['shop', 'کارگاه', ['#/builds', '#/jobs', '#/ships', '#/reports']],
   ['sales', 'فروش و حسابداری', ['#/customers', '#/invoices', '#/outbox', '#/payments', '#/cheques', '#/accounts', '#/acc', '#/ledger']],
   ['stock', 'انبار', ['#/stock', '#/purchases', '#/shortages']],
-  ['manage', 'مدیریت', ['#/stats', '#/flows', '#/conflicts', '#/backup']],
+  ['manage', 'مدیریت', ['#/stats', '#/flows', '#/forms', '#/conflicts', '#/backup']],
 ];
 /** The menu line a page belongs to ('#/task/5' is under '#/tasks'; '/accounts' is not under '#/acc'). */
 function navOf(path) {
-  const one = { '/customer': '#/customers', '/build': '#/builds', '/job': '#/jobs', '/product': '#/stock', '/purchase': '#/purchases', '/invoice': '#/invoices', '/task': '#/tasks', '/flow': '#/flows' };
+  const one = { '/customer': '#/customers', '/build': '#/builds', '/job': '#/jobs', '/product': '#/stock', '/purchase': '#/purchases', '/invoice': '#/invoices', '/task': '#/tasks', '/flow': '#/flows', '/form': '#/forms' };
   return one['/' + path.split('/')[1]] || '#' + path;
 }
 function drawNav() {
@@ -128,6 +128,7 @@ function drawShell() {
     h('div', { class: 'acts' }, h('button', { class: 'link', onclick: () => settingsDialog() }, 'تنظیمات', h('span', { id: 'updDot', class: 'upddot', hidden: true, title: 'نسخهٔ تازهٔ برنامه آماده است' })), h('button', { class: 'link', onclick: async () => { await bridge.logout(); S.me = null; showLogin(); } }, 'خروج')));
   app.append(h('aside', {}, h('div', { class: 'brand' }, h('span', { class: 'mark' }, 'M'), 'میز کار'), nav, who), h('div', { class: 'col' }, h('header', { class: 'top' }, liveFind(search), syncChip(), quick), h('main', { id: 'main' })));
 }
+
 
 // the top search: from 3 characters the nearest customers, systems and services show under it as one types; Enter still opens an exact number at once
 function liveFind(input) {
@@ -723,7 +724,7 @@ async function viewProduct(id) {
     h('section', { class: 'panel' }, h('h3', {}, 'به چه کسی رفته'), table(['تاریخ', 'مشتری', 'پرونده', 'تعداد', 'قیمت', 'سریال'],
     r.used.map(x => clickRow('#/' + x.kind + '/' + x.id, [h('span', { class: 'lat' }, x.at_j), x.customer_name, (x.kind === 'build' ? 'سیستم ' : 'سرویس ') + x.number, x.qty, x.price != null ? money(x.price) : '—', h('span', { class: 'lat' }, x.serial)])), 'هنوز جایی به کار نرفته است.'))];
   const full = r.lite ? GET('staff/products/' + id) : null;
-  const out = h('div', {}, title(isNew ? 'کالای تازه' : p.name, !isNew && can('stock', 2) ? h('a', { class: 'btn', href: '#/purchase/new?pid=' + p.id }, '+ خرید این کالا') : null, !isNew ? h('button', { type: 'button', class: 'btn', onclick: () => historyDialog('product', p.id, 'stock') }, 'تاریخچه') : null),
+  const out = h('div', {}, title(isNew ? 'کالای تازه' : p.name, !isNew && can('stock', 2) ? h('a', { class: 'btn', href: '#/purchase/new?pid=' + p.id }, '+ خرید این کالا') : null, !isNew ? h('button', { type: 'button', class: 'btn', onclick: () => printForm('product', p, 'برچسب کالا') }, 'چاپ برچسب') : null, !isNew ? h('button', { type: 'button', class: 'btn', onclick: () => historyDialog('product', p.id, 'stock') }, 'تاریخچه') : null),
     full ? later(full, totals, true) : totals(r),
     h('form', { class: 'panel grid', onsubmit: save }, field('نام کالا', f.name, '', 'wide'), field('دسته', f.category), field('برند', f.brand), field('پارت‌نامبر / بارکد', f.sku), field('قیمت فروش', f.sell), f.buy ? field('قیمت خرید', f.buy, 'با هر فاکتور خرید به‌روز می‌شود') : null,
       field('گارانتی (ماه)', f.w), field('نوع گارانتی', f.wt, 'همراه ماه‌ها در صفحهٔ محصول سایت دیده می‌شود'),
@@ -759,7 +760,7 @@ async function viewPurchase(id, q) {
     try { const r = await POST('staff/purchases', body); toast('فاکتور خرید ثبت شد.'); if (isNew) location.hash = '#/purchase/' + r.id; else route(); }
     catch (err) { if (err.status === 409 && err.data && err.data.duplicate) { if (await ask(err.message + ' باز هم ثبت شود؟', 'ثبت کن')) { force = true; save(e); } } else fail(err); }
   };
-  return h('div', {}, title(isNew ? 'فاکتور خرید تازه' : 'فاکتور خرید ' + (u.invoice_no || '#' + u.id)),
+  return h('div', {}, title(isNew ? 'فاکتور خرید تازه' : 'فاکتور خرید ' + (u.invoice_no || '#' + u.id), isNew ? null : h('button', { type: 'button', class: 'btn', onclick: () => printForm('purchase', u, 'فاکتور خرید ' + u.invoice_no) }, 'چاپ')),
     h('form', { class: 'panel grid', onsubmit: save }, field('فروشنده', f.vendor, 'از لیست مشتری‌ها که «فروشنده» دارند'), field('یا فروشندهٔ تازه', f.vnew, 'به لیست مشتری‌ها هم اضافه می‌شود'), field('شمارهٔ فاکتور خرید', f.invoice), field('تاریخ خرید', f.date),
       field('موعد تسویه', f.due, 'اگر این فاکتور موعد دارد؛ چند روز قبلش در داشبورد حسابداری یادآوری می‌شود.'), h('div', { class: 'field' }, h('span', {}, 'وضعیت'), f.settled),
       h('div', { class: 'wide' }, h('label', { class: 'lbl' }, 'کالاها'), items.el), field('یادداشت', f.notes, '', 'wide'), u.total != null ? h('div', { class: 'wide total' }, 'جمع: ', h('b', {}, money(u.total))) : null,

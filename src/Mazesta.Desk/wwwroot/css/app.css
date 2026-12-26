@@ -108,7 +108,7 @@ aside nav a.on { background: var(--sec); }
 main[data-sec] .title h2 { border-inline-start: 6px solid var(--sec); padding-inline-start: 10px; line-height: 1.35; }
 main[data-sec] .panel > h3, main[data-sec] .panel > .title h3 { color: var(--sec); font-size: 15.5px; }
 main[data-sec] .panel { box-shadow: 0 1px 2px #0000000a; }
-main[data-sec] th { background: color-mix(in srgb, var(--sec) 8%, #fff); color: #39424e; border-bottom: 2px solid color-mix(in srgb, var(--sec) 35%, #fff); }
+main[data-sec] th:where(:not(.sheet *)) { background: color-mix(in srgb, var(--sec) 8%, #fff); color: #39424e; border-bottom: 2px solid color-mix(in srgb, var(--sec) 35%, #fff); }
 main[data-sec] .lbl { border-bottom: 1px solid color-mix(in srgb, var(--sec) 25%, #fff); padding-bottom: 2px; }
 header.top { flex-wrap: wrap; } .quick { flex-wrap: wrap; }
 .panel.accent-task { border-inline-start: 4px solid #4b57c9; }

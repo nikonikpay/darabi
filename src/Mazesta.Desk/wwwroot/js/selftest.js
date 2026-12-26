@@ -71,6 +71,10 @@ window.deskSelfTest = async (server, user, pass) => {
     // the intake receipt: its page size, the chosen face, and a ready text made for it
     const printWas = prefs.get().print; setPrint({ tpl: { receipt: { font: 'Tahoma' } }, last: {}, notes: null, shop: {} });
     const pageRule = () => (document.getElementById('printcss') || {}).textContent || '';
+    // the drawn forms: every ready form draws its own section's sample, whole and as text only
+    const lame = Object.entries(SEEDS).flatMap(([k, l]) => l.filter(x => { const n = formSheet(seedForm(x), formSample(k), { extra: [], skip: new Set(), notes: [] }); return !n.textContent.trim() || n.querySelector('.fnone'); }));
+    ok('every ready print form draws', !lame.length, lame.join(','));
+    ok('a form writes its texts as text', !formSheet({ kind: 'addr', page: seedForm('addr').page, rows: [{ cells: [{ w: 100, blocks: [{ t: 'text', text: '<img src=x>' }] }] }] }, formSample('addr'), { extra: [], skip: new Set(), notes: [] }).querySelector('img'));
     printReceipt(gj); const rc = await wait(() => document.querySelector('.modal .sheet.receipt'));
     ok('receipt preview: number, customer, QR, its ready text, an A5 page', !!rc && rc.textContent.includes(no) && rc.textContent.includes('مشتری خودآزمون') && !!rc.querySelector('.qr svg') && rc.textContent.includes(prefs.get().foot) && pageRule().includes('size:148mm 210mm'), pageRule());
     ok('the chosen print font reaches the receipt', rc && /^"?Tahoma/.test(getComputedStyle(rc).fontFamily), rc && getComputedStyle(rc).fontFamily);

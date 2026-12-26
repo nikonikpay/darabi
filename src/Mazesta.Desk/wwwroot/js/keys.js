@@ -1,5 +1,5 @@
 // The hand never has to leave the keyboard: Ctrl+K searches, Ctrl+S saves the form (or the dialog) in front, the arrows walk through a list; and a half-filled form is not lost by a stray click.
-const REC = /^\/(customer|build|job|product|purchase|invoice|task|flow)\/(new|\d+)$/;
+const REC = /^\/(customer|build|job|product|purchase|invoice|task|flow|form)\/(new|\w+)$/;
 /** A search waits for a pause in the typing: short when this PC answers, longer when every answer is a request to the site. */
 const soon = f => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => f(...a), SYNC.on ? 90 : 300); }; };
 const minChars = () => SYNC.on ? 2 : 3;

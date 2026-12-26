@@ -272,7 +272,7 @@ async function paymentDialog(o) {
     b.append(h('div', { class: 'grid' }, field('نوع', dir), field('طرف حساب', party), h('div', { class: 'wide' }, boxes.customer, boxes.vendor, boxes.expense), field('مبلغ (تومان)', amount, amountWords), field('روش', method),
       destBox, h('div', { class: 'wide' }, chequeBox), accField, field('تاریخ', at), txField, field('شرح', notes), sureBox, expl, viaList),
       h('div', { class: 'row end' }, old && can('accounting', 2) ? h('button', { class: 'btn', onclick: async () => { if (await ask('این پرداخت پاک شود؟', 'پاک کن')) { try { await POST('staff/payments/delete', { id: old.id }); close(); toast('پاک شد.'); route(); } catch (e) { fail(e); } } } }, 'حذف') : null,
-        h('button', { class: 'btn', onclick: close }, 'انصراف'), ok));
+        old ? h('button', { class: 'btn', onclick: () => { close(); printForm('payment', old, (old.direction === 'in' ? 'رسید دریافت' : 'رسید پرداخت')); } }, 'چاپ رسید') : null, h('button', { class: 'btn', onclick: close }, 'انصراف'), ok));
     b.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); save(); } });
     show(); loadInvoices(old && old.customer_id ? { id: old.customer_id } : o.customer);
   }, true);
@@ -389,7 +389,7 @@ function shipAddressDialog(v) {
 async function printAddress(v, shop) {
   if (!shop) { try { shop = (await GET('staff/outbox')).shop; } catch (e) { shop = {}; } }
   const s = Object.assign({}, shopInfo(), shop && shop.name ? shop : {}), to = Object.assign({ name: v.customer_name, mobile: v.customer_mobile, address: v.customer_address }, Object.fromEntries(Object.entries(v.ship_to || {}).filter(([, x]) => x)));
-  printWindow('برچسب آدرس فاکتور ' + (v.no || ''), { kind: 'addr', keys: ['addr'], build: () => h('div', { class: 'addrlabel' },
+  printWindow('برچسب آدرس فاکتور ' + (v.no || ''), { kind: 'addr', keys: ['addr'], forms: { addr: { v, s, to } }, build: () => h('div', { class: 'addrlabel' },
     h('div', { class: 'from' }, h('small', {}, 'فرستنده'), h('b', {}, s.name || ''), h('div', {}, s.address || ''), h('div', { class: 'n' }, s.phone || '')),
     h('div', { class: 'to' }, h('small', {}, 'گیرنده'), h('div', { class: 'where' }, to.province ? h('span', { class: 'prov' }, to.province) : null, to.city ? h('span', { class: 'city' }, to.city) : null),
       h('div', { class: 'who' }, to.name || ''), h('div', { class: 'tel n' }, to.mobile || ''), h('div', { class: 'addr' }, to.address || ''), to.postcode ? h('div', { class: 'post' }, 'کد پستی: ', h('span', { class: 'n' }, to.postcode)) : null)) });
@@ -422,7 +422,7 @@ async function accountSection(c) {
   const remove = async x => { if (!await ask('«' + x.text + '» به مبلغ ' + money(x.debit || x.credit) + ' پاک شود؟', 'پاک کن')) return; try { await POST('staff/dues/delete', { id: x.id }); toast('پاک شد.'); route(); } catch (e) { fail(e); } };
   const sec = h('section', { class: 'panel' }, h('div', { class: 'title' }, h('h3', {}, 'حساب مشتری'),
     h('div', { class: 'row' }, state(), r.site ? pill('حساب سایت: ' + r.site.login) : null,
-      can('accounting', 2) ? h('a', { class: 'btn', href: '#/invoice/new?cid=' + c.id }, '+ فاکتور') : null, can('accounting', 2) || can('payments', 2) ? h('button', { class: 'btn primary', onclick: () => paymentDialog({ customer: c, direction: 'in', invoices: r.invoices }) }, '+ واریزی') : null)),
+      can('accounting', 2) ? h('a', { class: 'btn', href: '#/invoice/new?cid=' + c.id }, '+ فاکتور') : null, h('button', { class: 'btn', onclick: () => printForm('account', { c, r }, 'صورت‌حساب ' + c.name) }, 'چاپ صورت‌حساب'), can('accounting', 2) || can('payments', 2) ? h('button', { class: 'btn primary', onclick: () => paymentDialog({ customer: c, direction: 'in', invoices: r.invoices }) }, '+ واریزی') : null)),
     table(['تاریخ', 'شرح', 'بدهکار', 'بستانکار', 'مانده'], r.ledger.map(x => h('tr', { class: (accountGo(x, r) ? 'click' : '') + (x.dead ? ' muted' : ''), onclick: () => { const go = accountGo(x, r); if (go) go(); } },
       h('td', { class: 'lat' }, x.at_j), h('td', {}, x.ref === 'due' ? [pill(x.type), ' ', x.text, can('accounting', 2) ? [' ', h('button', { type: 'button', class: 'btn sm', onclick: () => remove(x) }, 'حذف')] : null] : x.text), h('td', {}, x.debit ? money(x.debit) : ''), h('td', {}, x.credit ? money(x.credit) : ''), h('td', {}, money(x.balance)))), 'گردش مالی ثبت نشده است.'));
   const out = h('div', {}, sec), got = r.received;   // money customers paid into this person's account for us: how many, how much, from whom and how (from plugin 2.28)

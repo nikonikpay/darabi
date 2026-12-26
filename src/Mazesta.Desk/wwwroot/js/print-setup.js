@@ -3,16 +3,21 @@
 const SHOP_FIELDS = [['name', 'نام فروشگاه'], ['slogan', 'زیر نام (فعالیت یا شعار)'], ['phone', 'تلفن'], ['web', 'وب‌سایت'], ['address', 'نشانی', 'wide'], ['postal', 'کد پستی'], ['nid', 'شناسه / کد ملی'], ['eco', 'کد اقتصادی'], ['reg', 'شمارهٔ ثبت'],
   ['pay', 'اطلاعات واریز (کارت یا شبا و به نام چه کسی)', 'wide'], ['foot', 'متن پایین فاکتور', 'wide']];
 
-/** A picture made small enough to keep on this PC and to print sharply (at most 600 dots on its long side). */
-function smallImage(file) {
+/** A picture made small enough to keep on this PC and to print sharply (at most 600 dots on its long side); `limit`: the most letters its text may have, for one that goes inside a form. */
+function smallImage(file, limit) {
   return new Promise((res, rej) => {
     const r = new FileReader(); r.onerror = () => rej(new Error('فایل خوانده نشد.'));
     r.onload = () => {
       const img = new Image(); img.onerror = () => rej(new Error('این فایل تصویر نیست.'));
       img.onload = () => {
-        const k = Math.min(1, 600 / Math.max(img.width, img.height)), c = document.createElement('canvas');
-        c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k)); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-        res(c.toDataURL('image/png'));
+        for (const long of [600, 420, 300, 200, 120]) {
+          const k = Math.min(1, long / Math.max(img.width, img.height)), c = document.createElement('canvas'), g = c.getContext('2d');
+          c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k)); g.drawImage(img, 0, 0, c.width, c.height);
+          const png = c.toDataURL('image/png'); if (!limit || png.length <= limit) return res(png);
+          g.globalCompositeOperation = 'destination-over'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);   // a photo is far smaller as JPEG, which has no see-through parts
+          const jpg = c.toDataURL('image/jpeg', .85); if (jpg.length <= limit) return res(jpg);
+        }
+        rej(new Error('این تصویر برای فرم بزرگ است؛ تصویر ساده‌تری انتخاب کنید.'));
       };
       img.src = r.result;
     };
