@@ -652,7 +652,7 @@
   <data name="Tools_Sfc" xml:space="preserve"><value>Check system files (SFC)</value></data>
   <data name="Tools_DismScan" xml:space="preserve"><value>Check component store (DISM)</value></data>
   <data name="Tools_DismRestore" xml:space="preserve"><value>Repair component store (DISM)</value></data>
-  <data name="Tools_Windows" xml:space="preserve"><value>Windows settings</value></data>
+  <data name="Tools_Windows" xml:space="preserve"><value>Clean up Windows</value></data>
   <data name="Tools_DiskCleanup" xml:space="preserve"><value>Open Disk Cleanup</value></data>
   <data name="Tools_WindowsUpdate" xml:space="preserve"><value>Open Windows Update</value></data>
   <data name="Tools_PageFileSettings" xml:space="preserve"><value>Open virtual memory settings</value></data>
@@ -1098,7 +1098,7 @@ The reason was saved in this file; send it to Mazesta:
   <data name="Notify_Test_Title" xml:space="preserve"><value>Mazesta: test failed</value></data>
   <data name="Notify_TestFailed" xml:space="preserve"><value>{0} failed. The details are on the Tests page.</value></data>
   <data name="Tools_Repair_Sub" xml:space="preserve"><value>Windows' own file and component-store checks, with their real output</value></data>
-  <data name="Tools_Windows_Sub" xml:space="preserve"><value>Opened in Windows' own windows</value></data>
+  <data name="Tools_Windows_Sub" xml:space="preserve"><value>Temporary files, a stuck Windows Update, and Windows' own tools</value></data>
   <data name="Tools_Working" xml:space="preserve"><value>Working…</value></data>
   <data name="Tools_State_On" xml:space="preserve"><value>On</value></data>
   <data name="Tools_State_Off" xml:space="preserve"><value>Off</value></data>
@@ -4196,7 +4196,7 @@ Cancel: stop.</value></data>
   <data name="Help_NetFix_Title" xml:space="preserve"><value>Finds where the internet stops (adapter, router, internet, DNS, a web page, proxy) without changing anything, then offers the usual repairs: clear the proxy, set the DNS, empty the DNS cache, reset the network.</value></data>
   <data name="Help_Bsod_Title" xml:space="preserve"><value>The blue screens Windows recorded, with the stop code, its name and the likely causes to check. Reading changes nothing. “Test the related hardware” ticks the tests for those causes on the Tests page and runs them.</value></data>
   <data name="Help_Tools_Repair" xml:space="preserve"><value>Windows' own repair tools: SFC checks and fixes the system files, DISM checks and fixes the store SFC repairs from. Their real output is shown under the buttons.</value></data>
-  <data name="Help_Tools_Windows" xml:space="preserve"><value>Opens Windows' Disk Cleanup and Windows Update.</value></data>
+  <data name="Help_Tools_Windows" xml:space="preserve"><value>Deletes temporary files (%TEMP%), error reports and caches, shows what each one holds and what stayed because it was in use. “Reset the Windows Update cache” fixes an update that never finishes; it empties the update history list and needs a restart.</value></data>
   <data name="Help_Tools_Hib_Title" xml:space="preserve"><value>Hibernation and Fast Startup, each turned on or off on its own. Hibernation off frees about as much disk as the RAM; Fast Startup off makes every shutdown a full one.</value></data>
   <data name="Help_Tools_Vm_Title" xml:space="preserve"><value>The virtual memory (page file): managed by Windows, a size you set on a drive, or none. It applies after a restart.</value></data>
   <data name="Help_Tools_Hosts_Title" xml:space="preserve"><value>Edit Windows' hosts file (names resolved before DNS). Every line is checked, the previous file is kept as a backup and the DNS cache is flushed after saving.</value></data>
@@ -5380,4 +5380,43 @@ Cancel: stop.</value></data>
   <data name="Bsod_Tests_Which" xml:space="preserve"><value>Tests for this code: {0}</value></data>
   <data name="Bsod_NoTest" xml:space="preserve"><value>The usual causes of this code have no hardware test in the app; check the items above by hand.</value></data>
   <data name="Bsod_Test_Busy" xml:space="preserve"><value>The tests could not start: a test or a benchmark is already running.</value></data>
+  <data name="Clean_Temp" xml:space="preserve"><value>Delete temporary files</value></data>
+  <data name="Clean_Run" xml:space="preserve"><value>Clean the ticked items</value></data>
+  <data name="Clean_usertemp" xml:space="preserve"><value>Your temporary files (%TEMP%)</value></data>
+  <data name="Clean_usertemp_Note" xml:space="preserve"><value>What programs leave behind. Files in use stay.</value></data>
+  <data name="Clean_wintemp" xml:space="preserve"><value>Windows temporary files</value></data>
+  <data name="Clean_wintemp_Note" xml:space="preserve"><value>The Windows\Temp folder.</value></data>
+  <data name="Clean_wer" xml:space="preserve"><value>Error reports</value></data>
+  <data name="Clean_wer_Note" xml:space="preserve"><value>Windows Error Reporting's saved reports. Blue screen dumps are kept.</value></data>
+  <data name="Clean_shader" xml:space="preserve"><value>DirectX shader cache</value></data>
+  <data name="Clean_shader_Note" xml:space="preserve"><value>Games rebuild it on their next start.</value></data>
+  <data name="Clean_delivery" xml:space="preserve"><value>Delivery Optimization files</value></data>
+  <data name="Clean_delivery_Note" xml:space="preserve"><value>Copies of updates kept to share with other computers.</value></data>
+  <data name="Clean_components" xml:space="preserve"><value>Old Windows components</value></data>
+  <data name="Clean_components_Note" xml:space="preserve"><value>DISM removes versions replaced by updates. Takes several minutes.</value></data>
+  <data name="Clean_recycle" xml:space="preserve"><value>Recycle Bin</value></data>
+  <data name="Clean_recycle_Note" xml:space="preserve"><value>Your own deleted files; after this they cannot be brought back.</value></data>
+  <data name="Clean_Recycle_Confirm" xml:space="preserve"><value>Empty the Recycle Bin?
+The files in it are deleted for good.</value></data>
+  <data name="Clean_NoneTicked" xml:space="preserve"><value>Nothing is ticked.</value></data>
+  <data name="Clean_Done" xml:space="preserve"><value>{0} freed, {1} files removed.</value></data>
+  <data name="Clean_Done_NoSize" xml:space="preserve"><value>Done. Windows does not say how much was freed.</value></data>
+  <data name="Clean_Kept" xml:space="preserve"><value>{0} items in use or protected stayed.</value></data>
+  <data name="Clean_Total" xml:space="preserve"><value>Finished. {0} freed (of the items whose size is known).</value></data>
+  <data name="Update_Title" xml:space="preserve"><value>A Windows update that will not finish</value></data>
+  <data name="Update_Note" xml:space="preserve"><value>For when Windows keeps asking to restart and update and it never completes: stops the update services, sets the download store (SoftwareDistribution and catroot2) aside so Windows builds new ones, and starts the services again.</value></data>
+  <data name="Update_Reset" xml:space="preserve"><value>Reset the Windows Update cache</value></data>
+  <data name="Update_Reset_Confirm" xml:space="preserve"><value>Reset the Windows Update cache?
+Downloaded updates are removed and the update history list will be empty. Installed updates stay. A restart is needed afterwards.</value></data>
+  <data name="Update_Reset_Busy" xml:space="preserve"><value>Windows seems to be installing an update right now (TiWorker is running). If it is really progressing, wait for it.</value></data>
+  <data name="Update_Reset_Done" xml:space="preserve"><value>The update cache was reset. Restart the computer, then check for updates.</value></data>
+  <data name="Update_Reset_Failed" xml:space="preserve"><value>The reset did not complete; see the steps below. Restarting and trying again often helps.</value></data>
+  <data name="Update_Step_stop" xml:space="preserve"><value>Stop service</value></data>
+  <data name="Update_Step_rename" xml:space="preserve"><value>Set aside folder</value></data>
+  <data name="Update_Step_queue" xml:space="preserve"><value>Remove download queue file</value></data>
+  <data name="Update_Step_start" xml:space="preserve"><value>Start service</value></data>
+  <data name="Update_Step_old" xml:space="preserve"><value>Delete an earlier backup</value></data>
+  <data name="Update_Restart" xml:space="preserve"><value>Restart now</value></data>
+  <data name="Update_Restart_Confirm" xml:space="preserve"><value>Restart the computer now?
+Save your work first.</value></data>
 </root>

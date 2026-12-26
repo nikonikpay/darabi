@@ -9,7 +9,7 @@ public class AppGuideLexiconTests
     [Theory]
     [InlineData("راهنما", "help"), InlineData("آموزش برنامه", "help"), InlineData("پیام ها", "messages"), InlineData("سرعت دانلود", "benchmarks"), InlineData("پیام جدید دارم؟", "messages"),
      InlineData("زبان برنامه رو انگلیسی کن", "settings"), InlineData("ولتاژ گرافیک رو کم کن", "tuning"), InlineData("پلن پرفورمنس رو فعال کن", "play"),
-     InlineData("پاکسازی ویندوز", "tools"), InlineData("اینترنت وصل نیست", "tools"), InlineData("یه برنامه رو بلاک کن", "shield"), InlineData("تله متری ویندوز رو خاموش کن", "tweaks"),
+     InlineData("پاکسازی ویندوز", "tools"), InlineData("آپدیت ویندوز گیر کرده", "tools"), InlineData("پاک کردن temp", "tools"),InlineData("اینترنت وصل نیست", "tools"), InlineData("یه برنامه رو بلاک کن", "shield"), InlineData("تله متری ویندوز رو خاموش کن", "tweaks"),
      InlineData("ویندوز آپدیت رو خاموش کن", "updates"), InlineData("برنامه رو آپدیت کن", "appupdate"), InlineData("رنگ رم ها رو قرمز کن", "lights"), InlineData("نور سیستم رو خاموش کن", "lights"),
      InlineData("نمودار فن گرافیک رو میخوام", "tuning"), InlineData("فن رو نشونم بده", "fans"), InlineData("صفحه حالت بازی", "play"), InlineData("ایکس ام پی رو فعال کنم", "tuning"), InlineData("تاریخچه دما", "monitoring"), InlineData("نتیجه بررسی دستی رو بفرست به فرم سرویس", "checks"), InlineData("پورت usb ها رو تست کن", "checks"), InlineData("نمایشگر کولر دیپ کول کار نمیکنه", "lights"), InlineData("صفحه کولر رو بچرخون", "lights"), InlineData("میخوام گیف روی کولر بزارم", "lights"), InlineData("عکس کولر رو عوض کن", "lights"),
      InlineData("خروجی pdf از مشخصات بگیر", "system"), InlineData("مشخصات سیستم رو pdf کن", "system"),

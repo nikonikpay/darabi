@@ -652,7 +652,7 @@
   <data name="Tools_Sfc" xml:space="preserve"><value>بررسی فایل‌های سیستم (SFC)</value></data>
   <data name="Tools_DismScan" xml:space="preserve"><value>بررسی منبع اجزای ویندوز (DISM)</value></data>
   <data name="Tools_DismRestore" xml:space="preserve"><value>تعمیر منبع اجزای ویندوز (DISM)</value></data>
-  <data name="Tools_Windows" xml:space="preserve"><value>تنظیمات ویندوز</value></data>
+  <data name="Tools_Windows" xml:space="preserve"><value>پاک‌سازی ویندوز</value></data>
   <data name="Tools_DiskCleanup" xml:space="preserve"><value>باز کردن پاک‌سازی دیسک</value></data>
   <data name="Tools_WindowsUpdate" xml:space="preserve"><value>باز کردن Windows Update</value></data>
   <data name="Tools_PageFileSettings" xml:space="preserve"><value>باز کردن تنظیمات حافظه‌ی مجازی</value></data>
@@ -1098,7 +1098,7 @@
   <data name="Notify_Test_Title" xml:space="preserve"><value>مازستا: آزمون ناموفق</value></data>
   <data name="Notify_TestFailed" xml:space="preserve"><value>آزمون «{0}» ناموفق بود. جزئیات در صفحهٔ آزمون‌ها است.</value></data>
   <data name="Tools_Repair_Sub" xml:space="preserve"><value>بررسی و تعمیر فایل‌های سیستمی با ابزارهای خود ویندوز، با خروجی واقعی آن‌ها</value></data>
-  <data name="Tools_Windows_Sub" xml:space="preserve"><value>در پنجره‌های خود ویندوز باز می‌شوند</value></data>
+  <data name="Tools_Windows_Sub" xml:space="preserve"><value>فایل‌های موقت، آپدیت گیرکرده و ابزارهای خود ویندوز</value></data>
   <data name="Tools_Working" xml:space="preserve"><value>در حال انجام…</value></data>
   <data name="Tools_State_On" xml:space="preserve"><value>روشن</value></data>
   <data name="Tools_State_Off" xml:space="preserve"><value>خاموش</value></data>
@@ -4196,7 +4196,7 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Help_NetFix_Title" xml:space="preserve"><value>پیدا می‌کند اینترنت کجا قطع است (کارت شبکه، مودم، اینترنت، DNS، صفحه‌ی وب، پراکسی) بدون اینکه چیزی را تغییر دهد، بعد تعمیرهای رایج را پیشنهاد می‌کند: پاک کردن پراکسی، تنظیم DNS، خالی کردن کش DNS و ریست شبکه.</value></data>
   <data name="Help_Bsod_Title" xml:space="preserve"><value>صفحه‌های آبی که ویندوز ثبت کرده، با کد خطا، نامش و علت‌های احتمالی برای بررسی. خواندن چیزی را تغییر نمی‌دهد. دکمهٔ «تست و عیب‌یابی سخت‌افزار» تست‌های مربوط به همان علت‌ها را در صفحهٔ تست‌ها تیک می‌زند و اجرا می‌کند.</value></data>
   <data name="Help_Tools_Repair" xml:space="preserve"><value>ابزارهای تعمیر خود ویندوز: SFC فایل‌های سیستمی را بررسی و تعمیر می‌کند و DISM مخزنی را که SFC از آن تعمیر می‌کند. خروجی واقعی‌شان زیر دکمه‌ها نمایش داده می‌شود.</value></data>
-  <data name="Help_Tools_Windows" xml:space="preserve"><value>پاک‌سازی دیسک و Windows Update را در پنجره‌ی خود ویندوز باز می‌کند.</value></data>
+  <data name="Help_Tools_Windows" xml:space="preserve"><value>فایل‌های موقت (%TEMP%)، گزارش‌های خطا و کش‌ها را پاک می‌کند و حجم هر مورد و آنچه چون در حال استفاده بود ماند را نشان می‌دهد. «پاک کردن کش آپدیت ویندوز» برای آپدیتی است که هیچ‌وقت تمام نمی‌شود؛ فهرست تاریخچهٔ آپدیت‌ها خالی می‌شود و ریستارت لازم است.</value></data>
   <data name="Help_Tools_Hib_Title" xml:space="preserve"><value>هایبرنیت و Fast Startup، هر کدام جدا خاموش و روشن می‌شود. خاموش کردن هایبرنیت تقریباً به اندازه‌ی رم فضای دیسک آزاد می‌کند؛ خاموش کردن Fast Startup هر خاموش کردن را کامل می‌کند.</value></data>
   <data name="Help_Tools_Vm_Title" xml:space="preserve"><value>حافظه‌ی مجازی (Page File): مدیریت با ویندوز، اندازه‌ی دلخواه روی یک درایو، یا بدون آن. بعد از ری‌استارت اعمال می‌شود.</value></data>
   <data name="Help_Tools_Hosts_Title" xml:space="preserve"><value>ویرایش فایل hosts ویندوز (نام‌هایی که قبل از DNS پیدا می‌شوند). همه‌ی خطوط بررسی می‌شوند، نسخه‌ی قبلی پشتیبان گرفته می‌شود و بعد از ذخیره کش DNS خالی می‌شود.</value></data>
@@ -5380,4 +5380,43 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Bsod_Tests_Which" xml:space="preserve"><value>تست‌های مربوط به این کد: {0}</value></data>
   <data name="Bsod_NoTest" xml:space="preserve"><value>علت‌های رایج این کد آزمون سخت‌افزاری در برنامه ندارند؛ موارد بالا را دستی بررسی کنید.</value></data>
   <data name="Bsod_Test_Busy" xml:space="preserve"><value>تست شروع نشد: الان تست یا بنچمارک دیگری در حال اجراست.</value></data>
+  <data name="Clean_Temp" xml:space="preserve"><value>پاک کردن Temp</value></data>
+  <data name="Clean_Run" xml:space="preserve"><value>پاک‌سازی موارد تیک‌خورده</value></data>
+  <data name="Clean_usertemp" xml:space="preserve"><value>فایل‌های موقت کاربر (%TEMP%)</value></data>
+  <data name="Clean_usertemp_Note" xml:space="preserve"><value>آنچه برنامه‌ها جا می‌گذارند. فایل‌های در حال استفاده می‌مانند.</value></data>
+  <data name="Clean_wintemp" xml:space="preserve"><value>فایل‌های موقت ویندوز</value></data>
+  <data name="Clean_wintemp_Note" xml:space="preserve"><value>پوشهٔ Windows\Temp.</value></data>
+  <data name="Clean_wer" xml:space="preserve"><value>گزارش‌های خطا</value></data>
+  <data name="Clean_wer_Note" xml:space="preserve"><value>گزارش‌های ذخیره‌شدهٔ Windows Error Reporting. فایل‌های dump صفحهٔ آبی نگه داشته می‌شوند.</value></data>
+  <data name="Clean_shader" xml:space="preserve"><value>کش شیدر DirectX</value></data>
+  <data name="Clean_shader_Note" xml:space="preserve"><value>بازی‌ها در اجرای بعد دوباره می‌سازندش.</value></data>
+  <data name="Clean_delivery" xml:space="preserve"><value>فایل‌های Delivery Optimization</value></data>
+  <data name="Clean_delivery_Note" xml:space="preserve"><value>نسخه‌هایی از آپدیت‌ها که برای دادن به کامپیوترهای دیگر نگه داشته می‌شود.</value></data>
+  <data name="Clean_components" xml:space="preserve"><value>اجزای قدیمی ویندوز</value></data>
+  <data name="Clean_components_Note" xml:space="preserve"><value>DISM نسخه‌هایی را که آپدیت‌ها جایشان را گرفته‌اند برمی‌دارد. چند دقیقه طول می‌کشد.</value></data>
+  <data name="Clean_recycle" xml:space="preserve"><value>سطل زباله</value></data>
+  <data name="Clean_recycle_Note" xml:space="preserve"><value>فایل‌هایی که خودتان حذف کرده‌اید؛ بعد از این برنمی‌گردند.</value></data>
+  <data name="Clean_Recycle_Confirm" xml:space="preserve"><value>سطل زباله خالی شود؟
+فایل‌های داخلش برای همیشه حذف می‌شوند.</value></data>
+  <data name="Clean_NoneTicked" xml:space="preserve"><value>هیچ موردی تیک نخورده است.</value></data>
+  <data name="Clean_Done" xml:space="preserve"><value>{0} آزاد شد، {1} فایل حذف شد.</value></data>
+  <data name="Clean_Done_NoSize" xml:space="preserve"><value>انجام شد. ویندوز مقدار آزادشده را نمی‌گوید.</value></data>
+  <data name="Clean_Kept" xml:space="preserve"><value>{0} مورد که در حال استفاده یا محافظت‌شده بود ماند.</value></data>
+  <data name="Clean_Total" xml:space="preserve"><value>تمام شد. {0} آزاد شد (از مواردی که حجمشان معلوم است).</value></data>
+  <data name="Update_Title" xml:space="preserve"><value>آپدیت ویندوز گیر کرده</value></data>
+  <data name="Update_Note" xml:space="preserve"><value>برای وقتی که ویندوز مدام می‌گوید «ریستارت و آپدیت» و هیچ‌وقت کامل نمی‌شود: سرویس‌های آپدیت را متوقف می‌کند، انبار دانلود (SoftwareDistribution و catroot2) را کنار می‌گذارد تا ویندوز از نو بسازد، و سرویس‌ها را دوباره روشن می‌کند.</value></data>
+  <data name="Update_Reset" xml:space="preserve"><value>پاک کردن کش آپدیت ویندوز</value></data>
+  <data name="Update_Reset_Confirm" xml:space="preserve"><value>کش آپدیت ویندوز پاک شود؟
+آپدیت‌های دانلودشده حذف می‌شوند و فهرست تاریخچهٔ آپدیت‌ها خالی می‌شود. آپدیت‌های نصب‌شده می‌مانند. بعدش ریستارت لازم است.</value></data>
+  <data name="Update_Reset_Busy" xml:space="preserve"><value>به نظر می‌رسد ویندوز همین الان در حال نصب آپدیت است (TiWorker در حال اجراست). اگر واقعاً پیش می‌رود صبر کنید.</value></data>
+  <data name="Update_Reset_Done" xml:space="preserve"><value>کش آپدیت پاک شد. کامپیوتر را ریستارت کنید و بعد آپدیت‌ها را بررسی کنید.</value></data>
+  <data name="Update_Reset_Failed" xml:space="preserve"><value>پاک کردن کامل نشد؛ مراحل زیر را ببینید. معمولاً ریستارت و تلاش دوباره جواب می‌دهد.</value></data>
+  <data name="Update_Step_stop" xml:space="preserve"><value>توقف سرویس</value></data>
+  <data name="Update_Step_rename" xml:space="preserve"><value>کنار گذاشتن پوشهٔ</value></data>
+  <data name="Update_Step_queue" xml:space="preserve"><value>حذف فایل صف دانلود</value></data>
+  <data name="Update_Step_start" xml:space="preserve"><value>روشن کردن سرویس</value></data>
+  <data name="Update_Step_old" xml:space="preserve"><value>حذف نسخهٔ پشتیبان قدیمی</value></data>
+  <data name="Update_Restart" xml:space="preserve"><value>ریستارت کن</value></data>
+  <data name="Update_Restart_Confirm" xml:space="preserve"><value>کامپیوتر همین الان ریستارت شود؟
+اول کارهایتان را ذخیره کنید.</value></data>
 </root>

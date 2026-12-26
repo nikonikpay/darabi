@@ -361,6 +361,10 @@ export async function call(m, p, emit) {
     case "site.pair": return { hasKey: false, busy: false, error: null, api: "www.dfmrendering.com", pairCode: p.cmd === "cancel" ? null : "4F9A2C", status: null, unsent: 3, shareLink: null };
     case "site.share": await new Promise((r) => setTimeout(r, 600)); return { ok: true, link: "https://www.dfmrendering.com/?mazesta_share=0123456789abcdef01234567", rows: 9 };
     case "crashes.test": return true;
+    case "clean.scan": return { temp: "C:\\Users\\user\\AppData\\Local\\Temp\\", servicing: false, items: [{ id: "usertemp", bytes: 1530000000 }, { id: "wintemp", bytes: 210000000 }, { id: "wer", bytes: 5400000 }, { id: "shader", bytes: 88000000 }, { id: "delivery", bytes: null }, { id: "components", bytes: null }, { id: "recycle", bytes: 0 }] };
+    case "clean.run": await new Promise((r) => setTimeout(r, 700)); return { results: p.ids.map((id) => ({ id, bytes: id === "delivery" || id === "components" ? null : 120000000, deleted: 340, kept: 12, error: null })) };
+    case "clean.updates": await new Promise((r) => setTimeout(r, 900)); return { done: true, steps: [{ id: "stop", name: "wuauserv", error: null }, { id: "rename", name: "SoftwareDistribution", error: null }, { id: "rename", name: "catroot2", error: null }, { id: "start", name: "wuauserv", error: null }] };
+    case "clean.restart": return { error: null };
     case "crashes.read": await new Promise((r) => setTimeout(r, 500)); return { total: 2, dumpFiles: 2, dumpsReadable: true, logReadable: true, logSince: "2026/06/12 09:10", powerLosses: 3, lastPowerLoss: "2026/09/21 22:14", powerLossTimes: [],
       crashes: [
         { at: "2026/09/30 21:42", atIsRestart: false, code: "0x00000124", tests: ["تست فشار پردازنده"], name: "WHEA_UNCORRECTABLE_ERROR", parameters: ["0x0", "0xFFFF9A0C5E2F4028", "0xBE000000", "0x800400"], parametersMean: strings.Bsod_Params_Whea, notes: [strings.Bsod_Note_Whea_Mce],

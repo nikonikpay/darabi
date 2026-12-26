@@ -126,7 +126,7 @@ public static class AppGuide
         T("tools", "convert", "Files_Convert_Title", "turns pictures (JPG, PNG, WebP, HEIC, TIFF...), PDF pages and Photoshop files (PSD, PSB) into JPG, PNG or PDF on this PC, resized too when a longest side is chosen, a new file beside each; also in Explorer's right-click menu and the tray menu", null),
         T("tools", "color", "Files_Color_Title", "picks a colour from anywhere on the screen with a magnifier (button, tray menu, or Win+Shift+C anywhere even with the app closed; Ctrl+Alt+C when PowerToys holds that); HEX copied and a small window shows RGB, HSL, shades and the last 20 colours", null),
         T("tools", "locks", "Files_Lock_Title", "which program holds a file or folder open (when Windows will not delete, move or rename it), and closing that program", null),
-        T("tools", "cleanup", "Tools_Windows", "Disk Cleanup and Windows Update's window", null),
+        T("tools", "cleanup", "Tools_Windows", "deletes temporary files (%TEMP%, Windows Temp), error reports and caches, resets a stuck Windows Update's cache, and opens Disk Cleanup and Windows Update", null),
         P("tweaks", "Nav_Tweaks", "Windows tweaks (telemetry, widgets, background apps) and preferences, each undoable"),
         P("wallpaper", "Nav_Wallpaper", "live wallpaper: the user's own videos, GIFs and pictures behind the desktop icons, one for all screens, one per screen or one stretched over all; fit, volume, speed, changing every few minutes; it pauses when covered, on battery and while a test or benchmark runs"),
         T("wallpaper", "screens", "Wp_Screens_Title", "which screen shows which wallpaper and whether it is playing or why it is paused (several monitors)", null),
