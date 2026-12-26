@@ -1032,7 +1032,7 @@ body.popout .chart { height: 100%; min-height: 120px; }
 .ov-arrows .icon-btn { width: 26px; height: 26px; }
 .ov-arrows .icon-btn svg { width: 14px; height: 14px; }
 .ov-arrows .icon-btn.up svg { transform: rotate(180deg); }
-.dragging { opacity: 0.4; }
+.dragging { opacity: 0.35; outline: 1.5px dashed var(--hue, currentColor); outline-offset: -1px; }
 .drop-before { box-shadow: 0 -3px 0 0 var(--hue); } .drop-after { box-shadow: 0 3px 0 0 var(--hue); }
 .ov-order .chart-empty { margin: 0; }
 .ov-split:has(.ov-preview.cols) { grid-template-columns: minmax(0, 1fr) minmax(300px, 460px); }

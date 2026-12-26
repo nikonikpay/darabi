@@ -33,7 +33,7 @@ public sealed class OverlayWindow : Form
     public event Action<string, string>? Moved;
     // What the picture holds and where (dips), the pixels per dip it was drawn at, and the picture itself before the mode's marks: a hover only paints the marks again.
     private readonly List<OverlayRenderer.Spot> _spots = []; private float _size = 1; private Bitmap? _panel; private Point _at;
-    private OverlayRenderer.Spot? _hot, _held, _target; private Point _downAt; private bool _dragging, _cross;
+    private OverlayRenderer.Spot? _hot, _held, _target; private Point _downAt, _dragAt; private bool _dragging, _cross;
 
     public OverlayWindow(OverlayViewModel vm, bool rtl)
     {
@@ -134,8 +134,8 @@ public sealed class OverlayWindow : Form
         if (_held is { } held)
         {
             if (!_dragging && Math.Abs(e.X - _downAt.X) + Math.Abs(e.Y - _downAt.Y) < 6) return;
-            var over = DropOn(held, e.Location); if (_dragging && over == _target) return;
-            _dragging = true; _target = over; Compose(); return;
+            // Every step is drawn (Windows itself joins the moves that come while one is being drawn): the box follows the pointer.
+            _dragging = true; _dragAt = e.Location; _target = DropOn(held, e.Location); Compose(); return;
         }
         _x = MousePosition.X - _grab.X; _y = MousePosition.Y - _grab.Y; _at = new Point(_x.Value, _y.Value);
         SetWindowPos(Handle, 0, _x.Value, _y.Value - _panelOff, 0, 0, SwpNoSize | SwpNoActivate | SwpNoOwnerZOrder);
@@ -146,7 +146,28 @@ public sealed class OverlayWindow : Form
     {
         var part = PartOf(held.Id);
         if (!held.IsPart && SpotAt(p) is { IsPart: false } near && PartOf(near.Id) == part) return near.Id != held.Id && Movable(near) ? near : null;
-        return SpotAt(p, parts: true) is { } box && PartOf(box.Id) is { } other && other != part && other != Core.Overlay.OverlayPart.Gaming && part != Core.Overlay.OverlayPart.Gaming ? box : null;
+        if (part == Core.Overlay.OverlayPart.Gaming) return null;
+        if (SpotAt(p, parts: true) is { } box) return PartOf(box.Id) is { } other && other != part && other != Core.Overlay.OverlayPart.Gaming ? box : null;
+        // Between the boxes, under a short column or a little outside the panel: the nearest one, so the pointer need not be exactly on it.
+        var at = new Point(p.X, p.Y - _panelOff); float reach = 60 * DeviceDpi / 96f;
+        float Far(OverlayRenderer.Spot s) { var r = Pixels(s.Area); return Math.Max(0, Math.Max(r.X - at.X, at.X - r.Right)) + Math.Max(0, Math.Max(r.Y - at.Y, at.Y - r.Bottom)); }
+        return _spots.Where(s => s.IsPart && Far(s) <= reach).OrderBy(Far).Select(s => (OverlayRenderer.Spot?)s).FirstOrDefault() is { } near2 && PartOf(near2.Id) is { } to && to != part && to != Core.Overlay.OverlayPart.Gaming ? near2 : null;
+    }
+
+    /// <summary>What is being dragged, as it looks on the panel, under the pointer where it was taken hold of; its own place is left dim behind it.</summary>
+    private void Ghost(Graphics g, OverlayRenderer.Spot box, Size room, float dpi, Color yellow, Color ink)
+    {
+        var from = Rectangle.Intersect(Pixels(box.Area), new Rectangle(Point.Empty, room)); if (from.Width < 1 || from.Height < 1 || _panel is null) return;
+        int radius = (int)Math.Round(8 * dpi);
+        using (var path = Round(from, radius)) using (var dim = new SolidBrush(Color.FromArgb(170, ink))) using (var pen = new Pen(yellow, 1.5f * dpi) { DashStyle = System.Drawing.Drawing2D.DashStyle.Dash }) { g.FillPath(dim, path); g.DrawPath(pen, path); }
+        var to = new Rectangle(Math.Clamp(from.X + _dragAt.X - _downAt.X, 0, room.Width - from.Width), Math.Clamp(from.Y + _dragAt.Y - _downAt.Y, 0, room.Height - from.Height), from.Width, from.Height);
+        for (int i = 5; i > 0; i--)
+        {
+            var s = to; s.Inflate((int)(i * 2 * dpi), (int)(i * 2 * dpi)); s.Offset(0, (int)(4 * dpi)); using var path = Round(s, radius + (int)(i * 2 * dpi)); using var shade = new SolidBrush(Color.FromArgb(28, 0, 0, 0)); g.FillPath(shade, path);
+        }
+        using var shape = Round(to, radius); using (var plate = new SolidBrush(Color.FromArgb(200, ink))) g.FillPath(plate, shape);
+        var saved = g.Save(); g.SetClip(shape); g.DrawImage(_panel, to, from, GraphicsUnit.Pixel); g.Restore(saved);
+        using var edge = new Pen(yellow, 2 * dpi); g.DrawPath(edge, shape);
     }
 
     private void Hover(Point p) { var hot = SpotAt(p); if (hot == _hot) return; _hot = hot; Compose(); }
@@ -240,7 +261,8 @@ public sealed class OverlayWindow : Form
             {
                 // Over another part it is the whole box that goes there, so the whole box is marked.
                 var box = held.IsPart || _target is { IsPart: true } ? _spots.FirstOrDefault(s => s.IsPart && PartOf(s.Id) == PartOf(held.Id), held) : held;
-                Mark(box, 40); if (_target is { } t) Mark(t, 120);
+                if (_target is { } t) Mark(t, 90);
+                Ghost(g, box, bmp.Size, dpi, yellow, ink);
             }
             else if (_hot is { } hot && (Movable(hot) || !hot.IsPart))
             {
