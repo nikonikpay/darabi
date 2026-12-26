@@ -8,7 +8,7 @@ if (!defined('ABSPATH')) { exit; }
  */
 final class MZC_Crm_Db
 {
-    const SCHEMA = 27;
+    const SCHEMA = 28;
     private static $db = false;     // false: not tried yet; null: no connection
     private static $error = '';
     private static $cfg = null;
@@ -247,17 +247,24 @@ final class MZC_Crm_Db
         $cols['payments'] += array('via_account' => 'VARCHAR(120) NULL', 'confirmed' => 'TINYINT NOT NULL DEFAULT 1', 'confirmed_at' => 'DATE NULL', 'confirmed_by' => 'VARCHAR(120) NULL');
         // schema 27: a product's place in the online shop: shown there or not, its own shop price, its discounted price, and the kind of warranty (the months stay in warranty_months)
         $cols['products'] += array('shop_on' => 'TINYINT NOT NULL DEFAULT 0', 'shop_price' => 'BIGINT NULL', 'shop_sale_price' => 'BIGINT NULL', 'warranty_type' => 'VARCHAR(80) NULL');
+        // schema 28: a payment on a service names the person whose account got it (a vendor row), like any other payment
+        $cols['job_pays'] = array('via_id' => 'BIGINT UNSIGNED NULL');
         foreach ($cols as $tb => $list) {
             $have = (array) $db->get_col('SHOW COLUMNS FROM `' . $t($tb) . '`', 0);
             foreach ($list as $c => $def) {
                 if (in_array($c, $have, true)) { continue; }
                 if ($db->query('ALTER TABLE `' . $t($tb) . "` ADD COLUMN `$c` $def") === false) { return 'به‌روزرسانی جدول ناموفق بود: ' . $db->last_error; }
-                if (in_array($c, array('product_id', 'wp_user_id', 'wc_id', 'build_id', 'customer_id', 'invoice_id'), true)) { $db->query('ALTER TABLE `' . $t($tb) . "` ADD KEY `$c` (`$c`)"); }
+                if (in_array($c, array('product_id', 'wp_user_id', 'wc_id', 'build_id', 'customer_id', 'invoice_id', 'via_id'), true)) { $db->query('ALTER TABLE `' . $t($tb) . "` ADD KEY `$c` (`$c`)"); }
             }
         }
         $db->query('ALTER TABLE `' . $t('customers') . '` MODIFY mobile VARCHAR(20) NULL');
         if ($before < 26) { MZC_Parties::migrate($db); }
         if ($before < 27) { $db->query('UPDATE `' . $t('products') . '` SET shop_on = 1 WHERE wc_id IS NOT NULL'); }   // what was kept in step with the site until now stays so
+        if ($before < 28) {   // the holder was a typed name until now: a name that is exactly one known account holder's is linked to them
+            foreach ($db->get_col('SELECT DISTINCT holder FROM `' . $t('job_pays') . "` WHERE via_id IS NULL AND holder <> ''") ?: array() as $h) {
+                if ($v = MZC_Parties::payee_named($h)) { $db->query($db->prepare('UPDATE `' . $t('job_pays') . '` SET via_id = %d WHERE via_id IS NULL AND holder = %s', $v, $h)); }
+            }
+        }
         MZC_Tasks::seed();
         $db->query($db->prepare("REPLACE INTO `{$t('meta')}` (k, v) VALUES ('schema', %s)", (string) self::SCHEMA));
         return '';

@@ -74,7 +74,7 @@ final class MZC_Rev
         if (!$row) { return null; }
         $out = array('row' => $row);
         foreach ($lines as $lt => $key) {
-            $out[$lt] = array_map(function ($x) use ($key) { unset($x['id'], $x[$key]); return $x; }, (array) $db->get_results($db->prepare('SELECT * FROM `' . self::t($lt) . "` WHERE `$key` = %d ORDER BY " . ($lt === 'job_parts' ? 'kind, id' : 'id'), (int) $id), ARRAY_A));
+            $out[$lt] = array_map(function ($x) use ($key, $lt) { unset($x['id'], $x[$key]); if ($lt === 'job_pays' && $x['via_id'] === null) { unset($x['via_id']); } return $x; }, (array) $db->get_results($db->prepare('SELECT * FROM `' . self::t($lt) . "` WHERE `$key` = %d ORDER BY " . ($lt === 'job_parts' ? 'kind, id' : 'id'), (int) $id), ARRAY_A));
         }
         return $out;
     }
@@ -105,7 +105,7 @@ final class MZC_Rev
             if (in_array(wp_json_encode($x), $other, true)) { continue; }
             $t = '?'; foreach (array('model', 'name', 'amount') as $k) { if (isset($x[$k]) && $x[$k] !== '') { $t = (string) $x[$k]; break; } }
             $more = array();
-            foreach (array('qty' => 'تعداد', 'serial' => 'سریال', 'serials' => 'سریال', 'warranty_months' => 'گارانتی ماه', 'account' => 'حساب', 'tx' => 'پیگیری', 'note' => 'یادداشت') + ($e === 'invoice' ? array('unit_price' => 'قیمت') : array()) as $k => $l) { if (!empty($x[$k])) { $more[] = $l . ' ' . $x[$k]; } }
+            foreach (array('qty' => 'تعداد', 'serial' => 'سریال', 'serials' => 'سریال', 'warranty_months' => 'گارانتی ماه', 'account' => 'حساب', 'holder' => 'به حساب', 'paid_at' => 'تاریخ', 'tx' => 'پیگیری', 'note' => 'یادداشت') + ($e === 'invoice' ? array('unit_price' => 'قیمت') : array()) as $k => $l) { if (!empty($x[$k])) { $more[] = $l . ' ' . ($k === 'paid_at' ? MZC_Crm::jdate($x[$k]) : $x[$k]); } }
             if (!empty($x['qc'])) { $more[] = 'QC شد'; }
             $out[] = $t . ($more ? ' (' . implode('، ', $more) . ')' : '');
         }

@@ -183,7 +183,7 @@ final class MZC_Import
                     }
                 }
                 foreach ((array) $r['pays'] as $p) {
-                    $db->insert(self::t('job_pays'), array('job_id' => $id, 'amount' => (int) $p['amount'], 'account' => self::nz(self::s($p['account'], 120)), 'tx' => self::nz(self::s($p['tx'], 80)), 'holder' => self::nz(self::s($p['holder'], 120))));
+                    $db->insert(self::t('job_pays'), array('job_id' => $id, 'amount' => (int) $p['amount'], 'account' => self::nz(self::s($p['account'], 120)), 'tx' => self::nz(self::s($p['tx'], 80)), 'holder' => self::nz(self::s($p['holder'], 120)), 'via_id' => MZC_Parties::payee_named(self::s($p['holder'], 120)) ?: null));
                 }
                 return true;
 

@@ -54,11 +54,12 @@ final class MZC_Report
             return $k;
         };
         foreach ($jobs as $r) {
-            $total = (int) $r['labor_price'] - (int) $r['discount'] + (int) $r['sell'];
-            $svc = (int) $r['labor_price'] - (int) $r['discount'] - (int) $r['paid']; $pp = (int) $r['sell'] - (int) $r['buy']; $profit = $svc + $pp;
+            $off = min((int) $r['discount'], (int) $r['labor_price'] + (int) $r['sell']);   // as on the bill: no more than all of it
+            $total = (int) $r['labor_price'] - $off + (int) $r['sell'];
+            $svc = (int) $r['labor_price'] - $off - (int) $r['paid']; $pp = (int) $r['sell'] - (int) $r['buy']; $profit = $svc + $pp;
             $J['service_profit'] += $svc; $J['parts_profit'] += $pp;
             $J['count']++; $J['by_status'][$r['status']] = (isset($J['by_status'][$r['status']]) ? $J['by_status'][$r['status']] : 0) + 1;
-            $J['labor'] += (int) $r['labor_price']; $J['paid_out'] += (int) $r['paid']; $J['discount'] += (int) $r['discount']; $J['parts_sell'] += (int) $r['sell']; $J['parts_buy'] += (int) $r['buy'];
+            $J['labor'] += (int) $r['labor_price']; $J['paid_out'] += (int) $r['paid']; $J['discount'] += $off; $J['parts_sell'] += (int) $r['sell']; $J['parts_buy'] += (int) $r['buy'];
             $J['total'] += $total; $J['received'] += (int) $r['got']; $J['profit'] += $profit; $J['missing_cost'] += (int) $r['nocost'];
             $k = $month($r['at']); $months[$k]['jobs']++; $months[$k]['jobs_total'] += $total; $months[$k]['jobs_profit'] += $profit;
         }

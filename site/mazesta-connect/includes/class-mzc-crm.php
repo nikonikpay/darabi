@@ -456,7 +456,7 @@ final class MZC_Crm
         $all = $db->get_results($db->prepare('SELECT * FROM `' . self::t('job_parts') . '` WHERE job_id = %d ORDER BY id', (int) $id), ARRAY_A) ?: array();
         $j['parts'] = array_values(array_filter($all, function ($p) { return $p['kind'] !== 'in'; }));      // added parts (they are charged)
         $j['recv'] = array_values(array_filter($all, function ($p) { return $p['kind'] === 'in'; }));       // parts the customer brought
-        $j['pays'] = $db->get_results($db->prepare('SELECT * FROM `' . self::t('job_pays') . '` WHERE job_id = %d ORDER BY id', (int) $id), ARRAY_A) ?: array();
+        $j['pays'] = $db->get_results($db->prepare('SELECT y.*, x.name AS via_name FROM `' . self::t('job_pays') . '` y LEFT JOIN `' . self::t('vendors') . '` x ON x.id = y.via_id WHERE y.job_id = %d ORDER BY y.id', (int) $id), ARRAY_A) ?: array();
         $j['shipping'] = !empty($j['ship']) ? json_decode($j['ship'], true) : array();
         $j['more'] = !empty($j['data']) ? json_decode($j['data'], true) : array();
         $j['photos'] = self::photos('job', $id);
@@ -466,12 +466,38 @@ final class MZC_Crm
         return $j;
     }
 
-    /** What the customer pays: parts + services - discount. The costs the shop paid out for the job (`paid`) are the shop's own: they lower the service's profit, never the customer's bill. */
+    /** What the customer pays: parts + services - discount, never below nothing (a discount larger than the bill makes it free, it is not money we owe). The costs the shop paid out for the job (`paid`) are the shop's own: they lower the service's profit, never the customer's bill. */
     public static function job_total($j)
     {
         $sum = (int) $j['labor_price'] - (int) $j['discount'];
         foreach ($j['parts'] as $p) { $sum += (int) $p['qty'] * (int) $p['unit_price']; }
-        return $sum;
+        return max(0, $sum);
+    }
+
+    /** The same in SQL, for a jobs row called j: before the discount, and what is to be paid. */
+    public static function gross_sql() { return "(j.labor_price + COALESCE((SELECT SUM(p.qty * p.unit_price) FROM `" . self::t('job_parts') . "` p WHERE p.job_id = j.id AND p.kind <> 'in'), 0))"; }
+    public static function total_sql() { return 'GREATEST(0, ' . self::gross_sql() . ' - j.discount)'; }
+
+    /**
+     * The payments of a service as a form or a program sent them, ready for the table (the old rows are replaced as a whole). $old: the rows kept until now. A program that does not know the day
+     * or the person (`paid_at`, `via_id` missing) leaves both as they were on the same payment (amount and tracking number); a new payment is of today, and its holder is looked up by name.
+     */
+    public static function pays_in($list, $old)
+    {
+        $db = self::db(); $out = array(); $old = (array) $old;
+        foreach ($list as $p) {
+            if (empty($p['amount'])) { continue; }
+            $was = null; $holder = isset($p['holder']) ? (string) $p['holder'] : ''; $tx = isset($p['tx']) ? (string) $p['tx'] : '';
+            foreach ($old as $i => $o) { if ((int) $o['amount'] === (int) $p['amount'] && (string) $o['tx'] === $tx) { $was = $o; unset($old[$i]); break; } }
+            if (array_key_exists('paid_at', $p)) { $at = self::gdate((string) $p['paid_at']) ?: ($was && !$was['paid_at'] ? null : self::ymd()); }
+            else { $at = $was ? $was['paid_at'] : self::ymd(); }
+            if (array_key_exists('via_id', $p)) { $via = (int) $p['via_id']; }
+            else { $via = $was && $was['via_id'] && (string) $was['holder'] === $holder ? (int) $was['via_id'] : MZC_Parties::payee_named($holder); }
+            $name = $via ? $db->get_var($db->prepare('SELECT name FROM `' . self::t('vendors') . '` WHERE id = %d', $via)) : null;
+            // money in someone else's account is in none of ours
+            $out[] = array('amount' => (int) $p['amount'], 'account' => $name === null && isset($p['account']) ? $p['account'] : null, 'tx' => $tx !== '' ? $tx : null, 'holder' => $name === null ? ($holder !== '' ? $holder : null) : mb_substr($name, 0, 120), 'via_id' => $name === null ? null : $via, 'paid_at' => $at);
+        }
+        return $out;
     }
 
     /** Records per status ('job' or 'build') in one query, counted like the lists (with their customer): the staff app's home cards. */
@@ -497,7 +523,7 @@ final class MZC_Crm
         }
         $from = "FROM `$j` j JOIN `$c` c ON c.id = j.customer_id WHERE " . implode(' AND ', $where);
         $total = (int) $db->get_var($args ? $db->prepare("SELECT COUNT(*) $from", $args) : "SELECT COUNT(*) $from");
-        $rows = $db->get_results($db->prepare("SELECT j.*, c.name AS customer_name, c.mobile AS customer_mobile, j.labor_price - j.discount + COALESCE((SELECT SUM(p.qty * p.unit_price) FROM `" . self::t('job_parts') . "` p WHERE p.job_id = j.id AND p.kind <> 'in'), 0) AS total,
+        $rows = $db->get_results($db->prepare("SELECT j.*, c.name AS customer_name, c.mobile AS customer_mobile, " . self::total_sql() . " AS total,
             (SELECT k.result FROM `" . self::t('job_calls') . "` k WHERE k.job_id = j.id ORDER BY k.at DESC, k.id DESC LIMIT 1) AS last_call, (SELECT COUNT(*) FROM `" . self::t('job_calls') . "` k WHERE k.job_id = j.id) AS calls $from ORDER BY j.id DESC LIMIT %d OFFSET %d",
             array_merge($args, array((int) $per, (int) (($page - 1) * $per)))), ARRAY_A);
         return array($rows ? $rows : array(), $total);
@@ -531,6 +557,7 @@ final class MZC_Crm
             'report_id' => preg_match('/^[A-Za-z0-9-]{8,64}$/', self::post('report_id', 64)) ? self::post('report_id', 64) : null, 'notes' => self::post_long('notes'), 'updated' => self::now());
         $row['report_pre'] = preg_match('/^[A-Za-z0-9-]{8,64}$/', self::post('report_pre', 64)) ? self::post('report_pre', 64) : null;
         $row['checks'] = self::checks_in(isset($_POST['checks']) ? wp_unslash($_POST['checks']) : array(), (string) $row['device_type']);
+        $pays = self::pays_in(self::posted_parts('pays', array('amount' => 'int', 'account' => 120, 'tx' => 80, 'holder' => 120, 'paid_at' => 10, 'via_id' => 'id')), $id ? $db->get_results($db->prepare('SELECT * FROM `' . self::t('job_pays') . '` WHERE job_id = %d ORDER BY id', $id), ARRAY_A) : array());
         $t = self::t('jobs'); $was = $id;
         // all or nothing, as on the build form; the lock keeps two desks from taking the same service number
         $lock = $id ? null : $db->get_var("SELECT GET_LOCK('" . self::t('svc') . "', 5)");
@@ -548,7 +575,7 @@ final class MZC_Crm
             }
         }
         if ($ok) { $ok = $db->delete(self::t('job_pays'), array('job_id' => $id)) !== false; }
-        foreach (self::posted_parts('pays', array('amount' => 'int', 'account' => 120, 'tx' => 80, 'holder' => 120)) as $p) { if (!$ok) { break; } if (!$p['amount']) { continue; } $p['job_id'] = $id; $ok = (bool) $db->insert(self::t('job_pays'), $p); }
+        foreach ($pays as $p) { if (!$ok) { break; } $p['job_id'] = $id; $ok = (bool) $db->insert(self::t('job_pays'), $p); }
         $err = $db->last_error; $db->query($ok ? 'COMMIT' : 'ROLLBACK');
         if ($lock) { $db->query("DO RELEASE_LOCK('" . self::t('svc') . "')"); }
         if (!$ok) { MZC_Log::error('crm', 'job not saved', array('id' => $was, 'error' => $err)); MZC_Admin::back('mzc-jobs', 'err:ذخیره نشد: ' . $err, $was ? array('edit' => $was) : array('add' => 1)); }

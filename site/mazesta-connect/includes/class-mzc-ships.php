@@ -152,6 +152,7 @@ final class MZC_Ships
         $db = self::db(); $id = isset($_GET['id']) ? (int) $_GET['id'] : 0;
         if ($db && $id) {
             if ((int) $db->get_var($db->prepare('SELECT COUNT(*) FROM `' . self::t('shipments') . '` WHERE vendor_id = %d', $id))) { MZC_Admin::back('mzc-ships', 'err:برای این مورد ارسال ثبت شده؛ پاک نمی‌شود.'); }
+            if ((int) $db->get_var($db->prepare('SELECT (SELECT COUNT(*) FROM `' . self::t('payments') . '` WHERE via_id = %d OR vendor_id = %d) + (SELECT COUNT(*) FROM `' . self::t('job_pays') . '` WHERE via_id = %d) + (SELECT COUNT(*) FROM `' . self::t('purchases') . '` WHERE vendor_id = %d)', $id, $id, $id, $id))) { MZC_Admin::back('mzc-ships', 'err:برای این مورد خرید یا پرداخت ثبت شده؛ پاک نمی‌شود.'); }
             $db->delete(self::t('vendors'), array('id' => $id));
         }
         MZC_Admin::back('mzc-ships', 'ok:پاک شد.');

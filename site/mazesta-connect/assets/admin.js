@@ -182,8 +182,9 @@
         var q = r.querySelector('[name$="[qty]"]'), u = r.querySelector('[name$="[unit_price]"]'), b = r.querySelector('[name$="[buy_price]"]'), qty = Math.max(1, n(q && q.value));
         parts += qty * n(u && u.value); cost += qty * n(b && b.value);
       });
-      money.querySelector('[data-o="parts"]').textContent = fmt(parts); money.querySelector('[data-o="svc"]').textContent = fmt(g('labor') - g('discount') - g('paid'));
-      money.querySelector('[data-o="total"]').textContent = fmt(parts + g('labor') - g('discount')) + ' تومان'; money.querySelector('[data-o="profit"]').textContent = fmt(parts - cost);
+      var off = Math.min(g('discount'), parts + g('labor'));   // as on the server: never below nothing
+      money.querySelector('[data-o="parts"]').textContent = fmt(parts); money.querySelector('[data-o="svc"]').textContent = fmt(g('labor') - off - g('paid'));
+      money.querySelector('[data-o="total"]').textContent = fmt(parts + g('labor') - off) + ' تومان'; money.querySelector('[data-o="profit"]').textContent = fmt(parts - cost);
     };
     document.addEventListener('input', function (e) { if (e.target.closest('[data-mzc-money], #mzc-parts')) calc(); });
     document.addEventListener('click', function (e) { if (e.target.closest('[data-mzc-remove], [data-mzc-add]')) setTimeout(calc, 0); });

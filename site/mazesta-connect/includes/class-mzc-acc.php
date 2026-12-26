@@ -651,20 +651,25 @@ final class MZC_Acc
 
     /**
      * A customer's account, oldest first with the running balance (positive: the customer owes): final sales (debit) and returns (credit), finished services (their total,
-     * debit) and what was paid on them, payments received (credit) and paid back (debit), debts and credits entered by hand. Payments by a bounced or void cheque are listed
+     * debit) and what was paid on them (counted from the day it was paid, finished or not; an unfinished service's cost is listed but not counted yet); every debit is after its discount, payments received (credit) and paid back (debit), debts and credits entered by hand. Payments by a bounced or void cheque are listed
      * but not counted. A row's `key` names the document it counts against ('' for money tied to none): open_items() reads it.
      */
     public static function ledger($cid)
     {
         $db = MZC_Crm_Db::db(); if (!$db) { return array('rows' => array(), 'balance' => 0); }
         $rows = array();
-        foreach ($db->get_results($db->prepare('SELECT id, kind, no, at, total FROM `' . self::t('invoices') . "` WHERE customer_id = %d AND status = 'final' AND kind IN ('sale','return')", (int) $cid), ARRAY_A) ?: array() as $v) {
-            $rows[] = array('at' => $v['at'], 'kind' => $v['kind'], 'ref' => 'invoice', 'id' => (int) $v['id'], 'key' => 'invoice:' . $v['id'], 'text' => self::$kinds[$v['kind']] . ' ' . $v['no'],'debit' => $v['kind'] === 'sale' ? (int) $v['total'] : 0, 'credit' => $v['kind'] === 'return' ? (int) $v['total'] : 0);
+        foreach ($db->get_results($db->prepare('SELECT id, kind, no, at, total, subtotal, discount FROM `' . self::t('invoices') . "` WHERE customer_id = %d AND status = 'final' AND kind IN ('sale','return')", (int) $cid), ARRAY_A) ?: array() as $v) {
+            $rows[] = array('at' => $v['at'], 'kind' => $v['kind'], 'ref' => 'invoice', 'id' => (int) $v['id'], 'key' => 'invoice:' . $v['id'], 'text' => self::$kinds[$v['kind']] . ' ' . $v['no'] . self::off_text($v['discount'], $v['subtotal']), 'debit' => $v['kind'] === 'sale' ? (int) $v['total'] : 0, 'credit' => $v['kind'] === 'return' ? (int) $v['total'] : 0);
         }
-        foreach ($db->get_results($db->prepare('SELECT id FROM `' . self::t('jobs') . '` WHERE customer_id = %d AND service_done = 1', (int) $cid)) ?: array() as $j) {
-            $j = MZC_Crm::job($j->id); if (!$j) { continue; }
-            $rows[] = array('at' => $j['closed_at'] ?: $j['received_at'], 'kind' => 'job', 'ref' => 'job', 'id' => (int) $j['id'], 'key' => 'job:' . $j['id'], 'text' =>'سرویس ' . $j['service_no'], 'debit' => max(0, (int) $j['total']), 'credit' => 0);
-            foreach ($j['pays'] as $p) { $rows[] = array('at' => $p['paid_at'] ?: $j['received_at'], 'kind' => 'job_pay', 'ref' => 'job', 'id' => (int) $j['id'], 'key' => 'job:' . $j['id'],'text' => 'پرداخت سرویس ' . $j['service_no'] . ($p['account'] ? ' — ' . $p['account'] : ''), 'debit' => 0, 'credit' => (int) $p['amount']); }
+        foreach ($db->get_results($db->prepare('SELECT j.id, j.service_no, j.service_done, j.discount, ' . self::JOB_AT . ' AS at, ' . MZC_Crm::gross_sql() . ' AS gross, ' . MZC_Crm::total_sql() . ' AS total FROM `' . self::t('jobs') . "` j WHERE j.customer_id = %d AND (j.service_done = 1 OR j.status <> 'cancelled')", (int) $cid), ARRAY_A) ?: array() as $j) {
+            $open = !(int) $j['service_done']; if ($open && !(int) $j['total']) { continue; }
+            $rows[] = array('at' => $j['at'], 'kind' => $open ? 'job_open' : 'job', 'ref' => 'job', 'id' => (int) $j['id'], 'key' => 'job:' . $j['id'], 'text' => 'سرویس ' . $j['service_no'] . ($open ? ' — هنوز تمام نشده؛ هزینهٔ تا الان ' . MZC_Crm::money($j['total']) . '، فعلاً حساب نمی‌شود' : self::off_text($j['discount'], $j['gross'])),
+                'debit' => $open ? 0 : (int) $j['total'], 'credit' => 0, 'dead' => $open);
+        }
+        foreach (self::job_pays('j.customer_id = ' . (int) $cid) as $p) {
+            $to = $p['via_name'] ? 'به حساب «' . $p['via_name'] . '»' : (string) $p['account'];
+            $rows[] = array('at' => $p['at'], 'kind' => 'job_pay', 'ref' => 'job', 'id' => (int) $p['job_id'], 'key' => 'job:' . $p['job_id'], 'text' => 'پرداخت سرویس ' . $p['service_no'] . ($to !== '' ? ' — ' . $to : ''), 'debit' => 0, 'credit' => (int) $p['amount'], 'dead' => false,
+                'type' => $p['via_name'] ? 'دریافت به حساب دیگران' : 'دریافت (سرویس)', 'how' => $to !== '' ? $to : (string) $p['holder'], 'tx' => (string) $p['tx']);
         }
         foreach ($db->get_results($db->prepare('SELECT y.*, x.name AS via_name, q.status AS cheque_status, q.no AS cheque_no, v.no AS invoice_no FROM `' . self::t('payments') . '` y LEFT JOIN `' . self::t('vendors') . '` x ON x.id = y.via_id LEFT JOIN `' . self::t('cheques') . '` q ON q.id = y.cheque_id LEFT JOIN `' . self::t('invoices') . '` v ON v.id = y.invoice_id WHERE y.customer_id = %d', (int) $cid), ARRAY_A) ?: array() as $p) {
             $dead = $p['cheque_status'] !== null && in_array($p['cheque_status'], array('bounced', 'cancelled'), true);
@@ -675,8 +680,25 @@ final class MZC_Acc
         foreach ($db->get_results($db->prepare('SELECT * FROM `' . self::t('dues') . '` WHERE customer_id = %d', (int) $cid), ARRAY_A) ?: array() as $d) {
             $rows[] = array('at' => $d['at'], 'kind' => 'due', 'ref' => 'due', 'id' => (int) $d['id'], 'key' => '', 'text' => $d['text'], 'debit' => $d['side'] === 'debit' ? (int) $d['amount'] : 0, 'credit' => $d['side'] === 'credit' ? (int) $d['amount'] : 0, 'type' => self::$due_sides[$d['side']]);
         }
-        foreach ($rows as &$r) { if (!isset($r['type'])) { $r['type'] = $r['kind'] === 'sale' ? 'فروش' : ($r['kind'] === 'return' ? 'برگشت از فروش' : ($r['kind'] === 'job' ? 'سرویس' : 'دریافت (سرویس)')); } } unset($r);
+        foreach ($rows as &$r) { if (!isset($r['type'])) { $r['type'] = $r['kind'] === 'sale' ? 'فروش' : ($r['kind'] === 'return' ? 'برگشت از فروش' : 'سرویس'); } } unset($r);
         return self::run($rows);
+    }
+
+    /** The day a finished service counts in the books (a jobs row called j). */
+    const JOB_AT = 'COALESCE(j.closed_at, j.received_at, DATE(j.created))';
+
+    /** The discount a document was given, said beside it: its debit is already after it, so it is counted once. */
+    private static function off_text($off, $gross)
+    {
+        $off = min((int) $off, (int) $gross);
+        return $off > 0 ? ' — با تخفیف ' . MZC_Crm::money($off) . ' (قبل از تخفیف ' . MZC_Crm::money($gross) . ')' : '';
+    }
+
+    /** The payments written on services, with their service and person: at (the day paid; for an old one without a day, the day the device came), via_name when it went to someone else's account. $where: trusted SQL on y and j. */
+    public static function job_pays($where)
+    {
+        $db = MZC_Crm_Db::db(); if (!$db) { return array(); }
+        return $db->get_results('SELECT y.*, COALESCE(y.paid_at, j.received_at, DATE(j.created)) AS at, j.service_no, j.customer_id, c.name AS customer_name, x.name AS via_name FROM `' . self::t('job_pays') . '` y JOIN `' . self::t('jobs') . '` j ON j.id = y.job_id LEFT JOIN `' . self::t('customers') . '` c ON c.id = j.customer_id LEFT JOIN `' . self::t('vendors') . '` x ON x.id = y.via_id WHERE ' . $where . ' ORDER BY at, y.id', ARRAY_A) ?: array();
     }
 
     /**
@@ -818,6 +840,10 @@ final class MZC_Acc
             $rows[] = array('at' => $p['at'], 'kind' => 'pay', 'ref' => 'payment', 'id' => (int) $p['id'], 'text' => 'دریافت از مشتری «' . $p['customer_name'] . '» به جای ما — ' . self::$methods[$p['method']] . ($p['via_account'] ? ' — به حساب ' . $p['via_account'] : '') . ($p['confirmed'] ? '' : ' (تأییدنشده)'), 'debit' => 0, 'credit' => (int) $p['amount'], 'dead' => false, 'via' => true,
                 'type' => 'مشتری به حساب ایشان واریز کرد', 'how' => self::$methods[$p['method']] . ($p['via_account'] ? ' — ' . $p['via_account'] : '') . ' — مشتری: ' . $p['customer_name'], 'tx' => (string) $p['tx']);
         }
+        foreach (self::job_pays('y.via_id = ' . (int) $vid) as $p) {
+            $rows[] = array('at' => $p['at'], 'kind' => 'job_pay', 'ref' => 'job', 'id' => (int) $p['job_id'], 'text' => 'دریافت از مشتری «' . $p['customer_name'] . '» به جای ما — سرویس ' . $p['service_no'], 'debit' => 0, 'credit' => (int) $p['amount'], 'dead' => false, 'via' => true,
+                'type' => 'مشتری به حساب ایشان واریز کرد', 'how' => 'سرویس ' . $p['service_no'] . ' — مشتری: ' . $p['customer_name'], 'tx' => (string) $p['tx']);
+        }
         return self::run($rows);
     }
 
@@ -867,13 +893,17 @@ final class MZC_Acc
         $exp = $db->get_results($db->prepare("SELECT y.category, COALESCE(SUM(y.amount), 0) AS amount FROM `$py` y WHERE $live AND y.direction = 'out' AND y.customer_id IS NULL AND y.vendor_id IS NULL AND y.at BETWEEN %s AND %s GROUP BY y.category ORDER BY amount DESC", $from, $to), ARRAY_A) ?: array();
         // an account holds a cheque's money only once the cheque has cleared
         $acc = $db->get_results("SELECT COALESCE(y.account, '') AS account, SUM(CASE y.direction WHEN 'in' THEN y.amount ELSE -y.amount END) AS balance FROM `$py` y WHERE y.via_id IS NULL AND (y.cheque_id IS NULL OR EXISTS (SELECT 1 FROM `$ch` q WHERE q.id = y.cheque_id AND q.status = 'cleared')) GROUP BY y.account ORDER BY balance DESC", ARRAY_A) ?: array();
-        $jp = $db->get_results('SELECT COALESCE(account, \'\') AS account, SUM(amount) AS amount FROM `' . self::t('job_pays') . '` GROUP BY account', OBJECT_K) ?: array();
+        $jp = $db->get_results('SELECT COALESCE(account, \'\') AS account, SUM(amount) AS amount FROM `' . self::t('job_pays') . '` WHERE via_id IS NULL GROUP BY account', OBJECT_K) ?: array();
         foreach ($acc as &$a) { if (isset($jp[$a['account']])) { $a['balance'] += (int) $jp[$a['account']]->amount; unset($jp[$a['account']]); } } unset($a);
         foreach ($jp as $k => $x) { $acc[] = array('account' => (string) $k, 'balance' => (int) $x->amount); }
+        // the services of the period: what was finished in it, and the money taken on services in it (whatever their state)
+        $jb = self::t('jobs'); $sv = $db->get_row($db->prepare('SELECT COUNT(*) AS n, COALESCE(SUM(' . MZC_Crm::total_sql() . '), 0) AS total, COALESCE(SUM(LEAST(j.discount, ' . MZC_Crm::gross_sql() . ")), 0) AS discount FROM `$jb` j WHERE j.service_done = 1 AND " . self::JOB_AT . ' BETWEEN %s AND %s', $from, $to), ARRAY_A);
+        $got = (int) $db->get_var($db->prepare('SELECT COALESCE(SUM(y.amount), 0) FROM `' . self::t('job_pays') . "` y JOIN `$jb` j ON j.id = y.job_id WHERE y.via_id IS NULL AND COALESCE(y.paid_at, j.received_at, DATE(j.created)) BETWEEN %s AND %s", $from, $to));
+        if ($got) { $flow[] = array('direction' => 'in', 'method' => 'service', 'amount' => $got); }
         $num = function ($k, $f) use ($s) { return isset($s[$k]) ? (int) $s[$k]->$f : 0; };
         return array('from' => $from, 'to' => $to, 'sales' => array('count' => $num('sale', 'n'), 'total' => $num('sale', 'total'), 'discount' => $num('sale', 'discount'), 'tax' => $num('sale', 'tax')),
             'returns' => array('count' => $num('return', 'n'), 'total' => $num('return', 'total')), 'net' => $num('sale', 'total') - $num('return', 'total'),
-            'profit' => (int) $p['profit'], 'missing_cost' => (int) $p['missing'], 'flow' => array_map(function ($r) { return array('direction' => $r['direction'], 'method' => $r['method'], 'methodText' => isset(self::$methods[$r['method']]) ? self::$methods[$r['method']] : $r['method'], 'amount' => (int) $r['amount']); }, $flow),
+            'services' => array('count' => (int) $sv['n'], 'total' => (int) $sv['total'], 'discount' => (int) $sv['discount']), 'profit' => (int) $p['profit'], 'missing_cost' => (int) $p['missing'], 'flow' => array_map(function ($r) { return array('direction' => $r['direction'], 'method' => $r['method'], 'methodText' => isset(self::$methods[$r['method']]) ? self::$methods[$r['method']] : ($r['method'] === 'service' ? 'دریافت سرویس‌ها' : $r['method']), 'amount' => (int) $r['amount']); }, $flow),
             'expenses' => array_map(function ($r) { return array('category' => (string) $r['category'], 'amount' => (int) $r['amount']); }, $exp),
             'accounts' => array_map(function ($r) { return array('account' => $r['account'] !== '' ? $r['account'] : 'بدون حساب', 'balance' => (int) $r['balance']); }, $acc), 'cheques' => self::due_soon(), 'debtors' => self::debtors(10));
     }

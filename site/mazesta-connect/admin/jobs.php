@@ -63,14 +63,20 @@ if ($add || $edit) {
         . '<div class="mzc-sum"><span>هزینهٔ قطعات</span><b data-o="parts">۰</b></div><div class="mzc-sum"><span>سود خدمات (خدمات − تخفیف − پرداخت‌شده)</span><b data-o="svc">۰</b></div>'
         . '<div class="mzc-sum big"><span>هزینهٔ نهایی (از مشتری)</span><b data-o="total">۰</b></div><div class="mzc-sum"><span>سود قطعات (فروش − خرید)</span><b data-o="profit">۰</b></div>'
         . '<label>شمارهٔ فاکتور (حسابداری)<input type="text" name="invoice_no" value="' . $v('invoice_no') . '" dir="ltr" maxlength="60"></label></div></div>';
-    $prow = function ($n, $p) {
+    $payees = MZC_Parties::vendors('payee');
+    $prow = function ($n, $p) use ($payees) {
+        // whose account the money went to: one of the account holders (it is then counted in their own account), or - on an old payment - the name as it was typed
+        $via = (int) (isset($p['via_id']) ? $p['via_id'] : 0); $o = '<option value="">حساب خودمان</option>'; $seen = !$via;
+        foreach ($payees as $v) { $seen = $seen || (int) $v['id'] === $via; $o .= '<option value="' . (int) $v['id'] . '"' . selected((int) $v['id'], $via, false) . '>به حساب ' . esc_html($v['name']) . '</option>'; }
+        if (!$seen) { $o .= '<option value="' . $via . '" selected>به حساب ' . esc_html((string) $p['holder']) . '</option>'; }
         return '<div class="mzc-row"><input type="text" name="pays[' . $n . '][amount]" value="' . esc_attr($p['amount']) . '" placeholder="مبلغ واریزی (تومان)" dir="ltr" inputmode="numeric"><input type="text" name="pays[' . $n . '][account]" value="' . esc_attr($p['account']) . '" placeholder="واریز به حساب (پوز، کارت ...)" maxlength="120" list="mzc-accounts" autocomplete="off">'
-            . '<input type="text" name="pays[' . $n . '][tx]" value="' . esc_attr($p['tx']) . '" placeholder="شمارهٔ تراکنش" dir="ltr" maxlength="80"><input type="text" name="pays[' . $n . '][holder]" value="' . esc_attr($p['holder']) . '" placeholder="نام صاحب حساب" maxlength="120"><button type="button" class="mzc-btn sm danger x" data-mzc-remove>حذف</button></div>';
+            . '<input type="text" name="pays[' . $n . '][tx]" value="' . esc_attr($p['tx']) . '" placeholder="شمارهٔ تراکنش" dir="ltr" maxlength="80"><input type="date" name="pays[' . $n . '][paid_at]" value="' . esc_attr((string) $p['paid_at']) . '" aria-label="تاریخ پرداخت"><select name="pays[' . $n . '][via_id]" aria-label="پول به حساب چه کسی رفت">' . $o . '</select>'
+            . ($via ? '' : '<input type="text" name="pays[' . $n . '][holder]" value="' . esc_attr((string) $p['holder']) . '" placeholder="نام واریزکننده یا صاحب حساب" maxlength="120">') . '<button type="button" class="mzc-btn sm danger x" data-mzc-remove>حذف</button></div>';
     };
     echo '<div class="mzc-field"><span>پرداخت‌های مشتری (مبلغ واریزی، حساب، شمارهٔ تراکنش)</span><div class="mzc-rows" id="mzc-pays" data-next="' . ($j ? count($j['pays']) : 0) . '">';
     if ($j) { foreach ($j['pays'] as $n => $p) { echo $prow($n, $p); } }
     echo '</div><datalist id="mzc-accounts">'; foreach (MZC_Crm::software_catalog('accounts') as $n) { echo '<option value="' . esc_attr($n) . '">'; }
-    echo '</datalist><template id="mzc-pays-tpl">' . str_replace('[0]', '[__N__]', $prow(0, array('amount' => '', 'account' => '', 'tx' => '', 'holder' => ''))) . '</template><p><button type="button" class="mzc-btn" data-mzc-add="mzc-pays">+ پرداخت</button></p></div>';
+    echo '</datalist><template id="mzc-pays-tpl">' . str_replace('[0]', '[__N__]', $prow(0, array('amount' => '', 'account' => '', 'tx' => '', 'holder' => '', 'paid_at' => MZC_Crm::ymd()))) . '</template><p><button type="button" class="mzc-btn" data-mzc-add="mzc-pays">+ پرداخت</button></p></div>';
     echo MZC_Admin::photos_block($j ? $j['photos'] : array());
     echo '<p><button class="mzc-btn primary">ذخیره</button></p></form></div></div>';
     return;
@@ -106,8 +112,9 @@ if ($view) {
     echo MZC_Admin::checks_view($j['checks'], (string) $j['device_type'], 'موارد دریافتی');
     $paidSum = 0; foreach ($j['pays'] as $p) { $paidSum += (int) $p['amount']; }
     if ($j['pays']) {
-        echo '<div class="mzc-panel"><header><h3>پرداخت‌ها</h3>' . MZC_Admin::pill('جمع: ' . MZC_Crm::money($paidSum), $paidSum >= (int) $j['total'] ? 'ok' : 'warn') . '</header><div class="body flush mzc-scroll"><table class="mzc-table"><thead><tr><th>حساب</th><th>تراکنش</th><th>صاحب حساب</th><th class="n">مبلغ</th></tr></thead><tbody>';
-        foreach ($j['pays'] as $p) { echo '<tr><td dir="auto">' . esc_html($p['account'] ?: '—') . '</td><td class="num">' . esc_html($p['tx'] ?: '—') . '</td><td dir="auto">' . esc_html($p['holder'] ?: '—') . '</td><td class="n">' . esc_html(number_format((int) $p['amount'])) . '</td></tr>'; }
+        $left = (int) $j['total'] - $paidSum;
+        echo '<div class="mzc-panel"><header><h3>پرداخت‌ها</h3>' . MZC_Admin::pill('جمع: ' . MZC_Crm::money($paidSum), $left <= 0 ? 'ok' : 'warn') . ($left ? ' ' . MZC_Admin::pill(($left > 0 ? 'مانده: ' : 'اضافه‌دریافت: ') . MZC_Crm::money(abs($left)), 'warn') : '') . '</header><div class="body flush mzc-scroll"><table class="mzc-table"><thead><tr><th>تاریخ</th><th>حساب</th><th>تراکنش</th><th>صاحب حساب</th><th class="n">مبلغ</th></tr></thead><tbody>';
+        foreach ($j['pays'] as $p) { echo '<tr><td>' . esc_html($p['paid_at'] ? MZC_Crm::jdate($p['paid_at']) : '—') . '</td><td dir="auto">' . esc_html($p['via_name'] ? 'به حساب «' . $p['via_name'] . '»' : ($p['account'] ?: '—')) . '</td><td class="num">' . esc_html($p['tx'] ?: '—') . '</td><td dir="auto">' . esc_html($p['holder'] ?: '—') . '</td><td class="n">' . esc_html(number_format((int) $p['amount'])) . '</td></tr>'; }
         echo '</tbody></table></div></div>';
     }
     if ($j['recv']) {

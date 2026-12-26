@@ -104,6 +104,14 @@ final class MZC_Parties
         }
     }
 
+    /** The vendor row of the one account holder (role payee) with exactly this name; 0 when there is none or more than one. */
+    public static function payee_named($name)
+    {
+        $db = MZC_Crm_Db::db(); $name = trim((string) $name); if (!$db || $name === '') { return 0; }
+        $ids = $db->get_col($db->prepare('SELECT v.id FROM `' . self::t('vendors') . '` v JOIN `' . self::t('customers') . "` c ON c.id = v.customer_id WHERE v.name = %s AND FIND_IN_SET('payee', c.grps)", $name));
+        return count((array) $ids) === 1 ? (int) $ids[0] : 0;
+    }
+
     /** The vendors a picker offers for a role (seller, warranty, payee; '' for all), with their customer's accounts. */
     public static function vendors($role = '')
     {

@@ -154,7 +154,7 @@ final class MZC_Api
             $o['calls'] = array_map(array('MZC_Crm', 'call_out'), isset($j['calls']) ? $j['calls'] : array());
             if ($money) {
                 $o += array('labor_price' => (int) $j['labor_price'], 'discount' => (int) $j['discount'], 'paid' => (int) $j['paid'], 'paid_note' => (string) $j['paid_note']); $o['pays'] = array();
-                foreach ($j['pays'] as $p) { $o['pays'][] = array('amount' => (int) $p['amount'], 'account' => (string) $p['account'], 'tx' => (string) $p['tx'], 'holder' => (string) $p['holder']); }
+                foreach ($j['pays'] as $p) { $o['pays'][] = array('amount' => (int) $p['amount'], 'account' => (string) $p['account'], 'tx' => (string) $p['tx'], 'holder' => (string) ($p['via_name'] ?: $p['holder']), 'via_id' => (int) $p['via_id'], 'paid_at' => (string) $p['paid_at'], 'paid_at_j' => self::jd($p['paid_at'])); }
             }
         }
         return $o;
@@ -434,7 +434,15 @@ final class MZC_Api
             foreach ($lists[$kind] as &$x) { $x['unit_price'] = (int) $x['unit_price']; } unset($x);
         }
         $pays = null;
-        if ($pay && isset($p['pays']) && is_array($p['pays'])) { $pays = array(); foreach ($p['pays'] as $x) { if (is_array($x) && self::n($x, 'amount')) { $pays[] = array('amount' => self::n($x, 'amount'), 'account' => self::s($x, 'account', 120) ?: null, 'tx' => self::s($x, 'tx', 80) ?: null, 'holder' => self::s($x, 'holder', 120) ?: null); } } }
+        if ($pay && isset($p['pays']) && is_array($p['pays'])) {
+            $pays = array();
+            foreach ($p['pays'] as $x) {
+                if (!is_array($x) || !self::n($x, 'amount')) { continue; }
+                $pays[] = array('amount' => self::n($x, 'amount'), 'account' => self::s($x, 'account', 120) ?: null, 'tx' => self::s($x, 'tx', 80), 'holder' => self::s($x, 'holder', 120))
+                    + (array_key_exists('paid_at', $x) ? array('paid_at' => self::s($x, 'paid_at', 10)) : array()) + (array_key_exists('via_id', $x) ? array('via_id' => self::n($x, 'via_id')) : array());
+            }
+            $pays = MZC_Crm::pays_in($pays, $old ? $old['pays'] : array());
+        }
         $t = self::t('jobs'); self::begin($db); $ok = true;
         if ($id) { $ok = $db->update($t, $row, array('id' => $id)) !== false; }
         else { $row['created'] = self::now(); $id = self::with_number($db, function ($no) use ($db, $t, &$row) { $row['service_no'] = $no; return $db->insert($t, $row) ? (int) $db->insert_id : 0; }); $ok = $id > 0; }
@@ -535,8 +543,10 @@ final class MZC_Api
 
     public static function rest_suppliers($req)
     {
-        $a = MZC_Staff::auth($req, 'stock', 1); if ($a instanceof WP_REST_Response) { return $a; }
-        $kinds = MZC_Ships::$kinds; $role = (string) $req->get_param('role');
+        $role = (string) $req->get_param('role'); $a = MZC_Staff::auth($req); if ($a instanceof WP_REST_Response) { return $a; }
+        // whoever enters payments picks the holder of the account the money went to; the rest of the list is the stock people's
+        if (!MZC_Staff::can($a['id'], 'stock', 1) && !($role === 'payee' && MZC_Staff::can($a['id'], 'payments', 1))) { return self::fail('دسترسی این کار را ندارید.', 403); }
+        $kinds = MZC_Ships::$kinds;
         return self::ok(array('items' => array_map(function ($v) use ($kinds) { return array('id' => (int) $v['id'], 'customer_id' => (int) $v['customer_id'], 'name' => $v['name'], 'kind' => $v['kind'], 'kindText' => isset($kinds[$v['kind']]) ? $kinds[$v['kind']] : '', 'phone' => (string) $v['phone'], 'notes' => (string) $v['notes'],
             'roles' => $v['roles'], 'accounts' => $v['accounts'], 'purchases' => (int) $v['purchases'], 'last_at' => (string) $v['last_at'], 'last_at_j' => self::jd($v['last_at'])); }, MZC_Stock::suppliers($role))));
     }

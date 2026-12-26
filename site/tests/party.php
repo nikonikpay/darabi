@@ -46,6 +46,30 @@ call('POST', 'staff/payments', array('direction' => 'in', 'amount' => 500, 'meth
 // moved to another holder, then removed
 $h2 = $person('صاحب دیگر', 3, array('payee')); call('POST', 'staff/payments', array('id' => $pay['id'], 'via_id' => MZC_Acc::vendors_of($h2)[0]));
 ok('corrected to another person: it moves', $acc($h2)['balance'] === $S && $acc($holder)['balance'] === 1000 - $S); call('POST', 'staff/payments/delete', array('id' => $pay['id'])); ok('removed: gone from both', $acc($h2)['balance'] === 0 && $acc($payer)['balance'] === -1000);
+// a service in the customer's account: its cost once it is finished, its payments from the day they are paid, both after the discount
+$cust = $person('مشتری سرویس', 4, array('customer')); $h3 = $person('حساب سرویس', 5, array('payee')); $v3 = MZC_Acc::vendors_of($h3)[0]; $day = '2026-12-20';
+$bal = function ($id) use ($acc) { return $acc($id)['balance']; }; $books = function () { $b = 0; foreach (MZC_Ledger::entries('2000-01-01', '2100-01-01') as $e) { ok_quiet(MZC_Ledger::balanced($e['lines']), $e); foreach ($e['lines'] as $l) { if ($l[0] === '1100') { $b += $l[1] - $l[2]; } } } return $b; };
+function ok_quiet($v, $e) { if (!$v) { ok('an entry balances', false, $e); } }
+$job = array('customer_id' => $cust, 'device_type' => 'system', 'status' => 'received', 'received_at' => $day, 'labor_price' => 1000000, 'discount' => 200000, 'parts' => array(array('name' => 'رم', 'qty' => 2, 'unit_price' => 500000)), 'pays' => array(array('amount' => 300000, 'account' => 'صندوق', 'tx' => 'A1', 'paid_at' => $day, 'via_id' => 0)));
+$j = call('POST', 'staff/jobs', $job); $id = $j['id']; $x = $acc($cust); ok('a deposit counts before the service is finished, its cost not yet', $x['balance'] === -300000 && count(array_filter($x['ledger'], function ($r) { return !empty($r['dead']) && !$r['debit']; })) === 1, $x['ledger']);
+$save = function ($o) use ($id) { $j = call('GET', "staff/jobs/$id"); return call('POST', 'staff/jobs', $o + array('id' => $id, 'updated' => $j['updated'], 'customer_id' => $j['customer_id'], 'device_type' => 'system', 'status' => $j['status'], 'received_at' => $j['received_at'], 'labor_price' => $j['labor_price'], 'discount' => $j['discount'], 'parts' => $j['parts'], 'pays' => $j['pays'])); };
+$save(array('status' => 'ready')); $x = $acc($cust); $row = array_values(array_filter($x['ledger'], function ($r) { return $r['debit'] > 0; }));
+ok('finished: parts + labor - discount is owed, less the deposit', $x['balance'] === 1500000 && count($row) === 1 && $row[0]['debit'] === 1800000 && strpos($row[0]['text'], 'تخفیف') !== false, $x['ledger']);
+$pays = call('GET', "staff/jobs/$id")['pays']; $save(array('pays' => array_merge($pays, array(array('amount' => 1500000, 'account' => 'بانک', 'tx' => 'A2', 'paid_at' => '2026-12-22', 'via_id' => 0))))); ok('the rest is paid: settled', $bal($cust) === 0);
+$pays = call('GET', "staff/jobs/$id")['pays']; $was = array_column(call('GET', 'staff/acc/summary')['accounts'], 'balance', 'account');
+$save(array('pays' => array_merge($pays, array(array('amount' => 70000, 'account' => 'بانک', 'tx' => 'A3', 'paid_at' => '2026-12-23', 'via_id' => $v3))))); $y = $acc($h3);
+ok('paid too much, into someone else\'s account: owed to the customer, and owed by the holder', $bal($cust) === -70000 && $y['balance'] === 70000 && $y['received']['count'] === 1 && $y['received']['items'][0]['job_id'] === $id && $y['received']['items'][0]['customer_id'] === $cust, $y);
+$now = array_column(call('GET', 'staff/acc/summary')['accounts'], 'balance', 'account'); ok('  none of our own accounts grew', $was == $now, array($was, $now));
+$old = array_map(function ($p) { unset($p['via_id'], $p['paid_at']); return $p; }, call('GET', "staff/jobs/$id")['pays']); $save(array('pays' => $old)); $z = call('GET', "staff/jobs/$id")['pays'];
+ok('a program that knows neither the day nor the person leaves both', array_column($z, 'paid_at') === array($day, '2026-12-22', '2026-12-23') && $z[2]['via_id'] === $v3 && $bal($h3) === 70000, $z);
+$save(array('pays' => array_merge($old, array(array('amount' => 5, 'holder' => "حساب سرویس $n"))))); ok('a typed name that is one holder\'s is linked to them', $bal($h3) === 70005); $save(array('pays' => $old));
+$save(array('discount' => 9000000)); ok('a discount larger than the bill: nothing owed, never less than nothing', call('GET', "staff/jobs/$id")['total'] === 0 && $bal($cust) === -1870000, $acc($cust)['ledger']);
+$save(array('discount' => 0)); ok('no discount: the full price', $bal($cust) === 2000000 - 1870000);
+$two = call('POST', 'staff/jobs', array('status' => 'received', 'pays' => array(array('amount' => 40000, 'account' => 'صندوق', 'paid_at' => $day, 'via_id' => 0))) + $job); $u = call('GET', 'staff/jobs/' . $two['id']); call('POST', 'staff/jobs', array('id' => $u['id'], 'updated' => $u['updated'], 'status' => 'cancelled') + array_intersect_key($u, array_flip(array('customer_id', 'device_type', 'received_at', 'labor_price', 'discount', 'parts', 'pays'))));
+ok('a cancelled service: no cost, its money is still the customer\'s', $bal($cust) === 130000 - 40000, $acc($cust)['ledger']);
+$sum = 0; foreach ($db->get_col('SELECT id FROM `' . $t('customers') . '`') as $c) { $l = MZC_Acc::ledger((int) $c); $l = isset($l['balance']) ? $l['balance'] : 0; $sum += (int) $l; } $bk = $books(); ok('the books\' receivables are the sum of the customers\' accounts', $bk === $sum, array($bk, $sum));
+$deb = array_column(MZC_Acc::debtors(5000), 'balance', 'customer_id'); ok('the debtors\' list says the same', (int) $deb[$cust] === 90000 && (int) $deb[$h3] === 70000, array(isset($deb[$cust]) ? $deb[$cust] : null, isset($deb[$h3]) ? $deb[$h3] : null));
+
 // someone who only takes payments sees the customer side alone
 $tok = MZC_Staff::new_session(get_user_by('login', $argv[3])->ID, 'party-test', 1); $x = $acc($holder);
 ok('without the accounting: no other side, no other names', !isset($x['received']) && $x['balance'] === -500 && count($x['ledger']) === 1 && count($x['payments']) === 1 && !$x['cheques'], $x);

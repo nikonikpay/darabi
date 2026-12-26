@@ -75,6 +75,13 @@ final class MZC_Acc_Api
             'updated' => $p['updated']);
     }
 
+    /** A payment written on a service, among the others: no id of its own (it is changed on the service, `job_id`). */
+    private static function job_pay_out($p)
+    {
+        return array('id' => 0, 'job_id' => (int) $p['job_id'], 'job_no' => (string) $p['service_no'], 'direction' => 'in', 'amount' => (int) $p['amount'], 'method' => 'service', 'methodText' => 'سرویس ' . $p['service_no'], 'account' => (string) $p['account'], 'at' => (string) $p['at'], 'at_j' => self::jd($p['at']),
+            'customer_id' => (int) $p['customer_id'], 'customer_name' => (string) $p['customer_name'], 'via_id' => (int) $p['via_id'], 'via_name' => (string) $p['via_name'], 'via_account' => '', 'confirmed' => 1, 'tx' => (string) $p['tx'], 'notes' => '', 'cheque' => null);
+    }
+
     public static function cheque_out($q)
     {
         $today = MZC_Crm::ymd();
@@ -352,13 +359,17 @@ final class MZC_Acc_Api
         $all = MZC_Staff::can($a['id'], 'accounting', 1); $side = array($all ? 'party' : 'customer' => $cid);
         $l = $all ? MZC_Acc::party_ledger($cid) : MZC_Acc::ledger($cid); list($inv) = MZC_Acc::invoices(array('customer' => $cid), 1, 200); list($pay) = MZC_Acc::payments($side, 1, 200); list($chq) = MZC_Acc::cheques($side, 1, 100);
         $got = array(); $via = array_filter($l['rows'], function ($r) { return !empty($r['via']); });
-        if ($via) { list($got) = MZC_Acc::payments(array('held_by' => MZC_Acc::vendors_of($cid)), 1, 200); }
+        if ($via) {
+            $vids = MZC_Acc::vendors_of($cid); list($got) = MZC_Acc::payments(array('held_by' => $vids), 1, 200);
+            $got = array_merge(array_map(array(__CLASS__, 'payment_out'), $got), array_map(array(__CLASS__, 'job_pay_out'), MZC_Acc::job_pays('y.via_id IN (' . implode(',', $vids) . ')')));
+            usort($got, function ($x, $y) { return strcmp($y['at'], $x['at']); }); $got = array_slice($got, 0, 200);
+        }
         foreach ($l['rows'] as &$r) { $r['at_j'] = self::jd($r['at']); } unset($r);
         $open = MZC_Acc::open($l['rows']);
         foreach (array('owes', 'owed') as $s) { foreach ($open[$s] as &$x) { $x['at_j'] = self::jd($x['at']); } unset($x); }
         return MZC_Api::ok(array('customer_id' => $cid, 'balance' => $l['balance'], 'open' => $open, 'ledger' => $l['rows'],'invoices' => array_map(function ($v) use ($a) { return self::invoice_out($v, $a, false); }, $inv),
             'payments' => array_map(array(__CLASS__, 'payment_out'), $pay), 'cheques' => array_map(array(__CLASS__, 'cheque_out'), $chq), 'site' => self::site_of($c))
-            + ($all ? array('received' => array('count' => count($via), 'total' => array_sum(array_column($via, 'debit')), 'items' => array_map(array(__CLASS__, 'payment_out'), $got))) : array()));
+            + ($all ? array('received' => array('count' => count($via), 'total' => array_sum(array_column($via, 'debit')), 'items' => $got)) : array()));
     }
 
     /** The customer's account on the site, when one is linked (an order made it, or the mobile matched). */

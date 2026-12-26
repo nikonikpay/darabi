@@ -2,9 +2,10 @@
 if (!defined('ABSPATH')) { exit; }
 
 /**
- * The double-entry ledger, worked out from the documents the accounting already keeps (final sale and return invoices, payments, cheques, purchase invoices, hand-entered debts and credits). It stores nothing:
+ * The double-entry ledger, worked out from the documents the accounting already keeps (final sale and return invoices, payments, cheques, purchase invoices, finished services and the payments on them, hand-entered debts and credits). It stores nothing:
  * there is no second set of figures to edit, so it cannot drift from the documents. Each document becomes one journal entry whose debits equal its credits (balanced() says so; the
- * trial balance repeats it). Not included: the old-style service jobs and their payments (job_pays); the chart is small on purpose.
+ * trial balance repeats it). Not included: what the shop paid out for a service (jobs.paid has no day and no account; enter it as an expense to have it in the books); the chart is small on purpose.
+ * The balance of 1100 is the sum of the customers' accounts (MZC_Acc::ledger): whatever counts there must have its entry here.
  * Simplification: a cheque's entry follows the cheque's status today (pending, cleared) and keeps the payment's date; a bounced or cancelled cheque makes no entry.
  */
 final class MZC_Ledger
@@ -12,7 +13,7 @@ final class MZC_Ledger
     public static $accounts = array(
         '1010' => 'صندوق', '1020' => 'بانک و کارتخوان', '1030' => 'اسناد دریافتنی (چک‌های در راه)', '1100' => 'حساب‌های دریافتنی (مشتریان)', '1200' => 'موجودی کالا',
         '2010' => 'حساب‌های پرداختنی (فروشندگان)', '2020' => 'اسناد پرداختنی (چک‌های صادرشده)', '2100' => 'مالیات بر ارزش افزوده',
-        '3010' => 'بدهی و طلب ثبت‌دستی مشتریان', '4010' => 'فروش', '4900' => 'درآمد متفرقه','5010' => 'بهای تمام‌شدهٔ کالای فروخته‌شده', '6000' => 'هزینه‌ها',
+        '3010' => 'بدهی و طلب ثبت‌دستی مشتریان', '4010' => 'فروش', '4020' => 'درآمد خدمات', '4900' => 'درآمد متفرقه','5010' => 'بهای تمام‌شدهٔ کالای فروخته‌شده', '6000' => 'هزینه‌ها',
     );
 
     private static function t($n) { return MZC_Crm_Db::t($n); }
@@ -50,6 +51,20 @@ final class MZC_Ledger
         return $in ? array(self::line($asset, $amount, 0), self::line($other, 0, $amount)) : array(self::line($other, $amount, 0), self::line($asset, 0, $amount));
     }
 
+    /** A finished service: $total after its discount; $cogs: what the parts put in it cost. */
+    public static function post_job($total, $cogs)
+    {
+        $total = (int) $total; $cogs = max(0, (int) $cogs);
+        return array_merge($total > 0 ? array(self::line('1100', $total, 0), self::line('4020', 0, $total)) : array(), $cogs ? array(self::line('5010', $cogs, 0), self::line('1200', 0, $cogs)) : array());
+    }
+
+    /** Money written on a service: into our till or bank by its account's name, or - with via_id - to a supplier for us, as in post_payment(). */
+    public static function post_job_pay($p)
+    {
+        $a = (int) $p['amount']; $asset = !empty($p['via_id']) ? '2010' : (preg_match('/صندوق|نقد/u', (string) $p['account']) ? '1010' : '1020');
+        return array(self::line($asset, $a, 0), self::line('1100', 0, $a));
+    }
+
     /** A supplier's purchase invoice: the goods come into stock, the shop owes the supplier (paid later by a payment to them). */
     public static function post_purchase($total) { $total = (int) $total; return $total > 0 ? array(self::line('1200', $total, 0), self::line('2010', 0, $total)) : array(); }
 
@@ -76,6 +91,13 @@ final class MZC_Ledger
         foreach ($db->get_results($db->prepare("SELECT u.id, u.invoice_no, u.bought_at, (SELECT COALESCE(SUM(x.qty * x.unit_cost), 0) FROM `$pi` x WHERE x.purchase_id = u.id) AS total FROM `$pu` u WHERE u.bought_at BETWEEN %s AND %s", $from, $to), ARRAY_A) ?: array() as $u) {
             $lines = self::post_purchase($u['total']); if (!$lines) { continue; }
             $out[] = array('at' => (string) $u['bought_at'], 'ref' => 'purchase', 'id' => (int) $u['id'], 'text' => 'فاکتور خرید ' . $u['invoice_no'], 'lines' => $lines);
+        }
+        foreach ($db->get_results($db->prepare('SELECT j.id, j.service_no, ' . MZC_Acc::JOB_AT . ' AS at, ' . MZC_Crm::total_sql() . ' AS total, (SELECT COALESCE(SUM(p.qty * p.buy_price), 0) FROM `' . self::t('job_parts') . "` p WHERE p.job_id = j.id AND p.kind <> 'in' AND p.buy_price IS NOT NULL) AS cogs FROM `" . self::t('jobs') . '` j WHERE j.service_done = 1 AND ' . MZC_Acc::JOB_AT . ' BETWEEN %s AND %s', $from, $to), ARRAY_A) ?: array() as $j) {
+            $lines = self::post_job($j['total'], $j['cogs']); if (!$lines) { continue; }
+            $out[] = array('at' => (string) $j['at'], 'ref' => 'job', 'id' => (int) $j['id'], 'text' => 'سرویس ' . $j['service_no'], 'lines' => $lines);
+        }
+        foreach (MZC_Acc::job_pays($db->prepare('COALESCE(y.paid_at, j.received_at, DATE(j.created)) BETWEEN %s AND %s', $from, $to)) as $p) {
+            $out[] = array('at' => (string) $p['at'], 'ref' => 'job', 'id' => (int) $p['job_id'], 'text' => 'پرداخت سرویس ' . $p['service_no'], 'lines' => self::post_job_pay($p));
         }
         foreach ($db->get_results($db->prepare('SELECT * FROM `' . self::t('dues') . '` WHERE at BETWEEN %s AND %s', $from, $to), ARRAY_A) ?: array() as $d) {
             $out[] = array('at' => (string) $d['at'], 'ref' => 'due', 'id' => (int) $d['id'], 'text' => MZC_Acc::$due_sides[$d['side']] . ' — ' . $d['text'], 'lines' => self::post_due($d));
