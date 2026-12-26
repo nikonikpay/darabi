@@ -83,9 +83,13 @@ if ($view) {
         echo '</tbody></table></div></div>';
     }
     if ($invs) {
-        echo '<div class="mzc-panel"><header><h3>فاکتورها و پیش‌فاکتورها (' . count($invs) . ')</h3></header><div class="body"><div class="mzc-timeline">';
-        foreach ($invs as $v) { echo '<div class="mzc-item"><div class="top"><strong>' . esc_html(MZC_Acc::$kinds[$v['kind']] . ' ' . ($v['no'] ?: '(پیش‌نویس)')) . '</strong>' . MZC_Admin::pill(MZC_Acc::$statuses[$v['status']], $v['status'] === 'final' ? 'ok' : ($v['status'] === 'void' ? 'bad' : 'warn')) . ($v['at'] ? MZC_Admin::pill(MZC_Crm::jdate($v['at'])) : '') . MZC_Admin::pill(number_format((int) $v['total']) . ' تومان') . ($v['wc_order_id'] ? MZC_Admin::pill('سفارش سایت', 'info') : '') . '<a class="mzc-btn sm" href="' . esc_url(MZC_Admin::url('mzc-acc', array('view' => (int) $v['id']))) . '">باز کردن</a></div></div>'; }
-        echo '</div></div></div>';
+        echo '<div class="mzc-panel"><header><h3>فاکتورها و پیش‌فاکتورها (' . count($invs) . ')</h3></header><div class="body flush mzc-scroll"><table class="mzc-table"><thead><tr><th>فاکتور</th><th>تاریخ</th><th>وضعیت</th><th class="n">تخفیف</th><th class="n">مبلغ</th><th class="n">پرداخت‌شده</th><th>وضعیت پرداخت</th></tr></thead><tbody>';
+        foreach ($invs as $v) {
+            $st = MZC_Acc::settle($v);
+            echo '<tr class="click" data-href="' . esc_url(MZC_Admin::url('mzc-acc', array('view' => (int) $v['id']))) . '"><td>' . esc_html(MZC_Acc::$kinds[$v['kind']] . ' ' . ($v['no'] ?: '(پیش‌نویس)')) . ($v['wc_order_id'] ? ' ' . MZC_Admin::pill('سفارش سایت', 'info') : '') . '</td><td>' . esc_html($v['at'] ? MZC_Crm::jdate($v['at']) : '—') . '</td><td>' . MZC_Admin::pill(MZC_Acc::$statuses[$v['status']], $v['status'] === 'final' ? 'ok' : ($v['status'] === 'void' ? 'bad' : 'warn'))
+                . '</td><td class="n">' . ((int) $v['discount'] ? MZC_Admin::num($v['discount']) : '') . '</td><td class="n">' . MZC_Admin::num($v['total']) . '</td><td class="n">' . ($st ? MZC_Admin::num($v['paid']) : '') . '</td><td>' . ($st ? MZC_Admin::pill($st[0], $st[1]) : '') . '</td></tr>';
+        }
+        echo '</tbody></table></div></div>';
     }
     $acc = MZC_Site::accounts_for($c);
     if ($acc) {

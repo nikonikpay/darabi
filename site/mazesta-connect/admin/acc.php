@@ -87,13 +87,13 @@ if ($view) {
     }
     echo '</tbody><tfoot><tr><td colspan="5">جمع</td><td class="n">' . $money($v['subtotal']) . '</td></tr>' . ($v['discount'] ? '<tr><td colspan="5">تخفیف</td><td class="n">' . $money($v['discount']) . '</td></tr>' : '')
         . ($v['tax'] ? '<tr><td colspan="5">مالیات بر ارزش افزوده (' . esc_html((float) $v['tax_pct']) . '٪)</td><td class="n">' . $money($v['tax']) . '</td></tr>' : '') . '<tr><td colspan="5"><b>مبلغ قابل پرداخت (تومان)</b></td><td class="n"><b>' . $money($v['total']) . '</b></td></tr>'
-        . ($v['kind'] === 'sale' || $v['kind'] === 'return' ? '<tr><td colspan="5">پرداخت‌شده</td><td class="n">' . $money($v['paid']) . '</td></tr><tr><td colspan="5">مانده</td><td class="n">' . $money((int) $v['total'] - (int) $v['paid']) . '</td></tr>' : '') . '</tfoot></table>';
+        . ($v['kind'] === 'sale' || $v['kind'] === 'return' ? '<tr><td colspan="5">پرداخت‌شده</td><td class="n">' . $money($v['paid']) . '</td></tr>' . (($st = MZC_Acc::settle($v)) ? '<tr><td colspan="5">وضعیت پرداخت</td><td class="n">' . MZC_Admin::pill($st[0], $st[1]) . '</td></tr>' : '') : '') . '</tfoot></table>';
     if ($v['notes']) { echo '<p dir="auto">' . nl2br(esc_html($v['notes'])) . '</p>'; }
     if ($s['foot']) { echo '<p class="muted">' . esc_html($s['foot']) . '</p>'; }
     echo '</div></div>';
     if ($v['payments']) {
-        echo '<div class="mzc-panel"><header><h3>پرداخت‌ها</h3></header><div class="body flush"><table class="mzc-table"><thead><tr><th>تاریخ</th><th>روش</th><th>حساب</th><th class="n">مبلغ</th><th>چک</th></tr></thead><tbody>';
-        foreach ($v['payments'] as $p) { echo '<tr><td>' . $jd($p['at']) . '</td><td>' . esc_html(($p['direction'] === 'out' ? 'پس‌دادن — ' : '') . MZC_Acc::$methods[$p['method']]) . '</td><td dir="auto">' . esc_html((string) $p['account']) . '</td><td class="n">' . $money($p['amount']) . '</td><td>' . ($p['cheque_no'] ? esc_html($p['cheque_no'] . ' — ' . MZC_Acc::$cheque_statuses[$p['cheque_status']]) : '') . '</td></tr>'; }
+        echo '<div class="mzc-panel"><header><h3>پرداخت‌ها</h3></header><div class="body flush"><table class="mzc-table"><thead><tr><th>تاریخ</th><th>روش</th><th>حساب</th><th>شمارهٔ پیگیری</th><th class="n">مبلغ</th><th>چک</th></tr></thead><tbody>';
+        foreach ($v['payments'] as $p) { echo '<tr><td>' . $jd($p['at']) . '</td><td>' . esc_html(($p['direction'] === 'out' ? 'پس‌دادن — ' : '') . MZC_Acc::$methods[$p['method']]) . '</td><td dir="auto">' . esc_html($p['via_name'] ? 'به حساب «' . $p['via_name'] . '» ' . $p['via_account'] : (string) $p['account']) . '</td><td class="num">' . esc_html((string) $p['tx']) . '</td><td class="n">' . $money($p['amount']) . '</td><td>' . ($p['cheque_no'] ? esc_html($p['cheque_no'] . ' — ' . MZC_Acc::$cheque_statuses[$p['cheque_status']]) : '') . '</td></tr>'; }
         echo '</tbody></table></div></div>';
     }
     if ($v['status'] !== 'void' && $v['kind'] !== 'template' && ($v['status'] === 'final' || $v['kind'] === 'proforma')) {
@@ -120,11 +120,11 @@ if ($tab === 'invoices') {
     echo '</select><select name="status"><option value="">همهٔ وضعیت‌ها</option>';
     foreach (MZC_Acc::$statuses as $k => $l) { echo '<option value="' . esc_attr($k) . '"' . selected($st, $k, false) . '>' . esc_html($l) . '</option>'; }
     echo '</select><button class="mzc-btn primary">اعمال</button><span class="muted">' . esc_html(number_format_i18n($total)) . ' مورد</span></form>';
-    echo '<div class="mzc-panel"><div class="body flush mzc-scroll"><table class="mzc-table"><thead><tr><th>نوع</th><th>شماره</th><th>تاریخ</th><th>مشتری / نام</th><th>وضعیت</th><th class="n">مبلغ</th><th class="n">مانده</th><th></th></tr></thead><tbody>';
-    if (!$rows) { echo '<tr><td class="empty" colspan="8">فاکتوری نیست.</td></tr>'; }
+    echo '<div class="mzc-panel"><div class="body flush mzc-scroll"><table class="mzc-table"><thead><tr><th>نوع</th><th>شماره</th><th>تاریخ</th><th>مشتری / نام</th><th>وضعیت</th><th class="n">مبلغ</th><th class="n">پرداخت‌شده</th><th>وضعیت پرداخت</th><th></th></tr></thead><tbody>';
+    if (!$rows) { echo '<tr><td class="empty" colspan="9">فاکتوری نیست.</td></tr>'; }
     foreach ($rows as $v) {
         echo '<tr class="click" data-href="' . esc_url(MZC_Admin::url('mzc-acc', array('view' => (int) $v['id']))) . '"><td>' . esc_html(MZC_Acc::$kinds[$v['kind']]) . ($v['wc_order_id'] ? ' ' . MZC_Admin::pill('سایت', 'info') : '') . '</td><td class="num">' . esc_html((string) $v['no']) . '</td><td>' . $jd($v['at']) . '</td>'
-            . '<td dir="auto">' . esc_html($v['customer_name'] ?: (string) $v['title']) . '</td><td>' . $stPill($v) . '</td><td class="n">' . $money($v['total']) . '</td><td class="n">' . ($v['kind'] === 'sale' && $v['status'] === 'final' ? $money((int) $v['total'] - (int) $v['paid']) : '') . '</td>'
+            . '<td dir="auto">' . esc_html($v['customer_name'] ?: (string) $v['title']) . '</td><td>' . $stPill($v) . '</td><td class="n">' . $money($v['total']) . '</td><td class="n">' . (($st = MZC_Acc::settle($v)) ? $money($v['paid']) : '') . '</td><td>' . ($st ? MZC_Admin::pill($st[0], $st[1]) : '') . '</td>'
             . '<td>' . ($v['status'] === 'draft' ? '<a class="mzc-btn sm" href="' . esc_url(MZC_Admin::url('mzc-acc', array('edit' => (int) $v['id']))) . '">ویرایش</a>' : '') . '</td></tr>';
     }
     echo '</tbody></table></div></div>' . MZC_Admin::pager($total, $per, $paged);

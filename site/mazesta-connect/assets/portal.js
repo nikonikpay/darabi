@@ -169,7 +169,7 @@
     var c = el('article', 'mzcp-card'), head = add(el('header', 'mzcp-head'), el('h3', '', v.kindText + ' ' + v.no), el('span', 'mzcp-lat', v.date));
     var rows = el('ul', 'mzcp-list');
     v.items.forEach(function (l) { rows.appendChild(el('li', '', l.name + ' × ' + l.qty.toLocaleString('fa-IR') + ' — ' + money(l.price * l.qty) + (l.months ? ' — گارانتی ' + l.months.toLocaleString('fa-IR') + ' ماه' : ''))); });
-    var left = v.total - v.paid, foot = add(el('footer', 'mzcp-foot'), v.discount ? el('span', '', 'تخفیف ' + money(v.discount)) : null, v.tax ? el('span', '', 'مالیات ' + money(v.tax)) : null, el('b', '', 'جمع ' + money(v.total)), el('span', left > 0 ? 'mzcp-due' : '', left > 0 ? 'مانده ' + money(left) : 'تسویه'));
+    var left = v.total - v.paid, foot = add(el('footer', 'mzcp-foot'), v.discount ? el('span', '', 'تخفیف ' + money(v.discount)) : null, v.tax ? el('span', '', 'مالیات ' + money(v.tax)) : null, el('b', '', 'جمع ' + money(v.total)), el('span', left > 0 ? 'mzcp-due' : '', left > 0 ? 'مانده ' + money(left) : left < 0 ? 'اضافه‌پرداخت ' + money(-left) : 'تسویه'));
     return add(c, head, rows, foot);
   }
 

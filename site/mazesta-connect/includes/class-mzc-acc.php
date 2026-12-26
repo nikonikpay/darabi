@@ -74,10 +74,18 @@ final class MZC_Acc
 
     /* ---------- invoices ---------- */
 
-    /** The SQL of what has been paid on the invoice row aliased `v` (payments by a bounced or void cheque left out). */
+    /** The SQL of what has been paid on the invoice row aliased `v`: money in on a sale, money given back on a return (payments by a bounced or void cheque left out). */
     private static function paid_sql()
     {
-        return '(SELECT COALESCE(SUM(CASE y.direction WHEN \'in\' THEN y.amount ELSE -y.amount END), 0) FROM `' . self::t('payments') . '` y LEFT JOIN `' . self::t('cheques') . '` q ON q.id = y.cheque_id WHERE y.invoice_id = v.id AND (q.id IS NULL OR q.status NOT IN (' . self::DEAD_CHEQUE . ')))';
+        return '(SELECT COALESCE(SUM(CASE WHEN (y.direction = \'in\') = (v.kind <> \'return\') THEN y.amount ELSE -y.amount END), 0) FROM `' . self::t('payments') . '` y LEFT JOIN `' . self::t('cheques') . '` q ON q.id = y.cheque_id WHERE y.invoice_id = v.id AND (q.id IS NULL OR q.status NOT IN (' . self::DEAD_CHEQUE . ')))';
+    }
+
+    /** Where a final sale or return stands: array(words, pill tone); null for any other document. */
+    public static function settle($v)
+    {
+        if ($v['status'] !== 'final' || !in_array($v['kind'], array('sale', 'return'), true)) { return null; }
+        $left = (int) $v['total'] - (int) $v['paid'];
+        return $left > 0 ? array('مانده ' . MZC_Crm::money($left), 'warn') : ($left < 0 ? array(($v['kind'] === 'sale' ? 'اضافه‌دریافت ' : 'اضافه‌پرداخت ') . MZC_Crm::money(-$left), 'info') : array('تسویه', 'ok'));
     }
 
     /** Computers paid in full by their final sale invoice, not handed over, and with no pickup time agreed yet. No amounts: who sees it may not see money. */
@@ -97,7 +105,8 @@ final class MZC_Acc
             . '` v LEFT JOIN `' . self::t('customers') . '` c ON c.id = v.customer_id WHERE v.id = %d', (int) $id), ARRAY_A);
         if (!$v) { return null; }
         $v['items'] = $db->get_results($db->prepare('SELECT * FROM `' . self::t('invoice_items') . '` WHERE invoice_id = %d ORDER BY id', (int) $id), ARRAY_A) ?: array();
-        $v['payments'] = $db->get_results($db->prepare('SELECT y.*, q.no AS cheque_no, q.status AS cheque_status, q.due_at AS cheque_due FROM `' . self::t('payments') . '` y LEFT JOIN `' . self::t('cheques') . '` q ON q.id = y.cheque_id WHERE y.invoice_id = %d ORDER BY y.at, y.id', (int) $id), ARRAY_A) ?: array();
+        $v['payments'] = $db->get_results($db->prepare('SELECT y.*, x.name AS via_name, q.no AS cheque_no, q.status AS cheque_status, q.due_at AS cheque_due FROM `' . self::t('payments') . '` y LEFT JOIN `' . self::t('vendors') . '` x ON x.id = y.via_id LEFT JOIN `' . self::t('cheques') . '` q ON q.id = y.cheque_id WHERE y.invoice_id = %d ORDER BY y.at, y.id', (int) $id), ARRAY_A) ?: array();
+        foreach ($v['payments'] as &$p) { $p['invoice_no'] = $v['no']; $p['customer_name'] = $v['customer_name']; } unset($p);
         return $v;
     }
 
@@ -650,7 +659,7 @@ final class MZC_Acc
     /* ---------- accounts ---------- */
 
     /**
-     * A customer's account, oldest first with the running balance (positive: the customer owes): final sales (debit) and returns (credit), finished services (their total,
+     * A customer's account, oldest first with the running balance (positive: the customer owes): final sales (debit) and returns (credit), a sale still a draft (listed, not counted), finished services (their total,
      * debit) and what was paid on them (counted from the day it was paid, finished or not; an unfinished service's cost is listed but not counted yet); every debit is after its discount, payments received (credit) and paid back (debit), debts and credits entered by hand. Payments by a bounced or void cheque are listed
      * but not counted. A row's `key` names the document it counts against ('' for money tied to none): open_items() reads it.
      */
@@ -660,6 +669,9 @@ final class MZC_Acc
         $rows = array();
         foreach ($db->get_results($db->prepare('SELECT id, kind, no, at, total, subtotal, discount FROM `' . self::t('invoices') . "` WHERE customer_id = %d AND status = 'final' AND kind IN ('sale','return')", (int) $cid), ARRAY_A) ?: array() as $v) {
             $rows[] = array('at' => $v['at'], 'kind' => $v['kind'], 'ref' => 'invoice', 'id' => (int) $v['id'], 'key' => 'invoice:' . $v['id'], 'text' => self::$kinds[$v['kind']] . ' ' . $v['no'] . self::off_text($v['discount'], $v['subtotal']), 'debit' => $v['kind'] === 'sale' ? (int) $v['total'] : 0, 'credit' => $v['kind'] === 'return' ? (int) $v['total'] : 0);
+        }
+        foreach ($db->get_results($db->prepare('SELECT id, COALESCE(at, DATE(created)) AS at, total FROM `' . self::t('invoices') . "` WHERE customer_id = %d AND status = 'draft' AND kind = 'sale' AND total > 0", (int) $cid), ARRAY_A) ?: array() as $v) {
+            $rows[] = array('at' => $v['at'], 'kind' => 'sale_open', 'ref' => 'invoice', 'id' => (int) $v['id'], 'key' => 'invoice:' . $v['id'], 'text' => self::$kinds['sale'] . ' پیش‌نویس — هنوز قطعی نشده؛ مبلغ تا الان ' . MZC_Crm::money($v['total']) . '، فعلاً حساب نمی‌شود', 'debit' => 0, 'credit' => 0, 'dead' => true, 'type' => 'فروش (پیش‌نویس)');
         }
         foreach ($db->get_results($db->prepare('SELECT j.id, j.service_no, j.service_done, j.discount, ' . self::JOB_AT . ' AS at, ' . MZC_Crm::gross_sql() . ' AS gross, ' . MZC_Crm::total_sql() . ' AS total FROM `' . self::t('jobs') . "` j WHERE j.customer_id = %d AND (j.service_done = 1 OR j.status <> 'cancelled')", (int) $cid), ARRAY_A) ?: array() as $j) {
             $open = !(int) $j['service_done']; if ($open && !(int) $j['total']) { continue; }
@@ -671,9 +683,9 @@ final class MZC_Acc
             $rows[] = array('at' => $p['at'], 'kind' => 'job_pay', 'ref' => 'job', 'id' => (int) $p['job_id'], 'key' => 'job:' . $p['job_id'], 'text' => 'پرداخت سرویس ' . $p['service_no'] . ($to !== '' ? ' — ' . $to : ''), 'debit' => 0, 'credit' => (int) $p['amount'], 'dead' => false,
                 'type' => $p['via_name'] ? 'دریافت به حساب دیگران' : 'دریافت (سرویس)', 'how' => $to !== '' ? $to : (string) $p['holder'], 'tx' => (string) $p['tx']);
         }
-        foreach ($db->get_results($db->prepare('SELECT y.*, x.name AS via_name, q.status AS cheque_status, q.no AS cheque_no, v.no AS invoice_no FROM `' . self::t('payments') . '` y LEFT JOIN `' . self::t('vendors') . '` x ON x.id = y.via_id LEFT JOIN `' . self::t('cheques') . '` q ON q.id = y.cheque_id LEFT JOIN `' . self::t('invoices') . '` v ON v.id = y.invoice_id WHERE y.customer_id = %d', (int) $cid), ARRAY_A) ?: array() as $p) {
+        foreach ($db->get_results($db->prepare('SELECT y.*, x.name AS via_name, q.status AS cheque_status, q.no AS cheque_no, v.no AS invoice_no, v.kind AS invoice_kind, v.status AS invoice_status FROM `' . self::t('payments') . '` y LEFT JOIN `' . self::t('vendors') . '` x ON x.id = y.via_id LEFT JOIN `' . self::t('cheques') . '` q ON q.id = y.cheque_id LEFT JOIN `' . self::t('invoices') . '` v ON v.id = y.invoice_id WHERE y.customer_id = %d', (int) $cid), ARRAY_A) ?: array() as $p) {
             $dead = $p['cheque_status'] !== null && in_array($p['cheque_status'], array('bounced', 'cancelled'), true);
-            $txt = ($p['direction'] === 'in' ? 'دریافت ' : 'پرداخت به مشتری ') . self::$methods[$p['method']] . ($p['cheque_no'] ? ' ' . $p['cheque_no'] : '') . ($p['via_name'] ? ' — به حساب «' . $p['via_name'] . '»' : '') . ($p['invoice_no'] ? ' (فاکتور ' . $p['invoice_no'] . ')' : '') . ($dead ? ' — ' . self::$cheque_statuses[$p['cheque_status']] . '، حساب نمی‌شود' : '');
+            $txt = ($p['direction'] === 'in' ? 'دریافت ' : 'پرداخت به مشتری ') . self::$methods[$p['method']] . ($p['cheque_no'] ? ' ' . $p['cheque_no'] : '') . ($p['via_name'] ? ' — به حساب «' . $p['via_name'] . '»' : '') . ($p['invoice_no'] ? ' (' . ($p['invoice_kind'] === 'return' ? 'برگشت از فروش ' : 'فاکتور ') . $p['invoice_no'] . ($p['invoice_status'] === 'void' ? '، باطل شده' : '') . ')' : '') . ($dead ? ' — ' . self::$cheque_statuses[$p['cheque_status']] . '، حساب نمی‌شود' : '');
             $rows[] = array('at' => $p['at'], 'kind' => 'pay', 'ref' => 'payment', 'id' => (int) $p['id'], 'key' => $p['invoice_id'] ? 'invoice:' . $p['invoice_id'] : '', 'text' => $txt,'debit' => !$dead && $p['direction'] === 'out' ? (int) $p['amount'] : 0, 'credit' => !$dead && $p['direction'] === 'in' ? (int) $p['amount'] : 0, 'dead' => $dead,
                 'type' => $p['direction'] === 'in' ? ($p['via_name'] ? 'دریافت به حساب دیگران' : 'دریافت') : 'پرداخت به مشتری', 'how' => self::$methods[$p['method']] . ($p['account'] ? ' — ' . $p['account'] : '') . ($p['via_name'] ? ' — به حساب «' . $p['via_name'] . '»' : ''), 'tx' => (string) $p['tx']);
         }
