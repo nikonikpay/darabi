@@ -14,25 +14,29 @@ public sealed partial class WebBridge
         ("gpu.steady", 90, []), ("gpu.vram", 60, []), ("gpu.thermal", 90, []), ("storage.sequential", 60, []), ("storage.smart", 5, []),
     ];
     /// <summary>Whether the diagnosis' own queue is the one running (the Tests page's queue, borrowed: its settings are put back afterwards).</summary>
-    private bool _checkupRunning;
+    private bool _checkupRunning, _checkupOwns;
 
     /// <summary>Runs the diagnosis' tests through the Tests page's queue, on the UI thread: the rows are set, the queue runs to its end, and the
     /// page's own selection, lengths and options are put back however it ended. False when it could not start (something else is running).
     /// <paramref name="keep"/> leaves tests out (the assistant's user may untick some).</summary>
-    internal async Task<bool> RunCheckupTests(Func<string, bool>? keep = null)
+    internal Task<bool> RunCheckupTests(Func<string, bool>? keep = null) => RunChosenTests([.. CheckupTests.Where(x => keep?.Invoke(x.Id) ?? true)], checkup: true);
+
+    /// <summary>The same borrowing of the queue for any list of tests (a blue screen's, too). A length of 0 keeps the test's own.</summary>
+    private async Task<bool> RunChosenTests(IReadOnlyList<(string Id, int Seconds, (string Key, string Value)[] Options)> wanted, bool checkup)
     {
         if (_testVm is not { } tests || tests.IsRunning || _checkupRunning) return false;
         var before = tests.Rows.Select(RowState.Of).ToList(); bool wasTogether = tests.Together;
-        _checkupRunning = true;
+        _checkupRunning = true; _checkupOwns = checkup;
         try
         {
             tests.Together = false;
             foreach (var r in tests.Rows)
             {
-                var want = CheckupTests.FirstOrDefault(x => x.Id == r.Definition.Id.Value);
-                r.IsSelected = want.Id is not null && r.IsAvailable && (keep?.Invoke(want.Id) ?? true);
+                var want = wanted.FirstOrDefault(x => x.Id == r.Definition.Id.Value);
+                r.IsSelected = want.Id is not null && r.IsAvailable;
                 if (!r.IsSelected) continue;
-                r.DurationText = want.Seconds.ToString(System.Globalization.CultureInfo.InvariantCulture); r.Repeat = Diagnostics.RepeatMode.Once; r.RepeatCountText = "1";
+                if (want.Seconds > 0) r.DurationText = want.Seconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                r.Repeat = Diagnostics.RepeatMode.Once; r.RepeatCountText = "1";
                 foreach (var (key, value) in want.Options) if (r.Options.FirstOrDefault(o => o.Option.Key == key) is { } o) RowState.Set(o, value);
             }
             if (!tests.StartCommand.CanExecute(null)) return false;
@@ -75,7 +79,7 @@ public sealed partial class WebBridge
         }
         object State() => new
         {
-            running = (_benchVm?.IsRunning ?? false) || (_testVm?.IsRunning ?? false), own = _checkupRunning,
+            running = (_benchVm?.IsRunning ?? false) || (_testVm?.IsRunning ?? false), own = _checkupRunning && _checkupOwns,
             plan = CheckupTests.Select(x => _testVm?.Rows.FirstOrDefault(r => r.Definition.Id.Value == x.Id)).OfType<TestQueueRowViewModel>().Where(r => r.IsAvailable).Select(r => r.Name),
             minutes = Math.Round(CheckupTests.Sum(x => x.Seconds) / 60.0),
             tests = checkup.TestRuns().Select(TestJson),

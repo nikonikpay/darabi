@@ -85,3 +85,9 @@ public class BugCheckTests
         foreach (string key in keys) { Assert.Contains($"name=\"{key}\"", en); Assert.Contains($"name=\"{key}\"", fa); }
     }
 }
+
+public class CrashTestsTests
+{
+    [Fact] public void Causes_pick_their_tests_once() => Assert.Equal(["cpu.stress", "cpu.singlecore", "gpu.thermal"], CrashTests.For([CrashCause.Cpu, CrashCause.Overclock, CrashCause.Heat]));
+    [Fact] public void A_software_cause_picks_no_test() => Assert.Empty(CrashTests.For([CrashCause.Driver, CrashCause.Software, CrashCause.Bios]));
+}

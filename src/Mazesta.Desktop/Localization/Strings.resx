@@ -4194,7 +4194,7 @@ Cancel: stop.</value></data>
   <data name="Help_Nav_Fans" xml:space="preserve"><value>The board's fan outputs: left to the board, a fixed speed, or a curve of temperature against speed that you draw. Ready profiles put one setting on every fan.</value></data>
   <data name="Help_Dns_Title" xml:space="preserve"><value>The DNS each adapter uses now. The test times every known DNS on this connection and can set the fastest; or pick one from the list.</value></data>
   <data name="Help_NetFix_Title" xml:space="preserve"><value>Finds where the internet stops (adapter, router, internet, DNS, a web page, proxy) without changing anything, then offers the usual repairs: clear the proxy, set the DNS, empty the DNS cache, reset the network.</value></data>
-  <data name="Help_Bsod_Title" xml:space="preserve"><value>The blue screens Windows recorded, with the stop code, its name and the likely causes to check. It only reads; it changes nothing.</value></data>
+  <data name="Help_Bsod_Title" xml:space="preserve"><value>The blue screens Windows recorded, with the stop code, its name and the likely causes to check. Reading changes nothing. “Test the related hardware” ticks the tests for those causes on the Tests page and runs them.</value></data>
   <data name="Help_Tools_Repair" xml:space="preserve"><value>Windows' own repair tools: SFC checks and fixes the system files, DISM checks and fixes the store SFC repairs from. Their real output is shown under the buttons.</value></data>
   <data name="Help_Tools_Windows" xml:space="preserve"><value>Opens Windows' Disk Cleanup and Windows Update.</value></data>
   <data name="Help_Tools_Hib_Title" xml:space="preserve"><value>Hibernation and Fast Startup, each turned on or off on its own. Hibernation off frees about as much disk as the RAM; Fast Startup off makes every shutdown a full one.</value></data>
@@ -5376,4 +5376,8 @@ Cancel: stop.</value></data>
   <data name="Mcp_Ask_Text" xml:space="preserve"><value>Without an answer in two minutes, it does not run.</value></data>
   <data name="Help_Mcp_Title" xml:space="preserve"><value>Connects AI programs on this computer to Mazesta, so you can ask them to read the sensors, explain a report or run a test here.</value></data>
   <data name="HelpHow_Mcp_Title" xml:space="preserve"><value>In Settings, open «AI connection» and switch it on.|Copy the text for your AI program and put it where the line above it says.|Restart the AI program and ask, for example, «read this computer's temperatures with Mazesta».|Before a test or a change, answer the question in Mazesta's window.</value></data>
+  <data name="Bsod_Test" xml:space="preserve"><value>Test the related hardware</value></data>
+  <data name="Bsod_Tests_Which" xml:space="preserve"><value>Tests for this code: {0}</value></data>
+  <data name="Bsod_NoTest" xml:space="preserve"><value>The usual causes of this code have no hardware test in the app; check the items above by hand.</value></data>
+  <data name="Bsod_Test_Busy" xml:space="preserve"><value>The tests could not start: a test or a benchmark is already running.</value></data>
 </root>

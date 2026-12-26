@@ -5,6 +5,7 @@ import { call } from "../bridge.js";
 import { t, fa } from "../i18n.js";
 import { h, icon } from "../ui.js";
 import { box } from "../groups.js";
+import { go } from "../app.js";
 
 export function crashesBox(i) {
   const list = h("div", { class: "cr-list" }), msg = h("p", { class: "msg" }), foot = h("p", { class: "note" }), power = h("p", { class: "note" });
@@ -19,10 +20,18 @@ export function crashesBox(i) {
       causes.length ? [h("h4", {}, t("Bsod_Causes")), h("ol", { class: "cr-causes" }, causes)] : h("p", { class: "note" }, t("Bsod_NoCauses")),
       c.parameters ? h("dl", { class: "kv" }, h("dt", {}, t("Bsod_Parameters")), h("dd", { class: "lat" }, c.parameters.join("  ")),
         c.parametersMean ? [h("dt", {}, t("Bsod_ParametersMean")), h("dd", {}, c.parametersMean)] : null) : null,
+      c.tests?.length ? h("p", { class: "caption" }, t("Bsod_Tests_Which", c.tests.join("، "))) : h("p", { class: "caption" }, t("Bsod_NoTest")),
       // The question goes to the assistant's column as if typed there; the assistant reads these same records before it answers.
-      h("div", { class: "btn-row" }, h("button", { class: "btn quiet", type: "button", "data-a": "crash-ask",
+      h("div", { class: "btn-row" }, c.tests?.length ? h("button", { class: "btn primary", type: "button", "data-a": "crash-test", onclick: () => testHardware(c.code) }, icon("play"), t("Bsod_Test")) : null,
+        h("button", { class: "btn quiet", type: "button", "data-a": "crash-ask",
         onclick: () => window.dispatchEvent(new CustomEvent("assistant:ask", { detail: t("Bsod_Ask_Text", c.code, c.name || t("Bsod_Unknown"), c.at) })) }, icon("chat"), t("Bsod_Ask"))),
       h("p", { class: "caption" }, [c.dump ? t("Bsod_Dump", c.dump) : t("Bsod_NoDump"), c.uptimeMinutes != null ? t("Bsod_Uptime", fa(c.uptimeMinutes)) : null].filter(Boolean).join(" · ")));
+  }
+
+  // The tests run on the Tests page, ticked there for the user to see; when they cannot start (something else is running) it says so here.
+  async function testHardware(code) {
+    if (await call("crashes.test", { code })) go("tests");
+    else { msg.className = "msg fail"; msg.textContent = t("Bsod_Test_Busy"); }
   }
 
   async function load() {

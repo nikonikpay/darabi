@@ -4194,7 +4194,7 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Help_Nav_Fans" xml:space="preserve"><value>خروجی‌های فن مادربرد: کنترل خود مادربرد، سرعت ثابت، یا منحنی دما به سرعت که خودتان می‌کشید. پروفایل‌های آماده یک تنظیم را روی همه‌ی فن‌ها می‌گذارند.</value></data>
   <data name="Help_Dns_Title" xml:space="preserve"><value>DNSی که هر کارت شبکه الان استفاده می‌کند. تست، همه‌ی DNSهای شناخته‌شده را روی همین اینترنت زمان‌سنجی می‌کند و می‌تواند سریع‌ترین را بگذارد؛ یا از فهرست یکی را انتخاب کنید.</value></data>
   <data name="Help_NetFix_Title" xml:space="preserve"><value>پیدا می‌کند اینترنت کجا قطع است (کارت شبکه، مودم، اینترنت، DNS، صفحه‌ی وب، پراکسی) بدون اینکه چیزی را تغییر دهد، بعد تعمیرهای رایج را پیشنهاد می‌کند: پاک کردن پراکسی، تنظیم DNS، خالی کردن کش DNS و ریست شبکه.</value></data>
-  <data name="Help_Bsod_Title" xml:space="preserve"><value>صفحه‌های آبی که ویندوز ثبت کرده، با کد خطا، نامش و علت‌های احتمالی برای بررسی. فقط می‌خواند و چیزی را تغییر نمی‌دهد.</value></data>
+  <data name="Help_Bsod_Title" xml:space="preserve"><value>صفحه‌های آبی که ویندوز ثبت کرده، با کد خطا، نامش و علت‌های احتمالی برای بررسی. خواندن چیزی را تغییر نمی‌دهد. دکمهٔ «تست و عیب‌یابی سخت‌افزار» تست‌های مربوط به همان علت‌ها را در صفحهٔ تست‌ها تیک می‌زند و اجرا می‌کند.</value></data>
   <data name="Help_Tools_Repair" xml:space="preserve"><value>ابزارهای تعمیر خود ویندوز: SFC فایل‌های سیستمی را بررسی و تعمیر می‌کند و DISM مخزنی را که SFC از آن تعمیر می‌کند. خروجی واقعی‌شان زیر دکمه‌ها نمایش داده می‌شود.</value></data>
   <data name="Help_Tools_Windows" xml:space="preserve"><value>پاک‌سازی دیسک و Windows Update را در پنجره‌ی خود ویندوز باز می‌کند.</value></data>
   <data name="Help_Tools_Hib_Title" xml:space="preserve"><value>هایبرنیت و Fast Startup، هر کدام جدا خاموش و روشن می‌شود. خاموش کردن هایبرنیت تقریباً به اندازه‌ی رم فضای دیسک آزاد می‌کند؛ خاموش کردن Fast Startup هر خاموش کردن را کامل می‌کند.</value></data>
@@ -5376,4 +5376,8 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Mcp_Ask_Text" xml:space="preserve"><value>اگر تا دو دقیقه جواب ندهید، انجام نمی‌شود.</value></data>
   <data name="Help_Mcp_Title" xml:space="preserve"><value>برنامه‌های هوش مصنوعیِ همین کامپیوتر را به مازستا وصل می‌کند تا از آن‌ها بخواهید سنسورها را بخوانند، گزارشی را توضیح دهند یا همین‌جا تست بگیرند.</value></data>
   <data name="HelpHow_Mcp_Title" xml:space="preserve"><value>در تنظیمات، «اتصال هوش مصنوعی» را باز و روشن کنید.|متن مخصوص برنامه‌ی هوش مصنوعی خود را کپی کنید و جایی بگذارید که بالای آن نوشته شده.|برنامه‌ی هوش مصنوعی را ببندید و باز کنید و مثلاً بگویید «با مازستا دمای این سیستم را بخوان».|پیش از هر تست یا تغییر، به پرسش داخل پنجره‌ی مازستا جواب بدهید.</value></data>
+  <data name="Bsod_Test" xml:space="preserve"><value>تست و عیب‌یابی سخت‌افزار</value></data>
+  <data name="Bsod_Tests_Which" xml:space="preserve"><value>تست‌های مربوط به این کد: {0}</value></data>
+  <data name="Bsod_NoTest" xml:space="preserve"><value>علت‌های رایج این کد آزمون سخت‌افزاری در برنامه ندارند؛ موارد بالا را دستی بررسی کنید.</value></data>
+  <data name="Bsod_Test_Busy" xml:space="preserve"><value>تست شروع نشد: الان تست یا بنچمارک دیگری در حال اجراست.</value></data>
 </root>
