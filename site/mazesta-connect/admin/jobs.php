@@ -71,7 +71,7 @@ if ($add || $edit) {
         if (!$seen) { $o .= '<option value="' . $via . '" selected>به حساب ' . esc_html((string) $p['holder']) . '</option>'; }
         return '<div class="mzc-row"><input type="text" name="pays[' . $n . '][amount]" value="' . esc_attr($p['amount']) . '" placeholder="مبلغ واریزی (تومان)" dir="ltr" inputmode="numeric"><input type="text" name="pays[' . $n . '][account]" value="' . esc_attr($p['account']) . '" placeholder="واریز به حساب (پوز، کارت ...)" maxlength="120" list="mzc-accounts" autocomplete="off">'
             . '<input type="text" name="pays[' . $n . '][tx]" value="' . esc_attr($p['tx']) . '" placeholder="شمارهٔ تراکنش" dir="ltr" maxlength="80"><input type="date" name="pays[' . $n . '][paid_at]" value="' . esc_attr((string) $p['paid_at']) . '" aria-label="تاریخ پرداخت"><select name="pays[' . $n . '][via_id]" aria-label="پول به حساب چه کسی رفت">' . $o . '</select>'
-            . ($via ? '' : '<input type="text" name="pays[' . $n . '][holder]" value="' . esc_attr((string) $p['holder']) . '" placeholder="نام واریزکننده یا صاحب حساب" maxlength="120">') . '<button type="button" class="mzc-btn sm danger x" data-mzc-remove>حذف</button></div>';
+            . ($via ? '' : '<input type="text" name="pays[' . $n . '][holder]" value="' . esc_attr((string) $p['holder']) . '" placeholder="نام صاحب حسابی که پول به آن رفت" maxlength="120">') . '<button type="button" class="mzc-btn sm danger x" data-mzc-remove>حذف</button></div>';
     };
     echo '<div class="mzc-field"><span>پرداخت‌های مشتری (مبلغ واریزی، حساب، شمارهٔ تراکنش)</span><div class="mzc-rows" id="mzc-pays" data-next="' . ($j ? count($j['pays']) : 0) . '">';
     if ($j) { foreach ($j['pays'] as $n => $p) { echo $prow($n, $p); } }
