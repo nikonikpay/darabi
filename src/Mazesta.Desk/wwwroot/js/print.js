@@ -168,6 +168,7 @@ function printWindow(titleText, spec) {
         h('div', { class: 'two' }, field('اندازهٔ حروف', num('size', 6, 18, 0.5)), label ? null : field('حاشیه (mm)', num('margin', 0, 30))),
         label ? null : h('div', { class: 'two' }, field('رنگ', h('input', { type: 'color', name: 'color', value: o.color, onchange: e => keep('color', e.target.value) })), tick('ارقام فارسی', o.fa, v => keep('fa', v))),
         label ? null : h('fieldset', {}, h('legend', {}, 'در برگه بیاید'), Object.keys(FLAGS).filter(f => f in SHEETS[key].d).map(f => tick(FLAGS[f], o[f], v => { keep(f, v); if (f === 'notes') controls(); }))),
+        !o.notes && spec.notes ? h('p', { class: 'err' }, 'این برگه توضیحات نوشته‌شده دارد، ولی تیک «توضیحات» در این قالب برداشته شده است و چاپ نمی‌شود.') : null,
         notes.length ? h('fieldset', { class: 'pnotes' }, h('legend', {}, 'توضیحات آماده'), notes.map(n => tick(n.title || n.text.slice(0, 30), picks.notes.has(n.id), flip(picks.notes, n.id)))) : null,
         (key === 'full' || key === 'a5') && o.pays && (spec.extra || []).length ? h('fieldset', { class: 'pextra' }, h('legend', {}, 'دریافتی‌های دیگر مشتری (به این فاکتور وصل نیست)'), spec.extra.map(p => tick(p.at_j + ' — ' + p.methodText + ' — ' + money(p.amount), picks.extra.has(p.id), flip(picks.extra, p.id)))) : null,
         key === 'assembly' && spec.lines ? h('fieldset', { class: 'plines' }, h('legend', {}, 'ردیف‌های برگه'), spec.lines.map((x, i) => tick(x.name, !picks.skip.has(i), on => { if (on) picks.skip.delete(i); else picks.skip.add(i); draw(); }))) : null,
@@ -187,14 +188,14 @@ async function printInvoice(v) {
     try { extra = (await GET('staff/payments' + qs({ customer: v.customer_id, direction: 'in', per: 50 }))).items.filter(p => !p.invoice_id && !deadPay(p)); } catch (e) { toast('دریافتی‌های دیگر مشتری خوانده نشد: ' + e.message, 'err'); }
   }
   const lines = v.items.map(x => ({ category: x.category, name: x.name, qty: x.qty, serials: x.serials }));
-  printWindow(v.kindText + ' ' + (v.no || ''), { kind: v.kind, keys: ['full', 'a5', 'assembly'], extra, lines,
+  printWindow(v.kindText + ' ' + (v.no || ''), { kind: v.kind, keys: ['full', 'a5', 'assembly'], extra, lines, notes: v.notes,
     build: (key, o, more) => key === 'assembly' ? assemblySheet({ no: v.no, date: v.at_j, customer: { name: v.customer_name, mobile: v.customer_mobile, address: v.customer_address }, lines, notes: v.notes }, o, more) : invoiceSheet(v, o, more) });
 }
 
 /** The assembly sheet of a new computer, from its own parts: the people who build it need no accounting access. */
 function printBuildSheet(b) {
   const lines = b.parts.map(x => ({ category: x.category, name: x.model, qty: 1, serials: x.serial ? [x.serial] : [] }));
-  printWindow('برگهٔ اسمبل ' + b.number, { kind: 'assembly', keys: ['assembly'], lines, build: (key, o, more) => assemblySheet({ no: b.invoice_no || b.number, date: b.sold_at_j, customer: { name: b.customer_name, mobile: b.customer_mobile }, lines, notes: b.notes }, o, more) });
+  printWindow('برگهٔ اسمبل ' + b.number, { kind: 'assembly', keys: ['assembly'], lines, notes: b.notes, build: (key, o, more) => assemblySheet({ no: b.invoice_no || b.number, date: b.sold_at_j, customer: { name: b.customer_name, mobile: b.customer_mobile }, lines, notes: b.notes }, o, more) });
 }
 
 function printReceipt(j) {

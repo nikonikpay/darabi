@@ -101,10 +101,10 @@ async function viewInvoice(id, q) {
     if (ship) b.ship_to = ship.get();
     return picker ? Object.assign(b, picker.body()) : b;
   };
-  const save = async (quiet) => {
+  const save = async (quiet, after) => {
     if (ro) return v;
     try {
-      const r = await POST('staff/invoices', body());
+      const r = await POST('staff/invoices', body()); if (after && r.id) S.after = after;
       if (isNew) { location.hash = r.id ? '#/invoice/' + r.id : '#/invoices'; return null; }
       if (!quiet) { if (!r.queued) toast('ذخیره شد.'); route(); } return r;
     } catch (err) { if (err.status === 409) { toast(err.message, 'err'); if (await ask('فاکتور را دوباره بارگذاری کنم؟ (تغییرات این صفحه از بین می‌رود)', 'بارگذاری')) route(); } else fail(err); return null; }
@@ -136,13 +136,16 @@ async function viewInvoice(id, q) {
 
   S.keys = { hash: location.hash, F3: () => { if (!ro) finder.focus(); }, F5: () => { const i = picker && $('input', picker.el); if (i) i.focus(); }, F6: () => settled(v) ? pay() : paymentDialog({ customer: cust }),
     F7: () => { if (!ro) f.discount.focus(); }, F8: () => save(), F9: () => finalize(), F10: () => print(), F4: () => pickTemplate('proforma') };
-  // what is printed is the saved invoice: say so when the page holds changes that are not saved yet
-  let clean = null;
-  const print = () => { if (clean !== null && JSON.stringify(body()) !== clean) toast('تغییرهای ذخیره‌نشده در چاپ نمی‌آید؛ اول ذخیره (F8) کنید.', 'err'); printInvoice(v); };
+  // what is printed is the saved invoice: what was typed since (the notes, a line) is saved first, then the page drawn again prints itself. An untouched page is printed with no request.
+  let clean = null, printing = false;
+  const print = async () => {
+    if (ro || (!isNew && JSON.stringify(body()) === clean)) return printInvoice(v);
+    if (printing) return; printing = true; try { await save(false, () => S.keys.F10()); } finally { printing = false; }
+  };
 
   const can2 = can('accounting', 2);
   const actions = h('div', { class: 'row' },
-    !ro ? keyBtn('ذخیره', 'F8', () => save(), sale ? '' : 'primary') : null, !ro && sale ? keyBtn('قطعی', 'F9', finalize, 'primary') : null, !isNew && !tpl ? keyBtn('چاپ', 'F10', print) : null,
+    !ro ? keyBtn('ذخیره', 'F8', () => save(), sale ? '' : 'primary') : null, !ro && sale ? keyBtn('قطعی', 'F9', finalize, 'primary') : null, !tpl && (!isNew || !ro) ? keyBtn('چاپ', 'F10', print) : null,
     can2 && sale && v.status === 'final' && v.kind === 'sale' ? keyBtn('دریافت', 'F6', pay) : can2 && settled(v) ? keyBtn('پس دادن پول', 'F6', pay) : null,
     can2 && v.kind === 'proforma' && v.status === 'draft' && !isNew ? h('button', { class: 'btn primary', onclick: () => act('staff/invoices/copy', { id: v.id, kind: 'sale' }, 'فاکتور فروش از پیش‌فاکتور ساخته شد.') }, 'تبدیل به فاکتور فروش') : null,
     can2 && v.kind === 'sale' && v.status === 'final' ? h('button', { class: 'btn', onclick: () => act('staff/invoices/copy', { id: v.id, kind: 'return' }, 'پیش‌نویس برگشت ساخته شد؛ ردیف‌های برنگشته را حذف کنید.') }, 'برگشت از فروش') : null,
