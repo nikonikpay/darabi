@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Mazesta Connect
  * Description: پل ارتباط برنامه Mazesta Test با سایت و سامانه مشتریان: گزارش‌های آزمون، بنچمارک‌ها، آمار و مشخصات سیستم‌ها، پیام به سیستم‌ها، سیستم‌های نو و سرویس‌ها (CRM روی پایگاه داده جداگانه) و پورتال مشتری با ورود پیامکی.
- * Version: 2.30.0
+ * Version: 2.31.0
  * Requires at least: 6.0
  * Requires PHP: 7.4
  * Author: Mazesta
@@ -11,7 +11,7 @@
 
 if (!defined('ABSPATH')) { exit; }
 
-define('MZC_VERSION', '2.30.0');
+define('MZC_VERSION', '2.31.0');
 define('MZC_FILE', __FILE__);
 define('MZC_DIR', plugin_dir_path(__FILE__));
 define('MZC_URL', plugin_dir_url(__FILE__));
@@ -42,12 +42,13 @@ define('MZC_URL', plugin_dir_url(__FILE__));
  *   includes/class-mzc-access.php       the app's accounts (mobile + SMS code) and the Pro plan: what the app locks, nothing until switched on
  *   includes/class-mzc-staff.php        the shop's people: roles, per-area levels, the apps' login (user name + password -> token)
  *   includes/class-mzc-api.php          what the staff apps read and write (customers, builds, jobs, stock, purchases, reports, receipt SMS, labels), checked per area
+ *   includes/class-mzc-forms.php        the print forms drawn in the staff program: checked, one row of `meta` each, handed out with staff/config
  *   includes/class-mzc-oauth.php        the AI apps' sign-in (OAuth 2.1 with PKCE and client registration) for the MCP endpoint
  *   includes/class-mzc-mcp.php          the MCP endpoint: ChatGPT / Claude read and write the CRM through the staff API, with the signed-in person's own rights
  *   includes/class-mzc-portal.php       the customer's page ([mazesta_portal]) and its REST routes
  *   includes/class-mzc-admin.php        menus and the shared admin shell; admin/*.php are the pages; assets/ the styles and scripts
  */
-foreach (array('mazesta-connect', 'mzc-log', 'mzc-stats', 'mzc-messages', 'mzc-crm-db', 'mzc-sync','mzc-crm', 'mzc-parties', 'mzc-rev', 'mzc-stock', 'mzc-acc', 'mzc-woo', 'mzc-report', 'mzc-ships', 'mzc-site', 'mzc-import', 'mzc-sms', 'mzc-access', 'mzc-portal', 'mzc-staff', 'mzc-api', 'mzc-acc-api', 'mzc-desk-api', 'mzc-tasks', 'mzc-ledger','mzc-oauth', 'mzc-mcp', 'mzc-admin') as $mzc_file) {
+foreach (array('mazesta-connect', 'mzc-log', 'mzc-stats', 'mzc-messages', 'mzc-crm-db', 'mzc-sync','mzc-crm', 'mzc-parties', 'mzc-rev', 'mzc-stock', 'mzc-acc', 'mzc-woo', 'mzc-report', 'mzc-ships', 'mzc-site', 'mzc-import', 'mzc-sms', 'mzc-access', 'mzc-portal', 'mzc-staff', 'mzc-api', 'mzc-acc-api', 'mzc-forms', 'mzc-desk-api', 'mzc-tasks', 'mzc-ledger','mzc-oauth', 'mzc-mcp', 'mzc-admin') as $mzc_file) {
     require_once MZC_DIR . 'includes/class-' . $mzc_file . '.php';
 }
 
@@ -63,6 +64,7 @@ MZC_Sync::boot();
 MZC_Stock::boot();
 MZC_Acc::boot();
 MZC_Acc_Api::boot();
+MZC_Forms::boot();
 MZC_Desk_Api::boot();
 MZC_Tasks::boot();
 MZC_Woo::boot();
