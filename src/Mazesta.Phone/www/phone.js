@@ -18,7 +18,7 @@ const GET = async p => {
   return JSON.parse(text);
 };
 /** After a save no record is shown from before it; lists and counts are, until their new answer comes. Tasks change only by their own saves and by a new record. */
-const POST = (p, b, op) => api('POST', p, b || {}, op).finally(() => { saves++; SEEN.forEach((v, k) => { if (b && b.id && k.startsWith('staff/tasks') && !p.startsWith('staff/tasks')) return; if (/[?&](page|box)=|counts$/.test(k)) v.time = 0; else SEEN.delete(k); }); });
+const POST = (p, b, op) => api('POST', p, b || {}, op).finally(() => { saves++; SEEN.forEach((v, k) => { if (b && b.id && k.startsWith('staff/tasks') && !p.startsWith('staff/tasks')) return; if (/[?&](page|box)=|counts(\?|$)/.test(k)) v.time = 0; else SEEN.delete(k); }); });
 /** For a form: the answer of the last minute, else a new one (the site still refuses a save over a colleague's). */
 const recent = async (p, secs = 60) => { const c = SEEN.get(p); return c && Date.now() - c.time < secs * 1000 ? JSON.parse(c.text) : GET(p); };
 /** For a page: the last answer at once, and when it is older than a minute (five seconds when its lit tab is tapped: `asked`) a new one is asked for; `again` draws the page once more if it differs. */
@@ -229,9 +229,27 @@ const conflict = async (e, d, merge) => {
 
 const askPart = (kind, r) => btn('درخواست قطعه برای این پرونده', () => shortageAsk(new URLSearchParams({ kind, ref: r.number || '', cid: r.customer_id || '' })), 'big');
 
+/* ---------- what is waiting ---------- */
+
+const HOME = 'staff/counts?home=1';
+/** The first page's one question; a site with the old plugin answers it with the counts alone, so the tasks are asked as before. */
+const homeData = async again => { const c = await soon(HOME, again); return c.home ? c : Object.assign({}, c, { home: { tasks: (await soon('staff/tasks?box=mine&per=5', again)).items, news: [], followups: [], settled: [] } }); };
+/** What was seen already, per person, kept on the phone: only numbers, nothing of a record. */
+const seenKey = () => 'seen|' + bridge.session().server + '|' + S.me.id;
+const seen = () => Object.assign({ log: 0, ids: [] }, JSON.parse(bridge.drafts()[seenKey()] || '{}'));
+const lastNews = h => h && h.news.length ? h.news[0].id : 0;
+const homeIds = h => h ? h.followups.map(f => 'f' + f.id).concat(h.settled.map(b => 's' + b.id)) : [];
+/** The yellow dot beside a tab's name: something there that this person has not opened yet. */
+function dots(look) {
+  if (!S.me) return; const c = SEEN.get(HOME), d = c && JSON.parse(c.text).home, s = seen(); if (!d) return;
+  if (look === '' || look === 'tasks') { if (look) s.log = lastNews(d); else s.ids = homeIds(d); bridge.draft(seenKey(), JSON.stringify(s)); }
+  const on = { '#/': homeIds(d).some(x => !s.ids.includes(x)), '#/tasks': lastNews(d) > s.log };
+  $('#tabs').querySelectorAll('a').forEach(a => { const to = a.getAttribute('href'), old = $('.dot', a); if (old) old.remove(); if (on[to]) $('span', a).append(h('em', { class: 'dot', role: 'img', 'aria-label': 'پیام تازه' })); });
+}
+
 /* ---------- pages ---------- */
 async function viewHome(p) {
-  const q = h('input', { type: 'search', placeholder: 'نام، موبایل، شماره یا یک فرمان…', value: p.get('q') || '', autocomplete: 'off', enterkeyhint: 'search' }), out = h('div'), rest = h('div'), live = h('div', { class: 'live' }, waiting()); let turn = 0;
+  const q = h('input', { type: 'search', placeholder: 'نام، موبایل، شماره یا یک فرمان…', value: p.get('q') || '', autocomplete: 'off', enterkeyhint: 'search' }), out = h('div'), rest = h('div'), work = h('div', { class: 'live' }), live = h('div', { class: 'live' }, waiting()); let turn = 0;
   const find = debounce(async () => {
     const v = digits(q.value).trim(), mine = ++turn; rest.hidden = v.length >= 2; if (v.length < 2) return clear(out);
     try {
@@ -243,16 +261,28 @@ async function viewHome(p) {
   const tiles = (counts, kind, title, map) => counts[kind] ? h('div', {}, h('h3', {}, title), h('div', { class: 'tiles' }, Object.entries(map).filter(([k]) => k !== 'cancelled' && k !== 'delivered').map(([k, t]) => h('a', { class: 'tile', href: `#/${kind}?status=${k}` }, lat(counts[kind][k] || 0), h('span', {}, t))))) : null;
   const kept = drafts().filter(d => d.at.startsWith('#/'));
   if (kept.length) rest.append(h('div', {}, h('h3', {}, 'فرم‌های ذخیره‌نشده'), h('div', { class: 'cards' }, kept.map(d => { const x = d.data, el = h('div', { class: 'keptrow' }, card(d.at, d.title, x.customer_name || x.c_name || x.c_mobile || x.part_name || x.name || x.vendor_name || (d.title.includes(x.invoice_no) ? '' : x.invoice_no) || '', new Date(d.time).toLocaleString('fa-IR', { dateStyle: 'short', timeStyle: 'short' })), h('button', { type: 'button', class: 'x', 'aria-label': 'پاک کردن ' + d.title, onclick: async () => { if (await ask('نوشته‌های ذخیره‌نشدهٔ «' + d.title + '» پاک شود؟', 'پاک کن')) { bridge.draft(d.key, ''); route(); } } }, '×')); return el; }))));
-  rest.append(h('div', { class: 'row grow' }, can('jobs', 2) ? h('a', { class: 'btn primary', href: '#/job/new' }, 'پذیرش سرویس') : null, can('customers', 2) ? h('a', { class: 'btn', href: '#/customer/new' }, 'مشتری تازه') : null, can('builds', 2) ? h('a', { class: 'btn', href: '#/build/new' }, 'سیستم نو') : null, can('stock', 2) ? h('a', { class: 'btn', href: '#/purchase/new' }, 'فاکتور خرید') : null, h('a', { class: 'btn', href: '#/shortages' }, 'درخواست قطعه‌ها'), can('ships') ? h('a', { class: 'btn', href: '#/ships' }, 'گارانتی') : null),
+  rest.append(work, h('div', { class: 'row grow' }, can('jobs', 2) ? h('a', { class: 'btn primary', href: '#/job/new' }, 'پذیرش سرویس') : null, can('customers', 2) ? h('a', { class: 'btn', href: '#/customer/new' }, 'مشتری تازه') : null, can('builds', 2) ? h('a', { class: 'btn', href: '#/build/new' }, 'سیستم نو') : null, can('stock', 2) ? h('a', { class: 'btn', href: '#/purchase/new' }, 'فاکتور خرید') : null, h('a', { class: 'btn', href: '#/shortages' }, 'درخواست قطعه‌ها'), can('ships') ? h('a', { class: 'btn', href: '#/ships' }, 'گارانتی') : null),
     live,
     h('div', { class: 'row between foot' }, h('span', { class: 'muted' }, S.me.name), btn('خروج', async () => { const left = drafts(); if (await ask('از حساب خارج می‌شوید؟' + (left.length ? ' ' + left.length + ' فرم ذخیره‌نشده از این گوشی پاک می‌شود.' : ''), 'خروج')) { left.forEach(d => bridge.draft(d.key, '')); await bridge.logout(); S.me = null; login(); } }, 'sm')));
-  const fill = async () => {
+  const at = routing, fill = async () => {
     try {
-      const [counts, tasks] = await Promise.all([soon('staff/counts', fill), soon('staff/tasks?box=mine&per=5', fill)]);
-      clear(live).append(...[tasks.items.length ? h('div', {}, h('h3', {}, 'نوبت من'), h('div', { class: 'cards' }, tasks.items.map(taskCard))) : null, tiles(counts, 'jobs', 'سرویس‌ها', S.cfg.jobStatuses), tiles(counts, 'builds', 'سیستم‌های نو', S.cfg.buildStatuses)].filter(Boolean));
+      const counts = await homeData(fill), d = counts.home;
+      const box = (title, cards) => cards.length ? h('div', {}, h('h3', {}, title), h('div', { class: 'cards' }, cards)) : null;
+      clear(work).append(...[box('نوبت من', d.tasks.map(taskCard)),
+        box('پیام‌ها', d.news.map(n => card('#/task/' + n.task_id, n.title, [n.who, n.actionText].filter(Boolean).join(': '), [n.note, n.at_j].filter(Boolean).join(' · ')))),
+        box('تسویه‌شده، هماهنگی تحویل', d.settled.map(b => settledCard(b, fill))),
+        box('پیگیری مشتری', d.followups.map(f => card(`#/${f.kind}/${f.record}`, f.customer_name || f.number, [f.reasonText, f.resultText].filter(Boolean).join(' · '), [f.number, f.note, f.next_at_j].filter(Boolean).join(' · '))))].filter(Boolean));
+      clear(live).append(...[tiles(counts, 'jobs', 'سرویس‌ها', S.cfg.jobStatuses), tiles(counts, 'builds', 'سیستم‌های نو', S.cfg.buildStatuses)].filter(Boolean));
+      if (at === routing) dots('');
     } catch (e) { clear(live).append(area_('', h('p', {}, e.message), btn('دوباره', () => { clear(live).append(waiting()); fill(); }, 'big'))); }
   };
   fill(); return h('div', {}, h('div', { class: 'brand' }, h('h1', { class: 'logo', role: 'img', 'aria-label': 'مازستا' }), micBtn()), q, out, rest);
+}
+
+/** A computer paid for and not handed over: call, and say the time is agreed so it leaves the list. */
+function settledCard(b, again) {
+  const op = newOp(), agreed = btn('هماهنگ شد', async () => { if (!await ask('وقت تحویل با ' + (b.customer_name || 'مشتری') + ' هماهنگ شده است؟', 'بله، ثبت کن')) return; agreed.disabled = true; try { await POST('staff/calls', { kind: 'build', ref: b.id, reason: 'ready', result: 'pickup' }, op); toast('ثبت شد.'); again(); } catch (e) { agreed.disabled = false; fail(e); } }, 'sm');
+  return h('div', { class: 'card' }, h('a', { href: '#/build/' + b.id }, h('b', { dir: 'auto' }, [b.customer_name, b.number].filter(Boolean).join(' · ')), h('div', { class: 'muted', dir: 'auto' }, b.title), pill(b.statusText, b.status)), h('div', { class: 'row grow' }, b.customer_mobile ? h('a', { class: 'btn sm', href: 'tel:' + b.customer_mobile }, 'تماس ', lat(b.customer_mobile)) : null, agreed));
 }
 
 const viewCustomers = q => h('div', {}, head('مشتری‌ها'), listView('staff/customers', { q: q.get('q') || '' }, custCard, 'نام، موبایل یا تلفن').el, can('customers', 2) ? h('a', { class: 'btn primary big', href: '#/customer/new' }, '+ مشتری تازه') : null);
@@ -376,7 +406,7 @@ function login(why) {
 const TABS = [['#/', 'خانه', () => true, 'M4 11l8-7 8 7v9h-5v-6H9v6H4z'], ['#/customers', 'مشتری‌ها', () => can('customers'), 'M12 12a4 4 0 100-8 4 4 0 000 8zm-8 8c0-4 4-6 8-6s8 2 8 6z'], ['scan', 'اسکن', () => true, 'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M7 9v6M10 9v6M13 9v6M17 9v6'], ['#/products', 'کالاها', seesStock, 'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8'], ['#/tasks', 'کارها', () => true, 'M5 12l4 4L19 6']];
 function tabs(at) {
   const nav = clear($('#tabs')); nav.hidden = false;
-  TABS.filter(t => t[2]()).forEach(([to, label, , d]) => { const icon = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`, on = to === '#/' ? at === '' : to.slice(2) === at; nav.append(to === 'scan' ? h('button', { type: 'button', class: 'scan', onclick: scanOpen }, h('i', { html: icon }), label) : h('a', { href: to, onclick: e => { if ((location.hash || '#/') === to) { e.preventDefault(); asked = routing + 1; route(); } }, class: on ? 'on' : '', 'aria-current': on ? 'page' : null }, h('i', { html: icon }), label)); });
+  TABS.filter(t => t[2]()).forEach(([to, label, , d]) => { const icon = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`, on = to === '#/' ? at === '' : to.slice(2) === at; nav.append(to === 'scan' ? h('button', { type: 'button', class: 'scan', onclick: scanOpen }, h('i', { html: icon }), label) : h('a', { href: to, onclick: e => { if ((location.hash || '#/') === to) { e.preventDefault(); asked = routing + 1; route(); } }, class: on ? 'on' : '', 'aria-current': on ? 'page' : null }, h('i', { html: icon }), h('span', {}, label))); });
 }
 /** After a save: the form's page is replaced, so "back" does not open the form again. */
 const leave = to => { location.replace(to); if (location.hash === to) return; };
@@ -390,6 +420,7 @@ function redraw() { const at = routing, e = document.activeElement; if (document
 async function route(still) {
   if (!S.me) return; keepDrafts(); if (DRAFT.open.some(d => d.get && d.old && $('#view').contains(d.form))) toast('نوشته‌ها ماند؛ از «خانه» ادامه‌اش دهید.'); DRAFT.open = []; const mine = ++routing, [path, query] = (location.hash || '#/').slice(2).split('?'), [at, id] = path.split('/'), q = new URLSearchParams(query || ''), view = $('#view');
   document.querySelectorAll('.backdrop, .cal').forEach(x => x.remove()); view.setAttribute('aria-busy', 'true'); const top = still === true ? view.scrollTop : 0, slow = shown === location.hash ? 0 : setTimeout(() => { if (mine === routing) { shown = null; clear(view).append(waiting()); } }, 80); tabs({ customer: 'customers', product: 'products', purchase: 'products', purchases: 'products', task: 'tasks' }[at] || at);
+  dots(); const home = SEEN.get(HOME); if (at === 'tasks') dots('tasks'); else if (at !== '' && home && Date.now() - home.time > 3e5) GET(HOME).then(() => dots(), () => { });
   try {
     const P = { '': () => viewHome(q), near: () => viewNear(q), code: () => viewCode(q), customers: () => viewCustomers(q), customer: () => viewCustomer(id, q), jobs: () => viewList('jobs', 'سرویس‌ها', S.cfg.jobStatuses, jobCard, q), job: () => viewJob(id, q), builds: () => viewList('builds', 'سیستم‌های نو', S.cfg.buildStatuses, buildCard, q), build: () => viewBuild(id, q), products: () => viewProducts(q), product: () => viewProduct(id, q), tasks: () => viewTasks(q), task: () => viewTask(id),
       purchases: () => viewPurchases(q), purchase: () => viewPurchase(id, q), shortages: () => viewShortages(q), ships: () => viewShips(q), ship: () => viewShip(id, q) };

@@ -1,7 +1,7 @@
 # Makes the staff's Android app: artifacts/Mazesta-Phone/mazesta-staff-<version>.apk. No Gradle: aapt2, javac, d8, zipalign and apksigner, in that order.
 # Needs, unpacked under -Tools: jdk-17*/, build-tools/35.0.0/, platforms/android-35/ and zxing-core-3.5.3.jar (addresses in docs/BUILD.md).
 # -DebugBuild also lets the app talk to a test site at http://10.0.2.2 (the PC, as the emulator sees it).
-param([string]$Version = '1.0.5', [int]$Code = 6, [string]$Tools = "$env:LOCALAPPDATA\mazesta-devtools\android", [switch]$DebugBuild)
+param([string]$Version = '1.0.6', [int]$Code = 7, [string]$Tools = "$env:LOCALAPPDATA\mazesta-devtools\android", [switch]$DebugBuild)
 $ErrorActionPreference = 'Stop'; $repo = Split-Path $PSScriptRoot; $phone = "$repo\src\Mazesta.Phone"; $out = "$repo\artifacts\Mazesta-Phone"; $work = "$out\work"
 $jdk = "$Tools\" + (Get-ChildItem $Tools -Directory -Filter 'jdk-17*' -ErrorAction SilentlyContinue | Select-Object -First 1).Name; $bt = "$Tools\build-tools\35.0.0"; $sdk = "$Tools\platforms\android-35\android.jar"; $zxing = "$Tools\zxing-core-3.5.3.jar"
 foreach ($f in "$jdk\bin\javac.exe", "$bt\aapt2.exe", $sdk, $zxing) { if (-not (Test-Path $f)) { throw "Missing build tool: $f (see docs/BUILD.md, the staff's Android app)" } }
