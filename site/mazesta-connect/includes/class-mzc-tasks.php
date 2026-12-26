@@ -145,6 +145,29 @@ final class MZC_Tasks
         return MZC_Api::ok(array('total' => count($items), 'page' => $pg, 'per' => $per, 'items' => array_slice($items, ($pg - 1) * $per, $per)));
     }
 
+    /** For the phone's first page: what waits for $uid (their turn, or their confirmation) and what others wrote lately on tasks they made or are named in. Managing all tasks does not make all of them news. */
+    public static function home($uid)
+    {
+        $db = self::db(); if (!$db) { return array('tasks' => array(), 'news' => array()); }
+        $rows = (array) $db->get_results('SELECT * FROM `' . self::t('tasks') . "` WHERE status NOT IN ('done', 'cancelled') ORDER BY priority DESC, (due_at IS NULL), due_at, id DESC LIMIT 1000", ARRAY_A);
+        $tasks = array(); $titles = array();
+        foreach ($rows as $t) {
+            $maker = (int) $t['created_by'] === $uid; $mine = in_array($t['status'], array('open', 'blocked'), true) && self::acts($t, $uid);
+            if (count($tasks) < 5 && ($mine || ($maker && $t['status'] === 'review'))) { $tasks[] = self::out($t, $uid); }
+            $in = $maker; foreach ($in ? array() : self::json($t['steps']) as $s) { if (self::in_step($s, $uid)) { $in = true; break; } }
+            if ($in) { $titles[(int) $t['id']] = $t['title']; }
+        }
+        $news = array();
+        if ($titles) {
+            $ids = implode(',', array_keys($titles));
+            foreach ((array) $db->get_results($db->prepare('SELECT * FROM `' . self::t('task_log') . "` WHERE task_id IN ($ids) AND user_id <> %d AND at >= %s ORDER BY id DESC LIMIT 5", $uid, gmdate('Y-m-d H:i:s', time() - 7 * 86400)), ARRAY_A) as $l) {
+                $news[] = array('id' => (int) $l['id'], 'task_id' => (int) $l['task_id'], 'title' => $titles[(int) $l['task_id']], 'who' => $l['who'], 'at_j' => MZC_Crm::jtime(strtotime($l['at'] . ' UTC')),
+                    'actionText' => isset(self::$actions[$l['action']]) ? self::$actions[$l['action']] : $l['action'], 'note' => (string) $l['note']);
+            }
+        }
+        return array('tasks' => $tasks, 'news' => $news);
+    }
+
     public static function rest_task($req)
     {
         $a = MZC_Staff::auth($req); if ($a instanceof WP_REST_Response) { return $a; }

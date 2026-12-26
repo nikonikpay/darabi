@@ -80,6 +80,16 @@ final class MZC_Acc
         return '(SELECT COALESCE(SUM(CASE y.direction WHEN \'in\' THEN y.amount ELSE -y.amount END), 0) FROM `' . self::t('payments') . '` y LEFT JOIN `' . self::t('cheques') . '` q ON q.id = y.cheque_id WHERE y.invoice_id = v.id AND (q.id IS NULL OR q.status NOT IN (' . self::DEAD_CHEQUE . ')))';
     }
 
+    /** Computers paid in full by their final sale invoice, not handed over, and with no pickup time agreed yet. No amounts: who sees it may not see money. */
+    public static function settled_builds($limit = 20)
+    {
+        $db = MZC_Crm_Db::db(); if (!$db) { return array(); }
+        $rows = (array) $db->get_results($db->prepare('SELECT b.id, b.invoice_no, b.service_no, b.title, b.status, c.name AS customer_name, c.mobile AS customer_mobile FROM `' . self::t('builds') . '` b JOIN `' . self::t('invoices') . "` v ON v.build_id = b.id AND v.kind = 'sale' AND v.status = 'final' AND v.total > 0 LEFT JOIN `" . self::t('customers') . '` c ON c.id = b.customer_id'
+            . " WHERE b.status <> 'delivered' AND v.total <= " . self::paid_sql() . ' AND NOT EXISTS (SELECT 1 FROM `' . self::t('job_calls') . "` k WHERE k.build_id = b.id AND k.result = 'pickup') GROUP BY b.id ORDER BY (b.status = 'tested') DESC, b.id DESC LIMIT %d", (int) $limit), ARRAY_A);
+        return array_map(function ($r) { return array('id' => (int) $r['id'], 'number' => (string) ($r['invoice_no'] ?: $r['service_no']), 'title' => (string) $r['title'], 'status' => $r['status'], 'statusText' => isset(MZC_Crm::$build_statuses[$r['status']]) ? MZC_Crm::$build_statuses[$r['status']] : $r['status'],
+            'customer_name' => (string) $r['customer_name'], 'customer_mobile' => (string) $r['customer_mobile']); }, $rows);
+    }
+
     public static function invoice($id)
     {
         $db = MZC_Crm_Db::db(); if (!$db) { return null; }

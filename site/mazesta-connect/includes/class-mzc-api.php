@@ -198,6 +198,13 @@ final class MZC_Api
             $n = MZC_Crm::status_counts($x[0]); $out[$area] = array();
             foreach ($x[1] as $k => $t) { $out[$area][$k] = isset($n[$k]) ? $n[$k] : 0; }
         }
+        // ?home=1: the phone's first page in one request instead of one per box
+        if ($req->get_param('home')) {
+            $kinds = array(); if (MZC_Staff::can($a['id'], 'jobs', 1)) { $kinds[] = 'job'; } if (MZC_Staff::can($a['id'], 'builds', 1)) { $kinds[] = 'build'; }
+            // as rest_call_save: who may write down that the pickup was agreed
+            $calls = MZC_Staff::can($a['id'], 'builds', 1) && (MZC_Staff::can($a['id'], 'builds', 2) || MZC_Staff::can($a['id'], 'customers', 2));
+            $out['home'] = MZC_Tasks::home((int) $a['id']) + array('followups' => array_slice(MZC_Crm::followups($kinds), 0, 10), 'settled' => $calls ? MZC_Acc::settled_builds() : array());
+        }
         return self::ok($out);
     }
 
