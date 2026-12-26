@@ -20,7 +20,7 @@ internal sealed partial class Replica
         ["jobs"] = ["service_no", "device", "device_serial", "complaint", "customer_name", "customer_mobile"],
         ["invoices"] = ["no", "title", "customer_name", "customer_mobile", "items.name", "items.serials"],
         ["purchases"] = ["invoice_no", "vendor_name", "notes", "items.name", "items.serials"],
-        ["payments"] = ["customer_name", "vendor_name", "tx", "notes", "category"], ["cheques"] = ["no", "bank", "party", "customer_name", "vendor_name"],
+        ["payments"] = ["customer_name", "vendor_name", "via_name", "tx", "notes", "category"], ["cheques"] = ["no", "bank", "party", "customer_name", "vendor_name"],
         ["ships"] = ["part_name", "serial", "problem", "tracking", "ref", "back_serial", "customer_name", "vendor_name"], ["shortages"] = ["name", "ref", "note", "customer_name", "who"],
     };
 
@@ -53,6 +53,7 @@ internal sealed partial class Replica
             if (o.ContainsKey("customer_address")) { o["customer_address"] = Str(cu.Doc, "address"); o["customer_national_id"] = Str(cu.Doc, "national_id"); }
         }
         if (Num(o, "vendor_id") is > 0 and var v && View("vendors").TryGetValue(v, out var ve)) o["vendor_name"] = Str(ve.Doc, "name");
+        if (Num(o, "via_id") is > 0 and var h && View("vendors").TryGetValue(h, out var ho)) o["via_name"] = Str(ho.Doc, "name");   // whose account the money went to
         if (o["parts"] is JsonArray parts && o.ContainsKey("title")) o["parts_count"] = parts.Count;
         if (o["items"] is JsonArray lines && (Str(o, "kind") == "template" || Str(o, "kind") == "proforma" && Str(o, "status") == "draft") && Holds("products")) o["short"] = Short(lines);
         return o;
@@ -114,7 +115,8 @@ internal sealed partial class Replica
         bool byCustomer = fields.Contains("customer_name"), byVendor = fields.Contains("vendor_name");
         return rows.Where(r => words.All(w => Hay(kind, r).Contains(w)
             || (byCustomer && Num(r.Doc, "customer_id") is > 0 and var c && customers.TryGetValue(c, out var cu) && Hay("customers", cu).Contains(w))
-            || (byVendor && Num(r.Doc, "vendor_id") is > 0 and var v && vendors.TryGetValue(v, out var ve) && Hay("vendors", ve).Contains(w))));
+            || (byVendor && Num(r.Doc, "vendor_id") is > 0 and var v && vendors.TryGetValue(v, out var ve) && Hay("vendors", ve).Contains(w))
+            || (byVendor && Num(r.Doc, "via_id") is > 0 and var h && vendors.TryGetValue(h, out var ho) && Hay("vendors", ho).Contains(w))));
     }
 
     private static JsonObject Page(IReadOnlyList<Row> rows, System.Collections.Specialized.NameValueCollection q, Func<Row, JsonObject> out_)

@@ -47,6 +47,15 @@ public class ReplicaTests : IDisposable
     }
 
     [Fact]
+    public void Money_paid_into_someones_account_is_found_by_their_name_as_it_is_now()
+    {
+        using var r = new Replica(Path.Combine(_dir, "via.db")); r.Own("ali", "http://x");
+        r.Apply(J(Sync("""{"customers":[{"id":1,"name":"شهاب"}],"vendors":[{"id":8,"customer_id":0,"name":"ماتریکس","kind":"warranty"}],"payments":[{"id":5,"direction":"in","customer_id":1,"via_id":8,"via_name":"old","at":"2026-01-01"},{"id":6,"direction":"in","customer_id":1,"via_id":0,"at":"2026-01-01"}]}""", reset: true).Replace("""["customers","products","builds"]""", """["customers","vendors","payments"]""")));
+        var a = r.Answer("staff/payments?q=" + Uri.EscapeDataString("ماتریکس"), _ => [], () => null)!.Value.GetProperty("items");
+        Assert.Equal(1, a.GetArrayLength()); Assert.Equal((5, "ماتریکس"), (a[0].GetProperty("id").GetInt32(), a[0].GetProperty("via_name").GetString()));
+    }
+
+    [Fact]
     public void A_filter_is_kept_to_or_the_question_is_the_sites()
     {
         using var r = new Replica(Path.Combine(_dir, "f.db")); r.Own("ali", "http://x");

@@ -185,7 +185,7 @@ async function viewPayments(q) {
   const hrefOf = p => { const x = new URLSearchParams(q); x.set('page', p); return '#/payments?' + x; };
   const chip = (label, o) => { const on = Object.entries(o).every(([k, v2]) => (q.get(k) || '') === v2); return h('button', { class: 'chip' + (on ? ' on' : ''), onclick: () => { location.hash = '#/payments' + qs(o); } }, label); };
   const add = can('accounting', 2) ? [keyBtn('+ دریافت', 'F6', () => paymentDialog({ direction: 'in' }), 'primary'), h('button', { class: 'btn', onclick: () => paymentDialog({ direction: 'out' }) }, '+ پرداخت'), h('button', { class: 'btn', onclick: () => paymentDialog({ direction: 'out', expense: true }) }, '+ هزینه')] : [];
-  return h('div', {}, title('دریافت و پرداخت', ...add), h('div', { class: 'row' }, filterBar(q, '#/payments', null, 'مشتری، فروشنده، شمارهٔ تراکنش، شرح…'), h('div', { class: 'chips' }, chip('همه', { direction: '', expense: '', confirmed: '' }), chip('دریافت‌ها', { direction: 'in', expense: '', confirmed: '' }), chip('پرداخت‌ها', { direction: 'out', expense: '', confirmed: '' }), chip('هزینه‌ها', { direction: '', expense: '1', confirmed: '' }), chip('تأییدنشده', { direction: 'in', confirmed: '0', expense: '' }))),
+  return h('div', {}, title('دریافت و پرداخت', ...add), h('div', { class: 'row' }, filterBar(q, '#/payments', null, 'مشتری، فروشنده، صاحب حساب، شمارهٔ تراکنش، شرح…'), h('div', { class: 'chips' }, chip('همه', { direction: '', expense: '', confirmed: '' }), chip('دریافت‌ها', { direction: 'in', expense: '', confirmed: '' }), chip('پرداخت‌ها', { direction: 'out', expense: '', confirmed: '' }), chip('هزینه‌ها', { direction: '', expense: '1', confirmed: '' }), chip('تأییدنشده', { direction: 'in', confirmed: '0', expense: '' }))),
     paymentsTable(r.items), pager(r.total, r.per, page, hrefOf));
 }
 
@@ -385,6 +385,12 @@ function outboxPanel() {
 setInterval(() => outboxBadge(false), 300000);
 
 /* ---------- a customer's account (on the customer page) ---------- */
+/** Where a row of the account leads: its invoice, service or purchase, or the payment's own window (r: the account, whose lists hold the payment). Null: nowhere. */
+function accountGo(x, r) {
+  if (['invoice', 'job', 'purchase'].includes(x.ref)) return () => { location.hash = '#/' + x.ref + '/' + x.id; };
+  const p = x.ref === 'payment' && can('accounting', 2) && r.payments.concat(r.received ? r.received.items : []).find(y => y.id === x.id);
+  return p ? () => paymentDialog({ payment: p }) : null;
+}
 /** The customer page's money: `pill` (the balance, for the title), `debts` (what is owed and for what, both ways) and `history` (the running account, invoices, payments, cheques). */
 async function accountSection(c) {
   let r; try { r = await GET('staff/customers/' + c.id + '/account'); } catch (e) { return { pill: null, debts: h('p', { class: 'err' }, e.message), history: null }; }
@@ -393,9 +399,11 @@ async function accountSection(c) {
   const sec = h('section', { class: 'panel' }, h('div', { class: 'title' }, h('h3', {}, 'حساب مشتری'),
     h('div', { class: 'row' }, state(), r.site ? pill('حساب سایت: ' + r.site.login) : null,
       can('accounting', 2) ? h('a', { class: 'btn', href: '#/invoice/new?cid=' + c.id }, '+ فاکتور') : null, can('accounting', 2) || can('payments', 2) ? h('button', { class: 'btn primary', onclick: () => paymentDialog({ customer: c, direction: 'in' }) }, '+ واریزی') : null)),
-    table(['تاریخ', 'شرح', 'بدهکار', 'بستانکار', 'مانده'], r.ledger.map(x => h('tr', { class: (x.ref === 'due' ? '' : 'click') + (x.dead ? ' muted' : ''), onclick: () => { if (x.ref === 'invoice') location.hash = '#/invoice/' + x.id; else if (x.ref === 'job') location.hash = '#/job/' + x.id; } },
+    table(['تاریخ', 'شرح', 'بدهکار', 'بستانکار', 'مانده'], r.ledger.map(x => h('tr', { class: (accountGo(x, r) ? 'click' : '') + (x.dead ? ' muted' : ''), onclick: () => { const go = accountGo(x, r); if (go) go(); } },
       h('td', { class: 'lat' }, x.at_j), h('td', {}, x.ref === 'due' ? [pill(x.type), ' ', x.text, can('accounting', 2) ? [' ', h('button', { type: 'button', class: 'btn sm', onclick: () => remove(x) }, 'حذف')] : null] : x.text), h('td', {}, x.debit ? money(x.debit) : ''), h('td', {}, x.credit ? money(x.credit) : ''), h('td', {}, money(x.balance)))), 'گردش مالی ثبت نشده است.'));
-  const out = h('div', {}, sec);
+  const out = h('div', {}, sec), got = r.received;   // money customers paid into this person's account for us: how many, how much, from whom and how (from plugin 2.28)
+  if (got && got.count) out.append(h('section', { class: 'panel received' }, h('div', { class: 'title' }, h('h3', {}, 'پول‌هایی که به حساب این شخص آمده'), h('div', { class: 'row' }, pill(got.count + ' واریزی'), pill('جمع ' + money(got.total), 'ok'))),
+    h('p', { class: 'muted' }, 'مشتری‌ها این مبلغ‌ها را به جای ما به حساب این شخص ریخته‌اند؛ در «حساب مشتری» بدهکار او شده و از طلبش از ما کم می‌شود.'), paymentsTable(got.items), got.count > got.items.length ? h('p', { class: 'muted' }, got.items.length + ' واریزی آخر نشان داده شده است.') : null));
   if (r.invoices.length) out.append(h('section', { class: 'panel' }, h('h3', {}, 'فاکتورها و پیش‌فاکتورها'), table(['نوع', 'تاریخ', 'وضعیت', 'مبلغ', 'مانده'], r.invoices.map(v => clickRow('#/invoice/' + v.id, [kindPill(v), h('span', { class: 'lat' }, v.at_j), stPill(v), money(v.total), v.kind === 'sale' && v.status === 'final' ? money(v.remaining) : ''])))));
   if (r.payments.length) out.append(h('section', { class: 'panel' }, h('h3', {}, 'واریزی‌ها و پرداخت‌ها'), paymentsTable(r.payments)));
   if (r.cheques.length) out.append(h('section', { class: 'panel' }, h('h3', {}, 'چک‌ها'), chequesTable(r.cheques)));
@@ -405,8 +413,8 @@ async function accountSection(c) {
 /** What the customer owes and is owed, item by item (the site works it out: each invoice and service less its own payments; money tied to none is set off among itself). */
 function debtPanel(c, r) {
   const o = r.open; if (!o) return h('p', { class: 'muted' }, 'برای ریز بدهی و ثبت طلب مشتری، افزونهٔ سایت باید نسخهٔ ۲٫۱۸ یا تازه‌تر باشد.');
-  const items = (list, empty) => table(['تاریخ', 'بابت', 'مبلغ', 'تسویه‌شده', 'مانده'], list.map(x => { const go = x.ref === 'invoice' || x.ref === 'job' ? '#/' + x.ref + '/' + x.id : null;
-    return h('tr', go ? { class: 'click', onclick: () => { location.hash = go; } } : {}, h('td', { class: 'lat' }, x.at_j), h('td', {}, h('b', {}, x.text), x.what ? h('div', { class: 'muted' }, x.what) : null),
+  const items = (list, empty) => table(['تاریخ', 'بابت', 'مبلغ', 'تسویه‌شده', 'مانده'], list.map(x => { const go = accountGo(x, r);
+    return h('tr', go ? { class: 'click', onclick: go } : {}, h('td', { class: 'lat' }, x.at_j), h('td', {}, h('b', {}, x.text), x.what ? h('div', { class: 'muted' }, x.what) : null),
       h('td', {}, money(x.amount)), h('td', {}, x.settled ? money(x.settled) : ''), h('td', {}, h('b', {}, money(x.left)))); }), empty);
   const card = (label, v, cls) => h('div', { class: 'card ' + cls }, h('b', {}, money(v)), h('span', {}, label));
   return h('section', { class: 'panel debts' }, h('div', { class: 'title' }, h('h3', {}, 'بدهی و طلب'), can('accounting', 2) ? h('div', { class: 'row' },

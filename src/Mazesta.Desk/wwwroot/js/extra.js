@@ -132,15 +132,15 @@ async function viewAccounts(q) {
   if (!cid && !vid) return h('div', {}, title('حساب‌ها'), top, h('p', { class: 'muted' }, 'یک مشتری یا فروشنده را انتخاب کنید تا همهٔ خرید، فروش، دریافت و پرداخت‌هایش را مرتب ببینید.'));
   // the name is on this PC, the account is worked out by the site: the page opens at once and the account takes its place when it comes
   const acc = GET(vid ? 'staff/suppliers/' + vid + '/account' : 'staff/customers/' + cid + '/account');
-  let name = ''; if (vid) { name = (vendors.find(x => x.id === vid) || {}).name || ''; } else { try { name = (await GET('staff/customers/' + cid)).customer.name; } catch (e) { } }
+  let name = '', whole = 0; if (vid) { const v = vendors.find(x => x.id === vid) || {}; name = v.name || ''; whole = v.customer_id; } else { try { name = (await GET('staff/customers/' + cid)).customer.name; } catch (e) { } }
   const sum = bal => vid ? (bal > 0 ? 'ما به ایشان ' + money(bal) + ' بدهکاریم' : bal < 0 ? 'ایشان به ما ' + money(-bal) + ' بدهکارند' : 'حساب تسویه است')
     : (bal > 0 ? 'ایشان ' + money(bal) + ' به ما بدهکارند' : bal < 0 ? 'ما ' + money(-bal) + ' به ایشان بدهکاریم' : 'حساب تسویه است');
   const TONE = t => /دریافت|مشتری به حساب|پرداخت ما/.test(t) ? 'ok' : /پرداخت به مشتری|خرید|فروش|سرویس|برگشت/.test(t) ? '' : '';
-  const heads = vid ? ['تاریخ', 'نوع', 'شرح', 'روش / حساب', 'شمارهٔ پیگیری', 'خرید (بدهی ما)', 'پرداخت / کم‌شدن بدهی', 'مانده'] : ['تاریخ', 'نوع', 'شرح', 'روش / حساب', 'شمارهٔ پیگیری', 'بدهکار (طلب ما)', 'بستانکار (پرداخت او)', 'مانده'];
-  return h('div', {}, title('حساب ' + name, later(acc, r => pill(sum(r.balance), r.balance === 0 ? 'ok' : 'bad'), true), h('span', { class: 'pill' }, 'مبالغ به تومان')), top,
-    later(acc, r => h('section', { class: 'panel' }, table(heads, r.ledger.map(x => h('tr', { class: 'click' + (x.dead ? ' muted' : ''), onclick: () => { if (x.ref === 'invoice') location.hash = '#/invoice/' + x.id; else if (x.ref === 'job') location.hash = '#/job/' + x.id; else if (x.ref === 'purchase') location.hash = '#/purchase/' + x.id; } },
+  const heads = vid ? ['تاریخ', 'نوع', 'شرح', 'روش / حساب', 'شمارهٔ پیگیری', 'خرید (بدهی ما)', 'پرداخت / کم‌شدن بدهی', 'مانده'] : ['تاریخ', 'نوع', 'شرح', 'روش / حساب', 'شمارهٔ پیگیری', 'بدهکار (طلب ما)', 'بستانکار (پرداخت یا طلب او)', 'مانده'];
+  return h('div', {}, title('حساب ' + name, later(acc, r => pill(sum(r.balance), r.balance === 0 ? 'ok' : 'bad'), true), h('span', { class: 'pill' }, 'مبالغ به تومان'), whole ? h('a', { class: 'btn', href: '#/accounts?customer=' + whole }, 'حساب کامل این شخص (خرید و فروش با هم)') : null), top,
+    later(acc, r => h('section', { class: 'panel' }, table(heads, r.ledger.map(x => h('tr', { class: (accountGo(x, r) ? 'click' : '') + (x.dead ? ' muted' : ''), onclick: () => { const go = accountGo(x, r); if (go) go(); } },
       h('td', { class: 'lat' }, x.at_j), h('td', {}, pill(x.type || '', TONE(x.type || ''))), h('td', {}, x.text), h('td', {}, x.how || ''), h('td', { class: 'lat' }, x.tx || ''), h('td', { class: 'lat' }, x.debit ? money(x.debit) : ''), h('td', { class: 'lat' }, x.credit ? money(x.credit) : ''), h('td', { class: 'lat' }, h('b', {}, money(x.balance))))), 'گردش مالی ثبت نشده است.'))),
-    h('p', { class: 'muted' }, vid ? 'پولی که مشتری به حساب این طرف ریخته (به جای ما) در ستون «پرداخت» آمده و از بدهی ما کم می‌شود؛ شمارهٔ پیگیری‌اش کنار آن است.' : 'مانده مثبت یعنی مشتری به ما بدهکار است. واریزی که مشتری به حساب دیگری زده، با نام آن طرف و شمارهٔ پیگیری در همین فهرست آمده.'));
+    h('p', { class: 'muted' }, vid ? 'پولی که مشتری به حساب این طرف ریخته (به جای ما) در ستون «پرداخت» آمده و از بدهی ما کم می‌شود؛ شمارهٔ پیگیری‌اش کنار آن است.' : 'مانده مثبت یعنی مشتری به ما بدهکار است. واریزی که مشتری به حساب دیگری زده، با نام آن طرف و شمارهٔ پیگیری در همین فهرست آمده. پولی که دیگران به جای ما به حساب این شخص ریخته‌اند بدهکار او می‌شود، و خرید ما از او بستانکارش.'));
 }
 
 /* ---------- backup ---------- */
