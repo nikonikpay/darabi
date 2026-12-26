@@ -17,22 +17,61 @@ public static partial class OverlayRenderer
     private static Bitmap Themed(OverlayViewModel vm, float ppd)
     {
         s_flat = true;
-        var sheet = new Sheet(vm);
         using var probe = new Bitmap(1, 1); using var pg = Graphics.FromImage(probe); Prepare(pg);
-        var size = sheet.Run(pg, null, default);
+        bool rows = OverlayViewModel.InRows(vm.Layout); var sheets = Sheets(vm, pg, rows); int n = sheets.Count;
+        // The rows are as wide as the widest and the columns as tall as the tallest, on one plate where the look has one.
+        var sizes = sheets.Select(s => s.Run(pg, null, default)).ToList(); var cell = new SizeF(sizes.Max(s => s.Width), sizes.Max(s => s.Height)); float gap = sheets[0].Gap;
+        var size = rows ? new SizeF(cell.Width, n * cell.Height + (n - 1) * gap) : new SizeF(n * cell.Width + (n - 1) * gap, cell.Height);
         var bmp = new Bitmap(Math.Max(1, (int)Math.Ceiling(size.Width * ppd)), Math.Max(1, (int)Math.Ceiling(size.Height * ppd)), PixelFormat.Format32bppPArgb);
         using var g = Graphics.FromImage(bmp);
         Prepare(g); g.Clear(Color.Transparent); g.ScaleTransform(ppd, ppd);
-        sheet.Run(pg, g, size);
+        for (int i = 0; i < n; i++)
+        {
+            float dx = rows ? 0 : (vm.English ? i : n - 1 - i) * (cell.Width + gap), dy = rows ? i * (cell.Height + gap) : 0;
+            var saved = g.Save(); g.TranslateTransform(dx, dy); s_at = new(dx, dy);
+            try { sheets[i].Plate_ = i == 0 ? new RectangleF(-dx, -dy, size.Width, size.Height) : null; sheets[i].Run(pg, g, cell); } finally { s_at = default; g.Restore(saved); }
+        }
         return bmp;
+    }
+
+    /// <summary>The look once for each row or column, each with the parts that go in it: the user's order stays, and the longest is as short as it can be.</summary>
+    private static List<Sheet> Sheets(OverlayViewModel vm, Graphics m, bool rows)
+    {
+        // The app's own look flows its cards itself.
+        int n = vm.Layout is "case-dark" or "case-light" ? 1 : Math.Min(vm.Across, vm.Sections.Count);
+        if (n <= 1) return [new(vm, vm.Sections, true)];
+        List<OverlaySection> Part(int from, int count) => [.. vm.Sections.Skip(from).Take(count)];
+        vm.Cuts ??= Cut(vm.Sections.Count, n, (from, count) => new Sheet(vm, Part(from, count), from == 0).Run(m, null, default) is var s && rows ? s.Width : s.Height);
+        var sheets = new List<Sheet>(); int at = 0;
+        foreach (int count in vm.Cuts) { sheets.Add(new(vm, Part(at, count), at == 0)); at += count; }
+        return sheets;
+    }
+
+    /// <summary>How many of <paramref name="count"/> things in a row go in each of <paramref name="n"/> groups, so that the longest group is as short as it can be.</summary>
+    internal static List<int> Cut(int count, int n, Func<int, int, float> length)
+    {
+        n = Math.Clamp(n, 1, Math.Max(1, count)); var known = new Dictionary<(int, int), float>();
+        float Of(int from, int c) => known.TryGetValue((from, c), out var v) ? v : known[(from, c)] = length(from, c);
+        (float Longest, List<int> Groups) Best(int from, int left)
+        {
+            if (left == 1) return (Of(from, count - from), [count - from]);
+            (float Longest, List<int> Groups) best = (float.MaxValue, []);
+            for (int c = 1; c <= count - from - (left - 1); c++) { var rest = Best(from + c, left - 1); float longest = Math.Max(Of(from, c), rest.Longest); if (longest < best.Longest) best = (longest, [c, .. rest.Groups]); }
+            return best;
+        }
+        return Best(0, n).Groups;
     }
 
     /// <summary>One drawing of a designed look. Run twice: without a picture to find the size, then onto it. Positions come only from the text
     /// measure, so both passes agree.</summary>
-    private sealed partial class Sheet(OverlayViewModel vm)
+    private sealed partial class Sheet(OverlayViewModel vm, IReadOnlyList<OverlaySection> sections, bool lead)
     {
+        /// <summary>The whole panel, for the first row or column: it paints the plate under all of them.</summary>
+        public RectangleF? Plate_;
+        /// <summary>Between two rows or columns: none on one plate, a little where each piece stands by itself.</summary>
+        public float Gap { get; private set; } = 6;
         private Graphics _m = null!; private Graphics? _g; private SizeF _size;
-        private readonly Dictionary<string, OverlayRow> _rows = vm.Sections.SelectMany(s => s.Rows).GroupBy(r => r.Id).ToDictionary(x => x.Key, x => x.First());
+        private readonly Dictionary<string, OverlayRow> _rows = sections.SelectMany(s => s.Rows).GroupBy(r => r.Id).ToDictionary(x => x.Key, x => x.First());
 
         public SizeF Run(Graphics m, Graphics? g, SizeF size)
         {
@@ -64,7 +103,7 @@ public static partial class OverlayRenderer
         private string ShortName(OverlayRow r) => r.Id switch { "appfps" => Say("RawFps"), "fgx" => Say("Fg"), "appft" => Say("RawTime"), "inputlag" => Say("InputLag"), "res" => Say("Res"), "upscaler" => Say("Scaler"), "fgtech" => Say("FgType"), "fps.avg" => Say("Avg"), "fps.min" => Say("Min"), "fps.max" => Say("Max"), _ => r.Label };
         private double[] Trend(string id) => vm.NoChart.Contains(id) ? [] : R(id)?.Trend ?? [];
         private double Share(string id) => R(id) is { } r && r.Number != OverlayViewModel.Missing ? r.Fraction : 0;
-        private OverlaySection? Section(OverlayPart part) => vm.Sections.FirstOrDefault(s => s.Part == part);
+        private OverlaySection? Section(OverlayPart part) => sections.FirstOrDefault(s => s.Part == part);
         private string Name(OverlayPart part) => Section(part)?.Subtitle ?? "";
         private static string Join(params string?[] parts) => string.Join("  ·  ", parts.Where(p => !string.IsNullOrEmpty(p) && p != OverlayViewModel.Missing));
         /// <summary>"8.2 / 24 GB" when the whole is known, else the used figure alone.</summary>
@@ -111,24 +150,31 @@ public static partial class OverlayRenderer
         private void Spot(float cx, float cy, float r, Color c) { if (_g is null) return; using var b = new SolidBrush(c); _g.FillEllipse(b, cx - r, cy - r, 2 * r, 2 * r); }
         /// <summary>A light plate lets through a third as much as a dark one: its dark text is unreadable over whatever shows behind it.</summary>
         private Color Plate(Color c) => Color.FromArgb((int)Math.Round((c.GetBrightness() > 0.7f ? 1 - (1 - vm.Opacity) / 3 : vm.Opacity) * 255), c);
-        private void Card(Color c, float radius) => Box(new RectangleF(0, 0, _size.Width, _size.Height), Plate(c), radius);
+        private void Card(Color c, float radius, Color? edge = null)
+        {
+            Gap = 0; if (_g is null || Plate_ is not { } r) return;
+            using (var p = Rounded(r, radius)) using (var b = new SolidBrush(Plate(c))) _g.FillPath(b, p);
+            if (edge is { } e) { r.Inflate(-0.5f, -0.5f); using var rim = Rounded(r, radius - 0.5f); using var pen = new Pen(e, 1); _g.DrawPath(pen, rim); }
+        }
 
         /// <summary>The Mazesta mark: its wordmark in ink on the yellow disc.</summary>
         private void Badge(float x, float y, float d)
         {
-            if (_g is null) return;
+            if (_g is null || !lead) return;
             Dot(x + d / 2, y + d / 2, d / 2, Yellow);
             var path = Logo(); var box = path.GetBounds(); float k = d * 0.72f / box.Width;
             var saved = _g.Save(); _g.TranslateTransform(X(x + d / 2) - (box.X + box.Width / 2) * k, y + d / 2 - (box.Y + box.Height / 2) * k); _g.ScaleTransform(k, k);
             using (var b = new SolidBrush(Hex("#111111"))) _g.FillPath(b, path);
             _g.Restore(saved);
         }
+        /// <summary>The name beside the mark, once for the whole panel.</summary>
+        private float Brand(float px, Color ink, float x, float cy) => lead ? T("MAZESTA", px, ink, x, cy) : 0;
         /// <summary>The mark and the name, the look's title at the far end.</summary>
         private float Header(float x, float y, float w, Color ink, string title, Color titleInk)
         {
             Badge(x, y, 26);
-            T("MAZESTA", 14, ink, x + 33, y + 13);
-            T(title, 10.5f, titleInk, x + w, y + 13, 1);
+            Brand(14, ink, x + 33, y + 13);
+            if (lead) T(title, 10.5f, titleInk, x + w, y + 13, 1);
             return y + 26;
         }
 
@@ -193,7 +239,7 @@ public static partial class OverlayRenderer
             const float H = 56;
             Color rule = Hex("#333A45");
             Card(Hex("#161B22"), 10);
-            Badge(12, 15, 26); float x = 45; x += T("MAZESTA", 13, Color.White, x, H / 2) + 16;
+            Badge(12, 15, 26); float x = lead ? 45 : -18; x += Brand(13, Color.White, x, H / 2) + 16;   // a later row starts with its first part, that part's rule outside the plate
             if (Has("fps"))
             {
                 Rule(x, 10, x, H - 10, rule); x += 14;
@@ -257,7 +303,7 @@ public static partial class OverlayRenderer
             const float Wd = 360, x = 14, w = Wd - 28;
             Color rule = Hex("#4A4B4F"), track = Hex("#47484C");
             Card(Hex("#1C1D20"), 10);
-            Box(new RectangleF(x, 11, 4, 20), Yellow, 1); Badge(x + 10, 10, 22); T("MAZESTA", 14, Color.White, x + 39, 21);
+            if (lead) Box(new RectangleF(x, 11, 4, 20), Yellow, 1); Badge(x + 10, 10, 22); Brand(14, Color.White, x + 39, 21);
             float y = 38; Rule(x - 6, y, x + w + 6, y, rule); y += 8;
             if (Has("fps"))
             {
@@ -312,7 +358,7 @@ public static partial class OverlayRenderer
             const float Wd = 300, x = 12, w = Wd - 24;
             Color teal = Hex("#66EBC1"), blue = Hex("#93BCFF"), amber = Hex("#F5C083"), head = Hex("#1E3A41"), grey = Hex("#9DB0B6"), grid = Hex("#24474F");
             Card(Hex("#0C1D21"), 16);
-            Badge(x, 12, 26); T("MAZESTA", 14, Color.White, x + 33, 25);
+            Badge(x, 12, 26); Brand(14, Color.White, x + 33, 25);
             float tw = T(Say("Thermals"), 11, teal, x + w, 25, 1); Dot(x + w - tw - 9, 25, 3.5f, teal);
             float y = 46;
             var (id, label) = Has("gpu.hotspot") ? ("gpu.hotspot", Say("GpuHotSpot")) : Has("gpu.temp") ? ("gpu.temp", Say("GpuCore")) : ("cpu.temp", Say("CpuPackage"));
@@ -354,7 +400,7 @@ public static partial class OverlayRenderer
             Color rule = Hex("#333A45");
             Card(Hex("#161920"), 12);
             float y = Header(x, 12, w, Color.White, Say("FullSensors"), Soft) + 9;
-            foreach (var s in vm.Sections)
+            foreach (var s in sections)
             {
                 Rule(x, y, x + w, y, rule); y += 8;
                 var hue = Hex(s.Hue); Box(new RectangleF(x, y + 3, 3, 13), hue, 1);
@@ -378,10 +424,10 @@ public static partial class OverlayRenderer
             const float H = 52, Gap = 14;
             if (plate.A > 0) Card(plate, 10);
             float x = 12;
-            if (tile is { } brand) Box(new RectangleF(0, 0, 122, H), Plate(brand), 8);
-            Badge(x, H / 2 - 13, 26); x += 32; x += T("MAZESTA", 13, ink, x, H / 2) + 12;
-            if (tile is not null) x = 122;
-            foreach (var s in vm.Sections)
+            if (lead && tile is { } brand) Box(new RectangleF(0, 0, 122, H), Plate(brand), 8);
+            Badge(x, H / 2 - 13, 26); x += 32; x += Brand(13, ink, x, H / 2) + 12;
+            if (tile is not null) x = lead ? 122 : -6; else if (!lead) x = -2;
+            foreach (var s in sections)
             {
                 var cells = s.Rows.Select(r => (Row: r, Value: Cell(r.Id), W: vm.Hold(s.Title + "/" + r.Id, Math.Max(W(ShortLabel(r), 10, false), W(Cell(r.Id), 15, num: true))))).ToList();
                 float head = W(s.Title, 11.5f) + (tile is null ? 0 : 14);

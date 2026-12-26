@@ -37,11 +37,12 @@ export function mount(el) {
   const opacity = h("input", { type: "range", class: "range", min: "50", max: "100", step: "5", "aria-label": t("Web_Overlay_Opacity"),
     oninput: (e) => { fill(e.target); preview.style.setProperty("--ov-alpha", e.target.value / 100); }, onchange: (e) => call("overlay.set", { field: "opacity", value: e.target.value / 100 }) });
   const seg = (label, field, options) => h("div", { class: "seg", role: "group", "aria-label": label }, options.map(([v, k]) =>
-    h("button", { type: "button", "data-v": v, onclick: () => call("overlay.set", { field, value: field === "scale" ? +v : field === "oneColumn" ? v === "1" : v }) }, t(k))));
+    h("button", { type: "button", "data-v": v, onclick: () => call("overlay.set", { field, value: field === "scale" ? +v : v }) }, t(k))));
   const sizes = seg(t("Web_Overlay_Size"), "scale", [["0.85", "Web_Overlay_Small"], ["1", "Web_Overlay_Normal"], ["1.2", "Web_Overlay_Large"], ["1.5", "Web_Overlay_XLarge"]]);
   const layouts = h("select", { class: "field", "aria-label": t("Web_Overlay_Layout"), onchange: (e) => call("overlay.set", { field: "layout", value: e.target.value }) });
-  const columns = seg(t("Web_Overlay_Columns"), "oneColumn", [["1", "Web_Overlay_Layout_List"], ["2", "Web_Overlay_Layout_Columns"]]);
-  const columnsCtl = h("div", { class: "ov-ctl", hidden: true }, h("span", {}, t("Web_Overlay_Columns")), columns);   // only for the looks that have both
+  // A look along the screen's edge breaks into rows, every other into columns.
+  const across = h("div", { class: "seg", role: "group" }, [1, 2, 3, 4].map((n) => h("button", { type: "button", "data-v": n, onclick: () => call("overlay.set", { field: "across", value: n }) }, h("span", { class: "num" }, String(n)))));
+  const acrossName = h("span", {});
   // No plate and no boxes: only the text, outlined, in the parts' colours.
   const bare = h("input", { type: "checkbox", class: "switch", "aria-label": t("Web_Overlay_Bare"), title: t("Web_Overlay_Bare_Hint"), onchange: (e) => call("overlay.set", { field: "bare", value: e.target.checked }) });
   // The overlay's own words in English and its layout left to right, whatever the app's language is.
@@ -74,7 +75,7 @@ export function mount(el) {
     h("section", { class: "ov-bar" },
       h("label", { class: "ov-show" }, show, h("span", {}, h("b", {}, t("Web_Overlay_Show")), h("small", {}, t("Web_Overlay_Hotkey"), " ", hotkey), h("small", {}, t("Web_Overlay_MoveHint")))),
       h("label", { class: "ov-ctl" }, h("span", {}, t("Web_Overlay_Layout")), layouts),
-      columnsCtl,
+      h("div", { class: "ov-ctl" }, acrossName, across),
       h("label", { class: "ov-ctl" }, h("span", {}, t("Overlay_Corner")), corner),
       h("div", { class: "ov-ctl" }, h("span", {}, t("Web_Overlay_Size")), sizes),
       h("label", { class: "ov-ctl" }, h("span", {}, t("Web_Overlay_PingTarget")), pingTarget),
@@ -364,7 +365,8 @@ export function mount(el) {
     corner.value = s.corner;
     opacity.value = Math.round(s.opacity * 100); fill(opacity); preview.style.setProperty("--ov-alpha", s.opacity);
     for (const b of sizes.children) b.setAttribute("aria-pressed", String(Math.abs(+b.dataset.v - s.scale) < 0.01));
-    columnsCtl.hidden = !s.columns; for (const b of columns.children) b.setAttribute("aria-pressed", String((b.dataset.v === "1") === !!s.oneColumn));
+    acrossName.textContent = t(s.rows ? "Web_Overlay_Rows" : "Web_Overlay_Columns"); across.setAttribute("aria-label", acrossName.textContent);
+    for (const b of across.children) b.setAttribute("aria-pressed", String(+b.dataset.v === s.across));
     if (!layouts.options.length) layouts.replaceChildren(...s.looks.map((l) => h("option", { value: l.value }, l.label)));
     layouts.value = s.layout;
     preview.style.setProperty("--ov-scale", s.scale);

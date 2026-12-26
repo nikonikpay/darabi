@@ -18,7 +18,7 @@ public sealed partial class WebBridge
             return new
             {
                 visible = overlay.IsVisible, corner = _config.OverlayCorner, corners = OverlayService.Corners.Select(c => new { value = c, label = Loc.Get("Overlay_Corner_" + c) }),
-                opacity = _config.OverlayOpacity, scale = _config.OverlayScale, preset = _config.OverlayPreset, hotkey = overlay.HotkeyText, moveHotkey = overlay.MoveHotkeyText, keys = new { toggle = overlay.Keys.Toggle, move = overlay.Keys.Move, layout = overlay.Keys.Layout, preset = overlay.Keys.Preset, menu = overlay.Keys.Menu }, editing = overlay.Editing, layout = _config.OverlayLayout, lookFixed, lookCharts = overlay.LookCharts, themed = Desktop.ViewModels.OverlayViewModel.Themes.Contains(overlay.Look), looks = Desktop.ViewModels.OverlayViewModel.Layouts.Select(l => new { value = l, label = Loc.Get("Overlay_Look_" + l) }), bare = _config.OverlayBare, oneColumn = overlay.OneColumn, columns = Desktop.ViewModels.OverlayViewModel.HasColumns(_config.OverlayLayout), english = overlay.Language != "fa",
+                opacity = _config.OverlayOpacity, scale = _config.OverlayScale, preset = _config.OverlayPreset, hotkey = overlay.HotkeyText, moveHotkey = overlay.MoveHotkeyText, keys = new { toggle = overlay.Keys.Toggle, move = overlay.Keys.Move, layout = overlay.Keys.Layout, preset = overlay.Keys.Preset, menu = overlay.Keys.Menu }, editing = overlay.Editing, layout = _config.OverlayLayout, lookFixed, lookCharts = overlay.LookCharts, themed = Desktop.ViewModels.OverlayViewModel.Themes.Contains(overlay.Look) || overlay.Across != Desktop.ViewModels.OverlayViewModel.OwnAcross(overlay.Look), looks = Desktop.ViewModels.OverlayViewModel.Layouts.Select(l => new { value = l, label = Loc.Get("Overlay_Look_" + l) }), bare = _config.OverlayBare, across = overlay.Across, rows = overlay.InRows, english = overlay.Language != "fa",
                 refresh = _config.OverlayRefresh, refreshMin = MonitoringOptions.MinOverlaySeconds, refreshMax = MonitoringOptions.MaxOverlaySeconds,
                 userPresets = (_config.OverlayUserPresets ?? []).OrderBy(p => p.Key).Select(p => new { id = "user:" + p.Key, name = p.Key, count = p.Value.Count }),
                 frameProblem = overlay.FrameSource?.Problem, pingTarget = overlay.PingSource?.Target,
@@ -55,7 +55,7 @@ public sealed partial class WebBridge
                 case "opacity": overlay.SetAppearance(Num(p, "value") ?? _config.OverlayOpacity, _config.OverlayScale); break;
                 case "scale": overlay.SetAppearance(_config.OverlayOpacity, Num(p, "value") ?? _config.OverlayScale); break;
                 case "bare": overlay.SetBare(Bool(p, "value")); break;
-                case "oneColumn": overlay.SetOneColumn(Bool(p, "value")); break;
+                case "across": overlay.SetAcross((int)(Num(p, "value") ?? 1)); break;
                 case "english": overlay.SetEnglish(Bool(p, "value")); break;
                 case "layout": overlay.SetLayout(Str(p, "value")); break;
                 case "refresh": overlay.SetRefresh(Num(p, "value") ?? 0); break;
@@ -111,7 +111,7 @@ public sealed partial class WebBridge
         // The frame rate the overlay measured at its last update, for the page's preview (sensor items the page reads from the snapshots itself).
         void OnUpdated(Desktop.ViewModels.OverlayViewModel vm)
         {
-            if (watching && vm.IsThemed) PushImage(vm);
+            if (watching && vm.AsPicture) PushImage(vm);
             if (!vm.NeedsFrames && !vm.NeedsPing) return;
             var f = vm.Frames; var link = vm.Ping;
             Push("overlayFrames", new { fps = f?.Fps, low1 = f?.Low1Fps, low01 = f?.Low01Fps, appfps = f?.AppFps, fgx = f?.Multiplier, frametime = f?.FrameTimeMs, appft = f?.AppFrameTimeMs, inputlag = f?.InputLagMs, res = f?.OutputResolution, upscaler = f?.Upscaler, fgtech = f?.FrameGenTech, app = f?.App, avg = vm.SessionAverage, min = vm.SessionMin, max = vm.SessionMax,
@@ -128,7 +128,7 @@ public sealed partial class WebBridge
             idle?.Dispose(); idle = null;
             if (!watching || overlay.IsVisible) return;
             var vm = overlay.CreatePreview();
-            if (!vm.IsThemed) { vm.Dispose(); return; }
+            if (!vm.AsPicture) { vm.Dispose(); return; }
             int listed = engine.Hardware.Count;
             vm.Updated += () => { if (vm != idle) return; if (engine.Hardware.Count != listed) Idle(); else PushImage(vm); };
             idle = vm; vm.SetActive(true); PushImage(vm);

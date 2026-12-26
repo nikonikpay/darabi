@@ -115,12 +115,18 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
     public static readonly string[] Themes = ["case-dark", "case-light", "case-line-dark", "case-line-light", "vector", "ledger", "relay", "mosaic", "twin", "compare", "inline", "sprint", "orbit", "strip-light", "strip-dark", "strip-tiles", "frametime", "bar", "performance", "table", "thermals", "sensors", "cards", "column", "heat"];
     /// <summary>"case" is the app's own look, dark or light with the app (<see cref="Services.OverlayService.Look"/>); the plain two columns and single column come last.</summary>
     public static readonly string[] Layouts = ["case", "case-dark", "case-light", "case-line-dark", "case-line-light", "orbit", "frametime", .. Themes.Where(t => !t.StartsWith("case", StringComparison.Ordinal) && t is not ("orbit" or "frametime")), "line", "compact", "columns", "list"];   // the order the menu, the page and Alt+L offer them in
-    /// <summary>The looks with cards that go in one column or two, and the ones that give a chosen reading a whole line.</summary>
-    public static bool HasColumns(string layout) => layout is "case" or "case-dark" or "case-light";
+    /// <summary>The looks along an edge of the screen: they break into rows, every other look into columns (<see cref="Across"/>).</summary>
+    public static bool InRows(string layout) => layout is "line" or "bar" or "inline" or "sprint" || layout.StartsWith("strip-", StringComparison.Ordinal) || layout.StartsWith("case-line-", StringComparison.Ordinal);
+    public const int MaxAcross = 4;
+    /// <summary>How many columns (or rows, <see cref="InRows"/>) a look has while the user has chosen none.</summary>
+    public static int OwnAcross(string layout) => layout is "case" or "case-dark" or "case-light" or "columns" ? 2 : 1;
+    /// <summary>The looks that give a chosen reading a whole line.</summary>
     public static bool HasWide(string layout, OverlayPart part) => layout.StartsWith("case", StringComparison.Ordinal) || part == OverlayPart.Gaming && layout is "vector" or "ledger" or "relay" or "mosaic" or "twin" or "compare";
     /// <summary>The looks that place the parts in the user's order; the others have a place for each.</summary>
     public static bool OrdersParts(string layout) => !HasFixedSet(layout) && layout is not ("orbit" or "frametime");
     public bool IsThemed => Themes.Contains(Layout);
+    /// <summary>The page shows the overlay's own picture of this look: a designed one, or one in more columns or rows than the page's sketch has.</summary>
+    public bool AsPicture => IsThemed || Across != OwnAcross(Layout);
     /// <summary>The looks that draw a ring beside a percentage when the user picks one; the others have no place for it.</summary>
     public static bool DrawsRing(string layout) => layout.StartsWith("case", StringComparison.Ordinal) || layout is "vector" or "ledger" or "relay" or "mosaic" or "twin" or "compare" or "orbit" or "frametime";
     public static bool HasFixedSet(string layout) => ThemeSet(layout) is not null;
@@ -169,9 +175,12 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
     /// <summary>"list": one column of boxes; "columns": two boxes side by side; "line": everything in one row along the screen's edge, as a strip.</summary>
     /// <summary>No plate and no boxes: the text alone, outlined, the numbers in the part's colour.</summary>
     public bool Bare { get; init; }
-    public bool OneColumn { get; init; }
+    /// <summary>The rows or columns the user chose; 0 for the look's own.</summary>
+    public int Split { get; init; }
+    public int Across => Split > 0 ? Math.Min(Split, MaxAcross) : OwnAcross(Layout);
+    /// <summary>Where a designed look was cut into its rows or columns (how many parts each has). Kept, so a figure gaining a digit does not move a part to another column.</summary>
+    internal IReadOnlyList<int>? Cuts { get; set; }
     public string Layout { get; }
-    public bool TwoColumns => Layout == "columns";
     public bool IsLine => Layout == "line";
     /// <summary>One line for each part, its name first and its figures one after another, under the frame rate: no labels and no charts but the frame rate's.</summary>
     public bool IsCompact => Layout == "compact";
@@ -186,7 +195,7 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
     internal float Hold(string key, float width) { _seen.TryGetValue(key, out var w); return _seen[key] = Math.Max(w, width); }
     /// <summary>Each box keeps 4 px on every side and the list gives back 4 px at its edges: two boxes and the 8 px between them fill the panel.
     /// The strip has no fixed width: it is as long as what it shows.</summary>
-    public double PanelWidth => IsLine ? double.NaN : TwoColumns ? SeenWidth * 2 + 8 : SeenWidth;
+    public double PanelWidth => IsLine ? double.NaN : SeenWidth * Across + 8 * (Across - 1);
     public bool NeedsFrames { get; }
     /// <summary>A ping, loss or jitter item is shown: the echoes are sent only then, and only while the overlay is on screen.</summary>
     public bool NeedsPing { get; }

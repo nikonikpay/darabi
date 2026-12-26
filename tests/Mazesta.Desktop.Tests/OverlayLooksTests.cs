@@ -14,7 +14,7 @@ public class OverlayLooksTests
     }
 
     private static readonly string[] Styles = ["line", "bars", "ring"];
-    private static OverlayViewModel Build(string layout, bool english, bool charts = false, bool one = false, string? wide = null, string[]? only = null, bool hybrid = false)
+    private static OverlayViewModel Build(string layout, bool english, bool charts = false, int split = 0, string? wide = null, string[]? only = null, bool hybrid = false)
     {
         var c = new FakeClock(DateTimeOffset.UnixEpoch); var p = new FakeSensorProvider();
         p.Nodes.Add(Node(HardwareKind.Gpu, "gpu/0", "NVIDIA GeForce RTX 3060", ("t", SensorRole.GpuCoreTemp, Unit.Celsius), ("l", SensorRole.GpuLoad3D, Unit.Percent), ("c", SensorRole.GpuCoreClock, Unit.MegaHertz),
@@ -33,7 +33,7 @@ public class OverlayLooksTests
             "gpu.temp", "gpu.load", "gpu.clock", "gpu.power", "gpu.voltage", "gpu.vram", "cpu.temp", "cpu.load", "cpu.power", .. OverlayCatalog.CpuClocks, "ram.used", "net.down", "net.up"];
         var frames = new FrameRateReading(82, 22, 12.3, 1, "game", 15, 27.3, 3) { InputLagMs = 48, OutputResolution = "1920×1080", Upscaler = "DLSS / FSR", FrameGenTech = "DLSS FG / FSR FG" };
         ids = only ?? ids;
-        var vm = new OverlayViewModel(e, a => { a(); return null!; }, [.. ids.Select((i, n) => new OverlayChoice(i, charts || i == wide, charts ? Styles[n % 3] : null, i == wide))], new Frames(frames), 0.9, 1, layout, null, english, themeItems: only is null ? null : [.. only.Select(i => new OverlayChoice(i, false))]) { OneColumn = one };
+        var vm = new OverlayViewModel(e, a => { a(); return null!; }, [.. ids.Select((i, n) => new OverlayChoice(i, charts || i == wide, charts ? Styles[n % 3] : null, i == wide))], new Frames(frames), 0.9, 1, layout, null, english, themeItems: only is null ? null : [.. only.Select(i => new OverlayChoice(i, false))]) { Split = split };
         vm.SetActive(true); for (int i = 0; i < 6; i++) e.TickOnce();
         return vm;
     }
@@ -90,7 +90,7 @@ public class OverlayLooksTests
     [Theory] [InlineData("case-dark", true)] [InlineData("case-light", false)]
     public void One_column_is_narrower_and_taller(string layout, bool english)
     {
-        using var two = OverlayRenderer.Render(Build(layout, english, charts: true), !english, 1f); using var one = OverlayRenderer.Render(Build(layout, english, charts: true, one: true), !english, 1f);
+        using var two = OverlayRenderer.Render(Build(layout, english, charts: true), !english, 1f); using var one = OverlayRenderer.Render(Build(layout, english, charts: true, split: 1), !english, 1f);
         Assert.True(one.Width < two.Width && one.Height > two.Height); Keep(one, $"{layout}-one-{(english ? "en" : "fa")}");
     }
 
@@ -105,12 +105,33 @@ public class OverlayLooksTests
         }
     }
 
-    /// <summary>The strip in the app's look with the game set fits a full-HD screen at its normal size.</summary>
+    /// <summary>Two to four rows or columns: every reading and part of the plain look is still there, whole, inside the picture, and apart from the others.</summary>
+    [Theory] [MemberData(nameof(Looks))]
+    public void Every_look_goes_in_rows_or_columns(string layout, bool english)
+    {
+        bool rows = OverlayViewModel.InRows(layout); HashSet<(string, bool)>? all = null; Size before = default;
+        for (int n = 1; n <= OverlayViewModel.MaxAcross; n++)
+        {
+            var spots = new List<OverlayRenderer.Spot>(); using var bmp = OverlayRenderer.Render(Build(layout, english, charts: true, split: n), !english, 1f, spots); Keep(bmp, $"across-{layout}-{(english ? "en" : "fa")}-{n}");
+            var ids = spots.Select(p => (p.Id, p.IsPart)).ToHashSet(); all ??= ids; Assert.True(all.SetEquals(ids), $"{layout} {n}: " + string.Join(' ', all.Except(ids).Concat(ids.Except(all))));
+            var room = new RectangleF(-6, -6, bmp.Width + 12, bmp.Height + 12); Assert.All(spots, p => Assert.True(room.Contains(p.Area), $"{layout} {n} {p}"));
+            var parts = spots.Where(p => p.IsPart).ToList();
+            // A table of a fixed look writes the parts through each other, one to a row.
+            if (!OverlayViewModel.HasFixedSet(layout)) for (int i = 0; i < parts.Count; i++) for (int j = 0; j < i; j++) { var o = RectangleF.Intersect(parts[i].Area, parts[j].Area); Assert.False(o is { Width: > 8, Height: > 8 }, $"{layout} {n} {parts[i]} {parts[j]}"); }
+            if (n == 2) Assert.True(rows ? bmp.Width < before.Width && bmp.Height > before.Height : bmp.Width > before.Width, $"{layout} {before} {bmp.Size}");
+            before = bmp.Size;
+        }
+    }
+
+    [Fact] public void Parts_are_cut_so_the_longest_group_is_shortest() { int[] s = [5, 1, 1, 6, 2]; List<int> Of(int n) => OverlayRenderer.Cut(s.Length, n, (from, c) => s.Skip(from).Take(c).Sum()); Assert.Equal([5], Of(1)); Assert.Equal([3, 2], Of(2)); Assert.Equal(5, Of(9).Count); }
+
+    /// <summary>The strip in the app's look stays one line unless the user breaks it; in two rows the game set fits a full-HD screen at its normal size.</summary>
     [Theory] [InlineData(true)] [InlineData(false)]
     public void The_strip_fits_the_screen(bool english)
     {
         var set = OverlayCatalog.Presets[OverlayCatalog.DefaultPreset];
-        using var bmp = OverlayRenderer.Render(Build("case-line-dark", english, only: [.. set.Select(c => c.Id)], wide: "frametime"), !english, 1f); Keep(bmp, "case-line-set-" + (english ? "en" : "fa"));
+        using var one = OverlayRenderer.Render(Build("case-line-dark", english, only: [.. set.Select(c => c.Id)], wide: "frametime"), !english, 1f); Assert.True(one.Height < 70);
+        using var bmp = OverlayRenderer.Render(Build("case-line-dark", english, only: [.. set.Select(c => c.Id)], wide: "frametime", split: 2), !english, 1f); Keep(bmp, "case-line-set-" + (english ? "en" : "fa"));
         Assert.True(bmp.Width <= 1890, bmp.Width.ToString());
     }
 

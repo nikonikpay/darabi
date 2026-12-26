@@ -21,7 +21,7 @@ public static partial class OverlayRenderer
             bool generating = Fg().Length > 0;
             return s.Rows.Where(r => generating || r.Id is not ("appfps" or "fgx" or "fgtech" or "appft" or "inputlag"));
         }
-        private IEnumerable<OverlaySection> InOrder(params OverlayPart[] parts) => vm.Sections.Where(s => parts.Contains(s.Part)).OrderBy(s => Array.IndexOf(parts, s.Part));
+        private IEnumerable<OverlaySection> InOrder(params OverlayPart[] parts) => sections.Where(s => parts.Contains(s.Part)).OrderBy(s => Array.IndexOf(parts, s.Part));
         private static float Gigabytes(string? text) => text is not null && float.TryParse(text.Split(' ')[0], NumberStyles.Float, CultureInfo.InvariantCulture, out var v)
             ? text.EndsWith("MB", StringComparison.Ordinal) ? v / 1024 : v : 0;
 
@@ -31,7 +31,7 @@ public static partial class OverlayRenderer
             const float Wd = 354, x = 10, w = Wd - 2 * x;
             Color cream = Hex("#F2EFE7"), ink = Hex("#181A1E"), muted = Hex("#50545C"), rule = Hex("#CCC9C1"), box = Hex("#E0DED6"), line = Hex("#00796C"), hotInk = Hex("#A0390F"), hotLine = Hex("#AD461C"), hotBox = Hex("#FFE0C8");
             Card(cream, 16);
-            Badge(x + 6, 11, 28); T("MAZESTA", 16, ink, x + 42, 25); T(Say("SystemLoad"), 12, muted, x + w - 6, 25, 1, false);
+            Badge(x + 6, 11, 28); Brand(16, ink, x + 42, 25); T(Say("SystemLoad"), 12, muted, x + w - 6, 25, 1, false);
             float y = 49;
 
             var rings = new[] { ("gpu.load", "GPU", Hex("#FFDC16")), ("cpu.load", "CPU", Hex("#FF9063")), ("ram.load", "RAM", Hex("#67EBC3")) }.Where(r => R(r.Item1)?.Style == "ring").ToList();
@@ -142,7 +142,7 @@ public static partial class OverlayRenderer
             GraphicsState? clip = null;
             if (_g is not null) { using var b = new SolidBrush(Plate(bg)); _g.FillPath(b, shape); clip = _g.Save(); _g.SetClip(shape, CombineMode.Intersect); }
             var time = R("frametime"); var fps = R("fps");
-            Box(new RectangleF(0, 0, Wd, 46), Plate(head), 0); Badge(x, 11, 24); T("MAZESTA", 15, white, x + 32, 23); T(Say(time is not null ? "FrameTimeTitle" : "SystemLoad"), 12, gold, Wd - 21, 23, 1);
+            Box(new RectangleF(0, 0, Wd, 46), Plate(head), 0); Badge(x, 11, 24); Brand(15, white, x + 32, 23); T(Say(time is not null ? "FrameTimeTitle" : "SystemLoad"), 12, gold, Wd - 21, 23, 1);
             float y = 46;
             var used = new HashSet<string>();
 

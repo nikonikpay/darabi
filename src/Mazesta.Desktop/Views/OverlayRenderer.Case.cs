@@ -20,25 +20,30 @@ public static partial class OverlayRenderer
 
         private SizeF Case(Palette c)
         {
-            const float x = 12, gap = 8; bool one = vm.OneColumn; float Wd = one ? 272 : 404, w = Wd - 2 * x, cw = one ? w : (w - gap) / 2;
-            Card(c.Bg, 20);
-            if (_g is not null) { using var rim = Rounded(new RectangleF(0.5f, 0.5f, Wd - 1, _size.Height - 1), 19.5f); using var pen = new Pen(c.Edge, 1); _g.DrawPath(pen, rim); }
+            const float x = 12, gap = 8; var parts = sections.Where(s => s.Part != OverlayPart.Gaming).ToList();
+            int n = Math.Min(vm.Across, Math.Max(2, parts.Count)); bool one = n == 1; float cw = one ? 248 : 186, w = n * cw + (n - 1) * gap, Wd = w + 2 * x;
+            Card(c.Bg, 20, c.Edge);
             float y = CaseStage(c, x, x, w, one);
-            var game = vm.Sections.FirstOrDefault(s => s.Part == OverlayPart.Gaming);
-            if (game?.Rows.Any(r => r.Id is not ("fps" or "frametime")) == true) y = GameStats(c, x + 4, y + 2, w - 8, false, false) + 6;
-            // Each card goes under the shorter column, so the panel stays compact whatever was chosen; a card on its own takes the whole width.
-            var parts = vm.Sections.Where(s => s.Part != OverlayPart.Gaming).ToList();
+            var game = sections.FirstOrDefault(s => s.Part == OverlayPart.Gaming);
+            if (game?.Rows.Any(r => r.Id is not ("fps" or "frametime")) == true)
+            {
+                // On a tile of its own like the parts: straight on the see-through plate its small grey labels were lost over a bright game.
+                float Stats(float top) => GameStats(c, x + 12, top + 6, w - 24, false, false) + 6;
+                var (g, spots) = (_g, s_spots); _g = null; s_spots = null; float end = Stats(y); _g = g; s_spots = spots;
+                Box(new RectangleF(x, y, w, end - y), c.Tile, 14); Stats(y); y = end + gap;
+            }
+            // Each card goes under the shortest column, so the panel stays compact whatever was chosen; a card on its own takes the whole width.
             if (parts.Count == 1) return new SizeF(Wd, CasePart(c, parts[0], x, y, w) + x);
-            float a = y, b = y;
-            foreach (var s in parts) if (one || a <= b) a = CasePart(c, s, x, a, cw) + gap; else b = CasePart(c, s, x + cw + gap, b, cw) + gap;
-            return new SizeF(Wd, Math.Max(a, b) - (parts.Count > 0 ? gap : 0) + x);
+            var ends = Enumerable.Repeat(y, n).ToArray();
+            foreach (var s in parts) { int k = Array.IndexOf(ends, ends.Min()); ends[k] = CasePart(c, s, x + k * (cw + gap), ends[k], cw) + gap; }
+            return new SizeF(Wd, ends.Max() - (parts.Count > 0 ? gap : 0) + x);
         }
 
         /// <summary>The frame rate and the frame time's last minute, by the mark; the mark alone when neither is shown.</summary>
         private float CaseStage(Palette c, float x, float y, float w, bool one)
         {
             bool fps = Has("fps"), time = Has("frametime");
-            if (!fps && !time) { Badge(x + 2, y, 26); T("MAZESTA", 13, c.Fg, x + 38, y + 13); return y + 34; }
+            if (!fps && !time) { Badge(x + 2, y, 26); Brand(13, c.Fg, x + 38, y + 13); return y + 34; }
             // In one column the frame time goes under the rate: beside it there is no room for a chart that can be read.
             bool under = one && fps && time; float h = under ? 128 : 84;
             Box(new RectangleF(x, y, w, h), c.Alt, 14);
@@ -80,10 +85,9 @@ public static partial class OverlayRenderer
         /// side by side, a charted one with its chart beside the figure.</summary>
         private SizeF CaseLine(Palette c)
         {
-            const float H = 68, pad = 6, th = H - 2 * pad, gap = 6, space = 14, Most = 1840;
-            Card(c.Bg, 16);
-            if (_g is not null) { using var rim = Rounded(new RectangleF(0.5f, 0.5f, _size.Width - 1, _size.Height - 1), 15.5f); using var pen = new Pen(c.Edge, 1); _g.DrawPath(pen, rim); }
-            float top = pad;
+            const float H = 68, pad = 6, th = H - 2 * pad, gap = 6, space = 14;
+            Card(c.Bg, 16, c.Edge); Gap = gap - 2 * pad;
+            const float top = pad;
             // A label over its figure, and the chart beside both; a line of its own means a longer chart here.
             float Cells(IEnumerable<OverlayRow> rows, float cx, Color hue)
             {
@@ -99,39 +103,35 @@ public static partial class OverlayRenderer
                 return cx - space;
             }
             float Measured(IEnumerable<OverlayRow> rows, float from, Color hue) { var (g, spots) = (_g, s_spots); _g = null; s_spots = null; float to = Cells(rows, from, hue); _g = g; s_spots = spots; return to; }
-            // Every tile is measured first (its place from its own left edge), so the strip knows whether it needs a second row before anything is painted.
+            // Every tile is measured first (its place from its own left edge), so the last one can fill its row.
             var tiles = new List<(float W, Action<float, float> Paint)>();
-            var game = vm.Sections.FirstOrDefault(s => s.Part == OverlayPart.Gaming); var figures = game?.Rows.Where(r => r.Id != "fps").ToList() ?? [];
+            var game = sections.FirstOrDefault(s => s.Part == OverlayPart.Gaming); var figures = game?.Rows.Where(r => r.Id != "fps").ToList() ?? [];
             const float start = 48; float end = start; bool fps = Has("fps");
             float nw = fps ? vm.Hold("caseline/fps", W(N("fps"), 32, num: true)) : 0; if (fps) end = start + nw + 6 + W("FPS", 11); else if (figures.Count == 0) end = start + W("MAZESTA", 13);
             float first = fps ? end + 16 : start;
-            tiles.Add(((figures.Count > 0 ? Measured(figures, first, c.Accent) : end) + 14, (x, w) =>
+            if (lead) tiles.Add(((figures.Count > 0 ? Measured(figures, first, c.Accent) : end) + 14, (x, w) =>
             {
                 Box(new RectangleF(x, top, w, th), c.Alt, 11); Badge(x + 12, top + th / 2 - 12, 24);
                 if (fps) { T(N("fps"), 32, c.Fg, x + start, top + th / 2, num: true); T("FPS", 11, c.Muted, x + start + nw + 6, top + th / 2 + 7); }
-                else if (figures.Count == 0) T("MAZESTA", 13, c.Fg, x + start, top + th / 2);
+                else if (figures.Count == 0) Brand(13, c.Fg, x + start, top + th / 2);
                 Cells(figures, x + first, c.Accent);
             }));
-            foreach (var s in vm.Sections.Where(s => s.Part != OverlayPart.Gaming))
+            foreach (var s in sections.Where(s => s.Part != OverlayPart.Gaming))
             {
-                var hue = CaseHue(s.Part, c == CaseLight); var lead = s.Rows.FirstOrDefault(r => r.UnitText == "%"); float head = Math.Max(W(s.Title, 13), 44), from = 12 + head + 14;
+                var hue = CaseHue(s.Part, c == CaseLight); var share = s.Rows.FirstOrDefault(r => r.UnitText == "%"); float head = Math.Max(W(s.Title, 13), 44), from = 12 + head + 14;
                 tiles.Add((Measured(s.Rows, from, hue) + 12, (x, w) =>
                 {
                     var tile = new RectangleF(x, top, w, th); Box(tile, c.Tile, 11); if (_g is not null) Note(s.Rows[0].Id, Flip(tile), part: true);
-                    T(s.Title, 13, hue, x + 12, top + (lead is null ? th / 2 : 20)); if (lead is not null) CaseTicks(x + 12, top + 34, head, Share(lead.Id), hue, c.Edge);
+                    T(s.Title, 13, hue, x + 12, top + (share is null ? th / 2 : 20)); if (share is not null) CaseTicks(x + 12, top + 34, head, Share(share.Id), hue, c.Edge);
                     Cells(s.Rows, x + from, hue);
                 }));
             }
-            float Width(int from, int to) => tiles.Skip(from).Take(to - from).Sum(t => t.W + gap) - gap;
-            // Wider than a full-HD screen: two rows, cut where the longer one is shortest; the shorter one's last tile fills its row.
-            int n = tiles.Count, cut = n > 1 && Width(0, n) > Most ? Enumerable.Range(1, n - 1).MinBy(i => Math.Max(Width(0, i), Width(i, n))) : n;
-            float whole = cut == n ? Width(0, n) : Math.Max(Width(0, cut), Width(cut, n)), x = pad;
-            for (int i = 0; i < n; i++)
+            float x = pad;
+            for (int i = 0; i < tiles.Count; i++)
             {
-                if (i == cut) { x = pad; top += th + gap; }
-                bool last = i == cut - 1 || i == n - 1; float w = last ? pad + whole - x : tiles[i].W; tiles[i].Paint(x, w); x += w + gap;
+                float w = i == tiles.Count - 1 && _g is not null ? _size.Width - pad - x : tiles[i].W; tiles[i].Paint(x, w); x += w + gap;
             }
-            return new SizeF(whole + 2 * pad, top + th + pad);
+            return new SizeF(x - gap + pad, H);
         }
 
         /// <summary>The dashboard's tick row: as many lit as the share of the whole; none lit when nothing was read.</summary>

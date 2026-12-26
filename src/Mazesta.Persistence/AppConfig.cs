@@ -1,7 +1,7 @@
 using System.Text.Json.Nodes;
 namespace Mazesta.Persistence;
 public sealed record WindowPlacement(double Left, double Top, double Width, double Height, bool Maximized);
-public sealed record OverlaySetLook(string Layout, double Scale, double Opacity, bool Bare, bool OneColumn = false);
+public sealed record OverlaySetLook(string Layout, double Scale, double Opacity, bool Bare, bool OneColumn = false, int Rows = 1, int Columns = 0);
 public sealed record ChartWindowConfig(string SensorId, WindowPlacement? Placement, int WindowMinutes);
 public sealed class AppConfig : IVersionedDocument
 {
@@ -105,8 +105,11 @@ public sealed class AppConfig : IVersionedDocument
     public string OverlayLayout { get; set; } = "case";
     /// <summary>The app's page is in its light theme: what the overlay's "case" look follows. The page tells it (the choice itself is the page's own).</summary>
     public bool AppLight { get; set; }
-    /// <summary>The Mazesta looks in one column of cards instead of two.</summary>
+    /// <summary>What <see cref="OverlayColumns"/> was before there were more than two; only read, while that one is not set.</summary>
     public bool OverlayOneColumn { get; set; }
+    /// <summary>The rows of a look along the screen's edge, and the columns of any other (0: as many as the look has by itself). Kept apart, so two columns of one never break the other's line.</summary>
+    public int OverlayRows { get; set; } = 1;
+    public int OverlayColumns { get; set; }
     /// <summary>The overlay's titles, labels and layout in English whatever language the app is in (the layout turns left to right). Absent in older files: on (English is the default).</summary>
     public bool OverlayEnglish { get; set; } = true;
     /// <summary>The sets of items the user saved under a name on the overlay page (the preset is then "user:" and the name). Absent in older files: none.</summary>

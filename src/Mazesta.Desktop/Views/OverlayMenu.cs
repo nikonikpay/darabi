@@ -102,11 +102,8 @@ public sealed class OverlayMenu : Form
             y += Px(40);
         }
 
-        if (OverlayViewModel.HasColumns(_overlay.Layout))
-        {
-            Caption("Web_Overlay_Columns");
-            Row("k:", 2, i => (T(i == 0 ? "Web_Overlay_Layout_List" : "Web_Overlay_Layout_Columns"), _overlay.OneColumn == (i == 0), () => Apply(() => _overlay.SetOneColumn(i == 0))));
-        }
+        Caption(_overlay.InRows ? "Web_Overlay_Rows" : "Web_Overlay_Columns");
+        Row("k:", OverlayViewModel.MaxAcross, i => ((i + 1).ToString(System.Globalization.CultureInfo.InvariantCulture), _overlay.Across == i + 1, () => Apply(() => _overlay.SetAcross(i + 1))));
 
         void Caption(string key) => Put(new Label { Text = T(key), ForeColor = Muted, TextAlign = _rtl ? ContentAlignment.MiddleRight : ContentAlignment.MiddleLeft, RightToLeft = RightToLeft.No }, "", 0, Px(84), Px(30));
         Caption("Web_Overlay_Size");

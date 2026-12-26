@@ -32,7 +32,7 @@ public static partial class OverlayRenderer
             if (look == Look.Ledger) Box(new RectangleF(0, 0, Wd, 5), c.Accent, 0);
             float y = Header(x, 12, w, c.Fg, look.ToString().ToUpperInvariant(), c.Muted) + 8;
             y = GameBlock(look, c, x, y, w);
-            var parts = vm.Sections.Where(s => s.Part != OverlayPart.Gaming).ToList();
+            var parts = sections.Where(s => s.Part != OverlayPart.Gaming).ToList();
             switch (look)
             {
                 case Look.Vector: foreach (var s in parts) y = VectorPart(c, s, x, y + 6, w); break;
@@ -75,7 +75,7 @@ public static partial class OverlayRenderer
         /// <summary>The frame figures under the rate: the numbers in a grid, then each text (size, upscaler, frame generation) on a line of its own.</summary>
         private float GameStats(Palette c, float x, float y, float w, bool tiles, bool rule)
         {
-            var stats = vm.Sections.FirstOrDefault(s => s.Part == OverlayPart.Gaming)?.Rows.Where(r => r.Id is not ("fps" or "frametime")).ToList() ?? [];
+            var stats = sections.FirstOrDefault(s => s.Part == OverlayPart.Gaming)?.Rows.Where(r => r.Id is not ("fps" or "frametime")).ToList() ?? [];
             if (stats.Count == 0) return y;
             // Words (the size, the upscaler, the frame-generation type) are too long for a cell: each gets a line of its own under the figures.
             var words = stats.Where(r => r.Item.IsTextItem).ToList(); stats = [.. stats.Where(r => !r.Item.IsTextItem)];
@@ -83,7 +83,7 @@ public static partial class OverlayRenderer
             // The ones given a line of their own come first, as wide as the panel, their chart along it.
             foreach (var r in stats.Where(r => r.Wide)) y += Wide(c, r, x + 6, y, w - 12);
             stats.RemoveAll(r => r.Wide);
-            int per = w > 350 ? 5 : 3; float cw = w / per;
+            int per = w > 480 ? (int)(w / 90) : w > 350 ? 5 : 3; float cw = w / per;
             for (int i = 0; i < stats.Count; i++)
             {
                 var r = stats[i]; float cx = x + i % per * cw, cy = y + i / per * 40;
@@ -287,8 +287,8 @@ public static partial class OverlayRenderer
         {
             const float H = 36; var c = Night;
             Card(c.Bg, 8);
-            float x = 10; Badge(x, 7, 22); x += 28; x += T("MAZESTA", 12, c.Fg, x, H / 2) + 12;
-            foreach (var s in vm.Sections)
+            float x = 10; Badge(x, 7, 22); x += 28; x += Brand(12, c.Fg, x, H / 2) + 12; if (!lead) x = -2;
+            foreach (var s in sections)
             {
                 Rule(x, 0, x, H, c.Edge); x += 12;
                 x += T(s.Title, 12, c.Accent, x, H / 2) + 10;
@@ -314,10 +314,10 @@ public static partial class OverlayRenderer
                 _g.FillPolygon(b, [new PointF(X(x + Lean), 0), new(X(x + w + Lean), 0), new(X(x + w), H), new(X(x), H)]);
             }
             float x = 0, brand = 58 + W("MAZESTA", 13);
-            Band(x, brand, Hex("#1845B4")); Badge(20, H / 2 - 12, 24); T("MAZESTA", 13, Color.White, 50, H / 2);
-            x = brand + 4;
+            if (lead) Band(x, brand, Hex("#1845B4")); Badge(20, H / 2 - 12, 24); Brand(13, Color.White, 50, H / 2);
+            if (lead) x = brand + 4;
             int i = 0;
-            foreach (var s in vm.Sections)
+            foreach (var s in sections)
             {
                 var cells = s.Rows.Select(r => (Row: r, W: vm.Hold("sprint/" + r.Id, Math.Max(W(ShortLabel(r), 10, false), W(Cell(r.Id), 15, num: true))))).ToList();
                 float head = W(s.Title, 12), width = 20 + head + 14 + cells.Sum(k => k.W) + 14 * Math.Max(0, cells.Count - 1) + 14;

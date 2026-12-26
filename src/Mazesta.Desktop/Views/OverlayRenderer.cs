@@ -81,10 +81,13 @@ public static partial class OverlayRenderer
     /// <summary>One reading, or a whole part (named by its first reading), and where it was drawn.</summary>
     public readonly record struct Spot(string Id, bool IsPart, RectangleF Area);
     private static List<Spot>? s_spots;
+    /// <summary>Where the row or column being drawn begins on the panel.</summary>
+    [ThreadStatic] private static PointF s_at;
     /// <summary>A reading drawn in pieces (label, value, chart) is one spot around them all.</summary>
     private static void Note(string id, RectangleF at, bool part = false)
     {
         if (s_spots is null) return;
+        at.Offset(s_at);
         int i = s_spots.FindIndex(p => p.Id == id && p.IsPart == part);
         if (i < 0) s_spots.Add(new(id, part, at)); else s_spots[i] = new(id, part, RectangleF.Union(s_spots[i].Area, at));
     }
@@ -143,7 +146,8 @@ public static partial class OverlayRenderer
     // ——— Stacked: the header, the frame-rate box, then the part boxes wrapping at the panel's width ———
     private static SizeF Stack(Graphics m, OverlayViewModel vm, bool rtl, float x0, float y0, Graphics? g)
     {
-        float sw = FitWidth(m, vm, rtl), W = vm.TwoColumns ? sw * 2 + 8 : sw, y = y0;
+        int perRow = Math.Min(vm.Across, Math.Max(2, vm.Blocks.Count));
+        float sw = FitWidth(m, vm, rtl), W = perRow * sw + (perRow - 1) * 8, y = y0;
         // The mark, and the program the frame rate is measured in.
         float head = 13, hy = y + 1;
         if (g is not null)
@@ -164,8 +168,7 @@ public static partial class OverlayRenderer
         }
         y += 1 + head + 7;
         if (vm.HasHero) y += Hero(m, vm, rtl, x0, y, W, g) + 8;
-        // The part boxes: one per line, or two side by side; they wrap from the start edge.
-        int perRow = vm.TwoColumns ? 2 : 1;
+        // The part boxes: one per line, or two to four side by side; they wrap from the start edge.
         var blocks = vm.Blocks;
         for (int i = 0; i < blocks.Count; i += perRow)
         {
@@ -422,7 +425,9 @@ public static partial class OverlayRenderer
             need = Math.Max(need, rate + 24 + sideW);
         }
         // Only ever wider than before, so a figure gaining a digit does not make the panel jump back and forth.
-        float W = vm.SeenWidth = Math.Max(vm.SeenWidth, (float)Math.Ceiling(need)), y = y0; bool hero = false;
+        float colW = vm.SeenWidth = Math.Max(vm.SeenWidth, (float)Math.Ceiling(need)), y = y0; bool hero = false;
+        var starts = Enumerable.Range(0, lines.Count).Where(i => lines[i].First).Append(lines.Count).ToList(); const float Between = 22;
+        var cols = Cut(starts.Count - 1, vm.Across, (from, count) => starts[from + count] - starts[from]); float W = cols.Count * colW + (cols.Count - 1) * Between;
         // The frame-rate part reads left to right in either language.
         if (vm.HasHero)
         {
@@ -455,15 +460,18 @@ public static partial class OverlayRenderer
             }
             if (lines.Count > 0) y += 4;
         }
+        float bodyTop = y, bottom = y; int col = 0, until = starts[cols[0]], before = cols[0];
         for (int i = 0; i < lines.Count; i++)
         {
+            if (i == until && col < cols.Count - 1) { col++; before += cols[col]; until = starts[before]; y = bodyTop; }
+            float left = x0 + col * (colW + Between);
             var (strip, first, rows) = lines[i]; var hue = Hex(strip.Hue);
             if (g is not null)
             {
-                if (first && (i > 0 || hero)) using (var sep = new Pen(Hex("#1FFFFFFF"), 1)) g.DrawLine(sep, x0, y + 0.5f, x0 + W, y + 0.5f);
+                if (first && (y > bodyTop || hero)) using (var sep = new Pen(Hex("#1FFFFFFF"), 1)) g.DrawLine(sep, left, y + 0.5f, left + colW, y + 0.5f);
                 var tt = Text(m, strip.Title, TagFace, TitleSize, FontStyle.Bold);
-                if (first) Draw(g, strip.Title, TagFace, TitleSize, FontStyle.Bold, hue, rtl ? x0 + W - tt.Width : x0, y + (rowH - tt.Height) / 2);
-                float cx = rtl ? x0 + W - titleW : x0 + titleW;
+                if (first) Draw(g, strip.Title, TagFace, TitleSize, FontStyle.Bold, hue, rtl ? left + colW - tt.Width : left, y + (rowH - tt.Height) / 2);
+                float cx = rtl ? left + colW - titleW : left + titleW;
                 foreach (var r in rows)
                 {
                     var n = Text(m, r.Number, NumFace, NumSize, FontStyle.Bold); var u = Text(m, r.UnitText, NumFace, UnitPx, FontStyle.Bold); float fw = Fig(r), at = rtl ? cx - fw : cx, fx = at + TagW(r);
@@ -473,9 +481,9 @@ public static partial class OverlayRenderer
                     cx = rtl ? at - Gap : at + fw + Gap;
                 }
             }
-            y += rowH;
+            y += rowH; bottom = Math.Max(bottom, y);
         }
-        return new SizeF(W, Math.Max(1, y - y0));
+        return new SizeF(W, Math.Max(1, bottom - y0));
     }
 
     // ——— Line: one strip of boxes side by side, each reading a label over its number ———
@@ -554,13 +562,22 @@ public static partial class OverlayRenderer
                 return 0;
             }));
         }
-        float total = items.Sum(i => i.W) - (items.Count > 1 ? 6 : 0);
+        // The mark's bar stays with what comes after it.
+        float Long(int from, int count) => items.Skip(from == 0 ? 0 : from + 1).Take(from == 0 ? count + 1 : count).Sum(i => i.W) - 6;
+        if (items.Count == 1) return new SizeF(items[0].W, H);
+        var cuts = vm.Cuts ??= Cut(items.Count - 1, vm.Across, Long); float total = 0; int at = 0;
+        foreach (int count in cuts) { total = Math.Max(total, Long(at, count)); at += count; }
         if (g is not null)
         {
-            float x = rtl ? x0 + total : x0;
-            foreach (var (w, paint) in items) { if (rtl) { x -= w; paint(x, y0, g); } else { paint(x, y0, g); x += w; } }
+            at = 0;
+            foreach (int count in cuts)
+            {
+                float x = rtl ? x0 + total : x0;
+                foreach (var (w, paint) in items.Skip(at == 0 ? 0 : at + 1).Take(at == 0 ? count + 1 : count)) { if (rtl) { x -= w; paint(x, y0, g); } else { paint(x, y0, g); x += w; } }
+                at += count; y0 += H + 6;
+            }
         }
-        return new SizeF(total, H);
+        return new SizeF(total, cuts.Count * (H + 6) - 6);
     }
 
     // ——— Charts ———
