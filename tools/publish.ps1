@@ -48,6 +48,8 @@ function Publish-Edition([string]$Folder, [string]$Name) {
         Write-Host "Data backed up to $stamp"
         Get-ChildItem $backups -Directory | Sort-Object Name -Descending | Select-Object -Skip $Keep | Remove-Item -Recurse -Force -Confirm:$false
     }
+    # Windows keeps our right-click menu loaded in a surrogate after a use; it locks ShellMenu\MazestaShell.dll and the wipe below would stop half-way.
+    Get-Process dllhost -ErrorAction SilentlyContinue | Where-Object { try { $_.Modules.FileName -contains (Join-Path $target "ShellMenu\MazestaShell.dll") } catch { $false } } | Stop-Process -Force -Confirm:$false
     if (Test-Path $target) { Get-ChildItem $target -Force | Where-Object Name -ne "Data" | Remove-Item -Recurse -Force -Confirm:$false }
     & (Join-Path $PSScriptRoot "publish-single.ps1") -Output $target -Edition $Name   # three things: the app exe, MazestaTray.exe, wwwroot (+ Redist)
     if ($stamp -and -not (Test-Path $data)) { throw "Data is missing after publishing - restore it from $stamp." }
