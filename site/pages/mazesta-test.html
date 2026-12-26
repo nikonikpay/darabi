@@ -228,7 +228,7 @@ width:100vw;margin-inline-start:calc(50% - 50vw);background:var(--ink);color:var
 /* the app's look of 2026-12: warm ink, soft panels, round keys; yellow marks the choice */
 #mzt{--ink:#141413;--ink-2:#1d1d1b;--ink-3:#282825;--ink-4:#373733;--side:#1a1a18;--well:#10100f;--paper:#f2f0e9;--paper-2:#c0bdb3;--paper-3:#969388;--rule:#2e2e2a;--rule-2:#45453f;--yellow:#ffd400;--gpu:#b79bff;--sto:#ffb84d;--key-bg:#f2f0e9;--key-ink:#171715}
 #mzt section[id]{scroll-margin-top:24px}
-#mzt .panel{border-radius:24px;border-inline-start-width:1px;padding:20px;box-shadow:inset 0 1px 0 rgb(255 255 255/.06),0 24px 60px -34px rgb(0 0 0/.9);background:radial-gradient(120% 90% at 100% 0,color-mix(in oklab,var(--hue) 9%,transparent),transparent 60%),var(--ink-2)}
+#mzt .panel{border-radius:24px;border-inline-start:1px solid var(--rule);padding:20px;box-shadow:inset 0 1px 0 rgb(255 255 255/.06),0 24px 60px -34px rgb(0 0 0/.9);background:radial-gradient(120% 90% at 100% 0,color-mix(in oklab,var(--hue) 9%,transparent),transparent 60%),var(--ink-2)}
 #mzt .screen,#mzt .stat,#mzt .chat,#mzt .game{border-radius:14px}
 #mzt .segs{border:0;border-radius:22px;background:color-mix(in oklab,var(--ink-4) 62%,var(--ink))}
 #mzt .seg{border-radius:999px;padding:5px 13px}
@@ -260,6 +260,7 @@ width:100vw;margin-inline-start:calc(50% - 50vw);background:var(--ink);color:var
 #mzt .light{background:linear-gradient(#0b0b0a,var(--ink))}
 #mzt .head{max-width:64ch;margin-inline:auto;text-align:center}
 #mzt .head .key{margin-inline:auto}
+#mzt .head h2{margin-top:16px}
 #mzt .head p{color:var(--paper-2);margin-top:12px}
 #mzt .studio{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:clamp(18px,3vw,40px);align-items:center;margin-top:34px}
 #mzt .deck{background:var(--ink-2);border:1px solid var(--rule);border-radius:28px;padding:22px}
@@ -390,7 +391,7 @@ width:100vw;margin-inline-start:calc(50% - 50vw);background:var(--ink);color:var
     <div class="pc big" id="mzt-pc" role="group" aria-label="پیش‌نمایش زنده‌ی نورها روی کیس، کیبورد و موس"></div>
     <div class="deck">
       <div class="grp"><span>قطعه <small class="try">روی خود قطعه هم می‌شود زد</small></span><div class="segs" role="group" aria-label="قطعه"><button type="button" class="seg" data-part="all" aria-pressed="true">همه</button><button type="button" class="seg" data-part="fan" aria-pressed="false">فن‌ها</button><button type="button" class="seg" data-part="ram" aria-pressed="false">رم</button><button type="button" class="seg" data-part="gpu" aria-pressed="false">گرافیک</button><button type="button" class="seg" data-part="cooler" aria-pressed="false">کولر</button><button type="button" class="seg" data-part="strip" aria-pressed="false">نوار LED</button><button type="button" class="seg" data-part="input" aria-pressed="false">کیبورد و موس</button></div></div>
-      <div class="grp"><span>افکت</span><div class="segs" role="group" aria-label="افکت"><button type="button" class="seg" data-fx="static" aria-pressed="false">ثابت</button><button type="button" class="seg" data-fx="breath" aria-pressed="false">تنفس</button><button type="button" class="seg" data-fx="rainbow" aria-pressed="false">رنگین‌کمان</button><button type="button" class="seg" data-fx="flow" aria-pressed="true">موج</button><button type="button" class="seg" data-fx="chase" aria-pressed="false">تعقیب</button><button type="button" class="seg" data-fx="cycle" aria-pressed="false">چرخه</button><button type="button" class="seg" data-fx="flash" aria-pressed="false">چشمک</button><button type="button" class="seg" data-fx="music" aria-pressed="false">هماهنگ با صدا</button></div></div>
+      <div class="grp"><span>افکت</span><div class="segs" role="group" aria-label="افکت"><button type="button" class="seg" data-fx="static" aria-pressed="false">ثابت</button><button type="button" class="seg" data-fx="breath" aria-pressed="false">تنفس</button><button type="button" class="seg" data-fx="rainbow" aria-pressed="true">رنگین‌کمان</button><button type="button" class="seg" data-fx="flow" aria-pressed="false">موج</button><button type="button" class="seg" data-fx="chase" aria-pressed="false">تعقیب</button><button type="button" class="seg" data-fx="cycle" aria-pressed="false">چرخه</button><button type="button" class="seg" data-fx="flash" aria-pressed="false">چشمک</button><button type="button" class="seg" data-fx="music" aria-pressed="false">هماهنگ با صدا</button></div></div>
       <div class="grp"><span>رنگ</span><div class="sw" role="group" aria-label="رنگ"><button type="button" data-c="#ff0000" style="--c:#ff0000" aria-pressed="false" aria-label="قرمز"></button><button type="button" data-c="#ff5a00" style="--c:#ff5a00" aria-pressed="false" aria-label="نارنجی"></button><button type="button" data-c="#ffd400" style="--c:#ffd400" aria-pressed="false" aria-label="زرد"></button><button type="button" data-c="#00e676" style="--c:#00e676" aria-pressed="false" aria-label="سبز"></button><button type="button" data-c="#00e5ff" style="--c:#00e5ff" aria-pressed="false" aria-label="فیروزه‌ای"></button><button type="button" data-c="#2979ff" style="--c:#2979ff" aria-pressed="false" aria-label="آبی"></button><button type="button" data-c="#8e44ff" style="--c:#8e44ff" aria-pressed="false" aria-label="بنفش"></button><button type="button" data-c="#ff2bd6" style="--c:#ff2bd6" aria-pressed="false" aria-label="صورتی"></button><button type="button" data-c="#ffffff" style="--c:#ffffff" aria-pressed="false" aria-label="سفید"></button></div></div>
       <div class="grp"><span>ترکیب‌های هماهنگ با همین رنگ</span><div class="segs" role="group" aria-label="ترکیب رنگ"><button type="button" class="seg" data-har="one" aria-pressed="false">تک‌رنگ</button><button type="button" class="seg" data-har="near" aria-pressed="false">همسایه</button><button type="button" class="seg" data-har="opp" aria-pressed="true">مکمل</button><button type="button" class="seg" data-har="tri" aria-pressed="false">سه‌تایی</button></div></div>
       <label class="ctl"><span>سرعت</span><input type="range" min="10" max="100" step="5" value="55" data-sp aria-label="سرعت"><span class="num" data-spv>55%</span></label>
@@ -532,7 +533,7 @@ width:100vw;margin-inline-start:calc(50% - 50vw);background:var(--ink);color:var
   <div class="txt">
     <span class="key"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M13 9h5v4h-5z"/></svg></span>
     <h2>برای بازی: فریم روی صفحه، و ویندوزی که آماده است</h2>
-    <p>با <span class="num">Ctrl+Shift+O</span> یک پنل کوچک گوشه‌ی صفحه می‌نشیند و ماوس از رویش رد می‌شود. انتخاب می‌کنید چه چیزی، به چه ترتیبی و با چه اندازه‌ای نشان داده شود.</p>
+    <p>با <span class="num">Alt+O</span> یک پنل کوچک گوشه‌ی صفحه می‌نشیند و ماوس از رویش رد می‌شود. انتخاب می‌کنید چه چیزی، به چه ترتیبی و با چه اندازه‌ای نشان داده شود.</p>
     <ul class="pts">
       <li>FPS، <span class="num">1% low</span> و زمان فریم برای بازی‌های DirectX 9 تا 12، با سه حالت آماده: بازی، رندر و عیب‌یابی.</li>
       <li>«کدام بازی‌ها روی این سیستم اجرا می‌شوند»: هر بازی با سطح‌بندی خود ناشرش مقایسه می‌شود و هیچ فریم‌ریتی حدس زده نمی‌شود.</li>
@@ -554,7 +555,7 @@ width:100vw;margin-inline-start:calc(50% - 50vw);background:var(--ink);color:var
   <div class="txt">
     <span class="key"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19c5 0 6-12 16-13M4 5v14h16" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
     <h2>آندرولت و اورکلاک کارت گرافیک، با اندازه‌گیری</h2>
-    <p>برای کارت‌های NVIDIA. برنامه اول منحنی ولتاژ و فرکانس همان کارت را زیر بار اندازه می‌گیرد؛ بعد خودتان آن را جابه‌جا می‌کنید یا جست‌وجوی خودکار این کار را می‌کند.</p>
+    <p>روی کارت‌های NVIDIA برنامه اول منحنی ولتاژ و فرکانس همان کارت را زیر بار اندازه می‌گیرد؛ بعد خودتان آن را جابه‌جا می‌کنید یا جست‌وجوی خودکار این کار را می‌کند. کارت‌های AMD تنظیم دستی دارند، بدون منحنی و سقف فرکانس.</p>
     <ul class="pts">
       <li>آندرولت خودکار قدم‌به‌قدم جلو می‌رود تا خطا ببیند، کمی عقب می‌کشد و با اجرای طولانی تأیید می‌کند. فقط اگر توان یا دما واقعاً کمتر شده باشد پروفایل ذخیره می‌شود.</li>
       <li>اورکلاک خودکار فقط وقتی ذخیره می‌شود که امتیاز اندازه‌گیری‌شده از حالت کارخانه بهتر باشد.</li>
@@ -751,7 +752,7 @@ width:100vw;margin-inline-start:calc(50% - 50vw);background:var(--ink);color:var
   <div class="plate">
     <div>
       <h2>دانلود مازستا تست</h2>
-      <p>یک فایل نصب است و چیز دیگری لازم ندارد. بعد از نصب، برنامه نسخه‌های تازه را خودش از همین سایت می‌گیرد و تنظیمات و گزارش‌های شما دست نمی‌خورد.</p>
+      <p>یک فایل فشرده است که فایل نصب داخل آن است و چیز دیگری لازم ندارد. بعد از نصب، برنامه نسخه‌های تازه را خودش از همین سایت می‌گیرد و تنظیمات و گزارش‌های شما دست نمی‌خورد.</p>
       <div class="spec">
         <div class="stat">نسخه<span class="num">0.17.0</span></div>
         <div class="stat">حجم فایل<span class="num">167 MB</span></div>
@@ -764,7 +765,7 @@ width:100vw;margin-inline-start:calc(50% - 50vw);background:var(--ink);color:var
     </div>
     <div>
       <ol class="steps">
-        <li><span><b>فایل نصب را اجرا کنید.</b> پوشه‌ی نصب را می‌شود عوض کرد؛ میان‌بر در منوی Start و دسکتاپ ساخته می‌شود.</span></li>
+        <li><span><b>فایل zip را باز کنید و فایل نصب داخلش را اجرا کنید.</b> پوشه‌ی نصب را می‌شود عوض کرد؛ میان‌بر در منوی Start و دسکتاپ ساخته می‌شود.</span></li>
         <li><span><b>برنامه را باز کنید و پنجره‌ی ویندوز را تأیید کنید.</b> خواندن دما و ولتاژ پردازنده دسترسی Administrator می‌خواهد.</span></li>
         <li><span><b>چند ثانیه صبر کنید تا سنسورها خوانده شوند.</b> داشبورد وضعیت همه‌ی قطعه‌ها را نشان می‌دهد.</span></li>
       </ol>
@@ -846,7 +847,7 @@ $('.spin .blades',F).innerHTML=blades(40);
 
 /* the computer, drawn as the app's home and lighting pages show it: every LED is its own shape, coloured from here */
 function blades(r){var s='';for(var i=0;i<7;i++)s+='<path transform="rotate('+(i*360/7)+')" d="M0 0C'+(r*.1)+' '+(-r*.5)+' '+(r*.5)+' '+(-r*.95)+' '+(r*.95)+' '+(-r*.3)+'C'+(r*.55)+' '+(-r*.25)+' '+(r*.3)+' '+(-r*.1)+' 0 0Z" fill="#4a4a44" opacity=".85"/>';return s}
-function led(x,y,r,n){return '<g class="led" data-n="'+n+'" data-x="'+x+'" data-y="'+y+'" fill="#000"><circle cx="'+x+'" cy="'+y+'" r="'+(r*2.6)+'" opacity=".16"/><circle cx="'+x+'" cy="'+y+'" r="'+r+'"/></g>'}
+function led(x,y,r,n){return '<g class="led" data-n="'+n+'" data-x="'+x+'" data-y="'+y+'" fill="#000"><circle cx="'+x+'" cy="'+y+'" r="'+(r*2.6)+'" opacity=".3"/><circle cx="'+x+'" cy="'+y+'" r="'+r+'"/></g>'}
 function fan(x,y,r){var s='<circle cx="'+x+'" cy="'+y+'" r="'+(r+7)+'" fill="#151513" stroke="#45453f"/>';for(var i=0;i<14;i++){var a=i/14*6.2832;s+=led(+(x+Math.cos(a)*r).toFixed(1),+(y+Math.sin(a)*r).toFixed(1),3.6,i)}
 return s+'<g transform="translate('+x+' '+y+')"><g class="blades">'+blades(r-7)+'</g><circle r="9" fill="#2a2a26"/></g>'}
 function rect(x,y,w,h,f,rx){return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+(rx||6)+'" fill="'+f+'" stroke="#45453f"/>'}
@@ -868,7 +869,7 @@ s+='<path class="wire" d="M'+(x?x:x+112)+' '+(y+28)+'L'+t[5]+' '+t[6]+'"/><circl
 return '<svg viewBox="'+(tags?'-6 0 670 534':'56 8 530 532')+'">'+s+'</svg>'}
 
 /* colour: hex to hue and back, so effects and harmonies are worked out from the chosen colour as in the app */
-function hue(c){var n=parseInt(c.slice(1),16),r=(n>>16)/255,g=(n>>8&255)/255,b=(n&255)/255,mx=Math.max(r,g,b),d=mx-Math.min(r,g,b),h=0;if(d)h=mx===r?((g-b)/d+6)%6:mx===g?(b-r)/d+2:(r-g)/d+4;return [h*60,d?1:0]}
+function hue(c){var r=parseInt(c.slice(1,3),16)/255,g=parseInt(c.slice(3,5),16)/255,b=parseInt(c.slice(5,7),16)/255,mx=Math.max(r,g,b),d=mx-Math.min(r,g,b),h=0;if(d)h=mx===r?((g-b)/d+6)%6:mx===g?(b-r)/d+2:(r-g)/d+4;return [h*60,d?1:0]}
 function hsl(h,s,l){h=(h%360+360)%360;var a=s*Math.min(l,1-l);function f(n){var k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1))))}return 'rgb('+f(0)+','+f(8)+','+f(4)+')'}
 /* one LED's colour at time t under a look */
 function shade(L,x,y,n,t){var h=L.h,s=L.s,l=s?.55:.85,k=1,off=L.har,w=t*L.sp/55,pos=x/120+y/300,at=off[Math.floor(pos)%off.length];
@@ -876,14 +877,14 @@ switch(L.fx){
 case 'static':h+=at;break;
 case 'breath':h+=at;k=.15+.85*(.5+.5*Math.sin(w*2.2));break;
 case 'rainbow':h=x*.7+y*.3-w*110;s=1;l=.55;break;
-case 'flow':var u=((pos-w*.9)%off.length+off.length)%off.length,i=Math.floor(u),d=off[(i+1)%off.length]-off[i];if(d>180)d-=360;if(d<-180)d+=360;h+=off[i]+d*(u-i);k=.6+.4*Math.sin((pos-w)*3.1);break;
+case 'flow':var u=((pos-w*.9)%off.length+off.length)%off.length,i=Math.floor(u),d=off[(i+1)%off.length]-off[i];if(d>180)d-=360;if(d<-180)d+=360;h+=off[i]+d*(u-i);k=.8+.2*Math.sin((pos-w)*3.1);break;
 case 'chase':h+=at;k=((n-Math.floor(w*11))%7+7)%7<3?1:.06;break;
 case 'cycle':h+=w*70;s=1;l=.55;break;
 case 'flash':h+=at;k=Math.sin(w*7)>0?1:.05;break;
 case 'music':var beat=Math.abs(Math.sin(w*3.3)*Math.sin(w*1.9+1));k=(y>430?(x-96)/340:(440-y)/400)<beat*1.1?1:.1;h+=at;break;
 }
 return [hsl(h,s,l*Math.max(k,0)*L.br+.03),h]}
-function look(){return {fx:'flow',h:262,s:1,c:'#8e44ff',har:[0,180],sp:55,br:1}}
+function look(){return {fx:'rainbow',h:262,s:1,c:'#8e44ff',har:[0,180],sp:55,br:1}}
 var HAR={one:[0],near:[-35,0,35],opp:[0,180],tri:[0,120,240]};
 
 var PCS=[];
@@ -940,7 +941,7 @@ $('.count',DV).innerHTML=CN.map(function(n,i){return '<li style="--c:var(--'+d[4
 on(DV,'click','[data-d]',function(b){press($$('[data-d]',DV),b);drv(b.getAttribute('data-d'))});drv('used');
 
 /* tools: filtered by kind */
-var TB=$('#mzt-tools');on(TB,'click','button[data-cat]',function(b){var k=b.getAttribute('data-cat');press($$('button[data-cat]',TB),b);$$('li[data-cat]',TB).forEach(function(l){l.hidden=k!=='all'&&l.getAttribute('data-cat')!==k})});
+var TB=$('#mzt-tools');on(TB,'click','button[data-cat]',function(b){var k=b.getAttribute('data-cat');press($$('button[data-cat]',TB),b);$$('li[data-cat]',TB).forEach(function(l){l.hidden=k==='all'?false:l.getAttribute('data-cat')!==k})});
 
 /* game mode */
 var GB=$('#mzt-gb');on(GB,'click','.switch',function(b){var v=b.getAttribute('aria-checked')!=='true';b.setAttribute('aria-checked',String(v));GB.classList.toggle('on',v);$('.note',GB).textContent=v?'روشن است: چهار سرویس متوقف شدند. با خاموش کردن برمی‌گردند.':'خاموش است: همه‌ی سرویس‌ها در حال کارند.'});
@@ -1001,7 +1002,7 @@ auto(T,3,function(){if(!bs.disabled)bs.click()});
 auto(B,3,cyc(B,'[data-b]'));
 auto(N,4,cyc(N,'[data-p]'));
 auto(F,3,cyc(F,'[data-fp]'));
-auto(LT,4,seq(LT,['[data-fx=rainbow]','[data-fx=chase]','[data-c="#00e5ff"]','[data-fx=breath]','[data-c="#ff2bd6"]','[data-fx=music]','[data-c="#ffd400"]','[data-fx=flow]']));
+auto(LT,4,seq(LT,['[data-fx=flow]','[data-fx=chase]','[data-c="#00e5ff"]','[data-fx=breath]','[data-c="#ff2bd6"]','[data-fx=music]','[data-c="#ffd400"]','[data-fx=rainbow]']));
 auto(SP,3,cyc(SP,'[data-s]'));
 auto(DV,5,cyc(DV,'[data-d]'));
 auto(GB,4,function(){$('.switch',GB).click()});
