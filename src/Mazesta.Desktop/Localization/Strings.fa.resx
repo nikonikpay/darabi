@@ -4122,8 +4122,8 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Done_Gpu_Good" xml:space="preserve"><value>کارت گرافیک زیر بار درست محاسبه و رندر کرد و دمای هسته، هات‌اسپات و حافظه و فرکانس‌هایش عادی بود.</value></data>
   <data name="Done_Gpu_Attention" xml:space="preserve"><value>کارت گرافیک درست کار کرد، ولی دما یا فرکانس‌های آن ارزش بررسی دارد؛ موارد زیر را ببینید.</value></data>
   <data name="Done_Gpu_Problem" xml:space="preserve"><value>کارت گرافیک خطا داشت، درایور آن قطع شد، یا بیش از حد داغ شد. موارد زیر را ببینید.</value></data>
-  <data name="Done_Storage_Good" xml:space="preserve"><value>درایوها هر چیزی که روی آنها نوشته شد را درست و با سرعت عادی برگرداندند.</value></data>
-  <data name="Done_Storage_Attention" xml:space="preserve"><value>درایوها کار کردند، ولی یکی از آزمون‌ها تمام نشد یا اجرا نشد.</value></data>
+  <data name="Done_Storage_Good" xml:space="preserve"><value>هر چیزی که در آزمون‌ها روی درایو نوشته شد، درست برگشت.</value></data>
+  <data name="Done_Storage_Attention" xml:space="preserve"><value>درایوها خطایی ندادند، ولی یکی از بررسی‌ها موردی دید که باید پیگیری شود (مثلاً کاهش سلامت درایو). خلاصهٔ گزارش را ببینید.</value></data>
   <data name="Done_Storage_Problem" xml:space="preserve"><value>یکی از درایوها داده را اشتباه برگرداند، در بررسی رد شد، یا مشکل سلامت گزارش کرد.</value></data>
   <data name="Done_System_Good" xml:space="preserve"><value>بقیهٔ بررسی‌ها (منبع تغذیه، ویندوز، شبکه) موفق بودند.</value></data>
   <data name="Done_System_Attention" xml:space="preserve"><value>بعضی از بررسی‌های دیگر تمام نشدند یا اینجا قابل اجرا نبودند.</value></data>

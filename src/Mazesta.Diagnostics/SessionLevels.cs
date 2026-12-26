@@ -16,6 +16,11 @@ public static class SessionLevels
         return attention || runs.Any(r => r.Outcome == TestOutcome.Inconclusive && Shown(r) != ShownResult.Passed) ? SessionLevel.Attention : SessionLevel.Good;
     }
 
+    /// <summary>Whether a drive test of the run writes data and reads it back. SMART and the surface scan only read, so a part with only those
+    /// must not be told that what was written came back.</summary>
+    public static bool WroteAndReadBack(IEnumerable<TestRunResult> runs) => runs.Any(r => r.Id == Storage.StorageSequentialExecutor.Spec.Id || r.Id == Storage.StorageRandom4kExecutor.Spec.Id
+        || r.Id == Storage.StorageDailyExecutor.Spec.Id || r.Id == Storage.StorageSustainedExecutor.Spec.Id);
+
     /// <summary>The worst of the parts; a session stopped for heat is a problem, and one with nothing to show is not a pass.</summary>
     public static SessionLevel Overall(IEnumerable<SessionLevel> parts, bool tripped) => tripped ? SessionLevel.Problem : parts.DefaultIfEmpty(SessionLevel.Incomplete).Max();
 }

@@ -4122,8 +4122,8 @@ Cancel: stop.</value></data>
   <data name="Done_Gpu_Good" xml:space="preserve"><value>The graphics card computed and drew correctly under load, and its core, hot spot and memory temperatures and its clocks were normal.</value></data>
   <data name="Done_Gpu_Attention" xml:space="preserve"><value>The graphics card worked correctly, but its heat or clocks are worth a look; see the points below.</value></data>
   <data name="Done_Gpu_Problem" xml:space="preserve"><value>The graphics card made errors, lost the driver, or ran too hot. See the points below.</value></data>
-  <data name="Done_Storage_Good" xml:space="preserve"><value>The drives read back everything written to them, at a normal speed.</value></data>
-  <data name="Done_Storage_Attention" xml:space="preserve"><value>The drives worked, but one test did not finish or did not run.</value></data>
+  <data name="Done_Storage_Good" xml:space="preserve"><value>What the tests wrote to the drives was read back correctly.</value></data>
+  <data name="Done_Storage_Attention" xml:space="preserve"><value>The drives gave no error, but a check found something to look into (such as a drive whose health is declining). See the report summary.</value></data>
   <data name="Done_Storage_Problem" xml:space="preserve"><value>A drive returned wrong data, failed a check, or reported a health problem.</value></data>
   <data name="Done_System_Good" xml:space="preserve"><value>The other checks (power, Windows, network) passed.</value></data>
   <data name="Done_System_Attention" xml:space="preserve"><value>Some of the other checks did not finish or could not run here.</value></data>

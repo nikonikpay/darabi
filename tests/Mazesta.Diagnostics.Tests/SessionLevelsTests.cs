@@ -21,6 +21,12 @@ public class SessionLevelsTests
     [Fact] public void Passes_and_clean_short_runs_are_good() => Assert.Equal(SessionLevel.Good, Part(R(TestOutcome.Passed), R(TestOutcome.Inconclusive, checks: 5, reason: ShortReason.Time)));
     [Fact] public void An_inconclusive_run_or_a_finding_asks_for_a_look() { Assert.Equal(SessionLevel.Attention, Part(R(TestOutcome.Inconclusive))); Assert.Equal(SessionLevel.Attention, SessionLevels.Part([], false, true)); }
 
+    [Theory]
+    [InlineData(false, "storage.smart")] [InlineData(false, "storage.smart", "storage.surface")]
+    [InlineData(true, "storage.smart", "storage.sequential")] [InlineData(true, "storage.random4k")] [InlineData(true, "storage.daily")] [InlineData(true, "storage.sustained")]
+    public void Only_a_test_that_writes_says_the_data_came_back(bool expected, params string[] ids)
+        => Assert.Equal(expected, SessionLevels.WroteAndReadBack([.. ids.Select(id => new TestRunResult(new TestId(id), TestOutcome.Passed, default, default(DateTimeOffset), 0, null))]));
+
     [Fact]
     public void The_session_is_as_bad_as_its_worst_part_and_nothing_is_not_a_pass()
     {
