@@ -123,7 +123,7 @@ width:100vw;margin-inline-start:calc(50% - 50vw);background:var(--ink);color:var
 #mzt .cmp .me .num{color:var(--hue)}
 
 /* tuning and fan curves */
-#mzt .curve{touch-action:none}
+#mzt .curve{touch-action:none;direction:ltr}
 #mzt .curve text{font:600 10px var(--lat);fill:#737a82}
 #mzt .fpt{cursor:ns-resize}
 #mzt .rig{background:var(--well);border:1px solid var(--rule);border-radius:4px;box-shadow:var(--recess);padding:22px 18px;display:grid;grid-template-columns:auto 1fr;gap:20px 26px;align-items:end}
@@ -225,6 +225,107 @@ width:100vw;margin-inline-start:calc(50% - 50vw);background:var(--ink);color:var
 @keyframes mzt-live{50%{opacity:.35}}
 @keyframes mzt-breath{50%{opacity:calc(var(--br)*.2)}}
 @keyframes mzt-hue{to{filter:hue-rotate(360deg)}}
+/* the app's look of 2026-12: warm ink, soft panels, round keys; yellow marks the choice */
+#mzt{--ink:#141413;--ink-2:#1d1d1b;--ink-3:#282825;--ink-4:#373733;--side:#1a1a18;--well:#10100f;--paper:#f2f0e9;--paper-2:#c0bdb3;--paper-3:#969388;--rule:#2e2e2a;--rule-2:#45453f;--yellow:#ffd400;--gpu:#b79bff;--sto:#ffb84d;--key-bg:#f2f0e9;--key-ink:#171715}
+#mzt section[id]{scroll-margin-top:24px}
+#mzt .panel{border-radius:24px;border-inline-start-width:1px;padding:20px;box-shadow:inset 0 1px 0 rgb(255 255 255/.06),0 24px 60px -34px rgb(0 0 0/.9);background:radial-gradient(120% 90% at 100% 0,color-mix(in oklab,var(--hue) 9%,transparent),transparent 60%),var(--ink-2)}
+#mzt .screen,#mzt .stat,#mzt .chat,#mzt .game{border-radius:14px}
+#mzt .segs{border:0;border-radius:22px;background:color-mix(in oklab,var(--ink-4) 62%,var(--ink))}
+#mzt .seg{border-radius:999px;padding:5px 13px}
+#mzt .seg[aria-pressed="true"],#mzt .seg[aria-pressed="true"]:hover{background:var(--key-bg);color:var(--key-ink);box-shadow:0 1px 3px rgb(0 0 0/.3)}
+#mzt .btn,#mzt .chip,#mzt .ask,#mzt .slab,#mzt .pill{border-radius:999px}
+#mzt .key{width:42px;height:42px;border-radius:50%}
+#mzt .tabs ul{padding-block:10px;gap:4px;flex-wrap:wrap}
+#mzt .tabs a{border:0;border-radius:999px;padding:6px 13px;font-size:13.5px}
+#mzt .tabs a:hover,#mzt .tabs a.on{background:var(--key-bg);color:var(--key-ink)}
+#mzt .hero{background:radial-gradient(70% 90% at 22% 40%,rgb(183 155 255/.10),transparent 65%),radial-gradient(60% 70% at 85% 0,rgb(255 212 0/.07),transparent 60%)}
+#mzt .home .note{text-align:center}
+
+/* the computer */
+#mzt .pc{position:relative;direction:ltr;isolation:isolate}
+#mzt .pc svg{width:100%;height:auto;overflow:visible}
+#mzt .pc::before{content:"";position:absolute;inset:8% 6%;z-index:-1;border-radius:50%;background:var(--amb,#6a4cff);filter:blur(70px);opacity:.2}
+#mzt .pc .blades{animation:mzt-turn 1.1s linear infinite}
+#mzt .spin .blades{animation:mzt-turn var(--rpm,1.2s) linear infinite}
+#mzt .off .blades,#mzt .off .wire{animation-play-state:paused}
+#mzt .pc [data-part]{transition:opacity .3s}
+#mzt .big [data-part]{cursor:pointer}
+#mzt .pc.pick [data-part]{opacity:.35}#mzt .pc.pick [data-part].sel{opacity:1}
+#mzt .pc .wire{fill:none;stroke:#969388;stroke-width:1;stroke-dasharray:3 4;animation:mzt-dash 1.2s linear infinite}
+#mzt .pc .tag text{fill:var(--paper-2);font:600 14px var(--lat)}
+#mzt .pc .tag .v{fill:var(--paper);font-weight:750;font-size:22px;font-variant-numeric:tabular-nums}
+
+/* lighting */
+#mzt .light,#mzt .tools{padding-block:clamp(48px,6vw,88px);border-bottom:1px solid var(--rule)}
+#mzt .light{background:linear-gradient(#0b0b0a,var(--ink))}
+#mzt .head{max-width:64ch;margin-inline:auto;text-align:center}
+#mzt .head .key{margin-inline:auto}
+#mzt .head p{color:var(--paper-2);margin-top:12px}
+#mzt .studio{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:clamp(18px,3vw,40px);align-items:center;margin-top:34px}
+#mzt .deck{background:var(--ink-2);border:1px solid var(--rule);border-radius:28px;padding:22px}
+#mzt .grp{margin-bottom:14px}
+#mzt .grp>span{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;font-weight:700;color:var(--paper-2);margin-bottom:6px}
+#mzt .sw{flex-wrap:wrap}
+#mzt .sw button{width:30px;height:30px;border-radius:50%;transition:transform .16s}
+#mzt .sw button:hover{transform:scale(1.14)}
+#mzt .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:30px}
+#mzt .cards li,#mzt .grid li{background:var(--ink-2);border:1px solid var(--rule);border-radius:20px;padding:16px 18px;transition:transform .2s var(--ease),border-color .2s}
+#mzt .cards li:hover,#mzt .grid li:hover{transform:translateY(-4px);border-color:var(--hue)}
+#mzt .cards h3,#mzt .grid h3{font-size:14.5px;font-weight:750;line-height:1.6}
+#mzt .cards p,#mzt .grid p{font-size:13px;color:var(--paper-2);line-height:1.8;margin-top:6px}
+#mzt .toolbar{display:flex;justify-content:center;margin-block:28px 18px}
+#mzt .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+#mzt .grid li{animation:mzt-rise 420ms var(--ease) both}
+#mzt .grid li::before{content:"";display:block;width:26px;height:4px;border-radius:2px;background:var(--c,var(--tool));margin-bottom:10px}
+#mzt .grid [data-cat=file]{--c:var(--sto)}#mzt .grid [data-cat=media]{--c:var(--gpu)}#mzt .grid [data-cat=net]{--c:var(--net)}#mzt .grid [data-cat=fix]{--c:var(--pass)}#mzt .grid [data-cat=win]{--c:var(--cpu)}
+
+/* checkup */
+#mzt .radar{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center}
+#mzt .ring{width:118px;height:118px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,var(--ink-2) 57%,transparent 59%),conic-gradient(var(--hue) calc(var(--p,0)*1%),var(--well) 0)}
+#mzt .ring b{font-size:24px}
+#mzt .parts li{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--paper-3);line-height:2}
+#mzt .parts li::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--rule-2)}
+#mzt .parts li.now{color:var(--paper)}#mzt .parts li.now::before{background:var(--yellow);animation:mzt-live .8s infinite}
+#mzt .parts li.done{color:var(--paper-2)}#mzt .parts li.done::before{background:var(--pass)}
+#mzt .stats.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+#mzt .found li{display:flex;gap:10px;align-items:flex-start;margin-top:8px;padding:10px 12px;border-radius:12px;background:var(--well);border:1px solid color-mix(in oklab,var(--c) 40%,transparent);font-size:13px;line-height:1.7;animation:mzt-rise 420ms var(--ease) both}
+
+/* specs */
+#mzt .part3d{perspective:700px;display:grid;place-items:center;height:160px}
+#mzt .chipbox{position:relative;width:118px;height:118px;transform-style:preserve-3d;animation:mzt-tilt 7s ease-in-out infinite alternate}
+#mzt .chipbox i{position:absolute;inset:0;border-radius:18px;background:linear-gradient(145deg,var(--ink-4),var(--ink));border:1px solid var(--rule-2)}
+#mzt .chipbox i+i{inset:18px;border-radius:10px;transform:translateZ(22px);border-color:var(--hue);box-shadow:0 0 26px color-mix(in oklab,var(--hue) 45%,transparent)}
+#mzt .chipbox b{position:absolute;inset:0;display:grid;place-items:center;transform:translateZ(40px);font-size:19px;color:var(--hue)}
+#mzt .kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 16px;font-size:13.5px;min-height:170px;align-content:start}
+#mzt .kv dt,#mzt .kv dd{padding:8px 0;border-bottom:1px solid var(--rule);animation:mzt-rise 360ms var(--ease) both}
+#mzt .kv dt{color:var(--paper-3)}#mzt .kv dd{text-align:left;direction:ltr;font-family:var(--lat)}
+
+/* drive */
+#mzt .stamp{display:grid;justify-items:center;text-align:center;gap:6px;padding:8px 0 14px}
+#mzt .stamp b{font-weight:900;font-size:30px;line-height:1.5;padding:2px 30px;border:3px solid var(--c);color:var(--c);border-radius:16px;transform:rotate(-4deg);animation:mzt-stamp 460ms var(--ease) both}
+#mzt .stamp span{font-size:13px;color:var(--paper-2)}
+#mzt .count li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--rule);font-size:13px;animation:mzt-rise 360ms var(--ease) both}
+#mzt .count small{color:var(--paper-3);font-size:11.5px}
+#mzt .count b{color:var(--c);min-width:5.5em;text-align:left}
+
+/* game mode */
+#mzt #mzt-gb .switch{width:62px;height:34px;border-radius:999px;background:var(--ink-4);position:relative;transition:background .2s}
+#mzt #mzt-gb .switch::after{content:"";position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .25s var(--ease)}
+#mzt #mzt-gb .switch[aria-checked="true"]{background:var(--yellow)}
+#mzt #mzt-gb .switch[aria-checked="true"]::after{transform:translateX(-28px);background:#1b1a17}
+#mzt .svc li{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;margin-bottom:8px;border-radius:14px;background:var(--well);font-size:14px}
+#mzt .svc li::after{content:"در حال کار";font-size:12px;color:var(--pass)}
+#mzt .on .svc li{color:var(--paper-3)}#mzt .on .svc li::after{content:"متوقف";color:var(--yellow);animation:mzt-rise 360ms var(--ease) both}
+
+/* fan */
+#mzt .spin{display:flex;justify-content:center;margin-bottom:12px}#mzt .spin svg{width:104px;height:104px}
+
+@keyframes mzt-turn{to{transform:rotate(360deg)}}
+@keyframes mzt-dash{to{stroke-dashoffset:-14}}
+@keyframes mzt-tilt{from{transform:rotateX(48deg) rotateZ(-38deg)}to{transform:rotateX(38deg) rotateZ(-10deg)}}
+@keyframes mzt-stamp{from{opacity:0;transform:scale(1.7) rotate(-4deg)}}
+@media (max-width:900px){#mzt .studio{grid-template-columns:minmax(0,1fr)}#mzt .cards,#mzt .grid{grid-template-columns:repeat(2,minmax(0,1fr))}#mzt .tabs ul{flex-wrap:nowrap}}
+@media (max-width:520px){#mzt .cards,#mzt .grid,#mzt .radar{grid-template-columns:minmax(0,1fr)}#mzt .radar{justify-items:center}}
 @media (prefers-reduced-motion:reduce){#mzt *,#mzt *::before,#mzt *::after{animation:none!important;transition:none!important}}
 @media (max-width:900px){
 #mzt .hero .wrap,#mzt .feat .wrap,#mzt .get .plate{grid-template-columns:minmax(0,1fr)}
@@ -246,40 +347,133 @@ width:100vw;margin-inline-start:calc(50% - 50vw);background:var(--ink);color:var
 <header class="hero"><div class="wrap">
   <div>
     <div class="mark">MAZESTA TEST</div>
-    <h1>کامپیوترتان را اندازه بگیرید، حدس نزنید</h1>
+    <h1>هوشمندترین برنامه‌ی تست و عیب‌یابی سیستم</h1>
     <p class="lede">مازستا تست همان برنامه‌ای است که در کارگاه مازستا روی سیستم‌ها اجرا می‌کنیم: سنسورها را زنده می‌خواند، قطعه‌ها را تست می‌کند، کارت گرافیک، فن‌ها و نورها را تنظیم می‌کند و نتیجه را در یک گزارش قابل چاپ می‌نویسد. فارسی است و روی ویندوز نصب می‌شود.</p>
     <div class="act">
-      <a class="slab" href="https://www.dfmrendering.com/mazesta/MazestaTestSetup.exe" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14" stroke-linecap="round" stroke-linejoin="round"/></svg>دانلود فایل نصب</a>
-      <div class="meta">نسخه‌ی <span class="num">0.9.2</span>، حدود <span class="num">175 MB</span><br>ویندوز <span class="num">10</span> و <span class="num">11</span>، <span class="num">64</span> بیتی</div>
+      <a class="slab" href="https://www.dfmrendering.com/mazesta/MazestaTestSetup.zip" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14" stroke-linecap="round" stroke-linejoin="round"/></svg>دانلود فایل نصب</a>
+      <div class="meta">نسخه‌ی <span class="num">0.17.0</span>، حدود <span class="num">167 MB</span><br>ویندوز <span class="num">10</span> و <span class="num">11</span>، <span class="num">64</span> بیتی</div>
     </div>
   </div>
 
-  <div class="plate" role="img" aria-label="نمونه‌ای از داشبورد برنامه: دمای پردازنده و کارت گرافیک، مصرف رم، سلامت دیسک و سرعت شبکه، هر کدام به رنگ خودش">
-    <div class="plate-h"><span>وضعیت زنده‌ی سیستم</span><span class="live">سنسورها فعال‌اند</span></div>
-    <div class="tiles">
-      <div class="tile" style="--hue:var(--cpu);--i:0"><div class="tl"><span>پردازنده</span><span class="num">CPU</span></div><div class="ro"><span data-j="58,2,0">58</span><i>°C</i></div><div class="scale" style="--p:.34"></div><div class="ft">بار <span class="num">34%</span></div></div>
-      <div class="tile" style="--hue:var(--gpu);--i:1"><div class="tl"><span>گرافیک</span><span class="num">GPU</span></div><div class="ro"><span data-j="71,1,0">71</span><i>°C</i></div><div class="scale" style="--p:.96"></div><div class="ft">بار <span class="num">96%</span></div></div>
-      <div class="tile" style="--hue:var(--ram);--i:2"><div class="tl"><span>حافظه</span><span class="num">RAM</span></div><div class="ro"><span data-j="18.4,0.2,1">18.4</span><i>GB</i></div><div class="scale" style="--p:.57"></div><div class="ft">از <span class="num">32 GB</span></div></div>
-      <div class="tile" style="--hue:var(--sto);--i:3"><div class="tl"><span>ذخیره‌سازی</span><span class="num">SSD</span></div><div class="ro"><span>41</span><i>°C</i></div><div class="scale" style="--p:.08"></div><div class="ft">عمر مصرف‌شده <span class="num">8%</span></div></div>
-      <div class="tile" style="--hue:var(--net);--i:4"><div class="tl"><span>شبکه</span><span class="num">LAN</span></div><div class="ro"><span data-j="23.6,4,1">23.6</span><i>MB/s</i></div><div class="scale" style="--p:.24"></div><div class="ft">دانلود</div></div>
-      <div class="tile" style="--hue:var(--yellow);--i:5"><div class="tl"><span>نرخ فریم</span><span class="num">FPS</span></div><div class="ro"><span data-hf>142</span><i>FPS</i></div><svg class="spark" viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true"><path class="ar"/><path class="ln"/></svg><div class="ft">میانگین <span class="num" data-ha>141</span></div></div>
-    </div>
-    <p class="note">همه‌ی بخش‌های این صفحه نمونه‌ی زنده‌ی رابط برنامه‌اند و می‌شود با آن‌ها کار کرد؛ اعدادشان نمونه است. در خود برنامه، چیزی که اندازه گرفته نشده «در دسترس نیست» نشان داده می‌شود و هیچ‌وقت صفر یا عدد ساختگی جایش نمی‌نشیند.</p>
-  </div>
+  <figure class="home">
+    <div class="pc" id="mzt-home" role="img" aria-label="کامپیوتر صفحه‌ی اول برنامه: عدد زنده‌ی هر قطعه با یک خط به خودش وصل است"></div>
+    <figcaption class="note">صفحه‌ی اول برنامه، کامپیوتر خودتان را با عددهای زنده‌ی هر قطعه و همان نوری که برایش انتخاب کرده‌اید نشان می‌دهد. بخش‌های این صفحه نمونه‌ی زنده‌ی برنامه‌اند و می‌شود با آن‌ها کار کرد؛ اعدادشان نمونه است. در خود برنامه، چیزی که اندازه گرفته نشده هیچ‌وقت صفر یا عدد ساختگی نمی‌شود.</figcaption>
+  </figure>
 </div></header>
 
 <nav class="tabs" aria-label="بخش‌های این صفحه"><div class="wrap"><ul>
-  <li><a href="#mzt-monitor">مانیتورینگ</a></li>
+  <li><a href="#mzt-rgb">نور RGB</a></li>
+  <li><a href="#mzt-check">عیب‌یابی هوشمند</a></li>
   <li><a href="#mzt-tests">تست‌ها</a></li>
-  <li><a href="#mzt-bench">بنچمارک‌ها</a></li>
-  <li><a href="#mzt-tuning">آندرولت و اورکلاک</a></li>
-  <li><a href="#mzt-fans">فن و نور RGB</a></li>
-  <li><a href="#mzt-gaming">گیمینگ</a></li>
-  <li><a href="#mzt-apps">برنامه‌های تخصصی</a></li>
-  <li><a href="#mzt-asst">دستیار هوشمند</a></li>
-  <li><a href="#mzt-reports">گزارش‌ها</a></li>
+  <li><a href="#mzt-spec">مشخصات</a></li>
+  <li><a href="#mzt-drive">هارد دست دوم</a></li>
+  <li><a href="#mzt-monitor">مانیتورینگ</a></li>
+  <li><a href="#mzt-tools">ابزارها</a></li>
+  <li><a href="#mzt-boost">حالت بازی</a></li>
+  <li><a href="#mzt-gaming">اورلی FPS</a></li>
+  <li><a href="#mzt-tuning">اورکلاک و آندرولت</a></li>
+  <li><a href="#mzt-fans">کنترل فن</a></li>
+  <li><a href="#mzt-asst">دستیار</a></li>
+  <li><a href="#mzt-bench">بنچمارک</a></li>
+  <li><a href="#mzt-apps">برنامه‌ها</a></li>
+  <li><a href="#mzt-reports">گزارش</a></li>
   <li><a href="#mzt-get">دانلود</a></li>
 </ul></div></nav>
+
+<section class="light" id="mzt-rgb" style="--hue:var(--gpu)"><div class="wrap">
+  <div class="head">
+    <span class="key"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 00-3.5 10.9V15h7v-1.1A6 6 0 0012 3z" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <h2>همه‌ی نورهای سیستم، از یک صفحه</h2>
+    <p>رم، کارت گرافیک، مادربرد، کولر، فن‌ها و نوارهای LED از Corsair، ASUS، Gigabyte، MSI و بقیه؛ بدون نصب برنامه‌ی هر سازنده. تغییر را روی مدل سه‌بعدی می‌بینید، پیش از آن‌که اعمالش کنید.</p>
+  </div>
+  <div class="studio" id="mzt-lt">
+    <div class="pc big" id="mzt-pc" role="group" aria-label="پیش‌نمایش زنده‌ی نورها روی کیس، کیبورد و موس"></div>
+    <div class="deck">
+      <div class="grp"><span>قطعه <small class="try">روی خود قطعه هم می‌شود زد</small></span><div class="segs" role="group" aria-label="قطعه"><button type="button" class="seg" data-part="all" aria-pressed="true">همه</button><button type="button" class="seg" data-part="fan" aria-pressed="false">فن‌ها</button><button type="button" class="seg" data-part="ram" aria-pressed="false">رم</button><button type="button" class="seg" data-part="gpu" aria-pressed="false">گرافیک</button><button type="button" class="seg" data-part="cooler" aria-pressed="false">کولر</button><button type="button" class="seg" data-part="strip" aria-pressed="false">نوار LED</button><button type="button" class="seg" data-part="input" aria-pressed="false">کیبورد و موس</button></div></div>
+      <div class="grp"><span>افکت</span><div class="segs" role="group" aria-label="افکت"><button type="button" class="seg" data-fx="static" aria-pressed="false">ثابت</button><button type="button" class="seg" data-fx="breath" aria-pressed="false">تنفس</button><button type="button" class="seg" data-fx="rainbow" aria-pressed="false">رنگین‌کمان</button><button type="button" class="seg" data-fx="flow" aria-pressed="true">موج</button><button type="button" class="seg" data-fx="chase" aria-pressed="false">تعقیب</button><button type="button" class="seg" data-fx="cycle" aria-pressed="false">چرخه</button><button type="button" class="seg" data-fx="flash" aria-pressed="false">چشمک</button><button type="button" class="seg" data-fx="music" aria-pressed="false">هماهنگ با صدا</button></div></div>
+      <div class="grp"><span>رنگ</span><div class="sw" role="group" aria-label="رنگ"><button type="button" data-c="#ff0000" style="--c:#ff0000" aria-pressed="false" aria-label="قرمز"></button><button type="button" data-c="#ff5a00" style="--c:#ff5a00" aria-pressed="false" aria-label="نارنجی"></button><button type="button" data-c="#ffd400" style="--c:#ffd400" aria-pressed="false" aria-label="زرد"></button><button type="button" data-c="#00e676" style="--c:#00e676" aria-pressed="false" aria-label="سبز"></button><button type="button" data-c="#00e5ff" style="--c:#00e5ff" aria-pressed="false" aria-label="فیروزه‌ای"></button><button type="button" data-c="#2979ff" style="--c:#2979ff" aria-pressed="false" aria-label="آبی"></button><button type="button" data-c="#8e44ff" style="--c:#8e44ff" aria-pressed="false" aria-label="بنفش"></button><button type="button" data-c="#ff2bd6" style="--c:#ff2bd6" aria-pressed="false" aria-label="صورتی"></button><button type="button" data-c="#ffffff" style="--c:#ffffff" aria-pressed="false" aria-label="سفید"></button></div></div>
+      <div class="grp"><span>ترکیب‌های هماهنگ با همین رنگ</span><div class="segs" role="group" aria-label="ترکیب رنگ"><button type="button" class="seg" data-har="one" aria-pressed="false">تک‌رنگ</button><button type="button" class="seg" data-har="near" aria-pressed="false">همسایه</button><button type="button" class="seg" data-har="opp" aria-pressed="true">مکمل</button><button type="button" class="seg" data-har="tri" aria-pressed="false">سه‌تایی</button></div></div>
+      <label class="ctl"><span>سرعت</span><input type="range" min="10" max="100" step="5" value="55" data-sp aria-label="سرعت"><span class="num" data-spv>55%</span></label>
+      <label class="ctl"><span>روشنایی</span><input type="range" min="15" max="100" step="5" value="100" data-br aria-label="روشنایی"><span class="num" data-brv>100%</span></label>
+      <p class="note" data-say aria-live="polite"></p>
+    </div>
+  </div>
+  <ul class="cards">
+    <li><h3>یکی برای همه، یا هر قطعه جدا</h3><p>تک‌رنگ، گرادیان دو تا چهار رنگ یا طیف آماده، با سرعت و روشنایی.</p></li>
+    <li><h3>هماهنگ با صدا و تصویر</h3><p>نورها با صدای سیستم یا رنگ تصویر روی صفحه حرکت می‌کنند.</p></li>
+    <li><h3>خروجی‌های مادربرد</h3><p>«شناسایی» فقط همان خروجی را روشن می‌کند تا ببینید چه چیزی به آن وصل است.</p></li>
+    <li><h3>خواب و خاموشی</h3><p>تعیین می‌کنید نورها هنگام خواب و خاموش شدن چه کنند.</p></li>
+    <li><h3>نمایشگر کولر</h3><p>عکس، GIF یا ویدئوی کوتاه روی صفحه‌ی کولر؛ فعلاً DeepCool MYSTIQUE.</p></li>
+    <li><h3>بدون فرمان حدسی</h3><p>کنترلری که پشتیبانی نشده «پیدا شده» نشان داده می‌شود و هیچ فرمانی به آن نمی‌رود.</p></li>
+  </ul>
+</div></section>
+
+<section class="feat" id="mzt-check" style="--hue:var(--pass)"><div class="wrap">
+  <div class="txt">
+    <span class="key"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1016 0 8 8 0 10-16 0M8 12l3 3 5-6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <h2>عیب‌یابی هوشمند: آیا سیستم درست کار می‌کند؟</h2>
+    <p>با یک دکمه، از هر قطعه یک تست کوتاه می‌گیرد و تنظیمات سیستم را بررسی می‌کند. قضاوت از روی اندازه‌گیری‌های خود سیستم است و آخر کار می‌گوید اول سراغ کدام مورد بروید.</p>
+    <ul class="pts"><li>یافته‌ها به ترتیب اهمیت فهرست می‌شوند: مشکل، نیازمند بررسی و سالم.</li><li>تنظیمات را با آن‌چه خود قطعه‌ها اعلام می‌کنند و نتیجه‌ها را با سیستم‌های مشابه می‌سنجد.</li><li>اگر سنسور لازم عددی ندهد، درباره‌اش حکم نمی‌دهد.</li></ul>
+  </div>
+  <div class="panel" id="mzt-ck">
+    <div class="panel-h"><span>اجرای عیب‌یابی</span><button type="button" class="btn pri" data-run>اجرا</button></div>
+    <div class="radar"><div class="ring"><b class="num" data-pct>0%</b></div><ul class="parts"><li>پردازنده</li><li>حافظه</li><li>کارت گرافیک</li><li>درایوها</li><li>تنظیمات ویندوز</li></ul></div>
+    <div class="stats four"><div class="stat">آزمون<span class="num" data-n="5">0</span></div><div class="stat">مشکل<span class="num" data-n="1">0</span></div><div class="stat">بررسی<span class="num" data-n="1">0</span></div><div class="stat">سالم<span class="num" data-n="3">0</span></div></div>
+    <ul class="found" aria-live="polite"></ul>
+    <p class="note">نتیجه‌ی نمونه.</p>
+  </div>
+</div></section>
+
+<section class="feat flip" id="mzt-tests" style="--hue:var(--pass)"><div class="wrap">
+  <div class="txt">
+    <span class="key"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <h2>تست سلامت، با نتیجه‌ای که پشتش اندازه‌گیری است</h2>
+    <p>پردازنده، رم، دیسک، کارت گرافیک، منبع تغذیه و خود ویندوز را به ترتیب زیر بار می‌برد. مدت و تعداد تکرار هر تست با شماست و صف را هر لحظه می‌شود لغو کرد.</p>
+    <ul class="pts">
+      <li>بار ماتریسی پردازنده، الگوهای حافظه، دیسک با بررسی صحت داده، فشار و حافظه‌ی گرافیک، توان هم‌زمان CPU و GPU.</li>
+      <li>سلامت ویندوز با SFC و DISM، و در پایان بررسی SMART همه‌ی درایوها.</li>
+      <li>تستی که اجرا نشده یا لغو شده «موفق» حساب نمی‌شود و گزارش را ناقص می‌کند. «شروع» را بزنید و وسط کار لغو کنید تا ببینید.</li>
+    </ul>
+  </div>
+  <div class="panel" id="mzt-tq">
+    <div class="panel-h"><span>صف تست</span><span class="try">شروع را بزنید</span></div>
+    <ol class="queue">
+      <li><span class="num">1</span><span>بار ماتریسی پردازنده<small>صحت هر محاسبه بررسی می‌شود</small></span><span class="pill" style="--c:var(--paper-3)">در صف</span><span class="bar"><i></i></span></li>
+      <li><span class="num">2</span><span>الگوهای حافظه<small>نوشتن و بازخوانی الگوها</small></span><span class="pill" style="--c:var(--paper-3)">در صف</span><span class="bar"><i></i></span></li>
+      <li><span class="num">3</span><span>فشار کارت گرافیک<small>بار ثابت، متغیر و ضربانی</small></span><span class="pill" style="--c:var(--paper-3)">در صف</span><span class="bar"><i></i></span></li>
+      <li><span class="num">4</span><span>بررسی نهایی SMART<small>فقط می‌خواند، چیزی نمی‌نویسد</small></span><span class="pill" style="--c:var(--paper-3)">در صف</span><span class="bar"><i></i></span></li>
+    </ol>
+    <div class="dock"><span class="sum" aria-live="polite">چهار تست در صف است.</span><button type="button" class="btn stop" data-a="cancel" disabled>لغو</button><button type="button" class="btn pri" data-a="start">شروع</button></div>
+  </div>
+</div></section>
+
+<section class="feat" id="mzt-spec" style="--hue:var(--cpu)"><div class="wrap">
+  <div class="txt">
+    <span class="key"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10H7zM10 3v4m4-4v4m-4 10v4m4-4v4M3 10h4m-4 4h4m10-4h4m-4 4h4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <h2>مشخصات کامل سخت‌افزار، قطعه به قطعه</h2>
+    <p>پردازنده، مادربرد، بایوس، ماژول‌های رم، درایوها، کارت گرافیک و ویندوز؛ همان چیزی که سیستم درباره‌ی خودش می‌دهد. چیزی که گزارش نشود، همین نوشته می‌شود.</p>
+    <ul class="pts"><li>هر قطعه صفحه‌ی خودش را دارد: مشخصات، سنسورهای زنده، مدل سه‌بعدی و بنچمارک‌های همان قطعه.</li><li>درایور کارت گرافیک با تازه‌ترین نسخه‌ی سازنده مقایسه می‌شود و دستگاه بی‌درایور نشان داده می‌شود.</li><li>رمزگذاری BitLocker هر درایو پیش از نصب دوباره‌ی ویندوز یا آپدیت بایوس معلوم است.</li></ul>
+  </div>
+  <div class="panel" id="mzt-sp">
+    <div class="panel-h"><div class="segs" role="group" aria-label="قطعه"></div><span class="try">نمونه</span></div>
+    <div class="part3d" aria-hidden="true"><div class="chipbox"><i></i><i></i><b class="num"></b></div></div>
+    <dl class="kv" aria-live="polite"></dl>
+  </div>
+</div></section>
+
+<section class="feat flip" id="mzt-drive" style="--hue:var(--sto)"><div class="wrap">
+  <div class="txt">
+    <span class="key"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4zM4 14h16M16 16.5h1" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <h2>هارد و SSD نو است یا دست دوم؟</h2>
+    <p>برنامه شمارنده‌های خود درایو را می‌خواند و برای هر هارد و SSD می‌گوید نو است یا کارکرده، با دلیل هر شمارنده و حدی که برای نو بودن در نظر گرفته شده.</p>
+    <ul class="pts"><li>ساعت روشن بودن، دفعات روشن شدن، حجم خواندن و نوشتن، عمر مصرف‌شده و خاموشی ناگهانی.</li><li>فقط می‌خواند و چیزی روی درایو نمی‌نویسد؛ درایوی که تازه به سیستم اضافه شده مشخص می‌شود.</li><li>شمارنده‌ی SMART را با ابزار سازنده می‌شود صفر کرد؛ پس «نو» یعنی شمارنده‌ها مثل درایو نو هستند.</li></ul>
+  </div>
+  <div class="panel" id="mzt-dv">
+    <div class="panel-h"><div class="segs" role="group" aria-label="درایو نمونه"><button type="button" class="seg" data-d="used" aria-pressed="true">SSD دست دوم</button><button type="button" class="seg" data-d="new" aria-pressed="false">SSD نو</button></div><span class="try">دو درایو را مقایسه کنید</span></div>
+    <div class="stamp" aria-live="polite"></div>
+    <ul class="count"></ul>
+  </div>
+</div></section>
 
 <section class="feat" id="mzt-monitor" style="--hue:var(--cpu)"><div class="wrap">
   <div class="txt">
@@ -314,53 +508,45 @@ width:100vw;margin-inline-start:calc(50% - 50vw);background:var(--ink);color:var
   </div>
 </div></section>
 
-<section class="feat flip" id="mzt-tests" style="--hue:var(--pass)"><div class="wrap">
+<section class="more tools" id="mzt-tools" style="--hue:var(--tool)"><div class="wrap">
+  <div class="head"><span class="key"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5a4 4 0 00-5.2 5.2L4 17l3 3 5.300-5.300a4 4 0 005.200-5.200L15 12l-3-3z" stroke-linecap="round" stroke-linejoin="round"/></svg></span><h2>ابزارهای کاربردی، که معمولاً باید جدا نصبشان کنید</h2><p>همه داخل همین برنامه‌اند. چندتایشان از منوی دایره‌ای دور ماوس یا از کنار ساعت، حتی وقتی برنامه بسته است، در دسترس‌اند.</p></div>
+  <div class="toolbar"><div class="segs" role="group" aria-label="دسته"><button type="button" class="seg" data-cat="all" aria-pressed="true">همه</button><button type="button" class="seg" data-cat="file" aria-pressed="false">فایل و دیسک</button><button type="button" class="seg" data-cat="media" aria-pressed="false">تصویر و صدا</button><button type="button" class="seg" data-cat="net" aria-pressed="false">شبکه</button><button type="button" class="seg" data-cat="fix" aria-pressed="false">رفع ایراد</button><button type="button" class="seg" data-cat="win" aria-pressed="false">ویندوز</button></div></div>
+  <ul class="grid"><li data-cat="file"><h3>جستجوی سریع فایل</h3><p>نام فایل را تایپ کنید؛ در چند میلی‌ثانیه از درایوهای داخلی پیدا می‌شود.</p></li><li data-cat="file"><h3>فضای دیسک کجا رفته؟</h3><p>پوشه‌ها و فایل‌ها، بزرگ‌ترین اول؛ درایو NTFS در چند ثانیه خوانده می‌شود.</p></li><li data-cat="file"><h3>فایل‌های تکراری</h3><p>فایل‌هایی که چند جا عین هم ذخیره شده‌اند؛ نسخه‌های اضافه به سطل زباله می‌روند.</p></li><li data-cat="file"><h3>چه برنامه‌ای فایل را گرفته؟</h3><p>برنامه‌ای که فایل یا پوشه را باز نگه داشته نشان داده می‌شود و می‌شود بستش.</p></li><li data-cat="media"><h3>تبدیل عکس، PDF و PSD</h3><p>به JPG، PNG یا PDF، بدون فتوشاپ و بدون فرستادن چیزی به اینترنت.</p></li><li data-cat="media"><h3>کوچک کردن عکس‌ها</h3><p>نسخه‌ی کم‌حجم برای پیام‌رسان و فرم‌ها؛ اصل عکس دست نمی‌خورد.</p></li><li data-cat="media"><h3>تغییر نام گروهی</h3><p>پیش‌نمایش همه‌ی نام‌ها پیش از تغییر، و امکان برگرداندن.</p></li><li data-cat="media"><h3>رنگ‌بردار صفحه</h3><p>کد HEX، RGB و HSL هر نقطه از صفحه با Win+Shift+C.</p></li><li data-cat="media"><h3>صدای هر برنامه</h3><p>صدای هر برنامه جدا، با یک کلیک از کنار ساعت.</p></li><li data-cat="media"><h3>والپیپر زنده</h3><p>فیلم، GIF یا عکس خودتان پشت آیکن‌های دسکتاپ.</p></li><li data-cat="net"><h3>سریع‌ترین DNS</h3><p>همه‌ی DNSهای شناخته‌شده روی اینترنت خودتان زمان‌سنجی می‌شوند.</p></li><li data-cat="net"><h3>عیب‌یابی اینترنت</h3><p>پیدا می‌کند قطعی از کارت شبکه است، مودم، DNS یا پراکسی؛ بعد تعمیر پیشنهاد می‌کند.</p></li><li data-cat="fix"><h3>تحلیل صفحه‌ی آبی</h3><p>صفحه‌های آبی ثبت‌شده، با کد، نام و علت‌های احتمالی.</p></li><li data-cat="fix"><h3>علت لگ و قطعی صدا</h3><p>نام درایوری که سیستم را یک لحظه گیر می‌اندازد.</p></li><li data-cat="fix"><h3>تعمیر ویندوز</h3><p>SFC و DISM با خروجی زنده.</p></li><li data-cat="win"><h3>راه‌اندازی خودکار</h3><p>سرویس‌ها و برنامه‌های استارتاپ، با دکمه‌ی برگرداندن.</p></li><li data-cat="win"><h3>چه چیزی سیستم را بیدار می‌کند؟</h3><p>دستگاه‌ها، تایمرها و کارهایی که سیستم را از Sleep بیدار می‌کنند.</p></li><li data-cat="win"><h3>فایروال و آنتی‌ویروس</h3><p>قطع اینترنت یک برنامه، یا استثنا کردن فایل از Defender.</p></li><li data-cat="win"><h3>به‌روزرسانی ویندوز</h3><p>از حالت پیش‌فرض تا خاموش، با برگشت به پیش‌فرض.</p></li><li data-cat="win"><h3>پشتیبان درایور و hosts</h3><p>پشتیبان‌گیری از درایورها و ویرایش hosts با نسخه‌ی پشتیبان.</p></li></ul>
+</div></section>
+
+<section class="feat flip" id="mzt-boost" style="--hue:var(--net)"><div class="wrap">
   <div class="txt">
-    <span class="key"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-    <h2>تست سلامت، با نتیجه‌ای که پشتش اندازه‌گیری است</h2>
-    <p>پردازنده، رم، دیسک، کارت گرافیک، منبع تغذیه و خود ویندوز را به ترتیب زیر بار می‌برد. مدت و تعداد تکرار هر تست با شماست و صف را هر لحظه می‌شود لغو کرد.</p>
-    <ul class="pts">
-      <li>بار ماتریسی پردازنده، الگوهای حافظه، دیسک با بررسی صحت داده، فشار و حافظه‌ی گرافیک، توان هم‌زمان CPU و GPU.</li>
-      <li>سلامت ویندوز با SFC و DISM، و در پایان بررسی SMART همه‌ی درایوها.</li>
-      <li>تستی که اجرا نشده یا لغو شده «موفق» حساب نمی‌شود و گزارش را ناقص می‌کند. «شروع» را بزنید و وسط کار لغو کنید تا ببینید.</li>
-    </ul>
+    <span class="key"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L5 14h6l-1 7 8-11h-6z" stroke-linejoin="round"/></svg></span>
+    <h2>حالت بازی: ویندوز کنار می‌رود</h2>
+    <p>با یک کلید، سرویس‌های پس‌زمینه‌ای که تیک زده‌اید متوقف می‌شوند تا چیزی از بازی نگیرند. با خاموش کردن، همه مثل قبل برمی‌گردند.</p>
+    <ul class="pts"><li>آپدیت، دانلود، تله‌متری و ایندکس جستجو؛ خودتان انتخاب می‌کنید کدام.</li><li>پلن مصرف انرژی Ultimate Performance و وضعیت Game Mode ویندوز هم کنارش است.</li></ul>
   </div>
-  <div class="panel" id="mzt-tq">
-    <div class="panel-h"><span>صف تست</span><span class="try">شروع را بزنید</span></div>
-    <ol class="queue">
-      <li><span class="num">1</span><span>بار ماتریسی پردازنده<small>صحت هر محاسبه بررسی می‌شود</small></span><span class="pill" style="--c:var(--paper-3)">در صف</span><span class="bar"><i></i></span></li>
-      <li><span class="num">2</span><span>الگوهای حافظه<small>نوشتن و بازخوانی الگوها</small></span><span class="pill" style="--c:var(--paper-3)">در صف</span><span class="bar"><i></i></span></li>
-      <li><span class="num">3</span><span>فشار کارت گرافیک<small>بار ثابت، متغیر و ضربانی</small></span><span class="pill" style="--c:var(--paper-3)">در صف</span><span class="bar"><i></i></span></li>
-      <li><span class="num">4</span><span>بررسی نهایی SMART<small>فقط می‌خواند، چیزی نمی‌نویسد</small></span><span class="pill" style="--c:var(--paper-3)">در صف</span><span class="bar"><i></i></span></li>
-    </ol>
-    <div class="dock"><span class="sum" aria-live="polite">چهار تست در صف است.</span><button type="button" class="btn stop" data-a="cancel" disabled>لغو</button><button type="button" class="btn pri" data-a="start">شروع</button></div>
+  <div class="panel" id="mzt-gb">
+    <div class="panel-h"><span>حالت بازی</span><button type="button" class="switch" role="switch" aria-checked="false" aria-label="حالت بازی"></button></div>
+    <ul class="svc"><li>به‌روزرسانی ویندوز</li><li>دانلود پس‌زمینه</li><li>تله‌متری</li><li>ایندکس جستجو</li></ul>
+    <p class="note" aria-live="polite">خاموش است: همه‌ی سرویس‌ها در حال کارند.</p>
   </div>
 </div></section>
 
-<section class="feat" id="mzt-bench" style="--hue:var(--gpu)"><div class="wrap">
+<section class="feat" id="mzt-gaming" style="--hue:var(--yellow)"><div class="wrap">
   <div class="txt">
-    <span class="key"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10m7 10V4m7 16v-7" stroke-linecap="round"/></svg></span>
-    <h2>بنچمارک، و جای سیستم شما بین بقیه</h2>
-    <p>بنچمارک فقط عدد می‌دهد، قبول و رد ندارد. بعد از هر اجرا می‌بینید سیستم‌تان نسبت به مدل‌های دیگری که با همین برنامه سنجیده شده‌اند کجاست.</p>
+    <span class="key"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M13 9h5v4h-5z"/></svg></span>
+    <h2>برای بازی: فریم روی صفحه، و ویندوزی که آماده است</h2>
+    <p>با <span class="num">Ctrl+Shift+O</span> یک پنل کوچک گوشه‌ی صفحه می‌نشیند و ماوس از رویش رد می‌شود. انتخاب می‌کنید چه چیزی، به چه ترتیبی و با چه اندازه‌ای نشان داده شود.</p>
     <ul class="pts">
-      <li>پردازنده تک‌رشته و چندرشته، پهنای باند رم، دیسک ترتیبی و تصادفی، سرعت اینترنت.</li>
-      <li>گرافیک در سه کار جدا: رندر Direct3D 12، ری‌تریسینگ و هوش مصنوعی.</li>
-      <li>بهترین نتیجه‌ی هر سیستم نگه داشته می‌شود و می‌توانید آن را با یک پیوند به اشتراک بگذارید.</li>
+      <li>FPS، <span class="num">1% low</span> و زمان فریم برای بازی‌های DirectX 9 تا 12، با سه حالت آماده: بازی، رندر و عیب‌یابی.</li>
+      <li>«کدام بازی‌ها روی این سیستم اجرا می‌شوند»: هر بازی با سطح‌بندی خود ناشرش مقایسه می‌شود و هیچ فریم‌ریتی حدس زده نمی‌شود.</li>
+      <li>پلن مصرف انرژی ویندوز و طرح Ultimate Performance از همین‌جا؛ وضعیت Game Mode و زمان‌بندی سخت‌افزاری GPU.</li>
+      <li>سنجش DNSها روی اینترنت خودتان، تا ببینید کدام سریع‌تر جواب می‌دهد.</li>
     </ul>
   </div>
-  <div class="panel" id="mzt-bn">
-    <div class="panel-h"><div class="segs" role="group" aria-label="بنچمارک">
-      <button type="button" class="seg" data-b="gpu" aria-pressed="true">گرافیک</button>
-      <button type="button" class="seg" data-b="cpu" aria-pressed="false">پردازنده</button>
-      <button type="button" class="seg" data-b="ssd" aria-pressed="false">دیسک</button>
-    </div><span class="num" data-bt>Direct3D 12 · FPS</span></div>
-    <ul class="cmp">
-      <li><span>یک مدل بالاتر</span><span class="trk"></span><span class="num"></span></li>
-      <li class="me"><span>این سیستم</span><span class="trk"></span><span class="num"></span></li>
-      <li><span>میانه‌ی همین مدل</span><span class="trk"></span><span class="num"></span></li>
-      <li><span>یک مدل پایین‌تر</span><span class="trk"></span><span class="num"></span></li>
-    </ul>
-    <p class="note">هر مدل یک ردیف است: میانه‌ی بهترین اجرای سیستم‌هایی که آن قطعه را دارند.</p>
+  <div class="game" id="mzt-gm">
+    <div class="segs" role="group" aria-label="حالت اورلی">
+      <button type="button" class="seg" data-o="game" aria-pressed="true">بازی</button>
+      <button type="button" class="seg" data-o="render" aria-pressed="false">رندر</button>
+      <button type="button" class="seg" data-o="diag" aria-pressed="false">عیب‌یابی</button>
+    </div>
+    <div class="ov" aria-live="off"></div>
   </div>
 </div></section>
 
@@ -402,21 +588,14 @@ width:100vw;margin-inline-start:calc(50% - 50vw);background:var(--ink);color:var
 
 <section class="feat" id="mzt-fans" style="--hue:var(--brd)"><div class="wrap">
   <div class="txt">
-    <span class="key"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.2"/><path d="M12 9.8C12 6 10 4 7.5 5S7 9.5 10 11m2 3.2c0 3.8 2 5.800 4.500 4.800s.5-4.500-2.500-6M9.800 12C6 12 4 14 5 16.500s4.500.5 6-2.500M14.200 12c3.800 0 5.800-2 4.800-4.500s-4.500-.5-6 2.500" stroke-linecap="round"/></svg></span>
-    <h2>سرعت فن و نور RGB، بدون نرم‌افزار اضافه</h2>
-    <p>لازم نیست برای هر قطعه برنامه‌ی سازنده‌اش را نصب کنید. فن‌های مادربرد و نور همه‌ی قطعه‌ها از داخل همین برنامه تنظیم می‌شود.</p>
-    <ul class="pts">
-      <li>فن: خودکار، سرعت ثابت یا منحنی دلخواه که با ماوس می‌کشید؛ پیش‌تنظیم آماده و یک کف ایمنی که فن از آن پایین‌تر نمی‌رود.</li>
-      <li>نور: یک حالت برای همه‌ی دستگاه‌ها با سرعت و روشنایی؛ رم، کارت گرافیک، مادربرد، فن‌ها و نوارهای LED از Corsair، ASUS، Gigabyte، MSI و بقیه.</li>
-      <li>تا وقتی از این صفحه استفاده می‌کنید، برنامه‌های نور سازنده‌ها متوقف می‌شوند تا با هم درگیر نشوند.</li>
-    </ul>
+    <span class="key"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12m-2 0a2 2 0 104 0 2 2 0 10-4 0M12 10c-1-5 1-7 4-6s2 5-2 6.500M14 12c5-1 7 1 6 4s-5 2-6.500-2M12 14c1 5-1 7-4 6s-2-5 2-6.500M10 12c-5 1-7-1-6-4s5-2 6.500 2" stroke-linecap="round"/></svg></span>
+    <h2>کنترل فن‌ها، با منحنی خودتان</h2>
+    <p>خروجی‌های فن مادربرد را روی کنترل خود مادربرد، سرعت ثابت یا منحنی دما به سرعت بگذارید؛ منحنی را با ماوس می‌کشید.</p>
+    <ul class="pts"><li>پروفایل‌های آماده‌ی آرام، متعادل و خنک یک تنظیم را روی همه‌ی فن‌ها می‌گذارند.</li><li>یک کف ایمنی هست که فن از آن پایین‌تر نمی‌رود.</li><li>فن کارت گرافیک هم منحنی جدای خودش را دارد.</li></ul>
   </div>
   <div class="panel" id="mzt-fr">
-    <div class="panel-h"><div class="segs" role="group" aria-label="بخش">
-      <button type="button" class="seg" data-t="fan" aria-pressed="true">کنترل فن</button>
-      <button type="button" class="seg" data-t="rgb" aria-pressed="false">نور RGB</button>
-    </div><span class="try" data-hint>نقطه‌ها را بالا و پایین بکشید</span></div>
-    <div data-pane="fan">
+    <div class="panel-h"><span>فن پردازنده</span><span class="try">نقطه‌ها را بالا و پایین بکشید</span></div>
+    <div class="spin" aria-hidden="true"><svg viewBox="-50 -50 100 100"><circle r="47" fill="none" stroke="#45453f" stroke-width="3"/><g class="blades"></g><circle r="11" fill="#373733"/></svg></div>
       <div class="screen"><svg class="curve" id="mzt-fan" viewBox="0 0 520 220" style="width:100%;height:auto">
         <rect width="520" height="220" fill="url(#mzt-g)"/>
         <text x="40" y="214">20 °C</text><text x="476" y="214">90 °C</text><text x="4" y="24">100%</text>
@@ -431,77 +610,6 @@ width:100vw;margin-inline-start:calc(50% - 50vw);background:var(--ink);color:var
       <div class="chips"><button type="button" class="seg" data-fp="quiet" aria-pressed="false">آرام</button><button type="button" class="seg" data-fp="bal" aria-pressed="true">متعادل</button><button type="button" class="seg" data-fp="cool" aria-pressed="false">خنک</button></div>
       <label class="ctl"><span>دمای پردازنده</span><input type="range" min="25" max="90" step="1" value="62" data-temp aria-label="دمای پردازنده"><span class="num" data-tempv></span></label>
       <div class="stats"><div class="stat">سرعت فن<span class="num" data-fan></span></div><div class="stat">حالت<span class="num" style="font-family:var(--fa);font-size:14px;line-height:1.9">منحنی</span></div><div class="stat">کف ایمنی<span class="num">20%</span></div></div>
-    </div>
-    <div data-pane="rgb" hidden>
-      <div class="rig" id="mzt-rig" style="--rgb:#35d0e0;--br:1" role="img" aria-label="پیش‌نمایش نور چهار ماژول رم، سه فن و یک نوار LED">
-        <div class="ram"><i></i><i></i><i></i><i></i></div><div class="fans"><i></i><i></i><i></i></div><div class="strip"></div>
-      </div>
-      <div class="ctl" style="grid-template-columns:minmax(0,9em) minmax(0,1fr)"><span>رنگ</span><div class="sw" role="group" aria-label="رنگ">
-        <button type="button" data-c="#35d0e0" style="--c:#35d0e0" aria-pressed="true" aria-label="فیروزه‌ای"></button>
-        <button type="button" data-c="#fdd400" style="--c:#fdd400" aria-pressed="false" aria-label="زرد"></button>
-        <button type="button" data-c="#ff4d6d" style="--c:#ff4d6d" aria-pressed="false" aria-label="قرمز"></button>
-        <button type="button" data-c="#7c5cff" style="--c:#7c5cff" aria-pressed="false" aria-label="بنفش"></button>
-        <button type="button" data-c="#3ddc84" style="--c:#3ddc84" aria-pressed="false" aria-label="سبز"></button>
-        <button type="button" data-c="#ffffff" style="--c:#ffffff" aria-pressed="false" aria-label="سفید"></button>
-      </div></div>
-      <div class="ctl" style="grid-template-columns:minmax(0,9em) minmax(0,1fr)"><span>حالت</span><div><div class="segs" role="group" aria-label="حالت نور">
-        <button type="button" class="seg" data-fx="" aria-pressed="true">ثابت</button>
-        <button type="button" class="seg" data-fx="breath" aria-pressed="false">تنفس</button>
-        <button type="button" class="seg" data-fx="rainbow" aria-pressed="false">رنگین‌کمان</button>
-      </div></div></div>
-      <label class="ctl"><span>روشنایی</span><input type="range" min="20" max="100" step="5" value="100" data-br aria-label="روشنایی"><span class="num" data-brv>100%</span></label>
-    </div>
-  </div>
-</div></section>
-
-<section class="feat flip" id="mzt-gaming" style="--hue:var(--yellow)"><div class="wrap">
-  <div class="txt">
-    <span class="key"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M13 9h5v4h-5z"/></svg></span>
-    <h2>برای بازی: فریم روی صفحه، و ویندوزی که آماده است</h2>
-    <p>با <span class="num">Ctrl+Shift+O</span> یک پنل کوچک گوشه‌ی صفحه می‌نشیند و ماوس از رویش رد می‌شود. انتخاب می‌کنید چه چیزی، به چه ترتیبی و با چه اندازه‌ای نشان داده شود.</p>
-    <ul class="pts">
-      <li>FPS، <span class="num">1% low</span> و زمان فریم برای بازی‌های DirectX 9 تا 12، با سه حالت آماده: بازی، رندر و عیب‌یابی.</li>
-      <li>«کدام بازی‌ها روی این سیستم اجرا می‌شوند»: هر بازی با سطح‌بندی خود ناشرش مقایسه می‌شود و هیچ فریم‌ریتی حدس زده نمی‌شود.</li>
-      <li>پلن مصرف انرژی ویندوز و طرح Ultimate Performance از همین‌جا؛ وضعیت Game Mode و زمان‌بندی سخت‌افزاری GPU.</li>
-      <li>سنجش DNSها روی اینترنت خودتان، تا ببینید کدام سریع‌تر جواب می‌دهد.</li>
-    </ul>
-  </div>
-  <div class="game" id="mzt-gm">
-    <div class="segs" role="group" aria-label="حالت اورلی">
-      <button type="button" class="seg" data-o="game" aria-pressed="true">بازی</button>
-      <button type="button" class="seg" data-o="render" aria-pressed="false">رندر</button>
-      <button type="button" class="seg" data-o="diag" aria-pressed="false">عیب‌یابی</button>
-    </div>
-    <div class="ov" aria-live="off"></div>
-  </div>
-</div></section>
-
-<section class="feat" id="mzt-apps" style="--hue:var(--tool)"><div class="wrap">
-  <div class="txt">
-    <span class="key"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h7v7H4zM13 5h7v7h-7zM4 14h7v6H4zM15 15l4 4m0-4l-4 4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-    <h2>کدام برنامه‌ی تخصصی روی این سیستم اجرا می‌شود</h2>
-    <p>برنامه مشخصات سیستم را می‌خواند و با سطح‌بندی خود سازنده‌ی هر نرم‌افزار مقایسه می‌کند: حداقل، پیشنهادی و حرفه‌ای. می‌گوید به کدام سطح می‌رسید و برای سطح بعد چه کم دارید.</p>
-    <ul class="pts">
-      <li>رم، حافظه‌ی گرافیک، تعداد هسته و قابلیت‌هایی مثل ری‌تریسینگ سخت‌افزاری.</li>
-      <li>نرم‌افزارهای رندر، معماری، انیمیشن و مهندسی، مثل Lumion، Twinmotion، D5 Render، Blender، Unreal Engine و SketchUp.</li>
-      <li>مدل‌های هوش مصنوعی هم جدا بررسی می‌شوند: کدام مدل زبانی یا تصویری روی کارت گرافیک شما جا می‌شود.</li>
-    </ul>
-  </div>
-  <div class="panel" id="mzt-ap">
-    <div class="panel-h"><div class="segs" role="group" aria-label="سیستم نمونه">
-      <button type="button" class="seg" data-sys="0" aria-pressed="false">سیستم پایه</button>
-      <button type="button" class="seg" data-sys="1" aria-pressed="true">سیستم میانی</button>
-      <button type="button" class="seg" data-sys="2" aria-pressed="false">سیستم قوی</button>
-    </div><span class="num" data-spec></span></div>
-    <div class="chips" role="group" aria-label="برنامه">
-      <button type="button" class="chip" data-app="lumion" aria-pressed="true">Lumion Pro 2026</button>
-      <button type="button" class="chip" data-app="twin" aria-pressed="false">Twinmotion 2025</button>
-      <button type="button" class="chip" data-app="d5" aria-pressed="false">D5 Render</button>
-      <button type="button" class="chip" data-app="blender" aria-pressed="false">Blender 5.2 LTS</button>
-    </div>
-    <p class="verdict" aria-live="polite"></p>
-    <ul class="tiers"></ul>
-    <p class="note">سطح‌ها از صفحه‌ی نیازمندی‌های خود سازنده است. در برنامه، کارت گرافیک و پردازنده هم با قطعه‌های نمونه‌ی سازنده مقایسه می‌شوند.</p>
   </div>
 </div></section>
 
@@ -527,6 +635,62 @@ width:100vw;margin-inline-start:calc(50% - 50vw);background:var(--ink);color:var
       <button type="button" class="ask" data-q="pdf">گزارش رو PDF بده</button>
     </div>
     <p class="note">گفت‌وگوی نمونه با جواب‌های آماده؛ در برنامه، جواب‌ها از اندازه‌گیری‌های سیستم خودتان می‌آید.</p>
+  </div>
+</div></section>
+
+<section class="feat" id="mzt-bench" style="--hue:var(--gpu)"><div class="wrap">
+  <div class="txt">
+    <span class="key"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10m7 10V4m7 16v-7" stroke-linecap="round"/></svg></span>
+    <h2>بنچمارک، و جای سیستم شما بین بقیه</h2>
+    <p>بنچمارک فقط عدد می‌دهد، قبول و رد ندارد. بعد از هر اجرا می‌بینید سیستم‌تان نسبت به مدل‌های دیگری که با همین برنامه سنجیده شده‌اند کجاست.</p>
+    <ul class="pts">
+      <li>پردازنده تک‌رشته و چندرشته، پهنای باند رم، دیسک ترتیبی و تصادفی، سرعت اینترنت.</li>
+      <li>گرافیک در سه کار جدا: رندر Direct3D 12، ری‌تریسینگ و هوش مصنوعی.</li>
+      <li>بهترین نتیجه‌ی هر سیستم نگه داشته می‌شود و می‌توانید آن را با یک پیوند به اشتراک بگذارید.</li>
+    </ul>
+  </div>
+  <div class="panel" id="mzt-bn">
+    <div class="panel-h"><div class="segs" role="group" aria-label="بنچمارک">
+      <button type="button" class="seg" data-b="gpu" aria-pressed="true">گرافیک</button>
+      <button type="button" class="seg" data-b="cpu" aria-pressed="false">پردازنده</button>
+      <button type="button" class="seg" data-b="ssd" aria-pressed="false">دیسک</button>
+    </div><span class="num" data-bt>Direct3D 12 · FPS</span></div>
+    <ul class="cmp">
+      <li><span>یک مدل بالاتر</span><span class="trk"></span><span class="num"></span></li>
+      <li class="me"><span>این سیستم</span><span class="trk"></span><span class="num"></span></li>
+      <li><span>میانه‌ی همین مدل</span><span class="trk"></span><span class="num"></span></li>
+      <li><span>یک مدل پایین‌تر</span><span class="trk"></span><span class="num"></span></li>
+    </ul>
+    <p class="note">هر مدل یک ردیف است: میانه‌ی بهترین اجرای سیستم‌هایی که آن قطعه را دارند.</p>
+  </div>
+</div></section>
+
+<section class="feat flip" id="mzt-apps" style="--hue:var(--tool)"><div class="wrap">
+  <div class="txt">
+    <span class="key"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h7v7H4zM13 5h7v7h-7zM4 14h7v6H4zM15 15l4 4m0-4l-4 4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <h2>کدام برنامه‌ی تخصصی روی این سیستم اجرا می‌شود</h2>
+    <p>برنامه مشخصات سیستم را می‌خواند و با سطح‌بندی خود سازنده‌ی هر نرم‌افزار مقایسه می‌کند: حداقل، پیشنهادی و حرفه‌ای. می‌گوید به کدام سطح می‌رسید و برای سطح بعد چه کم دارید.</p>
+    <ul class="pts">
+      <li>رم، حافظه‌ی گرافیک، تعداد هسته و قابلیت‌هایی مثل ری‌تریسینگ سخت‌افزاری.</li>
+      <li>نرم‌افزارهای رندر، معماری، انیمیشن و مهندسی، مثل Lumion، Twinmotion، D5 Render، Blender، Unreal Engine و SketchUp.</li>
+      <li>مدل‌های هوش مصنوعی هم جدا بررسی می‌شوند: کدام مدل زبانی یا تصویری روی کارت گرافیک شما جا می‌شود.</li>
+    </ul>
+  </div>
+  <div class="panel" id="mzt-ap">
+    <div class="panel-h"><div class="segs" role="group" aria-label="سیستم نمونه">
+      <button type="button" class="seg" data-sys="0" aria-pressed="false">سیستم پایه</button>
+      <button type="button" class="seg" data-sys="1" aria-pressed="true">سیستم میانی</button>
+      <button type="button" class="seg" data-sys="2" aria-pressed="false">سیستم قوی</button>
+    </div><span class="num" data-spec></span></div>
+    <div class="chips" role="group" aria-label="برنامه">
+      <button type="button" class="chip" data-app="lumion" aria-pressed="true">Lumion Pro 2026</button>
+      <button type="button" class="chip" data-app="twin" aria-pressed="false">Twinmotion 2025</button>
+      <button type="button" class="chip" data-app="d5" aria-pressed="false">D5 Render</button>
+      <button type="button" class="chip" data-app="blender" aria-pressed="false">Blender 5.2 LTS</button>
+    </div>
+    <p class="verdict" aria-live="polite"></p>
+    <ul class="tiers"></ul>
+    <p class="note">سطح‌ها از صفحه‌ی نیازمندی‌های خود سازنده است. در برنامه، کارت گرافیک و پردازنده هم با قطعه‌های نمونه‌ی سازنده مقایسه می‌شوند.</p>
   </div>
 </div></section>
 
@@ -574,12 +738,12 @@ width:100vw;margin-inline-start:calc(50% - 50vw);background:var(--ink);color:var
 <section class="more" id="mzt-more"><div class="wrap">
   <h2>و چیزهای دیگری که در همین برنامه هست</h2>
   <ul class="rows">
-    <li style="--hue:var(--tool)"><h3>عیب‌یابی هوشمند</h3><p>تنظیمات و نتیجه‌های همین سیستم را با آنچه خود قطعه‌ها اعلام می‌کنند و با سیستم‌های مشابه می‌سنجد و می‌گوید کجا عقب است.</p></li>
-    <li style="--hue:var(--tool)"><h3>بررسی‌های دستی</h3><p>پیکسل سوخته، کلیدهای کیبورد، بلندگو، میکروفون و ماوس؛ برنامه نشان می‌دهد چه دریافت کرده و قضاوت با شماست.</p></li>
-    <li style="--hue:var(--sto)"><h3>ابزارهای ویندوز</h3><p>SFC و DISM با خروجی زنده، هایبرنیت، حافظه‌ی مجازی، ویرایش فایل hosts با نسخه‌ی پشتیبان و ترفندهای ویندوز.</p></li>
-    <li style="--hue:var(--gpu)"><h3>درایورها</h3><p>نسخه‌ی نصب‌شده‌ی درایور کارت گرافیک را با تازه‌ترین نسخه مقایسه می‌کند و دستگاه‌هایی را که درایور سالم ندارند نشان می‌دهد.</p></li>
-    <li style="--hue:var(--cpu)"><h3>صفحه‌ی هر قطعه</h3><p>پردازنده، گرافیک، ذخیره‌سازی و شبکه هر کدام یک صفحه دارند: مشخصات، سنسورهای زنده و بنچمارک‌های همان قطعه.</p></li>
-    <li style="--hue:var(--pass)"><h3>پایشگر کنار ساعت</h3><p>بدون باز بودن برنامه، دماها و سلامت دیسک‌ها را هر چند دقیقه بررسی می‌کند و اگر مشکلی دید اعلان می‌دهد.</p></li>
+    <li style="--hue:var(--gpu)"><h3>مدل‌های هوش مصنوعی</h3><p>کدام مدل زبانی و تصویری روی این سیستم اجرا می‌شود و با چه سرعتی؛ دانلود کنید و همان‌جا بسنجید.</p></li>
+    <li style="--hue:var(--pass)"><h3>بررسی‌های دستی</h3><p>پیکسل سوخته، صفحه‌ی لمسی، کیبورد، اسپیکر، میکروفون، وب‌کم، ماوس، پورت‌های USB و باتری.</p></li>
+    <li style="--hue:var(--cpu)"><h3>روند ماهانه</h3><p>دما، دور فن و درایوها ماه به ماه؛ اگر سیستم داغ‌تر شده، علت محتمل را می‌گوید.</p></li>
+    <li style="--hue:var(--tool)"><h3>اتصال هوش مصنوعی (MCP)</h3><p>برنامه‌های هوش مصنوعی همین کامپیوتر می‌توانند سنسورها را بخوانند، گزارش را توضیح دهند و تست بگیرند.</p></li>
+    <li style="--hue:var(--brd)"><h3>فارسی و انگلیسی، تیره و روشن</h3><p>جستجو با Ctrl+K، راهنمای داخل برنامه برای هر صفحه، و دو پوسته.</p></li>
+    <li style="--hue:var(--net)"><h3>پایشگر کنار ساعت</h3><p>بدون باز بودن برنامه، دماها و سلامت دیسک‌ها را بررسی می‌کند و اگر مشکلی دید اعلان می‌دهد.</p></li>
   </ul>
 </div></section>
 
@@ -589,13 +753,13 @@ width:100vw;margin-inline-start:calc(50% - 50vw);background:var(--ink);color:var
       <h2>دانلود مازستا تست</h2>
       <p>یک فایل نصب است و چیز دیگری لازم ندارد. بعد از نصب، برنامه نسخه‌های تازه را خودش از همین سایت می‌گیرد و تنظیمات و گزارش‌های شما دست نمی‌خورد.</p>
       <div class="spec">
-        <div class="stat">نسخه<span class="num">0.9.2</span></div>
-        <div class="stat">حجم فایل<span class="num">175 MB</span></div>
+        <div class="stat">نسخه<span class="num">0.17.0</span></div>
+        <div class="stat">حجم فایل<span class="num">167 MB</span></div>
         <div class="stat">ویندوز<span class="num">10 / 11</span></div>
       </div>
       <div class="act">
-        <a class="slab" href="https://www.dfmrendering.com/mazesta/MazestaTestSetup.exe" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14" stroke-linecap="round" stroke-linejoin="round"/></svg>دانلود فایل نصب</a>
-        <div class="meta"><span class="num">MazestaTestSetup.exe</span></div>
+        <a class="slab" href="https://www.dfmrendering.com/mazesta/MazestaTestSetup.zip" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14" stroke-linecap="round" stroke-linejoin="round"/></svg>دانلود فایل نصب</a>
+        <div class="meta"><span class="num">MazestaTestSetup.zip</span></div>
       </div>
     </div>
     <div>
@@ -664,13 +828,13 @@ function tw(a,b,ok,fn){if(still){fn(b);return}var t0=performance.now();function 
 on(N,'click','[data-p]',function(b){var p=NP[b.getAttribute('data-p')],k=++ntk;press($$('[data-p]',N),b);tw([+off.value,+cap.value],p,function(){return k===ntk},function(v){off.value=Math.round(v[0]);cap.value=Math.round(v[1]);ndraw()})});
 on(N,'input','input',function(){ntk++;press($$('[data-p]',N),null);ndraw()});ndraw();
 
-/* fans: a curve whose points drag; RGB: colour, effect, brightness */
+/* fans: a curve whose points drag */
 var F=$('#mzt-fr'),FS=$('#mzt-fan'),ft=[30,50,70,85],fp=[25,45,70,100],FP={quiet:[20,30,55,85],bal:[25,45,70,100],cool:[40,60,85,100]},drag=-1,tmp=$('[data-temp]',F);
 function fx(t){return 40+(t-20)/70*460} function fyy(p){return 200-p/100*180}
 function fat(t){if(t<=ft[0])return fp[0];for(var i=1;i<4;i++){if(t<=ft[i])return fp[i-1]+(fp[i]-fp[i-1])*(t-ft[i-1])/(ft[i]-ft[i-1])}return fp[3]}
 function fdraw(){var d='M'+fx(20)+' '+fyy(fp[0]);ft.forEach(function(t,i){d+=' L'+fx(t)+' '+fyy(fp[i])});d+=' L'+fx(90)+' '+fyy(fp[3]);$('[data-curve]',FS).setAttribute('d',d);
 $$('.fpt',FS).forEach(function(g,i){g.setAttribute('transform','translate('+fx(ft[i])+' '+fyy(fp[i])+')');g.setAttribute('aria-valuenow',Math.round(fp[i]))});
-var t=+tmp.value;$('[data-mark]',FS).setAttribute('d','M'+fx(t)+' 20V200');$('[data-tempv]',F).textContent=t+' °C';$('[data-fan]',F).textContent=Math.round(fat(t))+'%'}
+var t=+tmp.value;$('[data-mark]',FS).setAttribute('d','M'+fx(t)+' 20V200');$('[data-tempv]',F).textContent=t+' °C';var sp=Math.round(fat(t));$('[data-fan]',F).textContent=sp+'%';$('.spin',F).style.setProperty('--rpm',(60/sp).toFixed(2)+'s')}
 function fset(i,p){ftk++;var lo=i?fp[i-1]:20,hi=i<3?fp[i+1]:100;fp[i]=clamp(p,Math.max(20,lo),hi);press($$('[data-fp]',F),null);fdraw()}
 FS.addEventListener('pointerdown',function(e){var g=e.target.closest('.fpt');if(!g)return;drag=+g.getAttribute('data-i');g.setPointerCapture(e.pointerId);e.preventDefault()});
 FS.addEventListener('pointermove',function(e){if(drag<0)return;var r=FS.getBoundingClientRect();fset(drag,(200-(e.clientY-r.top)/r.height*220)/180*100)});
@@ -678,11 +842,108 @@ FS.addEventListener('pointerup',function(){drag=-1});FS.addEventListener('pointe
 FS.addEventListener('keydown',function(e){var g=e.target.closest('.fpt');if(!g)return;var s=e.key==='ArrowUp'?5:e.key==='ArrowDown'?-5:0;if(s){e.preventDefault();var i=+g.getAttribute('data-i');fset(i,fp[i]+s)}});
 on(F,'click','[data-fp]',function(b){var k=++ftk;press($$('[data-fp]',F),b);tw(fp.slice(),FP[b.getAttribute('data-fp')],function(){return k===ftk},function(v){fp=v.slice();fdraw()})});
 tmp.addEventListener('input',fdraw);fdraw();
-on(F,'click','[data-t]',function(b){var k=b.getAttribute('data-t');press($$('[data-t]',F),b);$$('[data-pane]',F).forEach(function(p){p.hidden=p.getAttribute('data-pane')!==k});$('[data-hint]',F).textContent=k==='fan'?'نقطه‌ها را بالا و پایین بکشید':'رنگ و حالت را عوض کنید'});
-var G=$('#mzt-rig');
-on(F,'click','[data-c]',function(b){G.style.setProperty('--rgb',b.getAttribute('data-c'));press($$('[data-c]',F),b)});
-on(F,'click','[data-fx]',function(b){G.className='rig '+b.getAttribute('data-fx');press($$('[data-fx]',F),b)});
-$('[data-br]',F).addEventListener('input',function(e){G.style.setProperty('--br',e.target.value/100);$('[data-brv]',F).textContent=e.target.value+'%'});
+$('.spin .blades',F).innerHTML=blades(40);
+
+/* the computer, drawn as the app's home and lighting pages show it: every LED is its own shape, coloured from here */
+function blades(r){var s='';for(var i=0;i<7;i++)s+='<path transform="rotate('+(i*360/7)+')" d="M0 0C'+(r*.1)+' '+(-r*.5)+' '+(r*.5)+' '+(-r*.95)+' '+(r*.95)+' '+(-r*.3)+'C'+(r*.55)+' '+(-r*.25)+' '+(r*.3)+' '+(-r*.1)+' 0 0Z" fill="#4a4a44" opacity=".85"/>';return s}
+function led(x,y,r,n){return '<g class="led" data-n="'+n+'" data-x="'+x+'" data-y="'+y+'" fill="#000"><circle cx="'+x+'" cy="'+y+'" r="'+(r*2.6)+'" opacity=".16"/><circle cx="'+x+'" cy="'+y+'" r="'+r+'"/></g>'}
+function fan(x,y,r){var s='<circle cx="'+x+'" cy="'+y+'" r="'+(r+7)+'" fill="#151513" stroke="#45453f"/>';for(var i=0;i<14;i++){var a=i/14*6.2832;s+=led(+(x+Math.cos(a)*r).toFixed(1),+(y+Math.sin(a)*r).toFixed(1),3.6,i)}
+return s+'<g transform="translate('+x+' '+y+')"><g class="blades">'+blades(r-7)+'</g><circle r="9" fill="#2a2a26"/></g>'}
+function rect(x,y,w,h,f,rx){return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+(rx||6)+'" fill="'+f+'" stroke="#45453f"/>'}
+function part(p,s){return '<g data-part="'+p+'">'+s+'</g>'}
+function row(x,y,dx,dy,n,p){var s='';for(var i=0;i<n;i++)s+=led(x+dx*i,y+dy*i,3.2,p+i);return s}
+function computer(tags){
+var s=rect(70,20,500,420,'#181816',22)+rect(84,34,472,392,'#0e0e0d',14)+rect(104,56,310,300,'#1d1d1b',8);
+var ram='';for(var i=0;i<4;i++){var x=312+i*22;ram+=rect(x,82,14,130,'#2b2b28',3)+row(x+7,90,0,23,6,i*2)}
+s+=part('ram',ram);
+s+=part('cooler',rect(196,88,96,108,'#232320',16)+fan(244,142,33));
+s+=part('gpu',rect(118,240,286,70,'#26262a',12)+row(134,253,15,0,18,0)+'<text x="388" y="295" text-anchor="end" fill="#8d8a80" font-family="Archivo,Arial" font-weight="800" font-size="13" letter-spacing="3">MAZESTA</text>');
+s+=part('fan',fan(492,102,46)+fan(492,224,46)+fan(492,346,46));
+s+=rect(90,366,320,14,'#1d1d1b',4)+part('strip',row(102,400,17,0,22,0)+row(96,62,0,17,18,8));
+var k=rect(96,458,340,62,'#1b1b19',12);for(var r=0;r<3;r++)for(var c=0;c<19;c++)k+=led(114+c*17,472+r*17,3.4,c+r);
+s+=part('input',k+rect(468,454,62,74,'#1b1b19',30)+led(499,474,4,0)+row(478,512,11,0,5,1));
+if(tags){[[0,62,'CPU',58,'°C',244,142,2,0],[0,232,'GPU',71,'°C',170,285,1,0],[0,372,'SSD',41,'°C',250,373,0,0],[546,8,'RAM',18.4,'GB',378,100,.2,1],[546,392,'FAN',920,'RPM',492,346,15,0]].forEach(function(t){
+var x=t[0],y=t[1];
+s+='<path class="wire" d="M'+(x?x:x+112)+' '+(y+28)+'L'+t[5]+' '+t[6]+'"/><circle cx="'+t[5]+'" cy="'+t[6]+'" r="4" fill="#ffd400"/><g class="tag">'+rect(x,y,112,58,'#1d1d1b',14)+'<text x="'+(x+12)+'" y="'+(y+21)+'">'+t[2]+'</text><text x="'+(x+12)+'" y="'+(y+48)+'"><tspan class="v" data-j="'+t[3]+','+t[7]+','+t[8]+'">'+t[3]+'</tspan> '+t[4]+'</text></g>'})}
+return '<svg viewBox="'+(tags?'-6 0 670 534':'56 8 530 532')+'">'+s+'</svg>'}
+
+/* colour: hex to hue and back, so effects and harmonies are worked out from the chosen colour as in the app */
+function hue(c){var n=parseInt(c.slice(1),16),r=(n>>16)/255,g=(n>>8&255)/255,b=(n&255)/255,mx=Math.max(r,g,b),d=mx-Math.min(r,g,b),h=0;if(d)h=mx===r?((g-b)/d+6)%6:mx===g?(b-r)/d+2:(r-g)/d+4;return [h*60,d?1:0]}
+function hsl(h,s,l){h=(h%360+360)%360;var a=s*Math.min(l,1-l);function f(n){var k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1))))}return 'rgb('+f(0)+','+f(8)+','+f(4)+')'}
+/* one LED's colour at time t under a look */
+function shade(L,x,y,n,t){var h=L.h,s=L.s,l=s?.55:.85,k=1,off=L.har,w=t*L.sp/55,pos=x/120+y/300,at=off[Math.floor(pos)%off.length];
+switch(L.fx){
+case 'static':h+=at;break;
+case 'breath':h+=at;k=.15+.85*(.5+.5*Math.sin(w*2.2));break;
+case 'rainbow':h=x*.7+y*.3-w*110;s=1;l=.55;break;
+case 'flow':var u=((pos-w*.9)%off.length+off.length)%off.length,i=Math.floor(u),d=off[(i+1)%off.length]-off[i];if(d>180)d-=360;if(d<-180)d+=360;h+=off[i]+d*(u-i);k=.6+.4*Math.sin((pos-w)*3.1);break;
+case 'chase':h+=at;k=((n-Math.floor(w*11))%7+7)%7<3?1:.06;break;
+case 'cycle':h+=w*70;s=1;l=.55;break;
+case 'flash':h+=at;k=Math.sin(w*7)>0?1:.05;break;
+case 'music':var beat=Math.abs(Math.sin(w*3.3)*Math.sin(w*1.9+1));k=(y>430?(x-96)/340:(440-y)/400)<beat*1.1?1:.1;h+=at;break;
+}
+return [hsl(h,s,l*Math.max(k,0)*L.br+.03),h]}
+function look(){return {fx:'flow',h:262,s:1,c:'#8e44ff',har:[0,180],sp:55,br:1}}
+var HAR={one:[0],near:[-35,0,35],opp:[0,180],tri:[0,120,240]};
+
+var PCS=[];
+function mount(el,tags){el.innerHTML=computer(tags);var o={el:el,vis:true,looks:{},all:look(),part:'all'};
+o.leds=$$('.led',el).map(function(e){return {e:e,x:+e.getAttribute('data-x'),y:+e.getAttribute('data-y'),n:+e.getAttribute('data-n'),p:e.closest('[data-part]').getAttribute('data-part')}});
+if('IntersectionObserver' in window)new IntersectionObserver(function(es){o.vis=es[0].isIntersecting;el.classList.toggle('off',!o.vis)}).observe(el);
+PCS.push(o);return o}
+function paint(o,t){var amb=0;o.leds.forEach(function(d,i){var c=shade(o.looks[d.p]||o.all,d.x,d.y,d.n,t);d.e.setAttribute('fill',c[0]);if(!i)amb=c[1]});o.el.style.setProperty('--amb',hsl(amb,.9,.5))}
+var home=mount($('#mzt-home'),true),lit=mount($('#mzt-pc'),false),last=0;
+function paintAll(now){PCS.forEach(function(o){if(o.vis)paint(o,now/1000)})}
+if(still)paintAll(400);else requestAnimationFrame(function loop(now){if(now-last>40){last=now;paintAll(now)}requestAnimationFrame(loop)});
+
+/* lighting studio: the whole set, or one part with a look of its own */
+var LT=$('#mzt-lt'),FX={static:'ثابت',breath:'تنفس',rainbow:'رنگین‌کمان',flow:'موج',chase:'تعقیب',cycle:'چرخه',flash:'چشمک',music:'هماهنگ با صدا'};
+function lcur(){if(lit.part==='all')return lit.all;return lit.looks[lit.part]||(lit.looks[lit.part]=Object.assign({},lit.all))}
+function lset(k,v){lcur()[k]=v;if(lit.part==='all')Object.keys(lit.looks).forEach(function(p){lit.looks[p][k]=v});lsay();if(still)paint(lit,.4)}
+function lsay(){var L=lit.looks[lit.part]||lit.all;$('[data-say]',LT).textContent=$('button[data-part="'+lit.part+'"]',LT).textContent+': '+FX[L.fx]+' · روشنایی '+Math.round(L.br*100)+'%';
+$$('[data-fx]',LT).forEach(function(x){x.setAttribute('aria-pressed',String(x.getAttribute('data-fx')===L.fx))});$$('[data-c]',LT).forEach(function(x){x.setAttribute('aria-pressed',String(x.getAttribute('data-c')===L.c))})}
+function lpart(p){lit.part=p;press($$('button[data-part]',LT),$('button[data-part="'+p+'"]',LT));lit.el.classList.toggle('pick',p!=='all');$$('g[data-part]',lit.el).forEach(function(g){g.classList.toggle('sel',g.getAttribute('data-part')===p)});lsay()}
+function still_off(){var f=lcur().fx;if(f==='rainbow'||f==='cycle')lset('fx','static')}
+on(LT,'click','button[data-part]',function(b){lpart(b.getAttribute('data-part'))});
+on(LT,'click','g[data-part]',function(g){lpart(g.getAttribute('data-part'))});
+on(LT,'click','[data-fx]',function(b){lset('fx',b.getAttribute('data-fx'))});
+on(LT,'click','[data-c]',function(b){var c=b.getAttribute('data-c'),v=hue(c);lset('h',v[0]);lset('s',v[1]);lset('c',c);still_off()});
+on(LT,'click','[data-har]',function(b){press($$('[data-har]',LT),b);lset('har',HAR[b.getAttribute('data-har')]);still_off()});
+$('[data-sp]',LT).addEventListener('input',function(e){lset('sp',+e.target.value);$('[data-spv]',LT).textContent=e.target.value+'%'});
+$('[data-br]',LT).addEventListener('input',function(e){lset('br',e.target.value/100);$('[data-brv]',LT).textContent=e.target.value+'%'});
+lsay();
+
+/* smart checkup */
+var K=$('#mzt-ck'),kt=0,KF=[['fail','مشکل','رم با سرعتی کمتر از مقدار روی ماژول کار می‌کند؛ پروفایل XMP در بایوس خاموش است.'],['warn','بررسی','درایور کارت گرافیک قدیمی‌تر از تازه‌ترین نسخه‌ی سازنده است.'],['pass','سالم','دمای پردازنده و کارت گرافیک زیر بار، و سلامت درایوها.']];
+function checkRun(){clearInterval(kt);var li=$$('.parts li',K),ring=$('.ring',K),found=$('.found',K),p=0,btn=$('[data-run]',K);found.innerHTML='';btn.disabled=true;
+function step(){p=still?100:p+2;ring.style.setProperty('--p',p);$('[data-pct]',K).textContent=p+'%';li.forEach(function(l,i){l.className=p>=(i+1)*20?'done':p>i*20?'now':''});$$('[data-n]',K).forEach(function(e){e.textContent=Math.round(e.getAttribute('data-n')*p/100)});
+if(p>=100){clearInterval(kt);btn.disabled=false;btn.textContent='اجرای دوباره';found.innerHTML=KF.map(function(f,i){return '<li style="--c:var(--'+f[0]+');animation-delay:'+i*120+'ms"><span class="pill" style="--c:var(--'+f[0]+')">'+f[1]+'</span><span>'+f[2]+'</span></li>'}).join('')}}
+if(still)step();else kt=setInterval(step,60)}
+on(K,'click','[data-run]',checkRun);
+if('IntersectionObserver' in window){var ko=new IntersectionObserver(function(es){if(es[0].isIntersecting){ko.disconnect();checkRun()}},{threshold:.4});ko.observe(K)}else checkRun();
+
+/* hardware specification */
+var SP=$('#mzt-sp'),SD={cpu:['پردازنده','CPU','cpu',[['مدل','Ryzen 9 7950X'],['هسته / رشته','16 / 32'],['کش L3','64 MB'],['سوکت','AM5']]],
+board:['مادربرد','MB','brd',[['مدل','X670E AORUS MASTER'],['بایوس','F32'],['تاریخ بایوس','2026-04-18'],['Secure Boot','On']]],
+ram:['حافظه','RAM','ram',[['ظرفیت','2 × 32 GB DDR5'],['سرعت کنونی','4800 MT/s'],['سرعت ماژول','6000 MT/s'],['اسلات','A2 · B2']]],
+gpu:['گرافیک','GPU','gpu',[['مدل','GeForce RTX 4080'],['حافظه','16 GB GDDR6X'],['درایور','581.29'],['گذرگاه','PCIe 4.0 x16']]],
+sto:['درایو','SSD','sto',[['مدل','Samsung 990 PRO 2TB'],['رابط','NVMe'],['سلامت','Healthy'],['BitLocker','Off']]]};
+$('.segs',SP).innerHTML=Object.keys(SD).map(function(k){return '<button type="button" class="seg" data-s="'+k+'">'+SD[k][0]+'</button>'}).join('');
+function spec(k){var d=SD[k];press($$('[data-s]',SP),$('[data-s="'+k+'"]',SP));SP.style.setProperty('--hue','var(--'+d[2]+')');$('.chipbox b',SP).textContent=d[1];$('.kv',SP).innerHTML=d[3].map(function(r,i){var s=' style="animation-delay:'+i*50+'ms"';return '<dt'+s+'>'+r[0]+'</dt><dd'+s+'>'+r[1]+'</dd>'}).join('')}
+on(SP,'click','[data-s]',function(b){spec(b.getAttribute('data-s'))});spec('cpu');
+
+/* new or used drive: the app's own limits for a new drive */
+var DV=$('#mzt-dv'),CN=['ساعت روشن بودن','دفعات روشن و خاموش شدن','حجم نوشته‌شده','حجم خوانده‌شده','خاموشی ناگهانی','عمر مصرف‌شده'],CL=['1 h','5','500 MB','1 GB','5','0 %'],
+DD={used:['کارکرده','warn','دست‌کم یکی از شمارنده‌هایش از حد یک درایو نو گذشته است.',['6,214 h','1,108','21.4 TB','38.9 TB','47','9 %'],'fail'],new:['نو','pass','همه‌ی شمارنده‌هایش در حد تست کارخانه است.',['0 h','3','12 MB','86 MB','1','0 %'],'pass']};
+function drv(k){var d=DD[k],st=$('.stamp',DV);st.style.setProperty('--c','var(--'+d[1]+')');st.innerHTML='<b>'+d[0]+'</b><span>'+d[2]+'</span>';
+$('.count',DV).innerHTML=CN.map(function(n,i){return '<li style="--c:var(--'+d[4]+');animation-delay:'+i*60+'ms"><span>'+n+'</span><small>حد نو: <span class="num">'+CL[i]+'</span></small><b class="num">'+d[3][i]+'</b></li>'}).join('')}
+on(DV,'click','[data-d]',function(b){press($$('[data-d]',DV),b);drv(b.getAttribute('data-d'))});drv('used');
+
+/* tools: filtered by kind */
+var TB=$('#mzt-tools');on(TB,'click','button[data-cat]',function(b){var k=b.getAttribute('data-cat');press($$('button[data-cat]',TB),b);$$('li[data-cat]',TB).forEach(function(l){l.hidden=k!=='all'&&l.getAttribute('data-cat')!==k})});
+
+/* game mode */
+var GB=$('#mzt-gb');on(GB,'click','.switch',function(b){var v=b.getAttribute('aria-checked')!=='true';b.setAttribute('aria-checked',String(v));GB.classList.toggle('on',v);$('.note',GB).textContent=v?'روشن است: چهار سرویس متوقف شدند. با خاموش کردن برمی‌گردند.':'خاموش است: همه‌ی سرویس‌ها در حال کارند.'});
 
 /* overlay presets */
 var O=$('#mzt-gm'),OV=$('.ov',O),fps=144,OD={
@@ -722,11 +983,13 @@ on(C,'click','[data-a=reset]',hello);hello();
 /* reports */
 var P=$('#mzt-rp');on(P,'click','[data-r]',function(b){var k=b.getAttribute('data-r');press($$('[data-r]',P),b);$$('[data-rp]',P).forEach(function(s){s.hidden=s.getAttribute('data-rp')!==k})});
 
+var links=$$('.tabs a');if('IntersectionObserver' in window){var so=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting)links.forEach(function(l){l.classList.toggle('on',l.getAttribute('href')==='#'+e.target.id)})})},{rootMargin:'-45% 0px -50% 0px'});$$('section[id]').forEach(function(s){so.observe(s)})}
+
 /* the page moves on its own: parts rise in as they are scrolled to, and each sample steps through its options while it is on screen, until someone touches it */
 if(!still){if('IntersectionObserver' in window){
 var rv=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');rv.unobserve(e.target)}})},{threshold:.12});
 var arm=function(sel,d0,dd){$$(sel).forEach(function(e){e.classList.add('rv');e.style.setProperty('--d',(d0+dd*Array.prototype.indexOf.call(e.parentNode.children,e))+'ms');rv.observe(e)})};
-arm('.feat .txt',0,0);arm('.feat .wrap>:not(.txt)',140,0);arm('.pts li',220,70);arm('.more h2',0,0);arm('.rows li',0,60);arm('.get .plate',0,0);
+arm('.feat .txt',0,0);arm('.feat .wrap>:not(.txt)',140,0);arm('.pts li',220,70);arm('.head',0,0);arm('.studio',100,0);arm('.cards li',0,70);arm('.more h2',0,0);arm('.rows li',0,60);arm('.get .plate',0,0);
 var AU=[],io=new IntersectionObserver(function(es){es.forEach(function(e){AU.forEach(function(d){if(d.el===e.target){d.vis=e.isIntersecting;d.c=1}})})},{threshold:.4});
 var auto=function(el,per,fn){var d={el:el,per:per,fn:fn,n:0,c:0,vis:false,hold:false,dead:false};AU.push(d);el.classList.add('auto');io.observe(el);
 var kill=function(){d.dead=true;el.classList.remove('auto')};el.addEventListener('pointerdown',kill);el.addEventListener('keydown',kill);
@@ -737,7 +1000,11 @@ auto(M,3,cyc(M,'.srow'));
 auto(T,3,function(){if(!bs.disabled)bs.click()});
 auto(B,3,cyc(B,'[data-b]'));
 auto(N,4,cyc(N,'[data-p]'));
-auto(F,3,seq(F,['[data-fp=quiet]','[data-fp=cool]','[data-t=rgb]','[data-c="#fdd400"]','[data-fx=breath]','[data-c="#ff4d6d"]','[data-fx=rainbow]','[data-c="#35d0e0"]','[data-fx=""]','[data-t=fan]','[data-fp=bal]']));
+auto(F,3,cyc(F,'[data-fp]'));
+auto(LT,4,seq(LT,['[data-fx=rainbow]','[data-fx=chase]','[data-c="#00e5ff"]','[data-fx=breath]','[data-c="#ff2bd6"]','[data-fx=music]','[data-c="#ffd400"]','[data-fx=flow]']));
+auto(SP,3,cyc(SP,'[data-s]'));
+auto(DV,5,cyc(DV,'[data-d]'));
+auto(GB,4,function(){$('.switch',GB).click()});
 auto(O,4,cyc(O,'[data-o]'));
 auto(A,3,function(n){var l=$$('[data-app]',A),i=(n+1)%l.length;if(!i)$$('[data-sys]',A)[(as+1)%3].click();l[i].click()});
 auto(C,4,seq(C,['[data-q=temp]','[data-q=soft]','[data-q=test]','[data-y="1"]','[data-q=pdf]','[data-a=reset]']));
@@ -745,14 +1012,9 @@ auto(P,5,cyc(P,'[data-r]'));
 setInterval(function(){if(document.hidden)return;AU.forEach(function(d){if(d.dead)return;if(!d.vis)return;if(d.hold)return;d.c++;if(d.c>=d.per){d.c=0;d.fn(d.n++)}})},1000);
 }}
 
-/* the hero's frame-rate tile: a short history drawn as a line */
-var HF=[],hi;for(hi=0;hi<30;hi++)HF.push(141+Math.sin(hi/3)*7+rnd(5));
-function hdraw(){var d='',sum=0;HF.forEach(function(v,k){sum+=v;d+=(k?'L':'M')+(k*100/29).toFixed(1)+' '+(24-(clamp(v,110,170)-110)/60*22).toFixed(1)});var g=$('#mzt .spark');if(!g)return;$('.ln',g).setAttribute('d',d);$('.ar',g).setAttribute('d',d+'L100 26L0 26Z');$('[data-hf]').textContent=Math.round(HF[29]);$('[data-ha]').textContent=Math.round(sum/30)}
-hdraw();
 /* one slow tick keeps the readings alive while the page is on screen */
 if(!still)setInterval(function(){if(document.hidden)return;
 $$('[data-j]').forEach(function(e){var a=e.getAttribute('data-j').split(',');e.textContent=(+a[0]+rnd(+a[1])).toFixed(+a[2])});
-var hl=HF[29]+(141-HF[29])*.25+rnd(9);if(Math.random()<.07)hl-=18;HF.shift();HF.push(clamp(hl,112,168));hdraw();
 Object.keys(S).forEach(function(k){var s=S[k];s.p.shift();s.p.push(clamp(s.p[58]+rnd(s.a),s.b-s.a*4,s.b+s.a*4))});mdraw();
 var f=$('[data-fps]',OV);if(f){fps=Math.round(clamp(fps+rnd(4),132,156));f.textContent=fps;$('[data-ft]',OV).textContent=(1000/fps).toFixed(1)}
 },1500);
