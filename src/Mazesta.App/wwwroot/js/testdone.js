@@ -82,7 +82,8 @@ export function show(s) {
         h("button", { class: "icon-btn", type: "button", title: t("Done_Close"), "aria-label": t("Done_Close"), onclick: close }, icon("x"))),
       h("div", { class: "done-body" }, banner, trip, rows,
         h("details", { class: "done-more done-all" }, h("summary", {}, t("Done_Details")), s.parts.map(card))),
-      h("div", { class: "btn-row" }, h("button", { class: "btn primary", type: "button", autofocus: "", onclick: () => { close(); location.hash = "#/tests"; } }, icon("flask"), t("Done_BackToTests")), summary)));
+      h("div", { class: "btn-row" }, h("button", { class: "btn primary", type: "button", autofocus: "", onclick: () => { close(); location.hash = "#/tests"; } }, icon("flask"), t("Done_BackToTests")), summary,
+        h("button", { class: "btn", type: "button", onclick: () => { close(); location.hash = "#/checkup"; } }, icon("pulse"), t("Nav_Checkup")))));
   dialog.addEventListener("close", () => { dialog?.remove(); dialog = null; });
   document.body.append(dialog); dialog.showModal();
 }

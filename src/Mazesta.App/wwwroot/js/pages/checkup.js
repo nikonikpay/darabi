@@ -6,6 +6,7 @@ import { call, on } from "../bridge.js";
 import { t, fa } from "../i18n.js";
 import { h, icon } from "../ui.js";
 import { supportNote } from "../support.js";
+import { go } from "../app.js";
 
 const PILL = { Good: "pass", Note: "none", Attention: "warn", Problem: "fail" };
 const RANK = { Problem: 0, Attention: 1, Note: 2, Good: 3 };
@@ -26,7 +27,7 @@ export function findingCard(f, bare = false) {
 const OUTCOME = { Passed: "pass", Failed: "fail", Cancelled: "none", Unsupported: "warn", Error: "warn", Inconclusive: "warn", Running: "run", NotRun: "none" };
 
 export function mount(el) {
-  const run = h("button", { class: "btn go", "data-a": "run", onclick: async () => { run.disabled = true; if (!(await call("checkup.run"))) run.disabled = false; } }, icon("play"), t("Checkup_Run"));
+  const run = h("button", { class: "btn go", "data-a": "run", onclick: async () => { run.disabled = true; if (await call("checkup.run")) go("tests"); else run.disabled = false; } }, icon("play"), t("Checkup_Run"));
   const hint = h("span", { class: "caption" }, t("Checkup_RunHint"));
   const live = h("a", { class: "btn", href: "#/tests", hidden: true }, icon("flask"), t("Checkup_Watch"));
   const summary = h("div", { class: "checkup-sum" }), stats = h("div", { class: "ck-stats" });
