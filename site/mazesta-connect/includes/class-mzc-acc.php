@@ -475,8 +475,10 @@ final class MZC_Acc
         foreach (array('direction' => 'y.direction = %s', 'method' => 'y.method = %s', 'account' => 'y.account = %s', 'category' => 'y.category = %s', 'from' => 'y.at >= %s', 'to' => 'y.at <= %s') as $k => $sql) { if (!empty($f[$k])) { $where[] = $sql; $args[] = (string) $f[$k]; } }
         if (isset($f['confirmed']) && $f['confirmed'] !== '') { $where[] = $f['confirmed'] ? 'y.confirmed = 1' : "(y.confirmed = 0 AND y.direction = 'in')"; }
         foreach (array('customer' => 'y.customer_id', 'vendor' => 'y.vendor_id', 'invoice' => 'y.invoice_id', 'via' => 'y.via_id') as $k => $col) { if (!empty($f[$k])) { $where[] = "$col = %d"; $args[] = (int) $f[$k]; } }
+        if (!empty($f['party'])) { list($pw, $pa) = self::party_where('y', $f['party']); $where[] = $pw; $args = array_merge($args, $pa); }
+        if (isset($f['held_by'])) { $where[] = 'y.via_id IN (' . self::ids($f['held_by']) . ')'; }
         if (!empty($f['expense'])) { $where[] = "y.direction = 'out' AND y.customer_id IS NULL AND y.vendor_id IS NULL"; }
-        if (isset($f['q']) && $f['q'] !== '') { $l = '%' . $db->esc_like(MZC_Crm::digits($f['q'])) . '%'; $where[] = '(c.name LIKE %s OR w.name LIKE %s OR y.tx LIKE %s OR y.notes LIKE %s OR y.category LIKE %s)'; array_push($args, $l, $l, $l, $l, $l); }
+        if (isset($f['q']) && $f['q'] !== '') { $l = '%' . $db->esc_like(MZC_Crm::digits($f['q'])) . '%'; $where[] = '(c.name LIKE %s OR w.name LIKE %s OR x.name LIKE %s OR y.tx LIKE %s OR y.notes LIKE %s OR y.category LIKE %s)'; array_push($args, $l, $l, $l, $l, $l, $l); }
         $from = 'FROM `' . self::t('payments') . '` y LEFT JOIN `' . self::t('customers') . '` c ON c.id = y.customer_id LEFT JOIN `' . self::t('vendors') . '` w ON w.id = y.vendor_id LEFT JOIN `' . self::t('vendors') . '` x ON x.id = y.via_id LEFT JOIN `' . self::t('cheques') . '` q ON q.id = y.cheque_id LEFT JOIN `'
             . self::t('invoices') . '` v ON v.id = y.invoice_id WHERE ' . implode(' AND ', $where);
         $total = (int) $db->get_var($args ? $db->prepare("SELECT COUNT(*) $from", $args) : "SELECT COUNT(*) $from");
@@ -602,6 +604,7 @@ final class MZC_Acc
         if (isset($f['due']) && $f['due'] === 'late') { $where[] = "q.status = 'pending' AND q.due_at < %s"; $args[] = $today; }
         if (!empty($f['customer'])) { $where[] = 'q.customer_id = %d'; $args[] = (int) $f['customer']; }
         if (!empty($f['vendor'])) { $where[] = 'q.vendor_id = %d'; $args[] = (int) $f['vendor']; }
+        if (!empty($f['party'])) { list($pw, $pa) = self::party_where('q', $f['party']); $where[] = $pw; $args = array_merge($args, $pa); }
         if (!empty($f['from'])) { $where[] = 'q.due_at >= %s'; $args[] = $f['from']; }
         if (!empty($f['to'])) { $where[] = 'q.due_at <= %s'; $args[] = $f['to']; }
         if (isset($f['q']) && $f['q'] !== '') { $l = '%' . $db->esc_like(MZC_Crm::digits($f['q'])) . '%'; $where[] = '(q.no LIKE %s OR q.bank LIKE %s OR q.party LIKE %s OR c.name LIKE %s OR w.name LIKE %s)'; array_push($args, $l, $l, $l, $l, $l); }
@@ -812,9 +815,33 @@ final class MZC_Acc
         }
         // money a customer paid to this party instead of to us: it settles what we owe them
         foreach ($db->get_results($db->prepare('SELECT y.*, c.name AS customer_name FROM `' . self::t('payments') . '` y LEFT JOIN `' . self::t('customers') . '` c ON c.id = y.customer_id WHERE y.via_id = %d', (int) $vid), ARRAY_A) ?: array() as $p) {
-            $rows[] = array('at' => $p['at'], 'kind' => 'pay', 'ref' => 'payment', 'id' => (int) $p['id'], 'text' => 'دریافت از مشتری «' . $p['customer_name'] . '» به جای ما — ' . self::$methods[$p['method']], 'debit' => 0, 'credit' => (int) $p['amount'], 'dead' => false,
-                'type' => 'مشتری به حساب ایشان واریز کرد', 'how' => self::$methods[$p['method']] . ' — مشتری: ' . $p['customer_name'], 'tx' => (string) $p['tx']);
+            $rows[] = array('at' => $p['at'], 'kind' => 'pay', 'ref' => 'payment', 'id' => (int) $p['id'], 'text' => 'دریافت از مشتری «' . $p['customer_name'] . '» به جای ما — ' . self::$methods[$p['method']] . ($p['via_account'] ? ' — به حساب ' . $p['via_account'] : '') . ($p['confirmed'] ? '' : ' (تأییدنشده)'), 'debit' => 0, 'credit' => (int) $p['amount'], 'dead' => false, 'via' => true,
+                'type' => 'مشتری به حساب ایشان واریز کرد', 'how' => self::$methods[$p['method']] . ($p['via_account'] ? ' — ' . $p['via_account'] : '') . ' — مشتری: ' . $p['customer_name'], 'tx' => (string) $p['tx']);
         }
+        return self::run($rows);
+    }
+
+    private static function ids($l) { return implode(',', array_map('intval', $l)) ?: '0'; }
+
+    /** The vendor rows that stand for a customer (one as a rule; an old list may have had the person twice). */
+    public static function vendors_of($cid)
+    {
+        $db = MZC_Crm_Db::db(); return $db ? array_map('intval', $db->get_col($db->prepare('SELECT id FROM `' . self::t('vendors') . '` WHERE customer_id = %d ORDER BY id', (int) $cid)) ?: array()) : array();
+    }
+
+    /** A person's own rows of payments or cheques, whichever side they were entered on. */
+    private static function party_where($a, $cid) { return array("($a.customer_id = %d OR $a.vendor_id IN (" . self::ids(self::vendors_of($cid)) . '))', array((int) $cid)); }
+
+    /**
+     * The whole account of one person (positive: they owe the shop): ledger() with what stands on their seller / account-holder side - what we bought from them, paid them, and
+     * what customers paid into their account for us. The two sides are written the opposite way round, so the vendor's debit is a credit here. It names other customers and shows
+     * purchases: for those who see the accounting only; the customer's own page (portal_payments) stays on ledger().
+     */
+    public static function party_ledger($cid)
+    {
+        $l = self::ledger($cid); $vids = self::vendors_of($cid); if (!$vids) { return $l; }
+        $rows = $l['rows'];
+        foreach ($vids as $vid) { foreach (self::vendor_ledger($vid)['rows'] as $r) { $rows[] = array('debit' => $r['credit'], 'credit' => $r['debit'], 'key' => '', 'vendor_id' => $vid) + $r; } }
         return self::run($rows);
     }
 
@@ -851,14 +878,14 @@ final class MZC_Acc
             'accounts' => array_map(function ($r) { return array('account' => $r['account'] !== '' ? $r['account'] : 'بدون حساب', 'balance' => (int) $r['balance']); }, $acc), 'cheques' => self::due_soon(), 'debtors' => self::debtors(10));
     }
 
-    /** The customers who owe the most, from invoices and finished services less what they paid. */
+    /** The people who owe the most, over their whole account: also one who holds money a customer paid into their account for us. */
     public static function debtors($n = 10)
     {
         $db = MZC_Crm_Db::db(); if (!$db) { return array(); }
-        $ids = $db->get_col('SELECT DISTINCT customer_id FROM `' . self::t('invoices') . "` WHERE status = 'final' AND customer_id IS NOT NULL UNION SELECT DISTINCT customer_id FROM `" . self::t('jobs') . '` WHERE service_done = 1 AND customer_id IS NOT NULL UNION SELECT DISTINCT customer_id FROM `' . self::t('dues') . '` LIMIT 3000') ?: array();
+        $ids = $db->get_col('SELECT DISTINCT customer_id FROM `' . self::t('invoices') . "` WHERE status = 'final' AND customer_id IS NOT NULL UNION SELECT DISTINCT customer_id FROM `" . self::t('jobs') . '` WHERE service_done = 1 AND customer_id IS NOT NULL UNION SELECT DISTINCT customer_id FROM `' . self::t('dues') . '` UNION SELECT DISTINCT customer_id FROM `' . self::t('vendors') . '` WHERE customer_id IS NOT NULL LIMIT 3000') ?: array();
         $out = array();
         // ponytail: a balance per customer is a ledger each (fine for a shop's few thousand customers); a summary table would be the next step if it ever gets slow
-        foreach ($ids as $cid) { $b = self::ledger((int) $cid)['balance']; if ($b > 0) { $out[] = array('customer_id' => (int) $cid, 'balance' => $b); } }
+        foreach ($ids as $cid) { $b = self::party_ledger((int) $cid)['balance']; if ($b > 0) { $out[] = array('customer_id' => (int) $cid, 'balance' => $b); } }
         usort($out, function ($a, $b) { return $b['balance'] <=> $a['balance']; });
         $out = array_slice($out, 0, $n);
         foreach ($out as &$o) { $c = MZC_Crm::customer($o['customer_id']); $o['name'] = $c ? $c['name'] : ''; $o['mobile'] = $c ? (string) $c['mobile'] : ''; } unset($o);

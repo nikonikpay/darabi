@@ -129,7 +129,7 @@ if ($tab === 'invoices') {
     }
     echo '</tbody></table></div></div>' . MZC_Admin::pager($total, $per, $paged);
 } elseif ($tab === 'payments') {
-    $f = array('q' => $q, 'customer' => isset($_GET['customer']) ? (int) $_GET['customer'] : 0, 'direction' => isset($_GET['direction']) ? sanitize_key($_GET['direction']) : '');
+    $f = array('q' => $q, 'customer' => isset($_GET['customer']) ? (int) $_GET['customer'] : 0, 'vendor' => isset($_GET['vendor']) ? (int) $_GET['vendor'] : 0, 'via' => isset($_GET['via']) ? (int) $_GET['via'] : 0, 'direction' => isset($_GET['direction']) ? sanitize_key($_GET['direction']) : '');
     list($rows, $total) = MZC_Acc::payments($f, $paged, $per);
     echo '<form method="get" class="mzc-filter"><input type="hidden" name="page" value="mzc-acc"><input type="hidden" name="tab" value="payments"><input type="search" name="s" value="' . esc_attr($q) . '" placeholder="مشتری، فروشنده، شمارهٔ تراکنش، شرح">'
         . '<select name="direction"><option value="">دریافت و پرداخت</option><option value="in"' . selected($f['direction'], 'in', false) . '>دریافت</option><option value="out"' . selected($f['direction'], 'out', false) . '>پرداخت</option></select><button class="mzc-btn primary">اعمال</button></form>';
@@ -137,7 +137,7 @@ if ($tab === 'invoices') {
     if (!$rows) { echo '<tr><td class="empty" colspan="8">پرداختی نیست.</td></tr>'; }
     foreach ($rows as $p) {
         echo '<tr><td>' . $jd($p['at']) . '</td><td>' . ($p['direction'] === 'in' ? MZC_Admin::pill('دریافت', 'ok') : MZC_Admin::pill('پرداخت', 'warn')) . '</td><td dir="auto">' . esc_html($p['customer_name'] ?: ($p['vendor_name'] ?: (string) $p['category'])) . '</td>'
-            . '<td>' . esc_html(MZC_Acc::$methods[$p['method']] . ($p['cheque_no'] ? ' ' . $p['cheque_no'] . ' (' . MZC_Acc::$cheque_statuses[$p['cheque_status']] . ')' : '')) . '</td><td dir="auto">' . esc_html((string) $p['account']) . '</td><td class="n">' . $money($p['amount']) . '</td>'
+            . '<td>' . esc_html(MZC_Acc::$methods[$p['method']] . ($p['cheque_no'] ? ' ' . $p['cheque_no'] . ' (' . MZC_Acc::$cheque_statuses[$p['cheque_status']] . ')' : '')) . '</td><td dir="auto">' . esc_html($p['via_name'] ? 'به حساب «' . $p['via_name'] . '» ' . $p['via_account'] : (string) $p['account']) . '</td><td class="n">' . $money($p['amount']) . '</td>'
             . '<td>' . ($p['invoice_id'] ? '<a href="' . esc_url(MZC_Admin::url('mzc-acc', array('view' => (int) $p['invoice_id']))) . '" class="num">' . esc_html((string) $p['invoice_no']) . '</a>' : '') . '</td>'
             . '<td>' . (current_user_can('manage_options') ? '<a class="mzc-btn sm danger" href="' . esc_url(MZC_Admin::post_url('payment_delete', array('id' => (int) $p['id']))) . '" onclick="return confirm(\'این پرداخت پاک شود؟\')">پاک</a>' : '') . '</td></tr>';
     }
