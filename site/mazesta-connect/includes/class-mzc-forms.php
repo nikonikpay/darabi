@@ -9,7 +9,7 @@ if (!defined('ABSPATH')) { exit; }
 final class MZC_Forms
 {
     const MAX = 60, SIZE = 60000, TOTAL = 900000;   // a row of `meta` holds 64 KB, and every person's settings answer carries all of them
-    private static $kinds = array('invoice', 'assembly', 'receipt', 'label', 'case', 'addr', 'payment', 'purchase', 'account', 'ship');
+    private static $kinds = array('invoice', 'assembly', 'receipt', 'label', 'case', 'addr', 'payment', 'purchase', 'account', 'ship', 'product');
     private static $blocks = array('field', 'text', 'image', 'logo', 'line', 'space', 'qr', 'seller', 'party', 'items', 'totals', 'pays', 'notes', 'signs', 'lines');
 
     public static function boot() { add_action('rest_api_init', array(__CLASS__, 'routes')); }
@@ -40,7 +40,7 @@ final class MZC_Forms
         if (isset($b['k']) && ($x = self::key($b['k'])) !== '') { $o['k'] = $x; }
         foreach (array('c', 'bg') as $k) { if (isset($b[$k]) && ($x = self::color($b[$k])) !== '') { $o[$k] = $x; } }
         foreach (array('label' => 120, 'text' => 3000) as $k => $max) { if (isset($b[$k]) && is_string($b[$k])) { $o[$k] = self::text($b[$k], $max); } }
-        foreach (array('size' => array(0.5, 6), 'h' => array(1, 200)) as $k => $r) { if (isset($b[$k]) && is_numeric($b[$k])) { $o[$k] = self::num($b[$k], $r[0], $r[1], 1); } }
+        foreach (array('size' => array(0.5, 6), 'h' => array(0.2, 200)) as $k => $r) { if (isset($b[$k]) && is_numeric($b[$k])) { $o[$k] = self::num($b[$k], $r[0], $r[1], 1); } }
         foreach (array('b', 'bd', 'nolabel', 'stack', 'nopays', 'nosub') as $k) { if (!empty($b[$k])) { $o[$k] = 1; } }
         if (isset($b['a']) && in_array($b['a'], array('center', 'end'), true)) { $o['a'] = $b['a']; }
         if (isset($b['src']) && is_string($b['src']) && preg_match('~^data:image/(png|jpeg);base64,[A-Za-z0-9+/]+=*$~D', $b['src'])) { $o['src'] = $b['src']; }
@@ -102,7 +102,8 @@ final class MZC_Forms
                 $old = self::stored($db, $id); if (!$old) { return MZC_Api::fail('این فرم پاک شده است؛ می‌توانید آن را به‌عنوان فرم تازه ذخیره کنید.', 404); }
                 if ($old['updated'] !== $was) { return MZC_Api::fail('این فرم را «' . $old['by'] . '» در این فاصله تغییر داده است.', 409, array('form' => $old)); }
             } elseif (count($all) >= self::MAX) { return MZC_Api::fail('بیشتر از ' . self::MAX . ' فرم نمی‌شود ساخت؛ فرم‌های بی‌استفاده را پاک کنید.'); }
-            $u = $a['user']; $f = array('id' => $id ?: $top + 1) + $f + array('updated' => uniqid('', true), 'by' => mb_substr($u->display_name !== '' ? $u->display_name : $u->user_login, 0, 80));
+            // the number of a deleted form is not given out again: a PC may still remember it as its last template
+            $u = $a['user']; $f = array('id' => $id ?: max($top + 1, time())) + $f + array('updated' => uniqid('', true), 'by' => mb_substr($u->display_name !== '' ? $u->display_name : $u->user_login, 0, 80));
             $v = wp_json_encode($f, JSON_UNESCAPED_UNICODE);
             if (strlen($v) > self::SIZE) { return MZC_Api::fail('فرم بزرگ‌تر از اندازهٔ مجاز است؛ تصویرهایش را کوچک‌تر یا کمتر کنید.'); }
             if ($size + strlen($v) > self::TOTAL) { return MZC_Api::fail('جای فرم‌ها پر شده است؛ فرم‌های بی‌استفاده یا تصویردار را پاک کنید.'); }
