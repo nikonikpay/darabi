@@ -16,7 +16,7 @@ internal static class Installer
     /// <summary>The theme the app was in, when this user has used it; the installer opens in it (dark for anyone else).</summary>
     public static bool EarlierLight()
     {
-        try { return System.Text.RegularExpressions.Regex.IsMatch(File.ReadAllText(Path.Combine(ProfileRoot, "Data", "appconfig.json")), "\"appLight\"\\s*:\\s*true", System.Text.RegularExpressions.RegexOptions.IgnoreCase); }
+        try { return System.Text.RegularExpressions.Regex.IsMatch(File.ReadAllText(Path.Combine(ProfileRoot, "Data", "config", "appconfig.json")), "\"appLight\"\\s*:\\s*true", System.Text.RegularExpressions.RegexOptions.IgnoreCase); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
     }
     public static string ProfileRoot => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Mazesta Test");
