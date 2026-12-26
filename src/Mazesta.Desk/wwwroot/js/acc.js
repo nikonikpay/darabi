@@ -208,7 +208,7 @@ async function paymentDialog(o) {
     const cat = text('category', old ? old.category : '', { list: 'expl', placeholder: 'اجاره، حقوق، …' }), expl = h('datalist', { id: 'expl' }, (A().expenses || []).map(x => h('option', { value: x })));
     const amount = text('amount', old ? old.amount : (inv ? Math.max(0, inv.total - inv.paid) : ''), { dir: 'ltr', required: true, autofocus: true }), amountWords = moneyInput(amount);
     // which invoice the customer's money is for: without it the invoice stays unpaid though the account is right
-    const forInv = h('select', { name: 'invoice_id' }), forBox = field('بابت کدام فاکتور', forInv); let bills = [], asked = 0, filled = '';
+    const forInv = h('select', { name: 'invoice_id' }), forBox = field('بابت کدام فاکتور', forInv); let bills = [], asked = 0, filled = '', turned = false;
     const loadInvoices = async c => {
       const turn = ++asked, keep = old && c && c.id === old.customer_id ? old.invoice_id : 0; bills = []; filled = '';
       const draw = () => clear(forInv).append(h('option', { value: 0 }, 'هیچ‌کدام (علی‌الحساب)'), ...(keep && !bills.some(v => v.id === keep) ? [h('option', { value: keep, selected: true }, 'فاکتور ' + (old.invoice_no || keep))] : []),
@@ -220,7 +220,9 @@ async function paymentDialog(o) {
       bills = list.filter(settled).sort((a, b2) => !a.remaining - !b2.remaining); draw();   // the open ones first
     };
     forInv.addEventListener('change', () => {   // a new payment takes what is left of the chosen invoice, unless a sum was typed
-      const v = bills.find(x => x.id === +forInv.value); if (old || (amount.value && amount.value !== filled)) return;
+      const v = bills.find(x => x.id === +forInv.value), back = !!v && v.kind === 'return'; if (old) return;
+      if (back ? dir.value === 'in' : turned) { dir.value = back ? 'out' : 'in'; turned = back; dir.dispatchEvent(new Event('change')); }   // a return is settled by giving money back
+      if (amount.value && amount.value !== filled) return;
       amount.value = v && v.remaining > 0 && (v.kind === 'sale') === (dir.value === 'in') ? v.remaining : ''; amount.dispatchEvent(new Event('input')); filled = amount.value;
     });
     const method = select('method', A().methods, old ? old.method : 'cash'), account = accountSelect('account', old ? old.account : '');
