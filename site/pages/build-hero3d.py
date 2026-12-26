@@ -15,7 +15,9 @@ assert a == 1 and b == 1 and c == 2 and 'import(' not in js, 'model3d.js changed
 glue = r'''
 // The banner: the model in place of the flat drawing, which stays where WebGL2 is not there.
 const root = document.getElementById("mzt"), host = document.getElementById("mzt-home");
-if (root && host && document.createElement("canvas").getContext("webgl2", { failIfMajorPerformanceCaveat: true })) {
+// The site's cache plugin defers scripts and can run this one first, so it waits for the page's own drawing before replacing it.
+const boot = (tries) => {
+  if (!host.querySelector(".led")) { if (tries) setTimeout(boot, 100, tries - 1); return; }
   const TAGS = [["cpu", "CPU", "58,2,0", "°C", "l", 6], ["gpu", "GPU", "71,1,0", "°C", "l", 40], ["storage", "SSD", "41,0,0", "°C", "l", 74], ["ram", "RAM", "18.4,.2,1", "GB", "r", 6], ["fans", "FAN", "920,15,0", "RPM", "r", 74]];
   const NS = "http://www.w3.org/2000/svg", SVG = ["svg", "line", "circle"];
   const make = (tag, attrs, into) => { const e = SVG.includes(tag) ? document.createElementNS(NS, tag) : document.createElement(tag); for (const k in attrs) e.setAttribute(k, attrs[k]); into.append(e); return e; };
@@ -38,7 +40,8 @@ if (root && host && document.createElement("canvas").getContext("webgl2", { fail
   model3d(stage, "pc", { modules: 4, colors, onFrame: place, onPick: (p) => document.getElementById(GO[p])?.scrollIntoView({ behavior: "smooth" }) });
   stage.desk(["keyboard", "mouse"]);
   stage.firstChild.style.touchAction = "pan-y";   // a finger moving up or down scrolls the page; sideways turns the model
-}
+};
+if (root && host && document.createElement("canvas").getContext("webgl2", { failIfMajorPerformanceCaveat: true })) boot(200);
 '''
 src = base64.b64encode(('(() => {\n' + js + glue + '})();\n').encode()).decode()
 tag = f'<script id="mzt-3d" src="data:text/javascript;base64,{src}"></script>'
