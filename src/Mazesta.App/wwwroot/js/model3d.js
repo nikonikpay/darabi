@@ -1,6 +1,7 @@
 // The 3D part pictures, drawn with WebGL2 from local geometry (no library, no image): bevelled solids, metal and plastic lit by a small studio
 // (soft boxes, one key light with a real shadow), glowing light strips, printed labels. Drag to turn, double-click to stand back up. A picture is an
-// illustration of its kind of part, never a brand or model; only the processor's own name and the memory's are written on them. Drawing stops while
+// illustration of its kind of part, never a model; what is written on one is what this machine
+// says of itself: the processor's name, the memory's, and on a laptop its maker's. Drawing stops while
 // the page is hidden or off screen, while a benchmark runs and with reduced motion (one still frame), and ends when its card leaves the page.
 import { t as word } from "./i18n.js";
 
@@ -15,12 +16,14 @@ const turn = (ax, a) => { const c = Math.cos(a), s = Math.sin(a); return ax === 
 const dir = (m, p) => [0, 1, 2].map((r) => m[r] * p[0] + m[4 + r] * p[1] + m[8 + r] * p[2]);
 const apply = (m, p) => dir(m, p).map((v, r) => v + m[12 + r]);
 const apply4 = (m, p) => [0, 1, 2, 3].map((r) => m[r] * p[0] + m[4 + r] * p[1] + m[8 + r] * p[2] + m[12 + r]);
+// the way back out of a place that only turns and moves
+const unmove = (m) => { const r = [m[0], m[4], m[8], 0, m[1], m[5], m[9], 0, m[2], m[6], m[10], 0, 0, 0, 0, 1], o = dir(r, [m[12], m[13], m[14]]); return [...r.slice(0, 12), -o[0], -o[1], -o[2], 1]; };
 const unit = (v) => { const l = Math.hypot(...v) || 1; return v.map((x) => x / l); };
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const sub = (a, b) => a.map((x, i) => x - b[i]);
 const ID = size(1), TAU = Math.PI * 2;
 
-// Materials: [metalness, roughness]. Kinds: 0 solid, 1 light strip (u = place on the strip), 2 printed (atlas), 3 lamp of its own colour, 5 floor shadow, 7 brushed, 8 turned (a disk's platter).
+// Materials: [metalness, roughness]. Kinds: 0 solid, 1 light strip (u = place on the strip), 2 printed (atlas), 3 lamp of its own colour, 4 lit screen (atlas), 5 floor shadow, 7 brushed, 8 turned (a disk's platter).
 const PLASTIC = [0, .5], SATIN = [.35, .42], METAL = [1, .3], DULL = [1, .5], GOLD = [1, .26], RUBBER = [0, .85], BOARD = [.1, .48];
 const C = { black: 0x0f1115, ink: 0x1b1f24, dark: 0x2b3037, mid: 0x474e57, steel: 0x9aa2a9, silver: 0xc9cdd0, white: 0xe9e7e0, gold: 0xe7b24a, copper: 0xc77b4a, pcb: 0x1a1f25, yellow: 0xffd533 };
 const FLOATS = 15;   // place 3, normal 3, colour 3, metalness, roughness, kind, part, u, v
@@ -41,7 +44,8 @@ function builder() {
     data, rotors, parts,
     at(T, f) { const keep = M; M = mul(M, T); f(); M = keep; },
     as(k, f) { const keep = kind; kind = k; f(); kind = keep; },
-    part(name, f) { const keep = partId; partId = parts.size + 1; const from = data.length; f(); parts.set(name, { id: partId, from, to: data.length }); partId = keep; },
+    // T: the place the part is built in; it is picked by its box there, so a leaning lid is picked where it is. pad: room round a part too small to hit.
+    part(name, f, pad = 0) { const keep = partId; partId = parts.size + 1; const from = data.length; f(); parts.set(name, { id: partId, from, to: data.length, T: M, pad }); partId = keep; },
     // what is built inside turns round the z axis of the current place
     rotor(speed, f) { const from = data.length / FLOATS; f(); rotors.push({ from, count: data.length / FLOATS - from, o: apply(M, [0, 0, 0]), ax: unit(dir(M, [0, 0, 1])), speed }); },
     box(x, y, z, w, h, d, col, mat = PLASTIC, r = Math.min(.035, Math.min(w, h, d) * .22)) {
@@ -88,7 +92,7 @@ function builder() {
         quad([[...p, z - d / 2], [...q, z - d / 2], [...q, z + d / 2], [...p, z + d / 2]], [n], c, mat); });
     },
     // a printed piece: region [u0,v0,u1,v1] of the atlas, over a base colour
-    print(x, y, z, w, h, reg, col = C.ink, mat = PLASTIC) { b.as(2, () => quad([[x - w / 2, y - h / 2, z], [x + w / 2, y - h / 2, z], [x + w / 2, y + h / 2, z], [x - w / 2, y + h / 2, z]], [[0, 0, 1]], lin(col), mat, [[reg[0], reg[3]], [reg[2], reg[3]], [reg[2], reg[1]], [reg[0], reg[1]]])); },
+    print(x, y, z, w, h, reg, col = C.ink, mat = PLASTIC, k = 2) { b.as(k, () => quad([[x - w / 2, y - h / 2, z], [x + w / 2, y - h / 2, z], [x + w / 2, y + h / 2, z], [x - w / 2, y + h / 2, z]], [[0, 0, 1]], lin(col), mat, [[reg[0], reg[3]], [reg[2], reg[3]], [reg[2], reg[1]], [reg[0], reg[1]]])); },
     // piece i of n of the light strip
     glow(i, n, x, y, z, w, h, d) { const f = data.length; b.as(1, () => b.box(x, y, z, w, h, d, 0xffffff, PLASTIC, 0)); for (let k = f; k < data.length; k += FLOATS) [data[k + 13], data[k + 14]] = [(i + .5) / n, (b.lane + .5) / LANES]; },
     lamp(x, y, z, w, h, d, col) { b.as(3, () => b.box(x, y, z, w, h, d, col, PLASTIC, Math.min(w, h, d) * .3)); },
@@ -320,7 +324,67 @@ function mouse(b) {
   for (const s of [-1, 1]) for (let i = 0; i < 8; i++) { const v = .16 + i * .095; b.glow((s < 0 ? 2 : 10) + i, 18, s * half(v), .075, L * (v - .5), .035, .05, L * .098); }
 }
 
+// An open laptop: every part that has a check of its own can be picked. Its keyboard's lights are the same sheet as the desk keyboard's; bar: it has lights that are not keys, shown along its front edge.
+const TOPS = [["Esc", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12", "Del", "\u23fb"], ["`", ..."1234567890-=", "\u232b*2"], ["Tab*1.5", ..."QWERTYUIOP[]", "\\*1.5"], ["Caps*1.75", ..."ASDFGHJKL;'", "Enter*2.25"],
+  ["Shift*2.25", ..."ZXCVBNM,./", "Shift*2.75"], ["Ctrl*1.25", "Fn", "\u229e", "Alt*1.25", "*5.5", "Alt", "Ctrl", "\u25c0", "\u25b2|\u25bc", "\u25b6"]].map((row) => { let x = 0; return row.map((k) => { const [word, w = 1] = k.length > 1 ? k.split("*") : [k], key = { word, x, w: +w }; x += +w; return key; }); });   // 15 keys wide
+const LID = { screen: [0, 0, .8125, .5078], keys: [0, .51, .8789, .8615], name: [0, .875, .5, 1] };   // places on its own printed atlas
+const rounded = (w, h, r) => [[1, 1, 0], [-1, 1, 1], [-1, -1, 2], [1, -1, 3]].flatMap(([x, y, q]) => Array.from({ length: 7 }, (_, i) => { const t = (q + i / 6) * Math.PI / 2; return [x * (w / 2 - r) + r * Math.cos(t), y * (h / 2 - r) + r * Math.sin(t)]; }));
+function laptop(b, bar) {
+  const W = 5.7, D = 3.86, T = .17, top = T / 2, shell = 0x8d9299, alu = [1, .38], u = .3, y0 = D / 2 - .44;
+  const plate = (w, h, r, z, d, col, mat) => { b.slab(rounded(w, h, r), z, d, col, mat); b.slab(rounded(w - .035, h - .035, r - .015), z, d + .022, col, mat); };   // the smaller one makes the bevel
+  b.at(turn("x", -Math.PI / 2), () => {   // the body from above: x to the right, y to the hinge, z up
+    b.part("body", () => {
+      plate(W, D, .2, 0, T, shell, alu); b.slab(rounded(W - .24, D - .24, .2), -top - .03, .06, C.dark, [.6, .5]);
+      for (const x of [-1, 1]) for (const y of [-1, 1]) b.box(x * 2.3, y * 1.55, -top - .08, .7, .1, .05, C.black, RUBBER, .02);
+      b.at(move(0, y0 - 2.81 * u, 0), () => b.slab(rounded(15 * u + .1, 5.62 * u + .1, .07), top + .006, .014, C.black, [0, .6])); b.box(0, -D / 2, top - .01, .9, .05, .045, C.dark, SATIN, .012);
+      if (bar) { b.lane = LANE.under; for (let j = 0; j < 44; j++) b.glow(j, 44, (j - 21.5) * .118, -D / 2 - .004, -.01, .118, .012, .03); }
+    });
+    b.part("keyboard", () => { b.lane = LANE.keyboard; b.box(0, y0 - 2.81 * u, top + .014, 15 * u, 5.62 * u, .004, C.black, RUBBER, 0);
+      TOPS.forEach((row, r) => { const h = (r ? 1 : .62) * u, y = y0 - (r ? r - .38 : 0) * u - h / 2;
+        for (const { x, w, word: legend } of row) { const at = (x + w / 2 - 7.5) * u, i = r * 21 + Math.min(20, Math.floor((x + w / 2) / 15 * 21)), W1 = w * u - .034, two = legend.includes("|");
+          b.glow(i, 128, at, y, top + .018, w * u - .008, h - .008, .012);
+          for (const s of two ? [1, -1] : [0]) b.box(at, y + s * h / 4, top + .042, W1, two ? h / 2 - .022 : h - .034, .036, 0x17191d, [.05, .5], .012);
+          const [U0, V0, U1, V1] = LID.keys, k = (V1 - V0) / 5.62, v = V0 + (r ? r - .38 : 0) * k, e = (U1 - U0) / 15;
+          b.print(at, y, top + .0612, W1 - .02, h - .05, [U0 + (x + .08) * e, v + .08 * k, U0 + (x + w - .08) * e, v + (h / u - .08) * k], 0x17191d, [.05, .5]); } }); });
+    b.part("touchpad", () => b.at(move(0, -1.07, 0), () => { b.slab(rounded(2.26, 1.42, .09), top + .006, .014, C.dark, SATIN); b.slab(rounded(2.23, 1.39, .08), top + .009, .014, 0x9a9fa6, [.85, .3]); }));
+    for (const s of [-1, 1]) b.part(s < 0 ? "speakerl" : "speakerr", () => { for (let i = 0; i < 5; i++) for (let j = 0; j < 30; j++) b.cyl(s * 2.57 + (i - 2) * .052, y0 - .03 - j * .057, top + .011, .015, .003, C.black, RUBBER, 8, 0); }, .03);
+    b.part("fans", () => { for (let i = 0; i < 74; i++) if (i < 33 || i > 40) b.box((i - 36.5) * .062, D / 2 - .29, top + .011, .032, .15, .004, C.black, RUBBER, 0);
+      for (const s of [-1, 1]) for (let i = 0; i < 22; i++) b.box(s * (.75 + i * .075), D / 2, -.005, .045, .02, .09, C.black, RUBBER, 0); }, .01);
+    // the sockets on the two sides
+    const port = (s, y, w, h, tongue = C.black) => { b.box(s * W / 2, y, -.005, .024, w + .03, h + .026, C.steel, METAL, .008); b.box(s * (W / 2 + .008), y, -.005, .016, w, h, C.black, PLASTIC, 0); b.box(s * (W / 2 + .013), y, -.005 + h * .12, .01, w * .8, h * .22, tongue, PLASTIC, 0); };
+    const round = (s, y, r) => b.at(mul(move(s * W / 2, y, -.005), turn("y", s * Math.PI / 2)), () => { b.cyl(0, 0, 0, r, .03, C.steel, METAL, 20); b.cyl(0, 0, .012, r * .68, .012, C.black, PLASTIC, 20); });
+    b.part("power", () => { round(-1, 1.32, .06); b.lamp(-W / 2 - .004, 1.17, 0, .012, .035, .022, 0xf3f0e4); }, .05);
+    b.part("portsl", () => { port(-1, .72, .3, .085); port(-1, .34, .17, .05); port(-1, .06, .17, .05); }, .03);
+    b.part("portsr", () => { port(1, .86, .26, .085, 0x2a55a8); port(1, .46, .26, .085, 0x2a55a8); round(1, .14, .045); }, .03);
+  });
+  b.at(mul(move(0, top + .015, -D / 2 + .06), turn("x", -.34)), () => {   // the lid, leaning back: x to the right, y up, z to the viewer
+    const H = D, m = H / 2 + .07, cam = .07 + H - .078, sh = (W - .26) / 1.6;
+    // the hinges stand outside the lid's part: its box would reach before the screen and take its clicks
+    b.at(turn("y", Math.PI / 2), () => { for (const x of [-1.75, 1.75]) b.cyl(0, .03, x, .062, 1.1, C.dark, [1, .35], 20); });
+    b.part("lid", () => {
+      b.at(move(0, m, -.04), () => plate(W, H, .2, 0, .055, shell, alu)); b.at(move(0, m, -.002), () => b.slab(rounded(W - .05, H - .05, .18), 0, .022, 0x08090b, [0, .24]));
+      b.at(back(0, m + .15, -.0795), () => b.print(0, 0, 0, 2.5, .625, LID.name, shell, alu)); b.print(0, .225, .0095, .92, .23, LID.name, 0x08090b, [0, .24]);
+    });
+    b.part("screen", () => b.print(0, .07 + H - .15 - sh / 2, .011, W - .26, sh, LID.screen, 0x07090c, [0, .1], 4));
+    b.part("webcam", () => { b.cyl(0, cam, .012, .036, .01, 0x1c2026, [.4, .2], 20); b.cyl(0, cam, .018, .018, .006, 0x24406b, [0, .06], 16); b.box(.11, cam, .012, .016, .016, .006, C.mid, PLASTIC, 0); }, .04);
+    b.part("mic", () => { for (const s of [-1, 1]) for (const k of [0, 1]) b.box(s * (.42 + k * .05), cam, .0115, .018, .018, .003, 0x3a4048, PLASTIC, 0); }, .03);
+  });
+}
+
 // ——— printed pieces, on one 1024 px square ———
+// The laptop's own: a wallpaper, the legends of its keys and its maker's name.
+function laptopAtlas(brand, doc) {
+  const cv = doc.createElement("canvas"); cv.width = cv.height = 1024; const g = cv.getContext("2d"), W = 832, H = 520;
+  g.save(); g.beginPath(); g.rect(0, 0, W, H); g.clip();
+  const sky = g.createLinearGradient(0, 0, W, H); [[0, "#0d1b33"], [.55, "#1d3a63"], [1, "#5b4a3c"]].forEach(([k, c]) => sky.addColorStop(k, c)); g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  for (let k = 0; k < 9; k++) { const y = 210 + k * 34, f = g.createLinearGradient(0, y - 60, W, y + 120); f.addColorStop(0, `rgba(${40 + k * 10},${100 + k * 9},190,.28)`); f.addColorStop(.6, `rgba(255,${190 - k * 7},70,${.1 + k * .035})`); f.addColorStop(1, "rgba(255,213,51,.5)"); g.fillStyle = f;
+    g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W; x += 8) g.lineTo(x, y + Math.sin(x * .0068 + k * .55) * (62 - k * 3) - x * (.16 - k * .012)); g.lineTo(W, H); g.fill(); }
+  g.fillStyle = "rgba(10,14,22,.62)"; g.fillRect(0, H - 34, W, 34); for (let i = 0; i < 7; i++) { g.fillStyle = i ? "rgba(233,235,236,.5)" : "#ffd533"; g.beginPath(); g.roundRect(W / 2 - 98 + i * 30, H - 26, 18, 18, 5); g.fill(); }
+  g.restore(); g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "rgba(238,240,242,.92)";
+  const e = 60, y0 = LID.keys[1] * 1024; TOPS.forEach((row, r) => { for (const { x, w, word: s } of row) s.split("|").forEach((c, i, all) => { g.font = `600 ${all.length > 1 || r === 0 ? 17 : s.length > 1 ? 18 : 27}px Archivo, "Segoe UI Symbol", Arial`; g.fillText(c, (x + w / 2) * e, y0 + (r ? r - .38 + .52 : .32) * e * .998 + (all.length > 1 ? (i - .5) * 30 : 0)); }); });
+  if (brand) { g.fillStyle = "#e9ebec"; g.font = "700 88px Archivo, Arial"; g.fillText(brand, 256, 962, 480); }
+  return cv;
+}
 function atlas(kind, name, doc) {
   const cv = doc.createElement("canvas"); cv.width = cv.height = 1024; const g = cv.getContext("2d");
   // copper traces: bundles that run straight, then turn by 45 degrees, with their vias (the same drawing every time)
@@ -359,6 +423,7 @@ void main(){int k=int(T.z+.5);if(k==5){o=vec4(0.,0.,0.,lift*pow(max(0.,1.-length
  if(k==1){vec3 s=texture(strip,U).rgb;em=s*s*1.15;b=vec3(.12);}
  if(k==2){vec4 t=texture(decal,U);b=mix(b,t.rgb*t.rgb,t.a);if(me>.9)me=mix(me,.1,t.a);}
  if(k==3)em=b*1.6;
+ if(k==4){vec3 t=texture(decal,U).rgb;em=t*t*1.25;}
  if(k==7){float q=hash(vec2(floor(O.y*90.),floor(O.z*90.)));g=clamp(g+(q-.5)*.12,.1,1.);b*=.95+.1*q;}
  if(k==8){float q=atan(U.y,U.x)+.5*eye.x+W.x*.12,z=pow(abs(cos(q-.9)),18.)+.7*pow(abs(cos(q+.55)),40.);b*=.3+.75*z;b*=.96+.04*sin(length(U)*170.);}
  g=clamp(g,.06,1.);float nv=max(dot(n,V),.001),nl=max(dot(n,key),0.),s=nl>0.?shade():0.;vec3 H=normalize(V+key);float nh=max(dot(n,H),0.),vh=max(dot(V,H),0.),a=g*g,a2=a*a,d=nh*nh*(a2-1.)+1.;
@@ -373,7 +438,7 @@ precision mediump float;void main(){}`;
 
 const built = new Map();   // a model's points, kept: the same part is shown again on every visit to its page
 
-// name (the part's own), socket, ram (name on the sticks), colors(lane, seconds) (live light colours, see LANE; null = not known), modules (sticks), onPick(part), onHover(part or null), onFrame(project)
+// name (the part's own; for a laptop its maker's), socket, ram (name on the sticks), colors(lane, seconds) (live light colours, see LANE; null = not known), modules (sticks), onPick(part), onHover(part or null), onFrame(project)
 export function model3d(host, kind, { name = "", socket = "AM4", ram = "", colors = null, modules = 0, onPick = null, onHover = null, onFrame = null } = {}) {
   const doc = host.ownerDocument, canvas = doc.createElement("canvas");
   canvas.style.cssText = "width:100%;height:100%;display:block;cursor:grab;touch-action:none";
@@ -381,7 +446,7 @@ export function model3d(host, kind, { name = "", socket = "AM4", ram = "", color
   // a computer without a working graphics driver (or the software drawing setting) gets one flat still picture, never a slow software WebGL
   const gl = canvas.getContext("webgl2", { antialias: true, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true, failIfMajorPerformanceCaveat: true });
   const still = !gl || matchMedia("(prefers-reduced-motion: reduce)").matches || "still" in doc.documentElement.dataset;
-  const REST = { modem: [-.42, .5], drive: [-.36, .3], pc: [-.34, .2], ram: [-.4, .3] }[kind] || [-.36, .32], SWING = kind === "pc" ? .13 : .42, FOV = .46, SH = 1024, KEY = unit([-.42, .78, .62]);
+  const REST = { modem: [-.42, .5], drive: [-.36, .3], pc: [-.34, .2], laptop: [-.34, .5], ram: [-.4, .3] }[kind] || [-.36, .32], rig = kind === "pc" || kind === "laptop", SWING = rig ? .13 : .42, FOV = .46, SH = 1024, KEY = unit([-.42, .78, .62]);
   let [a, tilt] = REST, zoom = 1, grab = false, dragged = false, stopped = false, seen = false, visible = true, hot = 0, frame = 0, timer = 0, sticks = Math.min(4, modules || 2), desk = "", mesh, dist, fitted = 0, R, PV, prog, dprog, vao, vbo, tex, strip, shadowTex, fbo, U, DU;
 
   function build() {
@@ -396,13 +461,14 @@ export function model3d(host, kind, { name = "", socket = "AM4", ram = "", color
     else if (kind === "pc") { tower(b, sticks);
       if (desk.includes("keyboard")) b.part("keyboard", () => b.at(mul(move(-.62, -3.11, 1.72), size(.94)), () => keyboard(b)));
       if (desk.includes("mouse")) b.part("mouse", () => b.at(mul(move(2.4, -3.11, 2.35), turn("y", -.12)), () => mouse(b))); }
+    else if (kind === "laptop") { laptop(b, desk.includes("bar")); if (desk.includes("mouse")) b.part("mouse", () => b.at(mul(move(3.7, -.17, .5), turn("y", -.12)), () => mouse(b))); }
     else if (kind === "drive") { b.at(mul(move(-.75, 0, 0), turn("y", .1)), () => hdd(b)); b.at(mul(move(1.35, -.02, .35), turn("y", -.12)), () => m2(b)); }
     else board(b);
-    const d = b.data, box = (from, to) => { const lo = [9, 9, 9], hi = [-9, -9, -9]; for (let i = from; i < to; i += FLOATS) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], d[i + k]); hi[k] = Math.max(hi[k], d[i + k]); } return { lo, hi }; };
-    const solid = d.length / FLOATS, { lo, hi } = box(0, d.length), mid = lo.map((v, k) => (v + hi[k]) / 2); if (desk) { mid[1] -= .42; mid[2] = .45; }   // turned round the case, and raised: what stands before it reaches lower on the picture
-    for (const p of b.parts.values()) Object.assign(p, box(p.from, p.to));
+    const d = b.data, box = (from, to, inv = ID) => { const lo = [9, 9, 9], hi = [-9, -9, -9]; for (let i = from; i < to; i += FLOATS) { const q = inv === ID ? [d[i], d[i + 1], d[i + 2]] : apply(inv, [d[i], d[i + 1], d[i + 2]]); for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], q[k]); hi[k] = Math.max(hi[k], q[k]); } } return { lo, hi }; };
+    const solid = d.length / FLOATS, { lo, hi } = box(0, d.length), mid = lo.map((v, k) => (v + hi[k]) / 2); if (desk && kind === "pc") { mid[1] -= .42; mid[2] = .45; }   // turned round the case, and raised: what stands before it reaches lower on the picture
+    for (const p of b.parts.values()) { p.inv = p.T === ID ? ID : unmove(p.T); const { lo, hi } = box(p.from, p.to, p.inv); Object.assign(p, { lo: lo.map((v) => v - p.pad), hi: hi.map((v) => v + p.pad) }); }
     // the soft shadow it stands on, after the solids
-    const fy = lo[1] - (kind === "pc" || kind === "modem" ? .02 : .3), sx = (hi[0] - lo[0]) * .78, sz = Math.max((hi[2] - lo[2]) * 1.2, 1.5);
+    const fy = lo[1] - (rig || kind === "modem" ? .02 : .3), sx = (hi[0] - lo[0]) * .78, sz = Math.max((hi[2] - lo[2]) * 1.2, 1.5);
     for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [1, 1], [-1, 1], [-1, -1]]) d.push(mid[0] + x * sx, fy, mid[2] + z * sz, 0, 1, 0, 0, 0, 0, 0, 1, 5, 0, x / 2 + .5, z / 2 + .5);
     return { data: new Float32Array(d), solid, rotors: b.rotors, parts: b.parts, mid, radius: Math.hypot(...hi.map((v, k) => v - lo[k])) / 2 };
   }
@@ -427,7 +493,7 @@ export function model3d(host, kind, { name = "", socket = "AM4", ram = "", color
     gl.bindTexture(gl.TEXTURE_2D, shadowTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, SH, SH, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, shadowTex, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    const print = () => { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlas(kind, kind === "ram" ? ram || "MEMORY" : ["cpu", "gpu"].includes(kind) ? name : "", doc)); gl.generateMipmap(gl.TEXTURE_2D); };
+    const print = () => { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, kind === "laptop" ? laptopAtlas(name, doc) : atlas(kind, kind === "ram" ? ram || "MEMORY" : ["cpu", "gpu"].includes(kind) ? name : "", doc)); gl.generateMipmap(gl.TEXTURE_2D); };
     print(); doc.fonts?.ready.then(() => { if (!stopped) { print(); draw(); } });
     const an = gl.getExtension("EXT_texture_filter_anisotropic"); if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 8);
     gl.enable(gl.DEPTH_TEST);
@@ -435,14 +501,14 @@ export function model3d(host, kind, { name = "", socket = "AM4", ram = "", color
   build();
   if ((kind === "ram" || kind === "pc") && !modules) ramModules().then((n) => { if (n > 0 && Math.min(4, n) !== sticks && !stopped) { sticks = Math.min(4, n); build(); draw(); } });
 
-  // the strips' colours now, a row for each lane: the real ones when the caller has them, else a slow run of hues (warm white in the tower)
+  // the strips' colours now, a row for each lane: the real ones when the caller has them, else a slow run of hues (warm white in the tower, dark on a laptop: its keyboard is lit only where its lights are known)
   const pixels = new Uint8Array(512 * LANES);
   function lights(t) {
     const seconds = still ? .7 : t / 1000, hue = (h, n) => { const k = (n + h / 30) % 12; return 255 * (.52 - .48 * Math.max(-1, Math.min(k - 3, 9 - k, 1))); };
-    for (let lane = 0; lane < (kind === "pc" ? LANES : 1); lane++) {
+    for (let lane = 0; lane < (rig ? LANES : 1); lane++) {
       const own = colors?.(lane, seconds)?.map((hex) => /^#[0-9a-f]{6}$/i.test(hex) ? [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) : null);
       for (let j = 0; j < 128; j++) { const q = j / 128, w = .5 + .5 * Math.sin(q * TAU + t * .0007), h = ((q * .35 + t * .00006) % 1) * 360;
-        const c = own?.[Math.floor(q * own.length)] || (kind === "pc" ? [255, 176 + 44 * w, 40 + 110 * w] : [hue(h, 0), hue(h, 8), hue(h, 4)]);
+        const c = own?.[Math.floor(q * own.length)] || (kind === "laptop" ? [0, 0, 0] : kind === "pc" ? [255, 176 + 44 * w, 40 + 110 * w] : [hue(h, 0), hue(h, 8), hue(h, 4)]);
         pixels.set([...c, 255], (lane * 128 + j) * 4); }
     }
   }
@@ -478,13 +544,13 @@ export function model3d(host, kind, { name = "", socket = "AM4", ram = "", color
     for (const [, p, c] of faces.sort((x, y) => x[0] - y[0])) { g.fillStyle = g.strokeStyle = c; g.beginPath(); p.forEach((q) => g.lineTo(q[0], q[1])); g.closePath(); g.fill(); g.stroke(); }
   }
   // where a part stands on the picture, in shares of its width and height
-  function project(part) { const p = mesh.parts.get(part); if (!p) return null; const s = apply4(PV, apply(R, [(p.lo[0] + p.hi[0]) / 2, (p.lo[1] + p.hi[1]) / 2, p.hi[2]])); return [(s[0] / s[3] + 1) / 2, (1 - s[1] / s[3]) / 2]; }
+  function project(part) { const p = mesh.parts.get(part); if (!p) return null; const s = apply4(PV, apply(mul(R, p.T), [(p.lo[0] + p.hi[0]) / 2, (p.lo[1] + p.hi[1]) / 2, p.hi[2]])); return [(s[0] / s[3] + 1) / 2, (1 - s[1] / s[3]) / 2]; }
   // the nearest part under the pointer: its ray against each part's box
   function under(e) {
     const c = canvas.getBoundingClientRect(), t = Math.tan(FOV / 2), x = (((e.clientX - c.left) / c.width) * 2 - 1) * t * c.width / c.height, y = (1 - ((e.clientY - c.top) / c.height) * 2) * t;
-    const inv = [R[0], R[4], R[8], 0, R[1], R[5], R[9], 0, R[2], R[6], R[10], 0, 0, 0, 0, 1], o = dir(inv, [-R[12], -R[13], dist / zoom - R[14]]), v = dir(inv, [x, y, -1]);
+    const inv = unmove(R), from = apply(inv, [0, 0, dist / zoom]), way = dir(inv, [x, y, -1]);
     let best = null, near = 1e9;
-    for (const [name, p] of mesh.parts) { let t0 = -1e9, t1 = 1e9; for (let k = 0; k < 3; k++) { const i = (p.lo[k] - o[k]) / v[k], j = (p.hi[k] - o[k]) / v[k]; t0 = Math.max(t0, Math.min(i, j)); t1 = Math.min(t1, Math.max(i, j)); } if (t0 > t1) continue; if (name === "board") t0 = 1e8;   // everything else sits on it, so it is picked only where nothing else is
+    for (const [name, p] of mesh.parts) { const o = apply(p.inv, from), v = dir(p.inv, way); let t0 = -1e9, t1 = 1e9; for (let k = 0; k < 3; k++) { const i = (p.lo[k] - o[k]) / v[k], j = (p.hi[k] - o[k]) / v[k]; t0 = Math.max(t0, Math.min(i, j)); t1 = Math.min(t1, Math.max(i, j)); } if (t0 > t1) continue; if (name === "board") t0 = 1e8;   // everything else sits on it, so it is picked only where nothing else is
       if (t0 < near) { near = t0; best = name; } }
     return best;
   }
@@ -504,7 +570,7 @@ export function model3d(host, kind, { name = "", socket = "AM4", ram = "", color
   // it also fires when the host leaves the page (its size becomes nothing), which ends the drawing
   const ro = new ResizeObserver(() => { if (host.isConnected) { seen = true; draw(); } else if (seen) stop(); }); ro.observe(host);
   const watch = new IntersectionObserver((es) => (visible = es[0].isIntersecting)); watch.observe(host);
-  const pace = kind === "pc" ? 50 : mesh.rotors.length ? 34 : 65;
+  const pace = rig ? 50 : mesh.rotors.length ? 34 : 65;
   // a timer between the frames, so the page is not woken at the screen's own rate; at rest it only looks again now and then
   const app = doc.getElementById("app"), resting = () => doc.hidden || !visible || !host.offsetWidth || app?.dataset.visible === "false" || app?.dataset.bench === "on" || doc.querySelector(":modal");
   function tick(t) {
@@ -513,7 +579,7 @@ export function model3d(host, kind, { name = "", socket = "AM4", ram = "", color
     timer = setTimeout(() => { frame = requestAnimationFrame(tick); }, rest ? 400 : pace - 8);
   }
   function stop() { stopped = true; clearTimeout(timer); cancelAnimationFrame(frame); ro.disconnect(); watch.disconnect(); if (gl) setTimeout(() => gl.getExtension("WEBGL_lose_context")?.loseContext(), 400); }   // after the next page is up: letting go of the card takes a moment
-  // what is on the desk before the tower: some of "keyboard" and "mouse"
+  // what is on the desk with it: some of "keyboard" and "mouse"; "bar" for a laptop with lights of its own beside the keys
   host.desk = (names) => { const now = names.join(); if (now === desk || stopped) return; desk = now; build(); draw(); };
   host.light = light; host.redraw = () => { if (still) draw(); }; tick(performance.now());
   return stop;

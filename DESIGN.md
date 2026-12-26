@@ -91,7 +91,7 @@ This file governs the web edition (`src/Mazesta.App/wwwroot`, hosted in WebView2
 `css/skin.css` lies over `app.css` and `hybrid.css` and holds the present look; its first lines are the tokens.
 
 - **Ground:** warm ink (dark) or warm cream (light), tinted alike; soft panels with 20–28px corners, controls 12px. The primary button is an off-white **key** on dark and an ink key on cream; yellow marks the choice, the main action's disc and focus, never a plane.
-- **One rich thing on a page:** the 3D computer at home, the part's own 3D model on its page (`model3d.js`). Everything round it is quiet. Models are built once per kind and kept, sleep between frames and while hidden, and are one still picture under reduced motion, `?still` or without WebGL.
+- **One rich thing on a page:** the 3D computer at home (an open laptop with its maker's name on a laptop), the part's own 3D model on its page (`model3d.js`). Everything round it is quiet. Models are built once per kind and kept, sleep between frames and while hidden, and are one still picture under reduced motion, `?still` or without WebGL.
 - **Glass** only for what floats: dialogs, menus, the tray's windows and round menu. Never for a page's own panels.
 - **Overlay:** `case-dark` and `case-light` (`OverlayRenderer.Case.cs`) wear this look; the older looks stay.
 - **Tray windows** (`Mazesta.Tray/Theme.cs`, `Popup.cs`): dark only, the same ink, key buttons and radii. They stand on Windows' blurred backdrop: a ground must be filled by GDI (`Theme.Bare`), because what GDI+ paints is opaque and shows as a patch. A window full of text boxes sets `Glassy = false`. The round menu is separate keys with nothing between them; it draws its own blur from a picture of the screen.

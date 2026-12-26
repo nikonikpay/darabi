@@ -11,6 +11,7 @@ import { box } from "../groups.js";
 import { coolerScreen } from "../cooler-screen.js";
 import { schematic, play, halt } from "../schematic.js";
 import { rigLights, plugKey } from "../rig-lights.js";
+import { rigKind, rigName, openPart } from "../laptop-parts.js";
 
 const MODEL3D = { Memory: "ram", Graphics: "gpu", Motherboard: "board", Cooler: "fan" };
 const ICON = { Motherboard: "board", Memory: "ram", Graphics: "gpu", Cooler: "fan", Strip: "strip", Keyboard: "keyboard", Mouse: "mouse", Storage: "drive", Case: "case", Other: "bolt" };
@@ -206,25 +207,25 @@ export function mount(el) {
         h("button", { class: "btn", type: "button", onclick: () => { allPreview = false; run("rgb.set", { device: -1, color: "" }); } }, t("Rgb_OffAll"))),
       h("p", { class: "note" }, t("Rgb_Effect_Note"))),
       h("div", { class: "rgb-stage" }, tower, overview, h("p", { class: "note rgb-led-hint" }, t("Rgb_Drawing_Note")))));
-    if (!tower.firstChild) model3d(tower, "pc", { colors: (lane, seconds) => rig(lane, seconds), onPick: (part) => { const key = rig.of(part); if (key) select(key); } });
+    if (!tower.firstChild) model3d(tower, rigKind(), { name: rigName(), colors: (lane, seconds) => rig(lane, seconds), onPick: (part) => { const key = rig.of(part); if (key) select(key); else openPart(part); } });
     sync(); paintOverview();
   }
 
   // The whole set on one stage: the home page's 3D computer with the lights of the parts inside it, a keyboard and a mouse before it, and what has no place there (a strip) drawn small below.
   // A click opens the part. Each plays the look it was given; a change in the set's controls plays on all of them before it is applied.
   const overview = h("div", { class: "rgb-overview" }), tower = h("div", { class: "rgb-tower" });
-  let rig = rigLights(null);
+  const laptop = rigKind() === "laptop"; let rig = rigLights(null);
   let minis = [], allPreview = false;
   function drawOverview(s) {
     for (const m of minis) halt(m.drawing);
-    const inside = rigLights(s.devices).keys; tower.hidden = !inside.size;
+    const inside = rigLights(s.devices, null, laptop).keys; tower.hidden = !inside.size;
     minis = s.devices.map((d, i) => ({ d, i })).filter(({ d }) => !inside.has(d.key)).map(({ d, i }) => ({ d, i, drawing: schematic(d, { fans: fansOf(d) }) }));
     overview.replaceChildren(...minis.map(({ d, i, drawing }) => h("button", { type: "button", class: "rgb-mini", onclick: () => select(d.key) }, drawing.el, h("span", {}, partName(s.devices, i)))));
     paintOverview();
   }
   function paintOverview() {
     const tried = allPreview && allStudio && allSt.own === "" ? { fx: allSt.fx, colors: allStudio.colors(), speed: allSpeed.value(), bright: allSt.fx === "Static" ? 100 : allBright.value(), back: back(allSt.dir) } : null;
-    rig = rigLights(state?.devices, tried); tower.desk?.(rig.desk); tower.redraw?.();
+    rig = rigLights(state?.devices, tried, laptop); tower.desk?.(rig.desk); tower.redraw?.();
     for (const { d, drawing } of minis) { const lk = tried || d.shown; if (lk) play(drawing, lk); else { halt(drawing); drawing.set(d.colors); } }
   }
 

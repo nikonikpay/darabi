@@ -270,6 +270,7 @@ const demoGame = () => ({ on: gameOn, busy: false, held: gameOn ? GAME.filter((x
   services: GAME.map((x) => ({ ...x, note: strings[`GameBoost_Svc_${x.name}`], running: x.present ? (gameOn && x.chosen && x.name !== "DoSvc" ? false : x.running) : null, disabled: x.present ? gameOn && x.chosen && x.name !== "DoSvc" : null, error: null })) });
 
 // Lights and fans, as an OpenRGB with a RAM kit, a graphics card and a board with two addressable headers, and a board with three fan outputs, would answer.
+const DEMO_LAPTOP = ((q) => q.has("laptop") ? { brand: q.get("laptop") || null } : null)(new URLSearchParams(location.search));   // ?laptop=ASUS
 let rgbOn = false, rgbMakers = [], fanSet = {}, fanProfile = "auto"; const fanCustom = [];
 const rgbMode = (i, name, color, speed = false, bright = false) => ({ index: i, name, color, speed, brightness: bright, speedNow: 60, brightnessNow: 100 });
 const RGB_DEVICES = () => [
@@ -288,7 +289,7 @@ const RGB_DEVICES = () => [
 ];
 const rgbLooks = new Map(); let rgbReport = false; const shieldMenu = { firewall: true, antivirus: true }; const shieldState = { fwOn: false, avStopped: false };
 const PALETTES = [["sunset", ["#ff512f", "#f09819", "#dd2476"]], ["fire", ["#ff0000", "#ff7a00", "#ffd400"]], ["ocean", ["#00e5ff", "#0072ff", "#0a2fff"]], ["ice", ["#e0f7ff", "#00b4ff", "#2979ff"]], ["forest", ["#00e676", "#00a651", "#b8e000"]], ["aurora", ["#00e676", "#00e5ff", "#8e44ff"]], ["neon", ["#ff00cc", "#3333ff", "#00f0ff"]], ["candy", ["#ff2bd6", "#ffd1f0", "#8ee8ff"]], ["royal", ["#8e44ff", "#2979ff", "#ffd400"]], ["lava", ["#ff0000", "#7a00ff", "#ff7a00"]]].map(([id, colors]) => ({ id, colors }));
-const rgbState = (error = null) => ({ found: true, connected: rgbOn, error, makers: rgbMakers, running: rgbOn ? [] : ["ASUS Armoury Crate / Aura", "Corsair iCUE"], modeNames: rgbOn ? ["Direct", "Comet", "Meteor"] : [], effects: ["Static", "Flow", "Breathing", "Rainbow", "Cycle", "Flash", "Random", "Chase", "Music", "Screen"], report: rgbOn && rgbReport ? { effect: "Rainbow", native: 2, simulated: 2, skipped: [] } : null, palettes: PALETTES, devices: rgbOn ? RGB_DEVICES().map((d) => ({ ...d, key: `${d.vendor}|${d.name}|${d.location}`, perLed: d.leds > 0, shown: rgbLooks.get(d.index) ?? rgbLooks.get(-1) ?? null })) : [] });
+const rgbState = (error = null) => ({ found: true, connected: rgbOn, error, makers: rgbMakers, running: rgbOn ? [] : ["ASUS Armoury Crate / Aura", "Corsair iCUE"], modeNames: rgbOn ? ["Direct", "Comet", "Meteor"] : [], effects: ["Static", "Flow", "Breathing", "Rainbow", "Cycle", "Flash", "Random", "Chase", "Music", "Screen"], report: rgbOn && rgbReport ? { effect: "Rainbow", native: 2, simulated: 2, skipped: [] } : null, palettes: PALETTES, devices: rgbOn ? RGB_DEVICES().map((d) => ({ ...d, builtIn: !!DEMO_LAPTOP && d.kind === "Keyboard", key: `${d.vendor}|${d.name}|${d.location}`, perLed: d.leds > 0, shown: rgbLooks.get(d.index) ?? rgbLooks.get(-1) ?? null })) : [] });
 const FAN_NAMES = [["CPU Fan", 1180], ["Chassis Fan #1", 760], ["Chassis Fan #2", 690]];
 const fansState = () => ({ supported: true, error: null, floor: 20, pumpFloor: 60, guard: 85, cpu: 54, gpu: 61, profile: fanProfile, profiles: { builtin: ["auto", "silent", "standard", "performance", "full"], custom: fanCustom },
   presets: { silent: [[30, 20], [50, 25], [65, 40], [75, 65], [85, 100]], standard: [[30, 30], [50, 40], [65, 60], [75, 80], [85, 100]], performance: [[30, 45], [45, 60], [60, 80], [70, 100]], full: [[20, 100], [100, 100]] },
@@ -310,7 +311,7 @@ export async function call(m, p, emit) {
   if (!started) { started = true; seed(); setTimeout(snapshot, 50); setInterval(() => { snapshot(); frames(emit); }, 2000); }
   if (m.startsWith("overlay.")) return overlay(m, p, HW, strings, emit);
   switch (m) {
-    case "app.boot": return { language: "fa", rtl: true, strings, version: "demo", staff: !new URLSearchParams(location.search).has("client"), serviceNumber: "S-1405-0042", interval: 2, paused: false,
+    case "app.boot": return { language: "fa", rtl: true, strings, version: "demo", laptop: DEMO_LAPTOP, staff: !new URLSearchParams(location.search).has("client"), serviceNumber: "S-1405-0042", interval: 2, paused: false,
       contact: { sales: "09197588700", support: "09197588701", office: "021-41139", email: "info@dfmrendering.com", hours: "Contact_Hours", address: "Contact_Address", postcode: "1571837738" },
       provider: { state: "Ready", text: strings.Status_Provider_Ready.replace("{0}", "۴۱۲"), count: 412 }, banner: null,
       units: { Celsius: "°C", MegaHertz: "MHz", Percent: "%", Volt: "V", Ampere: "A", Watt: "W", WattHour: "Wh", Rpm: "RPM", Gigabyte: "GB", Megabyte: "MB", BytesPerSecond: "B/s", Seconds: "s", Hertz: "Hz", None: "" } };

@@ -27,8 +27,9 @@ export function mouseSpots(n) {
 }
 
 /// devices: as rgb.look and rgb.state give them; over: a look being tried on all of them, before it is applied. The answer is model3d's colors(); without devices it says null, "not known".
-/// Its desk: which of the keyboard and the mouse there are. Its keys: the devices that are wholly on the picture; its of(part): the key of the device a clicked part is.
-export function rigLights(devices, over = null) {
+/// laptop: the picture is a laptop: only its own keyboard and a mouse beside it have a place there.
+/// Its desk: which of the keyboard and the mouse there are ("bar": the laptop has lights beside its keys). Its keys: the devices that are wholly on the picture; its of(part): the key of the device a clicked part is.
+export function rigLights(devices, over = null, laptop = false) {
   if (!devices?.length) return Object.assign(() => null, { desk: [], keys: new Set(), of: () => null });
   // the separate lines of a device, as RgbDevice.Runs(): a header is a line of its own, fixed zones that follow one another are one
   const parts = devices.map((d) => {
@@ -41,11 +42,13 @@ export function rigLights(devices, over = null) {
   const heads = parts.filter((p) => p.d.kind === "Motherboard").flatMap((p) => p.spans.filter((s) => isFan(p.d, s.z)).map((s) => ({ p, spans: [s] })));
   const fans = heads.length ? heads : [...coolers.slice(1), ...of("Case")].map(whole);   // a fan hub is listed as a cooler
   const lanes = [];
+  if (!laptop) {
   lanes[LANE.board] = board && { p: board, spans: board.spans.filter((s) => !s.z.resizable) };
   for (let i = 0; i < 4; i++) lanes[LANE.ram + i] = whole(ram.length === 1 ? ram[0] : ram[i]);   // one entry for the memory is the whole kit
   lanes[LANE.cpu] = whole(coolers[0]); lanes[LANE.gpu] = whole(of("Graphics")[0]);
   for (let i = 0; i < 3; i++) lanes[LANE.fans + i] = fans[i % (fans.length || 1)];
-  const kb = of("Keyboard")[0], ms = of("Mouse")[0];
+  }
+  const kb = of("Keyboard").find((p) => !laptop || p.d.builtIn), ms = of("Mouse")[0];
   if (kb) { const { keys, under } = keySheet(kb.d); lanes[LANE.keyboard] = { ...whole(kb), lay: keys }; lanes[LANE.under] = { ...whole(kb), lay: under }; }
   if (ms) lanes[LANE.mouse] = { ...whole(ms), lay: mouseSpots(ms.d.leds) };
   const shown = lanes.filter(Boolean).flatMap((l) => l.spans.map((s) => s.z));
@@ -55,5 +58,5 @@ export function rigLights(devices, over = null) {
     if (look && on.p.when !== seconds) { on.p.when = seconds; on.p.out = frame(look, seconds, on.p.spans, on.p.d.leds); }
     const all = look ? on.p.out : on.p.d.colors; if (on.lay) return on.lay.map((i) => all[i] || "#000000");
     const cs = on.spans.flatMap(({ from, n }) => all.slice(from, from + n)); return cs.length ? cs : [all[0] || "#000000"];
-  }, { keys, desk: [kb && "keyboard", ms && "mouse"].filter(Boolean), of: (part) => lanes[LANE[part]]?.p.d.key });
+  }, { keys, desk: [kb && "keyboard", ms && "mouse", laptop && kb && lanes[LANE.under].lay[0] >= 0 && "bar"].filter(Boolean), of: (part) => lanes[LANE[part]]?.p.d.key });
 }
