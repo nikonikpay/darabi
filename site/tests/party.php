@@ -29,6 +29,8 @@ ok('found by the holder\'s name', array_column(call('GET', 'staff/payments?q=' .
 ok('among those who owe', in_array($holder, array_column(MZC_Acc::debtors(5000), 'customer_id'), true));
 ok('the customer\'s own page is as it was', MZC_Acc::portal_payments($holder)['balance'] === 0 && !MZC_Acc::portal_payments($holder)['rows']);
 
+ok('a cheque never goes to someone else\'s account (it could bounce there unseen)', is_string(MZC_Acc::save_payment(0, array('direction' => 'in', 'amount' => 5, 'method' => 'cheque', 'customer_id' => $payer, 'via_id' => $vid, 'cheque' => array('no' => '1', 'due_at' => '2026-12-30')), $uid)));
+
 // what we bought from them and paid them is set off against it
 $db->insert($t('purchases'), array('vendor_id' => $vid, 'invoice_no' => "P$n", 'bought_at' => '2026-12-25', 'created' => gmdate('Y-m-d H:i:s'), 'updated' => gmdate('Y-m-d H:i:s'))); $pu = (int) $db->insert_id;
 $db->insert($t('purchase_items'), array('purchase_id' => $pu, 'product_id' => 0, 'qty' => 2, 'unit_cost' => 20000000)); ok('a purchase is written', $pu && $db->insert_id, $db->last_error);
