@@ -72,6 +72,7 @@ async function meChanged() {
   if (!S.me) return;
   try { S.me = await GET('staff/me'); S.cfg = await GET('staff/config'); }
   catch (e) { if (e.status === 401) { S.me = null; showLogin(e.message); } return; }
+  if ($('#main')) pluginBar();
   const nav = $('aside nav'); if (nav) { nav.replaceWith(drawNav()); const line = navOf(parseHash().path); document.querySelectorAll('aside nav a').forEach(a => a.classList.toggle('on', a.dataset.r === line)); onSynced(); }
 }
 if (window.bridge) bridge.onChanged = what => { if (what === 'me') meChanged(); else if (S.me) { syncWatch(); onSynced(); } };

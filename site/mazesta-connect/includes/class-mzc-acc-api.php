@@ -38,7 +38,7 @@ final class MZC_Acc_Api
     public static function config($a)
     {
         $s = MZC_Acc::settings();
-        return array('forms' => MZC_Forms::all(), 'acc' => array('accountsEdit' => true, 'kinds' => MZC_Acc::$kinds, 'statuses' => MZC_Acc::$statuses, 'methods' => MZC_Acc::$methods, 'chequeStatuses' => MZC_Acc::$cheque_statuses, 'expenses' => MZC_Acc::expense_heads(),
+        return array('plugin' => MZC_VERSION, 'forms' => MZC_Forms::all(), 'acc' => array('accountsEdit' => true, 'kinds' => MZC_Acc::$kinds, 'statuses' => MZC_Acc::$statuses, 'methods' => MZC_Acc::$methods, 'chequeStatuses' => MZC_Acc::$cheque_statuses, 'expenses' => MZC_Acc::expense_heads(),
             'tax' => (float) $s['tax'], 'remind' => (int) $s['remind'], 'valid_days' => (int) $s['valid_days'], 'settle_remind' => (int) $s['settle_remind'], 'shop' => $s['shop'], 'phone' => $s['phone'], 'address' => $s['address'], 'foot' => $s['foot'], 'woo' => MZC_Woo::active() && !empty(MZC_Woo::settings()['on'])));
     }
 

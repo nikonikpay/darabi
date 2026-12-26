@@ -127,8 +127,17 @@ function drawShell() {
   const who = h('div', { class: 'who' }, h('strong', {}, S.me.name), h('small', {}, S.me.admin ? 'مدیر سایت' : S.me.roles.map(r => r.label).join(' + ')),
     h('div', { class: 'acts' }, h('button', { class: 'link', onclick: () => settingsDialog() }, 'تنظیمات', h('span', { id: 'updDot', class: 'upddot', hidden: true, title: 'نسخهٔ تازهٔ برنامه آماده است' })), h('button', { class: 'link', onclick: async () => { await bridge.logout(); S.me = null; showLogin(); } }, 'خروج')));
   app.append(h('aside', {}, h('div', { class: 'brand' }, h('span', { class: 'mark' }, 'M'), 'میز کار'), nav, who), h('div', { class: 'col' }, h('header', { class: 'top' }, liveFind(search), syncChip(), quick), h('main', { id: 'main' })));
+  pluginBar();
 }
 
+/** The site plugin this program's pages are written for. An older one leaves figures out without a word (an account looks settled that is not), so every page says so until it is updated. */
+const NEEDS_PLUGIN = '2.31.0';
+function pluginBar() {
+  const old = $('#pluginBar'); if (old) old.remove();
+  const n = v => String(v || '0').split('.').reduce((s, x) => s * 1000 + (+x || 0), 0), has = S.cfg.plugin;   // told by the site from 2.31 on
+  if (n(has) >= n(NEEDS_PLUGIN)) return;
+  $('#main').before(h('div', { id: 'pluginBar', class: 'offbar bad', role: 'alert' }, 'افزونهٔ سایت (Mazesta Connect) قدیمی است' + (has ? ' (' + has + ')' : '') + ' و این برنامه نسخهٔ ' + NEEDS_PLUGIN + ' را لازم دارد. تا نصب آن، مبلغ‌ها و ماندهٔ حساب اشخاص ممکن است ناقص باشد؛ مثلاً پولی که به حساب کسی ریخته شده در حساب او دیده نمی‌شود.'));
+}
 
 // the top search: from 3 characters the nearest customers, systems and services show under it as one types; Enter still opens an exact number at once
 function liveFind(input) {
