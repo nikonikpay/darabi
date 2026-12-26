@@ -429,15 +429,15 @@ const productLabel = p => [h('b', {}, p.name), ' ', stockPill(p.stock), ' ', h('
 /* ---------- the customer chooser of a build / job form ---------- */
 /** Name, mobile and a second mobile in one place: typing in the name or a number lists the closest registered customers (any of their numbers matches), and picking one
  *  chooses them; with none picked the form makes a new customer from what was typed. Without the right to see customers the site matches the mobile itself. */
-function customerPicker(cur, locked) {
-  let sel = cur || null;
+function customerPicker(cur, locked, onpick) {
+  let sel = cur || null; const chose = c => { sel = c; draw(); if (onpick) onpick(c); };
   const box = h('div', { class: 'cpick' }), look = can('customers');
   const name = text('c_name', '', { placeholder: 'نام یا موبایل را بنویسید…' }), mobile = text('c_mobile', '', { dir: 'ltr', placeholder: '09121234567' }), mobile2 = text('c_mobile2', '', { dir: 'ltr' });
-  const load = async v => look ? (await GET('staff/customers' + qs({ q: v, per: 8 }))).items.map(c => [[h('b', {}, c.name), ' ', h('span', { class: 'lat muted' }, (c.mobiles || [c.mobile, c.mobile2]).concat(c.phone ? [c.phone] : []).filter(Boolean).join(' · '))], () => { sel = c; draw(); }]) : [];
+  const load = async v => look ? (await GET('staff/customers' + qs({ q: v, per: 8 }))).items.map(c => [[h('b', {}, c.name), ' ', h('span', { class: 'lat muted' }, (c.mobiles || [c.mobile, c.mobile2]).concat(c.phone ? [c.phone] : []).filter(Boolean).join(' · '))], () => chose(c)]) : [];
   const none = look ? 'مشتری با این مشخصات ثبت نشده؛ با ذخیره، مشتری تازه ساخته می‌شود.' : null, nameBox = suggest(name, load, none), mobileBox = suggest(mobile, load, none);
   const draw = () => {
     clear(box);
-    if (sel) { box.append(h('div', { class: 'chosen' }, h('b', {}, sel.name), ' ', h('span', { class: 'lat muted' }, (sel.mobiles || [sel.mobile, sel.mobile2]).filter(Boolean).join(' · ')), ' ', h('a', { href: '#/customer/' + sel.id }, 'پرونده'), locked ? null : h('button', { type: 'button', class: 'link', onclick: () => { sel = null; draw(); setTimeout(() => name.focus(), 0); } }, 'تغییر'))); return; }
+    if (sel) { box.append(h('div', { class: 'chosen' }, h('b', {}, sel.name), ' ', h('span', { class: 'lat muted' }, (sel.mobiles || [sel.mobile, sel.mobile2]).filter(Boolean).join(' · ')), ' ', h('a', { href: '#/customer/' + sel.id }, 'پرونده'), locked ? null : h('button', { type: 'button', class: 'link', onclick: () => { chose(null); setTimeout(() => name.focus(), 0); } }, 'تغییر'))); return; }
     box.append(h('div', { class: 'three' }, field('نام مشتری', nameBox), field('موبایل', mobileBox), field('موبایل دوم (اختیاری)', mobile2)));
   };
   draw();

@@ -6,6 +6,9 @@ routes.push([/^\/invoices$/, (m, q) => viewInvoices(q)], [/^\/invoice\/(new|\d+)
 const A = () => S.cfg.acc;
 const kindPill = v => pill(v.kindText + (v.no ? ' ' + v.no : ''), v.kind === 'proforma' ? '' : v.kind === 'return' ? 'bad' : 'ok');
 const stPill = v => pill(v.statusText, v.status === 'final' ? 'ok' : v.status === 'void' ? 'bad' : '');
+// a final sale or return: what is left of it, what came too much, or settled ('' for any other document)
+const settled = v => ['sale', 'return'].includes(v.kind) && v.status === 'final';
+const leftOf = v => !settled(v) ? '' : v.remaining > 0 ? h('b', { class: 'err' }, money(v.remaining)) : v.remaining < 0 ? pill((v.kind === 'sale' ? 'اضافه‌دریافت ' : 'اضافه‌پرداخت ') + money(-v.remaining), 'bad') : pill('تسویه', 'ok');
 const plusDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const num = v => +digits(v).replace(/[^\d]/g, '') || 0;
 
@@ -36,8 +39,8 @@ async function viewInvoices(q) {
   const kinds = h('div', { class: 'chips' }, h('button', { class: 'chip' + (kind ? '' : ' on'), onclick: () => go({ kind: '' }) }, 'همه'), Object.entries(A().kinds).map(([k, t]) => h('button', { class: 'chip' + (kind === k ? ' on' : ''), onclick: () => go({ kind: k }) }, t)));
   const add = can('accounting', 2) ? [keyBtn('+ فاکتور فروش', 'F2', () => { location.hash = '#/invoice/new'; }, 'primary'), keyBtn('+ پیش‌فاکتور', 'F11', () => { location.hash = '#/invoice/new?kind=proforma'; }), keyBtn('از پیش‌فاکتور آماده', 'F4', () => pickTemplate()), h('a', { class: 'btn', href: '#/invoice/new?kind=template' }, '+ پیش‌فاکتور آماده')] : [];
   return h('div', {}, title('فاکتورها', ...add), h('div', { class: 'row' }, filterBar(q, '#/invoices', A().statuses, 'شماره، مشتری، کالا یا سریال…'), kinds),
-    table(['نوع', 'تاریخ', 'مشتری / نام', 'وضعیت', 'ردیف', 'مبلغ', 'مانده'], r.items.map(v => clickRow('#/invoice/' + v.id, [kindPill(v), h('span', { class: 'lat' }, v.at_j), v.customer_name || v.title, [stPill(v), waits(v), v.short && v.short.length ? pill(v.short.length + ' قطعه ناموجود', 'bad') : null], v.lines, money(v.total),
-      v.kind === 'sale' && v.status === 'final' ? (v.remaining ? h('b', { class: 'err' }, money(v.remaining)) : pill('تسویه', 'ok')) : '']))), pager(r.total, r.per, page, hrefOf));
+    table(['نوع', 'تاریخ', 'مشتری / نام', 'وضعیت', 'ردیف', 'مبلغ', 'پرداخت‌شده', 'مانده'], r.items.map(v => clickRow('#/invoice/' + v.id, [kindPill(v), h('span', { class: 'lat' }, v.at_j), v.customer_name || v.title, [stPill(v), waits(v), v.short && v.short.length ? pill(v.short.length + ' قطعه ناموجود', 'bad') : null], v.lines, money(v.total),
+      settled(v) ? money(v.paid) : '', leftOf(v)]))), pager(r.total, r.per, page, hrefOf));
 }
 
 /** The ready-made invoices: pick one and it becomes a new draft sale (or proforma) at today's prices, to change and finish. */
@@ -131,7 +134,7 @@ async function viewInvoice(id, q) {
   const del = async () => { if (await ask('این پیش‌نویس پاک شود؟', 'پاک کن')) { try { await POST('staff/invoices/delete', { id: v.id, updated: v.updated }); toast('پاک شد.'); location.hash = '#/invoices'; } catch (e) { fail(e); } } };
   const pay = () => paymentDialog({ invoice: v, customer: cust });
 
-  S.keys = { hash: location.hash, F3: () => { if (!ro) finder.focus(); }, F5: () => { const i = picker && $('input', picker.el); if (i) i.focus(); }, F6: () => sale && v.status === 'final' ? pay() : paymentDialog({ customer: cust }),
+  S.keys = { hash: location.hash, F3: () => { if (!ro) finder.focus(); }, F5: () => { const i = picker && $('input', picker.el); if (i) i.focus(); }, F6: () => settled(v) ? pay() : paymentDialog({ customer: cust }),
     F7: () => { if (!ro) f.discount.focus(); }, F8: () => save(), F9: () => finalize(), F10: () => print(), F4: () => pickTemplate('proforma') };
   // what is printed is the saved invoice: say so when the page holds changes that are not saved yet
   let clean = null;
@@ -140,7 +143,7 @@ async function viewInvoice(id, q) {
   const can2 = can('accounting', 2);
   const actions = h('div', { class: 'row' },
     !ro ? keyBtn('ذخیره', 'F8', () => save(), sale ? '' : 'primary') : null, !ro && sale ? keyBtn('قطعی', 'F9', finalize, 'primary') : null, !isNew && !tpl ? keyBtn('چاپ', 'F10', print) : null,
-    can2 && sale && v.status === 'final' && v.kind === 'sale' ? keyBtn('دریافت', 'F6', pay) : null,
+    can2 && sale && v.status === 'final' && v.kind === 'sale' ? keyBtn('دریافت', 'F6', pay) : can2 && settled(v) ? keyBtn('پس دادن پول', 'F6', pay) : null,
     can2 && v.kind === 'proforma' && v.status === 'draft' && !isNew ? h('button', { class: 'btn primary', onclick: () => act('staff/invoices/copy', { id: v.id, kind: 'sale' }, 'فاکتور فروش از پیش‌فاکتور ساخته شد.') }, 'تبدیل به فاکتور فروش') : null,
     can2 && v.kind === 'sale' && v.status === 'final' ? h('button', { class: 'btn', onclick: () => act('staff/invoices/copy', { id: v.id, kind: 'return' }, 'پیش‌نویس برگشت ساخته شد؛ ردیف‌های برنگشته را حذف کنید.') }, 'برگشت از فروش') : null,
     can2 && tpl && !isNew ? h('button', { class: 'btn primary', onclick: () => act('staff/invoices/copy', { id: v.id, kind: 'sale' }, 'فاکتور فروش ساخته شد.') }, 'فاکتور فروش از این') : null,
@@ -165,7 +168,7 @@ async function viewInvoice(id, q) {
       h('div', { class: 'wide' }, h('label', { class: 'lbl' }, 'ردیف‌ها'), rows.el),
       h('div', { class: 'wide money' }, field('تخفیف (تومان) — F7', f.discount, discWords), vatBox, h('div', { class: 'sum' }, h('span', {}, 'جمع ردیف‌ها'), out.sub), h('div', { class: 'sum' }, h('span', {}, 'مالیات'), out.tax),
         h('div', { class: 'sum big' }, h('span', {}, 'مبلغ نهایی'), out.total), out.words, S.cfg.costSeen ? h('div', { class: 'sum' }, h('span', {}, 'سود (بدون مالیات)'), out.profit) : null,
-        !isNew && sale && v.status === 'final' ? h('div', { class: 'sum' }, h('span', {}, 'پرداخت‌شده / مانده'), h('b', { class: 'lat' }, money(v.paid) + ' / ' + money(v.total - v.paid))) : null),
+        !isNew && settled(v) ? [h('div', { class: 'sum' }, h('span', {}, v.kind === 'sale' ? 'پرداخت‌شده' : 'پس داده‌شده'), h('b', {}, money(v.paid))), h('div', { class: 'sum' }, h('span', {}, 'مانده'), h('b', {}, leftOf(v)))] : null),
       tpl ? null : field('توضیحات', f.notes, 'روی فاکتور هم چاپ می‌شود.', 'wide')));
   if (v.payments && v.payments.length) el.append(h('section', { class: 'panel' }, h('h3', {}, 'پرداخت‌های این فاکتور'), paymentsTable(v.payments)));
   if (!isNew && !ro) el.insertBefore(editLock('invoice', v.id, el), el.children[1]);
@@ -190,20 +193,36 @@ async function viewPayments(q) {
 }
 
 /**
- * Receive or pay money. o.invoice (with o.customer): a payment of that invoice; o.customer: a deposit of that customer; o.vendor; o.expense; o.payment: change that one.
+ * Receive or pay money. o.invoice (with o.customer): a payment of that invoice; o.customer: a deposit of that customer (o.invoices: their invoices, when the page already has them); o.vendor; o.expense; o.payment: change that one.
  * A cheque payment asks the cheque's number, bank and due date and enters the cheque too.
  */
 async function paymentDialog(o) {
   const old = o.payment || null, inv = o.invoice || null;
   let people = []; try { people = can('stock') ? (await GET('staff/suppliers')).items : await payees(); } catch (e) { }   // one list of people: sellers and account holders are customers with that role ticked
   const sellers = people.filter(x => (x.roles || []).includes('seller') || (old && x.id === old.vendor_id) || x.id === o.vendor), payees = people.filter(x => (x.roles || []).includes('payee') || (old && x.id === old.via_id));
-  modal(old ? 'ویرایش پرداخت' : inv ? 'دریافت برای ' + inv.kindText + ' ' + inv.no : 'دریافت / پرداخت', (b, close) => {
-    const dir = select('direction', { in: 'دریافت (پول آمد)', out: 'پرداخت (پول رفت)' }, old ? old.direction : (o.direction || 'in'), { disabled: !!inv });
+  modal(old ? 'ویرایش پرداخت' : inv ? (inv.kind === 'return' ? 'پس دادن پول ' : 'دریافت برای ') + inv.kindText + ' ' + inv.no : 'دریافت / پرداخت', (b, close) => {
+    const dir = select('direction', { in: 'دریافت (پول آمد)', out: 'پرداخت (پول رفت)' }, old ? old.direction : (o.direction || (inv && inv.kind === 'return' ? 'out' : 'in')), { disabled: !!inv });
     const party = select('party', { customer: 'مشتری', vendor: 'فروشنده / تأمین‌کننده', expense: 'هزینه / سایر (بدون طرف حساب)' }, old ? (old.customer_id ? 'customer' : old.vendor_id ? 'vendor' : 'expense') : (o.expense ? 'expense' : o.vendor ? 'vendor' : 'customer'), { disabled: !!inv });
-    const cust = customerPicker(old && old.customer_id ? { id: old.customer_id, name: old.customer_name } : (o.customer || (inv && inv.customer_id ? { id: inv.customer_id, name: inv.customer_name } : null)), !!inv);
+    const cust = customerPicker(old && old.customer_id ? { id: old.customer_id, name: old.customer_name } : (o.customer || (inv && inv.customer_id ? { id: inv.customer_id, name: inv.customer_name } : null)), !!inv, c => loadInvoices(c));
     const vend = select('vendor_id', Object.assign({ 0: '— انتخاب کنید —' }, Object.fromEntries(sellers.map(x => [x.id, x.name]))), old ? old.vendor_id : (o.vendor || 0));
     const cat = text('category', old ? old.category : '', { list: 'expl', placeholder: 'اجاره، حقوق، …' }), expl = h('datalist', { id: 'expl' }, (A().expenses || []).map(x => h('option', { value: x })));
     const amount = text('amount', old ? old.amount : (inv ? Math.max(0, inv.total - inv.paid) : ''), { dir: 'ltr', required: true, autofocus: true }), amountWords = moneyInput(amount);
+    // which invoice the customer's money is for: without it the invoice stays unpaid though the account is right
+    const forInv = h('select', { name: 'invoice_id' }), forBox = field('بابت کدام فاکتور', forInv); let bills = [], asked = 0, filled = '';
+    const loadInvoices = async c => {
+      const turn = ++asked, keep = old && c && c.id === old.customer_id ? old.invoice_id : 0; bills = []; filled = '';
+      const draw = () => clear(forInv).append(h('option', { value: 0 }, 'هیچ‌کدام (علی‌الحساب)'), ...(keep && !bills.some(v => v.id === keep) ? [h('option', { value: keep, selected: true }, 'فاکتور ' + (old.invoice_no || keep))] : []),
+        ...bills.map(v => h('option', { value: v.id, selected: v.id === keep }, v.kindText + ' ' + v.no + ' — ' + v.at_j + ' — ' + (v.remaining > 0 ? 'مانده ' + money(v.remaining) : v.remaining < 0 ? 'اضافه ' + money(-v.remaining) : 'تسویه'))));
+      draw(); if (!c || inv) return;
+      let list = (o.invoices || []).filter(v => v.customer_id === c.id);
+      if (!list.length && can('accounting')) try { list = (await GET('staff/invoices' + qs({ customer: c.id, status: 'final', per: 100 }))).items; } catch (e) { toast('فاکتورهای مشتری خوانده نشد: ' + e.message, 'err'); }
+      if (turn !== asked) return;
+      bills = list.filter(settled).sort((a, b2) => !a.remaining - !b2.remaining); draw();   // the open ones first
+    };
+    forInv.addEventListener('change', () => {   // a new payment takes what is left of the chosen invoice, unless a sum was typed
+      const v = bills.find(x => x.id === +forInv.value); if (old || (amount.value && amount.value !== filled)) return;
+      amount.value = v && v.remaining > 0 && (v.kind === 'sale') === (dir.value === 'in') ? v.remaining : ''; amount.dispatchEvent(new Event('input')); filled = amount.value;
+    });
     const method = select('method', A().methods, old ? old.method : 'cash'), account = accountSelect('account', old ? old.account : '');
     const at = h('input', { type: 'date', value: old ? old.at : today() }), tx = text('tx', old ? old.tx : '', { dir: 'ltr' }), notes = text('notes', old ? old.notes : '');
     // money from a customer can go to the shop's own accounts or to someone else's (a seller or a person the shop named, kept in the customers' list with its accounts): then it is booked as paid to that party
@@ -217,7 +236,7 @@ async function paymentDialog(o) {
     const chequeBox = h('div', { class: 'three' }, field('شمارهٔ چک', cq.no), field('بانک', cq.bank), field('سررسید', cq.due));
     // a received sum is "unconfirmed" until someone has seen it in the bank
     const sure = check('confirmed', old ? old.confirmed : true, 'پول به حساب نشسته و تأیید شد'), sureBox = h('div', { class: 'wide' }, sure, h('small', { class: 'muted' }, ' تا تأیید نشود، دریافت در فهرست «تأییدنشده» می‌ماند.'));
-    const boxes = { customer: h('div', {}, cust.el), vendor: field('فروشنده', vend), expense: field('سرفصل', cat) };
+    const boxes = { customer: h('div', {}, cust.el, inv ? null : forBox), vendor: field('فروشنده', vend), expense: field('سرفصل', cat) };
     const toOther = () => party.value === 'customer' && dir.value === 'in' && dest.value === 'other';
     const show = () => {
       Object.entries(boxes).forEach(([k, el]) => { el.style.display = party.value === k ? '' : 'none'; }); chequeBox.style.display = method.value === 'cheque' ? '' : 'none';
@@ -236,7 +255,7 @@ async function paymentDialog(o) {
       if (toOther() && !+via.value) return toast('نام آن طرف را انتخاب کنید.', 'err');
       if (toOther() && !viaAcc.value.trim()) return toast('شمارهٔ حسابی که پول به آن ریخته شد را بنویسید یا انتخاب کنید.', 'err');
       if (toOther() && method.value !== 'cash' && !tx.value.trim()) return toast('شمارهٔ پیگیری را بنویسید؛ برای حساب‌وکتاب با آن طرف لازم است.', 'err');
-      const body = { id: old ? old.id : 0, updated: old ? old.updated : undefined, direction: dir.value, amount: digits(amount.value), method: method.value, account: toOther() ? '' : account.value, via_id: toOther() ? +via.value : 0, via_account: toOther() ? digits(viaAcc.value) : '', at: at.value, tx: digits(tx.value), notes: notes.value, invoice_id: inv ? inv.id : (old ? old.invoice_id : 0) };
+      const body = { id: old ? old.id : 0, updated: old ? old.updated : undefined, direction: dir.value, amount: digits(amount.value), method: method.value, account: toOther() ? '' : account.value, via_id: toOther() ? +via.value : 0, via_account: toOther() ? digits(viaAcc.value) : '', at: at.value, tx: digits(tx.value), notes: notes.value, invoice_id: inv ? inv.id : party.value === 'customer' ? +forInv.value : 0 };
       if (dir.value === 'in' && method.value !== 'cheque') body.confirmed = $('input', sure).checked ? 1 : 0;
       if (party.value === 'customer') { const cb = cust.body(); if (!cb.customer_id) return toast('مشتری را از فهرست انتخاب کنید.', 'err'); body.customer_id = cb.customer_id; body.vendor_id = 0; }
       else if (party.value === 'vendor') { body.vendor_id = +vend.value; body.customer_id = 0; if (!body.vendor_id) return toast('فروشنده را انتخاب کنید.', 'err'); }
@@ -250,7 +269,7 @@ async function paymentDialog(o) {
       h('div', { class: 'row end' }, old && can('accounting', 2) ? h('button', { class: 'btn', onclick: async () => { if (await ask('این پرداخت پاک شود؟', 'پاک کن')) { try { await POST('staff/payments/delete', { id: old.id }); close(); toast('پاک شد.'); route(); } catch (e) { fail(e); } } } }, 'حذف') : null,
         h('button', { class: 'btn', onclick: close }, 'انصراف'), ok));
     b.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); save(); } });
-    show();
+    show(); loadInvoices(old && old.customer_id ? { id: old.customer_id } : o.customer);
   }, true);
 }
 
@@ -389,7 +408,7 @@ setInterval(() => outboxBadge(false), 300000);
 function accountGo(x, r) {
   if (['invoice', 'job', 'purchase'].includes(x.ref)) return () => { location.hash = '#/' + x.ref + '/' + x.id; };
   const p = x.ref === 'payment' && can('accounting', 2) && r.payments.concat(r.received ? r.received.items : []).find(y => y.id === x.id);
-  return p ? () => paymentDialog({ payment: p }) : null;
+  return p ? () => paymentDialog({ payment: p, invoices: r.invoices }) : null;
 }
 /** The customer page's money: `pill` (the balance, for the title), `debts` (what is owed and for what, both ways) and `history` (the running account, invoices, payments, cheques). */
 async function accountSection(c) {
@@ -398,13 +417,13 @@ async function accountSection(c) {
   const remove = async x => { if (!await ask('«' + x.text + '» به مبلغ ' + money(x.debit || x.credit) + ' پاک شود؟', 'پاک کن')) return; try { await POST('staff/dues/delete', { id: x.id }); toast('پاک شد.'); route(); } catch (e) { fail(e); } };
   const sec = h('section', { class: 'panel' }, h('div', { class: 'title' }, h('h3', {}, 'حساب مشتری'),
     h('div', { class: 'row' }, state(), r.site ? pill('حساب سایت: ' + r.site.login) : null,
-      can('accounting', 2) ? h('a', { class: 'btn', href: '#/invoice/new?cid=' + c.id }, '+ فاکتور') : null, can('accounting', 2) || can('payments', 2) ? h('button', { class: 'btn primary', onclick: () => paymentDialog({ customer: c, direction: 'in' }) }, '+ واریزی') : null)),
+      can('accounting', 2) ? h('a', { class: 'btn', href: '#/invoice/new?cid=' + c.id }, '+ فاکتور') : null, can('accounting', 2) || can('payments', 2) ? h('button', { class: 'btn primary', onclick: () => paymentDialog({ customer: c, direction: 'in', invoices: r.invoices }) }, '+ واریزی') : null)),
     table(['تاریخ', 'شرح', 'بدهکار', 'بستانکار', 'مانده'], r.ledger.map(x => h('tr', { class: (accountGo(x, r) ? 'click' : '') + (x.dead ? ' muted' : ''), onclick: () => { const go = accountGo(x, r); if (go) go(); } },
       h('td', { class: 'lat' }, x.at_j), h('td', {}, x.ref === 'due' ? [pill(x.type), ' ', x.text, can('accounting', 2) ? [' ', h('button', { type: 'button', class: 'btn sm', onclick: () => remove(x) }, 'حذف')] : null] : x.text), h('td', {}, x.debit ? money(x.debit) : ''), h('td', {}, x.credit ? money(x.credit) : ''), h('td', {}, money(x.balance)))), 'گردش مالی ثبت نشده است.'));
   const out = h('div', {}, sec), got = r.received;   // money customers paid into this person's account for us: how many, how much, from whom and how (from plugin 2.28)
   if (got && got.count) out.append(h('section', { class: 'panel received' }, h('div', { class: 'title' }, h('h3', {}, 'پول‌هایی که به حساب این شخص آمده'), h('div', { class: 'row' }, pill(got.count + ' واریزی'), pill('جمع ' + money(got.total), 'ok'))),
     h('p', { class: 'muted' }, 'مشتری‌ها این مبلغ‌ها را به جای ما به حساب این شخص ریخته‌اند؛ در «حساب مشتری» بدهکار او شده و از طلبش از ما کم می‌شود.'), paymentsTable(got.items), got.count > got.items.length ? h('p', { class: 'muted' }, got.items.length + ' واریزی آخر نشان داده شده است.') : null));
-  if (r.invoices.length) out.append(h('section', { class: 'panel' }, h('h3', {}, 'فاکتورها و پیش‌فاکتورها'), table(['نوع', 'تاریخ', 'وضعیت', 'مبلغ', 'مانده'], r.invoices.map(v => clickRow('#/invoice/' + v.id, [kindPill(v), h('span', { class: 'lat' }, v.at_j), stPill(v), money(v.total), v.kind === 'sale' && v.status === 'final' ? money(v.remaining) : ''])))));
+  if (r.invoices.length) out.append(h('section', { class: 'panel' }, h('h3', {}, 'فاکتورها و پیش‌فاکتورها'), table(['فاکتور', 'تاریخ', 'وضعیت', 'تخفیف', 'مبلغ', 'پرداخت‌شده', 'مانده'], r.invoices.map(v => clickRow('#/invoice/' + v.id, [kindPill(v), h('span', { class: 'lat' }, v.at_j), stPill(v), v.discount ? money(v.discount) : '', money(v.total), settled(v) ? money(v.paid) : '', leftOf(v)])))));
   if (r.payments.length) out.append(h('section', { class: 'panel' }, h('h3', {}, 'واریزی‌ها و پرداخت‌ها'), paymentsTable(r.payments)));
   if (r.cheques.length) out.append(h('section', { class: 'panel' }, h('h3', {}, 'چک‌ها'), chequesTable(r.cheques)));
   return { pill: state(), debts: debtPanel(c, r), history: out };

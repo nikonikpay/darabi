@@ -61,7 +61,7 @@ internal sealed partial class Replica
             foreach (var q in _waiting.Where(x => x.Path == "staff/payments" && x.Error is null))
                 if (JsonNode.Parse(q.Body) is JsonObject p && Num(p, "invoice_id") is > 0 and var inv && (mine ?? all).TryGetValue(inv, out var row))
                 {
-                    var doc = (JsonObject)row.Doc.DeepClone(); doc["waiting_paid"] = Num(doc, "waiting_paid") + (Str(p, "direction") == "out" ? -1 : 1) * Num(p, "amount"); (mine ??= new(all))[inv] = new Row(doc);
+                    var doc = (JsonObject)row.Doc.DeepClone(); doc["waiting_paid"] = Num(doc, "waiting_paid") + (Str(p, "direction") == "out" == (Str(doc, "kind") == "return") ? 1 : -1) * Num(p, "amount"); (mine ??= new(all))[inv] = new Row(doc);
                 }
         return _views[kind] = mine ?? all;
     }
