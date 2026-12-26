@@ -14,7 +14,7 @@ function sectionsOf(page, id) {
     .map((p) => ({ els: [p], name: text(p.querySelector(".panel-title")), sub: text(p.querySelector(".panel-sub")), svg: p.querySelector(".panel-head .ico svg") })) };
   if (id === "tools") return { kind: "list", items: [...page.querySelectorAll(".tool-tile")].map((tile) => {
     const p = tile.__panel, sec = p.closest(".tools-sec");
-    return { els: [p], name: text(tile), sub: text(p.querySelector(".panel-sub")), svg: tile.querySelector("svg"), group: text(sec.querySelector(".tools-sec-title")),
+    return { els: [p], name: text(tile), sub: text(p.querySelector(".panel-sub")), svg: tile.querySelector("svg"), group: text(sec.querySelector(".tools-sec-title")), groupSvg: sec.querySelector(".sec-ico svg"), hue: sec.style.getPropertyValue("--sec"),
       go: () => { [...page.querySelectorAll(".tl-chips .chip")].find((c) => c.__sec === sec)?.click(); tile.click(); } };
   }) };
   if (id === "system") {
@@ -60,7 +60,8 @@ export function dress(page, id) {
       key = now; page.querySelector(":scope > .mz-nav")?.remove();
       const nav = h("nav", { class: `mz-nav mz-${s.kind}`, "aria-label": t("Sec_Nav") }); let group = null;
       s.items.forEach((it, i) => {
-        if (it.group && it.group !== group) nav.append(h("h3", {}, group = it.group));
+        // A group's heading carries its icon and colour, or it reads as the end of the line above it.
+        if (it.group && it.group !== group) nav.append(h("h3", { style: { "--sec": it.hue || "var(--yellow)" } }, it.groupSvg ? h("span", { class: "mz-gico" }, it.groupSvg.cloneNode(true)) : null, group = it.group));
         nav.append(h("button", { type: "button", "data-i": i, onclick: () => show(i, true) }, h("span", { class: "hh-ico" }, it.svg ? it.svg.cloneNode(true) : icon(it.ic || "doc")),
           h("span", { class: "mz-name" }, it.name, s.kind === "list" && it.sub ? h("small", {}, it.sub) : null)));
       });
