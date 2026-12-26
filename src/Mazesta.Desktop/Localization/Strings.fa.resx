@@ -4092,11 +4092,13 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Done_Title" xml:space="preserve"><value>آزمون‌ها تمام شد</value></data>
   <data name="Done_Overall_Good" xml:space="preserve"><value>همهٔ قطعه‌ها آزمون‌ها را با موفقیت گذراندند و چیزی نیاز به رسیدگی ندارد.</value></data>
   <data name="Done_Overall_Attention" xml:space="preserve"><value>قطعه‌ها کار می‌کنند، ولی چند مورد ارزش بررسی دارد.</value></data>
+  <data name="Done_Overall_Incomplete" xml:space="preserve"><value>آزمون‌ها کامل انجام نشد؛ نتیجهٔ قطعی نیست.</value></data>
   <data name="Done_Overall_Problem" xml:space="preserve"><value>مشکلی پیدا شد؛ قطعه‌ای که علامت قرمز دارد نیاز به رسیدگی دارد.</value></data>
   <data name="Done_Level_Good" xml:space="preserve"><value>سالم</value></data>
   <data name="Done_Level_Partial" xml:space="preserve"><value>آزمون موفق</value></data>
   <data name="Done_Overall_Partial" xml:space="preserve"><value>قطعه‌ها کار می‌کنند و مشکلی دیده نشد؛ نکتهٔ هر آزمون برای بررسی کامل‌تر پایین آمده است.</value></data>
   <data name="Done_Level_Attention" xml:space="preserve"><value>نیاز به بررسی</value></data>
+  <data name="Done_Level_Incomplete" xml:space="preserve"><value>ناقص</value></data>
   <data name="Done_Level_Problem" xml:space="preserve"><value>مشکل دارد</value></data>
   <data name="Done_Tests" xml:space="preserve"><value>آزمون موفق</value></data>
   <data name="Done_TempMax" xml:space="preserve"><value>بیشترین دما</value></data>
@@ -4127,6 +4129,7 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Done_System_Attention" xml:space="preserve"><value>بعضی از بررسی‌های دیگر تمام نشدند یا اینجا قابل اجرا نبودند.</value></data>
   <data name="Done_System_Problem" xml:space="preserve"><value>یکی از بررسی‌های دیگر (منبع تغذیه، ویندوز، شبکه) رد شد.</value></data>
   <data name="Done_Passed_Good" xml:space="preserve"><value>همهٔ آزمون‌های این قطعه موفق بودند.</value></data>
+  <data name="Done_Part_Incomplete" xml:space="preserve"><value>آزمون‌های این قطعه کامل اجرا نشدند؛ دربارهٔ آن نتیجهٔ قطعی نیست.</value></data>
   <data name="Test_GpuPreset_all" xml:space="preserve"><value>همه‌چیز، یکی‌یکی (محاسبه، پله‌های توان، VRAM، سه‌بعدی، هوش مصنوعی، دیکود و انکود ویدیو)</value></data>
   <data name="Shield_Ask_AvOff" xml:space="preserve"><value>آنتی‌ویروس تا ری‌استارت بعدی کامپیوتر خاموش شود؟ تا آن موقع هیچ چیز از کامپیوتر محافظت نمی‌کند؛ فایل یا سایتی را که به آن اعتماد ندارید باز نکنید.</value></data>
   <data name="Shield_Ask_AvOffPerm" xml:space="preserve"><value>آنتی‌ویروس برای همیشه خاموش شود؟ حتی بعد از ری‌استارت هم خاموش می‌ماند تا از همین‌جا روشنش کنید. تا آن موقع هیچ چیز از کامپیوتر محافظت نمی‌کند.</value></data>

@@ -1,0 +1,21 @@
+using Mazesta.Core.Testing;
+namespace Mazesta.Diagnostics;
+
+/// <summary>How the end-of-session window speaks of a part, and of the whole session; a later one outranks an earlier one.</summary>
+public enum SessionLevel { Good, Attention, Incomplete, Problem }
+
+public static class SessionLevels
+{
+    /// <summary><paramref name="problem"/> and <paramref name="attention"/> are what was found beside the runs (a finding, the heat guard's stop).
+    /// A test that was cancelled, unsupported, never run or checked nothing leaves the part Incomplete, never "it works".</summary>
+    public static SessionLevel Part(IReadOnlyCollection<TestRunResult> runs, bool problem, bool attention)
+    {
+        static ShownResult Shown(TestRunResult r) => ShownRule.Of(r.Outcome == TestOutcome.Inconclusive, r.ErrorCount, r.Checks, r.Short);
+        if (problem || runs.Any(r => r.Outcome is TestOutcome.Failed or TestOutcome.Error)) return SessionLevel.Problem;
+        if (runs.Any(r => r.Outcome is TestOutcome.Cancelled or TestOutcome.Unsupported or TestOutcome.NotRun or TestOutcome.Running || Shown(r) == ShownResult.NotChecked)) return SessionLevel.Incomplete;
+        return attention || runs.Any(r => r.Outcome == TestOutcome.Inconclusive && Shown(r) != ShownResult.Passed) ? SessionLevel.Attention : SessionLevel.Good;
+    }
+
+    /// <summary>The worst of the parts; a session stopped for heat is a problem, and one with nothing to show is not a pass.</summary>
+    public static SessionLevel Overall(IEnumerable<SessionLevel> parts, bool tripped) => tripped ? SessionLevel.Problem : parts.DefaultIfEmpty(SessionLevel.Incomplete).Max();
+}

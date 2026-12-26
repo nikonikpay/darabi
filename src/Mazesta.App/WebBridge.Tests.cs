@@ -164,12 +164,12 @@ public sealed partial class WebBridge
             static ShownResult Shown(TestRunResult r) => ShownRule.Of(r.Outcome == TestOutcome.Inconclusive, r.ErrorCount, r.Checks, r.Short);
             var clean = g.Runs.Where(r => Shown(r) == ShownResult.Passed).ToList();
             int passed = g.Runs.Count(r => r.Outcome == TestOutcome.Passed) + clean.Count, failed = g.Runs.Count(r => r.Outcome is TestOutcome.Failed or TestOutcome.Error);
-            bool unsure = g.Runs.Any(r => r.Outcome is TestOutcome.Inconclusive or TestOutcome.Cancelled or TestOutcome.Unsupported && Shown(r) != ShownResult.Passed);
             bool stopped = j.Trip is { } tr && Mazesta.Core.Health.ThermalGuard.PartOf(tr.Sensor).ToString() == g.Key;
-            string level = failed > 0 || stopped || findings.Any(f => f.Level == Mazesta.Core.Health.Checkup.FindingLevel.Problem) ? "Problem"
-                : unsure || findings.Any(f => f.Level == Mazesta.Core.Health.Checkup.FindingLevel.Attention) ? "Attention" : "Good";
+            var verdict = SessionLevels.Part(g.Runs, stopped || findings.Any(f => f.Level == Mazesta.Core.Health.Checkup.FindingLevel.Problem),
+                findings.Any(f => f.Level == Mazesta.Core.Health.Checkup.FindingLevel.Attention));
+            string level = verdict.ToString();
             // The memory's and the drives' sentences speak of wrong data: a part that only got hot says that instead.
-            bool heatOnly = level != "Good" && failed == 0 && (g.Runs.Count == 0 || g.Key is "Memory" or "Storage" && (stopped || findings.Any(f => f.Level >= Mazesta.Core.Health.Checkup.FindingLevel.Attention)));
+            bool heatOnly = verdict is SessionLevel.Attention or SessionLevel.Problem && failed == 0 && (g.Runs.Count == 0 || g.Key is "Memory" or "Storage" && (stopped || findings.Any(f => f.Level >= Mazesta.Core.Health.Checkup.FindingLevel.Attention)));
             bool partial = level == "Good" && clean.Count > 0;
             var timeNotes = g.Runs.Where(r => Shown(r) != ShownResult.Raw).Select(r => Shown(r) == ShownResult.NotChecked
                 ? new { name = Name(r.Id), ok = string.Join(" ", Words.NotCheckedName + ".", Words.NotCheckedNote), coverage = (string?)null, advice = (string?)null }
@@ -185,7 +185,7 @@ public sealed partial class WebBridge
                 // Something besides these notes is open (a test that failed, was stopped or ended without a known reason): the part's own sentence is kept.
                 open = level != "Good",
                 // The sentence about heat and clocks only when the monitor's record of them was judged (a run too short, or no sensors: only the tests' word).
-                part = g.Key, level, name = judged?.Name, say = heatOnly ? "Done_Heat" : level == "Good" && g.Key is "Cpu" or "Gpu" && judged is null ? "Done_Passed_Good" : $"Done_{g.Key}_{level}", passed, failed, total = g.Runs.Count(),
+                part = g.Key, level, name = judged?.Name, say = heatOnly ? "Done_Heat" : level == "Good" && g.Key is "Cpu" or "Gpu" && judged is null ? "Done_Passed_Good" : verdict == SessionLevel.Incomplete ? "Done_Part_Incomplete" : $"Done_{g.Key}_{level}", passed, failed, total = g.Runs.Count(),
                 errors = g.Runs.Sum(r => r.ErrorCount),
                 tempMax = judged?.TempMaxC, load = judged?.LoadPercent, fps = g.Key == "Gpu" ? FramesPerSecond(g.Runs.Select(r => r.Detail)) : null, temps = judged?.Temps?.Select(x => new { key = x.Key, value = x.C }),
                 tests = g.Runs.Select(r => new { id = r.Id.Value, name = Name(r.Id), outcome = r.Outcome.ToString(), outcomeText = Loc.Get("Test_Outcome_" + r.Outcome), seconds = Math.Max(0, Math.Round(((r.FinishedAt ?? r.StartedAt) - r.StartedAt).TotalSeconds)) }),
@@ -197,7 +197,7 @@ public sealed partial class WebBridge
             sensor = "Thermal_" + t.Sensor, value = Math.Round(t.ValueC), limit = Math.Round(t.LimitC), sustained = t.Sustained, minutes = Math.Max(1, _config.TrayHoldMinutes),
             tests = (j.TripTests ?? []).Select(Name),
         } : null;
-        string overall = trip is not null || parts.Any(p => p.level == "Problem") ? "Problem" : parts.Any(p => p.level == "Attention") ? "Attention" : "Good";
+        string overall = SessionLevels.Overall(parts.Select(p => Enum.Parse<SessionLevel>(p.level)), trip is not null).ToString();
         return new { trip, parts, level = overall, onlyPartial = overall == "Good" && parts.Any(p => p.partial) };
     }
 }
