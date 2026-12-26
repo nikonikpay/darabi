@@ -214,6 +214,9 @@ public class ReplicaTests : IDisposable
         if (Environment.GetEnvironmentVariable("MAZESTA_DESK_LOG") is { Length: > 0 } file) File.WriteAllText(file + ".json", here[0].ToJsonString(new() { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }));
 
         proxy.Up = true; await a.FlushAsync(ct); Assert.Equal(0, a.Queue.Pending); Assert.True(await a.SyncAsync(ct));
+        // a debt written by hand is in the account the page draws right after it, and out of it once taken away
+        long owed = (long)(await Get(a, mine))["balance"]!; long due = Id(await Post(a, "staff/dues", new { customer_id = who, side = "debit", amount = 7_000, at = today, text = "کار دیگر" })); Assert.Equal(owed + 7_000, (long)(await Get(a, mine))["balance"]!);
+        await Post(a, "staff/dues/delete", new { id = due }); Assert.Equal(owed, (long)(await Get(a, mine))["balance"]!);
         // the numbers the site gives (a service's, an invoice's) are the only difference
         static string Plain(JsonNode? r) => string.Join(" | ", new[] { "at", "kind", "ref", "text", "debit", "credit", "dead", "type", "how", "tx", "balance", "left", "settled", "what" }.Select(k => System.Text.RegularExpressions.Regex.Replace(r![k]?.ToString().Replace("false", "") ?? "", @"سرویس \S+", "سرویس")));
         int i = 0;

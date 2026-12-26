@@ -67,13 +67,13 @@ final class MZC_Sync
         'job_calls' => array(array('jobs', 'job_id'), array('builds', 'build_id')),
         'purchases' => array(array('purchases', 'id')), 'purchase_items' => array(array('purchases', 'purchase_id'), array('products', 'product_id')),
         'invoices' => array(array('invoices', 'id')), 'invoice_items' => array(array('invoices', 'invoice_id'), array('products', 'product_id')),
-        'payments' => array(array('payments', 'id'), array('invoices', 'invoice_id')), 'cheques' => array(array('cheques', 'id')),
+        'payments' => array(array('payments', 'id'), array('invoices', 'invoice_id')), 'cheques' => array(array('cheques', 'id')), 'dues' => array(array('dues', 'id')),
         'shipments' => array(array('ships', 'id')), 'shortages' => array(array('shortages', 'id')),
         'tasks' => array(array('tasks', 'id')), 'task_log' => array(array('tasks', 'task_id')), 'flows' => array(array('flows', 'id')),
     );
     /** kind => the table its records live in, in the order a first copy takes them */
     private static $kinds = array('customers' => 'customers', 'vendors' => 'vendors', 'products' => 'products', 'builds' => 'builds', 'jobs' => 'jobs', 'purchases' => 'purchases', 'invoices' => 'invoices',
-        'payments' => 'payments', 'cheques' => 'cheques', 'ships' => 'shipments', 'shortages' => 'shortages', 'tasks' => 'tasks', 'flows' => 'flows');
+        'payments' => 'payments', 'cheques' => 'cheques', 'dues' => 'dues', 'ships' => 'shipments', 'shortages' => 'shortages', 'tasks' => 'tasks', 'flows' => 'flows');
     private static $dirty = false;
 
     public static function boot()
@@ -177,13 +177,13 @@ final class MZC_Sync
     {
         $u = $a['id']; $can = function ($area) use ($u) { return MZC_Staff::can($u, $area, 1); };
         $money = MZC_Api::money_seen($a) ? 'm' : ''; $cost = MZC_Api::cost_seen($a) ? 'c' : ''; $v = array();
-        if ($can('customers')) { $v['customers'] = '1'; }
+        if ($can('customers')) { $v['customers'] = '2' . ($can('accounting') ? 'a' : ''); }   // 2: the linked site account
         if ($can('stock') || $can('ships') || $can('accounting')) { $v['vendors'] = '1'; }
         if ($can('stock') || MZC_Staff::can($u, 'builds', 2) || MZC_Staff::can($u, 'jobs', 2) || $can('accounting')) { $v['products'] = '1' . $cost; }
         if ($can('builds')) { $v['builds'] = '1' . $money . $cost; }
-        if ($can('jobs')) { $v['jobs'] = '1' . $money . $cost; }
+        if ($can('jobs')) { $v['jobs'] = '2' . $money . $cost; }   // 2: service_done, created
         if ($can('stock')) { $v['purchases'] = '1' . $cost; }
-        if ($can('accounting')) { $v['invoices'] = '1' . $cost; $v['payments'] = '1'; $v['cheques'] = '1'; }
+        if ($can('accounting')) { $v['invoices'] = '1' . $cost; $v['payments'] = '1'; $v['cheques'] = '1'; $v['dues'] = '1'; }
         if ($can('ships')) { $v['ships'] = '1'; }
         $v['shortages'] = '1';
         $rec = MZC_Staff::record($u);   // which tasks are a person's follows from their roles
@@ -212,12 +212,15 @@ final class MZC_Sync
         $with = function ($o, $cid) { if ($cid && ($c = self::customer($cid))) { $o['customer_name'] = $c['name']; $o['customer_mobile'] = (string) $c['mobile']; } return $o; };
         $db = MZC_Crm_Db::db();
         switch ($kind) {
-            case 'customers': $c = self::customer($id); return $c ? MZC_Api::customer_out($c) : null;
+            case 'customers': $c = self::customer($id); if (!$c) { return null; } $o = MZC_Api::customer_out($c);
+                if (MZC_Staff::can($a['id'], 'accounting', 1)) { $o['site'] = MZC_Acc_Api::site_of($c); }
+                return $o;
             case 'vendors': $v = $db->get_row($db->prepare('SELECT * FROM `' . MZC_Crm_Db::t('vendors') . '` WHERE id = %d', $id), ARRAY_A);
                 return $v ? array('id' => (int) $v['id'], 'customer_id' => (int) $v['customer_id'], 'name' => $v['name'], 'kind' => $v['kind'], 'kindText' => isset(MZC_Ships::$kinds[$v['kind']]) ? MZC_Ships::$kinds[$v['kind']] : '', 'phone' => (string) $v['phone'], 'notes' => (string) $v['notes']) : null;
             case 'products': $p = isset(self::$ahead['products'][(int) $id]) ? self::$ahead['products'][(int) $id] : MZC_Stock::product($id); return $p ? MZC_Api::product_out($p, $a) : null;
             case 'builds': $b = MZC_Crm::build($id); return $b ? $with(MZC_Api::build_out($b, true, $a), $b['customer_id']) : null;
-            case 'jobs': $j = MZC_Crm::job($id); if (!$j) { return null; } $money = MZC_Api::money_seen($a); $o = MZC_Api::job_out($j, true, $money, MZC_Api::cost_seen($a)); if ($money) { $o['total'] = (int) $j['total']; } return $with($o, $j['customer_id']);
+            case 'jobs': $j = MZC_Crm::job($id); if (!$j) { return null; } $money = MZC_Api::money_seen($a); $o = MZC_Api::job_out($j, true, $money, MZC_Api::cost_seen($a)); if ($money) { $o['total'] = (int) $j['total']; }
+                $o['service_done'] = (int) $j['service_done']; $o['created'] = substr((string) $j['created'], 0, 10); return $with($o, $j['customer_id']);   // what the account is worked out from
             case 'purchases': $u = MZC_Stock::purchase($id); if (!$u) { return null; } $u['line_count'] = count($u['items']); return MZC_Api::purchase_out($u, $a, true);
             case 'invoices': $v = MZC_Acc::invoice($id); if (!$v) { return null; } $v['line_count'] = count($v['items']); return MZC_Acc_Api::invoice_out($v, $a, true);
             case 'payments': $y = MZC_Acc::payment($id); if (!$y) { return null; }
@@ -225,6 +228,7 @@ final class MZC_Sync
                 if ($y['vendor_id']) { $y['vendor_name'] = $db->get_var($db->prepare('SELECT name FROM `' . MZC_Crm_Db::t('vendors') . '` WHERE id = %d', $y['vendor_id'])); }
                 return $with(MZC_Acc_Api::payment_out($y), $y['customer_id']);
             case 'cheques': $q = MZC_Acc::cheque($id); return $q ? MZC_Acc_Api::cheque_out($q) : null;
+            case 'dues': $d = MZC_Acc::due($id); return $d ? array('id' => (int) $d['id'], 'customer_id' => (int) $d['customer_id'], 'side' => $d['side'], 'amount' => (int) $d['amount'], 'at' => (string) $d['at'], 'text' => (string) $d['text']) : null;
             case 'ships': $s = MZC_Ships::ship($id); return $s ? MZC_Desk_Api::ship_out($s) : null;
             case 'shortages': $x = MZC_Desk_Api::shortage($id); return $x ? MZC_Desk_Api::short_out($x) : null;
             case 'tasks': return MZC_Tasks::record($id, $a);

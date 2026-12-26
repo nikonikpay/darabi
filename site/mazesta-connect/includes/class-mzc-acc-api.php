@@ -373,7 +373,7 @@ final class MZC_Acc_Api
     }
 
     /** The customer's account on the site, when one is linked (an order made it, or the mobile matched). */
-    private static function site_of($c)
+    public static function site_of($c)
     {
         if (empty($c['wp_user_id']) || !($u = get_userdata((int) $c['wp_user_id']))) { return null; }
         return array('id' => (int) $u->ID, 'login' => $u->user_login, 'name' => $u->display_name);

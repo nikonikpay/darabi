@@ -126,7 +126,7 @@ internal sealed partial class SiteSession : IDisposable
         if (OfflineQueue.TempsIn(path, route: true).Count > 0 || (!read && OfflineQueue.TempsIn(body).Count > 0)) return Unbooked(method, path, body);
         // right after a save, what follows from it elsewhere (the invoice a payment was for) is still on its way: a record of another kind, which may be opened to be edited, waits for it.
         // Lists do not: they are drawn from what is here, and again when the changes land (Changed)
-        if (read && !_after.IsCompleted && (OneRecord().IsMatch(path) || AccountOf().IsMatch(path)) && !path.StartsWith(_afterKind, StringComparison.Ordinal)) await Task.WhenAny(_after, Task.Delay(TimeSpan.FromSeconds(5), ct));
+        if (read && !_after.IsCompleted && (AccountOf().IsMatch(path) || OneRecord().IsMatch(path) && !path.StartsWith(_afterKind, StringComparison.Ordinal))) await Task.WhenAny(_after, Task.Delay(TimeSpan.FromSeconds(5), ct));
         // who this is and the site's settings: the program opens with the last known ones and asks the site behind them
         if (read && path is "staff/me" or "staff/config" && _opened.TryAdd(path, true) && _cache.Get(path) is { } known && Parse(known.Json) is { } start) { _ = RefreshAsync(path, known.Json, ct); return (200, start, null); }
         if (read && FromCopy(path) is { } copied) return (200, copied, null);   // (with what waits in the queue)
