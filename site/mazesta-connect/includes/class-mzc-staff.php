@@ -201,6 +201,7 @@ final class MZC_Staff
     {
         $db = MZC_Crm_Db::db(); $t = (string) $req->get_header('x_mzc_token');
         if (!$db || !preg_match('/^[a-f0-9]{64}$/', $t)) { return self::fail('نشست شما تمام شده؛ دوباره وارد شوید.', 401); }
+        if (!MZC_Crm_Db::ready()) { return self::fail('سامانه فعلاً در دسترس نیست.', 503); }   // a program that stays signed in may be the first to ask after an update of the plugin
         $uid = (int) $db->get_var($db->prepare('SELECT user_id FROM `' . MZC_Crm_Db::t('sessions') . '` WHERE token_hash = %s AND expires > %s AND user_id IS NOT NULL', self::hash($t), self::now()));
         $u = $uid ? get_userdata($uid) : false;
         if (!$u || !array_filter(self::perms_of($uid))) { return self::fail('نشست شما تمام شده؛ دوباره وارد شوید.', 401); }
