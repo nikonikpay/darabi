@@ -32,16 +32,18 @@ public static partial class OverlayRenderer
             y = FrameHead(x, y, w, Hex("#333A45"), 50) + 6;
             var devices = new[] { (OverlayPart.Gpu, "gpu", "GPU", Violet), (OverlayPart.Cpu, "cpu", "CPU", Sky) }.Where(d => Section(d.Item1) is not null).ToList();
             (string Key, string Label)[] keys = [("load", Say("LoadLabel")), ("temp", Say("Temp")), ("clock", Say("Clock")), ("power", Say("Power")), ("voltage", Say("Voltage"))];
+            // The processor's clock is a row for each clock it has (P-cores, E-cores, effective), under the reading's own name.
+            List<(string Id, string Label)> Figures(string p) => [.. keys.SelectMany(k => p == "cpu" && k.Key == "clock" ? OverlayCatalog.CpuClocks.Select(id => (id, R(id)?.Label ?? "")) : [($"{p}.{k.Key}", k.Label)]).Where(f => Has(f.Item1))];
             if (devices.Count > 0)
             {
-                float cw = devices.Count == 1 ? w : (w - gap) / 2, h = 36 + devices.Max(d => keys.Count(k => Has($"{d.Item2}.{k.Key}"))) * 23 + 10;
+                float cw = devices.Count == 1 ? w : (w - gap) / 2, h = 36 + devices.Max(d => Figures(d.Item2).Count) * 23 + 10;
                 for (int i = 0; i < devices.Count; i++)
                 {
                     var (part, p, tag, hue) = devices[i]; float cx = x + i * (cw + gap);
                     Box(new RectangleF(cx, y, cw, h), Hex("#1F252D"), 10); Box(new RectangleF(cx + 10, y + 11, 3, 16), hue, 1);
                     float a = T(tag, 14, hue, cx + 19, y + 19); T(Name(part), 10.5f, Soft, cx + cw - 10, y + 19, 1, false, max: cw - a - 40);
                     float ry = y + 36;
-                    foreach (var (k, label) in keys.Where(k => Has($"{p}.{k.Key}"))) { T(label, 12, Soft, cx + 12, ry + 10, bold: false); T(V($"{p}.{k}"), 14, Color.White, cx + cw - 12, ry + 10, 1, num: true); ry += 23; }
+                    foreach (var (id, label) in Figures(p)) { float vw = T(V(id), 14, Color.White, cx + cw - 12, ry + 10, 1, num: true); T(label, 12, Soft, cx + 12, ry + 10, bold: false, max: cw - vw - 30); ry += 23; }
                 }
                 y += h + gap;
             }
@@ -73,12 +75,14 @@ public static partial class OverlayRenderer
             (string Key, string Label)[] keys = [("load", Say("LoadLabel")), ("temp", Say("Temp")), ("clock", Say("Clock")), ("power", Say("Power"))];
             foreach (var (part, p, tag, hue) in new[] { (OverlayPart.Gpu, "gpu", "GPU", Violet), (OverlayPart.Cpu, "cpu", "CPU", Sky) })
             {
-                var cols = keys.Where(k => Has($"{p}.{k.Key}")).ToList(); if (Section(part) is null || cols.Count == 0) continue;
+                // The processor's clocks (up to four of them) take a line under its figures instead of a column.
+                string clocks = p == "cpu" ? CpuClockLine() : ""; var cols = keys.Where(k => Has($"{p}.{k.Key}") && (p, k.Key) is not ("cpu", "clock")).ToList(); if (Section(part) is null || cols.Count == 0 && clocks.Length == 0) continue;
                 Rule(x, y, x + w, y, rule); y += 8;
                 Box(new RectangleF(x, y + 3, 3, 15), hue, 1); float a = T(tag, 14, hue, x + 10, y + 10); T(Name(part), 11.5f, Soft, x + w, y + 10, 1, false, max: w - a - 30); y += 26;
                 float cwid = w / cols.Count;
                 for (int i = 0; i < cols.Count; i++) { float cx = x + i * cwid; T(V($"{p}.{cols[i].Key}"), cols.Count > 3 ? 18 : 23, Color.White, cx, y + 13, num: true, max: cwid - 6); T(cols[i].Label, 11.5f, Soft, cx, y + 37, bold: false); }
-                y += 54;
+                if (cols.Count > 0) y += 54;
+                if (clocks.Length > 0) { T(clocks, 12, Soft, x, y + 4, bold: false); y += 20; }
             }
             var bars = new[] { ("ram.used", "ram.load", "RAM", vm.RamTotalText, Aqua), ("gpu.vram", "gpu.vramload", "VRAM", vm.VramTotalText, Violet) }.Where(b => Has(b.Item1)).ToList();
             if (bars.Count > 0)
@@ -122,9 +126,10 @@ public static partial class OverlayRenderer
             bool first = true;
             foreach (var (name, sub, hue, list) in groups)
             {
-                var rows = list.Where(r => Has(r.Id)).ToList(); if (rows.Count == 0) continue;
+                var rows = list.Where(r => Has(r.Id)).ToList(); string clocks = name == "CPU" ? CpuClockLine() : ""; if (rows.Count == 0 && clocks.Length == 0) continue;
                 if (!first) { Rule(x - 2, y, x + w + 2, y, rule); y += 8; } first = false;
                 Box(new RectangleF(x, y + 3, 3, 15), hue, 1); float a = T(name, 13.5f, hue, x + 10, y + 10); T(sub, 11, Soft, x + w, y + 10, 1, false, max: w - a - 30); y += 26;
+                if (clocks.Length > 0) { T(clocks, 11.5f, Soft, x, y + 6, bold: false); y += 20; }
                 foreach (var (id, label) in rows)
                 {
                     T(label, 13, Color.White, x, y + 12, bold: false, max: 92); Swing(new RectangleF(x + 100, y + 5, 56, 14), R(id)!.Trend is { } ? Trend(id) : [], hue);

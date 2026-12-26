@@ -49,4 +49,16 @@ public class AppConfigMigrationTests
     [Theory] [InlineData("orbit", "case")] [InlineData("vector", "vector")]
     public void The_overlay_s_old_default_look_becomes_the_app_s_own(string before, string after)
         => Assert.Equal(after, new Migration7To8().Apply(JsonNode.Parse($$"""{"overlayLayout":"{{before}}"}""")!.AsObject())["overlayLayout"]!.ToString());
+
+    [Fact] public void Saved_overlay_lists_that_show_the_processor_get_the_new_clocks_once()
+    {
+        var o = new Migration8To9().Apply(JsonNode.Parse("""
+            {"overlayItems":[{"id":"cpu.temp","chart":true},{"id":"cpu.clock","chart":true},{"id":"cpu.power","chart":false}],"overlayCustomItems":[{"id":"fps","chart":false}],
+             "overlayUserPresets":{"mine":[{"id":"cpu.load","chart":false},{"id":"ram.used","chart":false}]},"overlayThemeItems":null}
+            """)!.AsObject());
+        static string Ids(JsonNode? list) => string.Join(' ', list!.AsArray().Select(n => n!["id"]!.ToString()));
+        const string more = "cpu.pclock cpu.eclock cpu.effclock cpu.peffclock cpu.eeffclock";
+        Assert.Equal($"cpu.temp cpu.clock {more} cpu.power", Ids(o["overlayItems"])); Assert.True((bool)o["overlayItems"]![1]!["chart"]!);
+        Assert.Equal("fps", Ids(o["overlayCustomItems"])); Assert.Equal($"cpu.load cpu.clock {more} ram.used", Ids(o["overlayUserPresets"]!["mine"]));
+    }
 }

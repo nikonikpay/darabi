@@ -5,8 +5,8 @@ public sealed record OverlaySetLook(string Layout, double Scale, double Opacity,
 public sealed record ChartWindowConfig(string SensorId, WindowPlacement? Placement, int WindowMinutes);
 public sealed class AppConfig : IVersionedDocument
 {
-    public const int CurrentSchemaVersion = 8;
-    public static IReadOnlyList<IMigration> Migrations { get; } = [new Migration0To1(), new Migration1To2(), new Migration2To3(), new Migration3To4(), new Migration4To5(), new Migration5To6(), new Migration6To7(), new Migration7To8()];
+    public const int CurrentSchemaVersion = 9;
+    public static IReadOnlyList<IMigration> Migrations { get; } = [new Migration0To1(), new Migration1To2(), new Migration2To3(), new Migration3To4(), new Migration4To5(), new Migration5To6(), new Migration6To7(), new Migration7To8(), new Migration8To9()];
     public int SchemaVersion { get; set; } = CurrentSchemaVersion;
     public string Language { get; set; } = "fa";
     /// <summary>Which install's language choice this user's settings have already taken over (see <see cref="SetupChoice"/>); empty for none.</summary>
@@ -208,4 +208,23 @@ public sealed class Migration7To8 : IMigration
 {
     public int From => 7;
     public JsonObject Apply(JsonObject d) { var o = (JsonObject)d.DeepClone(); if (o["overlayLayout"] is JsonValue l && l.TryGetValue<string>(out var look) && look == "orbit") o["overlayLayout"] = "case"; return o; }
+}
+/// <summary>The P-core, E-core and effective clocks join every saved overlay list that shows the processor, after its last clock; taken off again, they stay off.</summary>
+public sealed class Migration8To9 : IMigration
+{
+    public int From => 8;
+    public JsonObject Apply(JsonObject d)
+    {
+        var o = (JsonObject)d.DeepClone(); var clocks = Mazesta.Core.Overlay.OverlayCatalog.CpuClocks;
+        void Add(JsonNode? node)
+        {
+            if (node is not JsonArray list) return;
+            var ids = list.Select(n => (n as JsonObject)?["id"]?.ToString() ?? "").ToList();
+            int at = ids.FindLastIndex(clocks.Contains); if (at < 0) at = ids.FindLastIndex(id => id.StartsWith("cpu.", StringComparison.Ordinal));
+            if (at >= 0) foreach (var id in clocks.Except(ids)) list.Insert(++at, new JsonObject { ["id"] = id, ["chart"] = false });
+        }
+        Add(o["overlayItems"]); Add(o["overlayCustomItems"]);
+        foreach (var key in new[] { "overlayUserPresets", "overlayThemeItems" }) if (o[key] is JsonObject sets) foreach (var (_, list) in sets) Add(list);
+        return o;
+    }
 }

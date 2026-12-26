@@ -54,20 +54,27 @@ internal static class CpuDetailsReader
         finally { Marshal.FreeHGlobal(buffer); }
     }
 
-    /// <summary>Cores by Windows' efficiency class (RelationProcessorCore: Flags 1, EfficiencyClass 1): where there is more than one class the highest is the performance cores.</summary>
+    /// <summary>Cores by Windows' efficiency class: where there is more than one class the highest is the performance cores.</summary>
     internal static HybridCores? Hybrid()
+    {
+        var classes = Cores().Select(c => c.Class).ToList(); byte top = classes.Count == 0 ? (byte)0 : classes.Max();
+        return classes.Distinct().Count() > 1 ? new(classes.Count(c => c == top), classes.Count(c => c != top)) : null;
+    }
+
+    /// <summary>The physical cores in Windows' order: the group, the logical processors (a bit each) and the efficiency class; empty when Windows does not say.</summary>
+    internal static IReadOnlyList<(int Group, ulong Mask, byte Class)> Cores()
     {
         uint length = 0;
         GetLogicalProcessorInformationEx(RelationProcessorCore, IntPtr.Zero, ref length);
-        if (length == 0) return null;
+        if (length == 0) return [];
         var buffer = Marshal.AllocHGlobal((int)length);
         try
         {
-            if (!GetLogicalProcessorInformationEx(RelationProcessorCore, buffer, ref length)) return null;
-            var classes = new List<byte>();
-            for (int offset = 0; offset < length;) { classes.Add(Marshal.ReadByte(buffer + offset, 9)); offset += Marshal.ReadInt32(buffer + offset, 4); }
-            byte top = classes.Count == 0 ? (byte)0 : classes.Max();
-            return classes.Distinct().Count() > 1 ? new(classes.Count(c => c == top), classes.Count(c => c != top)) : null;
+            if (!GetLogicalProcessorInformationEx(RelationProcessorCore, buffer, ref length)) return [];
+            // SYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX: Relationship (4), Size (4), then PROCESSOR_RELATIONSHIP: Flags (1), EfficiencyClass (1), Reserved (20), GroupCount (2), GROUP_AFFINITY (Mask 8, Group 2).
+            var cores = new List<(int, ulong, byte)>();
+            for (int offset = 0; offset < length;) { var p = buffer + offset; cores.Add(((ushort)Marshal.ReadInt16(p, 40), (ulong)Marshal.ReadInt64(p, 32), Marshal.ReadByte(p, 9))); offset += Marshal.ReadInt32(p, 4); }
+            return cores;
         }
         finally { Marshal.FreeHGlobal(buffer); }
     }

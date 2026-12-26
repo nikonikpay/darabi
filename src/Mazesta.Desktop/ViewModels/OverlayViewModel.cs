@@ -126,29 +126,29 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
     public static bool HasFixedSet(string layout) => ThemeSet(layout) is not null;
     private static string? ThemeSet(string layout) => layout switch
     {
-        "bar" => "fps fgx fgtech res upscaler frametime gpu.load gpu.temp gpu.power cpu.load cpu.temp cpu.power ram.used net.ping net.down net.up",
-        "performance" or "table" => "fps low1 low01 fgx fgtech res upscaler frametime gpu.load gpu.temp gpu.power cpu.load cpu.temp cpu.power gpu.vram gpu.vramload ram.used ram.load net.ping net.down net.up",
-        "thermals" => "cpu.temp cpu.hotcore cpu.tctl cpu.ccdtemp1 cpu.ccdtemp2 cpu.ccdtemp3 cpu.ccdtemp4 cpu.ccdtemp5 cpu.ccdtemp6 cpu.ccdtemp7 cpu.ccdtemp8 gpu.hotspot gpu.temp gpu.vramtemp ram.temp storage.temp",
-        "sensors" => "cpu.load cpu.maxthread cpu.temp cpu.hotcore cpu.tctl cpu.ccdtemp1 cpu.ccdtemp2 cpu.ccdtemp3 cpu.ccdtemp4 cpu.ccdtemp5 cpu.ccdtemp6 cpu.ccdtemp7 cpu.ccdtemp8 cpu.clock cpu.maxclock cpu.power cpu.voltage gpu.load gpu.temp gpu.hotspot gpu.vramtemp gpu.vram gpu.vramload gpu.clock gpu.memclock gpu.power gpu.voltage gpu.fan gpu.fanrpm ram.load ram.used ram.temp ram.speed storage.temp storage.activity storage.read storage.write",
-        "cards" => "fps fgx fgtech res upscaler frametime low1 low01 gpu.load gpu.temp gpu.clock gpu.power gpu.voltage cpu.load cpu.temp cpu.clock cpu.power cpu.voltage ram.used ram.load net.ping net.loss net.jitter net.down net.up",
-        "column" => "fps fgx fgtech res upscaler frametime low1 low01 gpu.load gpu.temp gpu.clock gpu.power cpu.load cpu.temp cpu.clock cpu.power gpu.vram gpu.vramload ram.used ram.load net.ping net.loss net.down net.up",
-        "heat" => "cpu.temp cpu.hotcore cpu.tctl cpu.ccdtemp1 cpu.ccdtemp2 cpu.ccdtemp3 cpu.ccdtemp4 cpu.ccdtemp5 cpu.ccdtemp6 cpu.ccdtemp7 cpu.ccdtemp8 gpu.temp gpu.hotspot gpu.vramtemp ram.temp storage.temp",
+        "bar" => "fps fgx fgtech res upscaler frametime gpu.load gpu.temp gpu.power cpu.load cpu.temp cpu.clock cpu.pclock cpu.eclock cpu.effclock cpu.peffclock cpu.eeffclock cpu.power ram.used net.ping net.down net.up",
+        "performance" or "table" => "fps low1 low01 fgx fgtech res upscaler frametime gpu.load gpu.temp gpu.power cpu.load cpu.temp cpu.clock cpu.pclock cpu.eclock cpu.effclock cpu.peffclock cpu.eeffclock cpu.power gpu.vram gpu.vramload ram.used ram.load net.ping net.down net.up",
+        "thermals" => "cpu.temp cpu.hotcore cpu.tctl cpu.ccdtemp1 cpu.ccdtemp2 cpu.ccdtemp3 cpu.ccdtemp4 cpu.ccdtemp5 cpu.ccdtemp6 cpu.ccdtemp7 cpu.ccdtemp8 cpu.clock cpu.pclock cpu.eclock cpu.effclock cpu.peffclock cpu.eeffclock gpu.hotspot gpu.temp gpu.vramtemp ram.temp storage.temp",
+        "sensors" => "cpu.load cpu.maxthread cpu.temp cpu.hotcore cpu.tctl cpu.ccdtemp1 cpu.ccdtemp2 cpu.ccdtemp3 cpu.ccdtemp4 cpu.ccdtemp5 cpu.ccdtemp6 cpu.ccdtemp7 cpu.ccdtemp8 cpu.clock cpu.pclock cpu.eclock cpu.effclock cpu.peffclock cpu.eeffclock cpu.maxclock cpu.power cpu.voltage gpu.load gpu.temp gpu.hotspot gpu.vramtemp gpu.vram gpu.vramload gpu.clock gpu.memclock gpu.power gpu.voltage gpu.fan gpu.fanrpm ram.load ram.used ram.temp ram.speed storage.temp storage.activity storage.read storage.write",
+        "cards" => "fps fgx fgtech res upscaler frametime low1 low01 gpu.load gpu.temp gpu.clock gpu.power gpu.voltage cpu.load cpu.temp cpu.clock cpu.pclock cpu.eclock cpu.effclock cpu.peffclock cpu.eeffclock cpu.power cpu.voltage ram.used ram.load net.ping net.loss net.jitter net.down net.up",
+        "column" => "fps fgx fgtech res upscaler frametime low1 low01 gpu.load gpu.temp gpu.clock gpu.power cpu.load cpu.temp cpu.clock cpu.pclock cpu.eclock cpu.effclock cpu.peffclock cpu.eeffclock cpu.power gpu.vram gpu.vramload ram.used ram.load net.ping net.loss net.down net.up",
+        "heat" => "cpu.temp cpu.hotcore cpu.tctl cpu.ccdtemp1 cpu.ccdtemp2 cpu.ccdtemp3 cpu.ccdtemp4 cpu.ccdtemp5 cpu.ccdtemp6 cpu.ccdtemp7 cpu.ccdtemp8 cpu.clock cpu.pclock cpu.eclock cpu.effclock cpu.peffclock cpu.eeffclock gpu.temp gpu.hotspot gpu.vramtemp ram.temp storage.temp",
         _ => null,
     };
     public static IReadOnlySet<string> ThemePool(string layout) => (ThemeSet(layout) ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries).ToHashSet();
     /// <summary>What a look shows when the user has not chosen: its places, less the ones it offers but starts without.</summary>
     private static string? ThemeStart(string layout) => layout switch
     {
-        "cards" => "fps fgx fgtech res upscaler frametime low1 low01 gpu.load gpu.temp gpu.clock gpu.power cpu.load cpu.temp cpu.clock cpu.power ram.used net.ping net.loss",
-        "column" => "fps fgx fgtech res upscaler frametime low1 low01 gpu.load gpu.temp gpu.power cpu.load cpu.temp cpu.power gpu.vram gpu.vramload ram.used ram.load net.ping net.down net.up",
-        "heat" => "cpu.temp cpu.hotcore cpu.tctl cpu.ccdtemp1 cpu.ccdtemp2 gpu.temp gpu.hotspot gpu.vramtemp ram.temp storage.temp",
+        "cards" => "fps fgx fgtech res upscaler frametime low1 low01 gpu.load gpu.temp gpu.clock gpu.power cpu.load cpu.temp cpu.clock cpu.pclock cpu.eclock cpu.effclock cpu.peffclock cpu.eeffclock cpu.power ram.used net.ping net.loss",
+        "column" => "fps fgx fgtech res upscaler frametime low1 low01 gpu.load gpu.temp gpu.power cpu.load cpu.temp cpu.clock cpu.pclock cpu.eclock cpu.effclock cpu.peffclock cpu.eeffclock cpu.power gpu.vram gpu.vramload ram.used ram.load net.ping net.down net.up",
+        "heat" => "cpu.temp cpu.hotcore cpu.tctl cpu.ccdtemp1 cpu.ccdtemp2 cpu.clock cpu.pclock cpu.eclock cpu.effclock cpu.peffclock cpu.eeffclock gpu.temp gpu.hotspot gpu.vramtemp ram.temp storage.temp",
         _ => ThemeSet(layout),
     };
     /// <summary>The readings a fixed look draws a graph for: only these can have their chart chosen.</summary>
     public static IReadOnlySet<string> ThemeCharts(string layout) => layout switch
     {
         "bar" or "performance" or "table" or "cards" or "column" => new HashSet<string> { "frametime" },
-        "thermals" or "heat" => (ThemeSet(layout) ?? "").Split(' ').ToHashSet(),
+        "thermals" or "heat" => (ThemeSet(layout) ?? "").Split(' ').Except(OverlayCatalog.CpuClocks).ToHashSet(),
         _ => new HashSet<string>(),
     };
     /// <summary>The readings a fixed look shows now: the user's choice for it, else its start set; always in the look's own order, each with the chart choice it has.</summary>

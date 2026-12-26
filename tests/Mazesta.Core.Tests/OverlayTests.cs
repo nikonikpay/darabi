@@ -7,6 +7,16 @@ public class OverlayTests
         => new(new HardwareId(id), kind, HardwareVendor.Unknown, id, null, true,
             [.. sensors.Select((s, i) => new SensorDefinition(new SensorId($"{id}/{i}"), new HardwareId(id), s.Name, SensorKind.Temperature, Unit.Celsius, s.Role, i))]);
 
+    [Fact] public void A_hybrid_cpu_has_a_clock_for_each_kind_of_core_and_no_single_one()
+    {
+        var hw = new[] { Node("cpu/0", HardwareKind.Cpu, ("P-Core #1", SensorRole.CpuCoreClock), ("P-Core #2", SensorRole.CpuCoreClock), ("E-Core #1", SensorRole.CpuCoreClock),
+            ("P-Core #1 (Effective)", SensorRole.CpuMeasuredEffectiveClock), ("E-Core #1 (Effective)", SensorRole.CpuMeasuredEffectiveClock)) };
+        int Count(string id, HardwareNode[] nodes) => OverlayCatalog.Resolve(OverlayCatalog.Find(id)!, nodes).Count;
+        Assert.Equal([0, 2, 1, 0, 1, 1], OverlayCatalog.CpuClocks.Select(id => Count(id, hw)));
+        var plain = new[] { Node("cpu/0", HardwareKind.Cpu, ("Core #1", SensorRole.CpuCoreClock), ("Core #2", SensorRole.CpuCoreClock), ("Core #1 (Effective)", SensorRole.CpuEffectiveClock)) };
+        Assert.Equal([2, 0, 0, 1, 0, 0], OverlayCatalog.CpuClocks.Select(id => Count(id, plain)));
+    }
+
     [Fact] public void Every_preset_names_only_catalog_items_once()
         => Assert.All(OverlayCatalog.Presets.Values, p => { Assert.All(p, c => Assert.NotNull(OverlayCatalog.Find(c.Id))); Assert.Equal(p.Count, p.Select(c => c.Id).Distinct().Count()); });
     [Fact] public void The_game_preset_charts_the_frame_time_and_keeps_the_rate_a_number() { Assert.Contains(new OverlayChoice("frametime", true), OverlayCatalog.Presets["game"]); Assert.Contains(new OverlayChoice("fps", false), OverlayCatalog.Presets["game"]); }

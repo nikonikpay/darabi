@@ -28,5 +28,8 @@ public enum SensorRole
     /// <summary>A graphics card's PCI Express error counters since the computer started (NVIDIA's driver): <see cref="GpuPcieErrorTotal"/> is the
     /// sum of the link's own error kinds, each of which is a <see cref="GpuPcieErrorCounter"/>; replays, NAKs and recoveries (what the link does
     /// about an error) are <see cref="GpuPcieRetryCounter"/>.</summary>
-    GpuPcieErrorTotal, GpuPcieErrorCounter, GpuPcieRetryCounter
+    GpuPcieErrorTotal, GpuPcieErrorCounter, GpuPcieRetryCounter,
+    /// <summary>A core's effective clock worked out from Windows' counters where the processor's driver gives none (Intel). A role of its own: the records and
+    /// checks that read <see cref="CpuEffectiveClock"/> keep comparing like with like.</summary>
+    CpuMeasuredEffectiveClock
 }

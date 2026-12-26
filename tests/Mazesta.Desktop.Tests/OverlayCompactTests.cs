@@ -19,7 +19,7 @@ public class OverlayCompactTests
             ("p", SensorRole.GpuPower, Unit.Watt), ("v", SensorRole.GpuVoltage, Unit.Volt), ("f", SensorRole.GpuFanPercent, Unit.Percent), ("r", SensorRole.GpuFanRpm, Unit.Rpm),
             ("m", SensorRole.GpuVramUsed, Unit.Gigabyte), ("mc", SensorRole.GpuMemoryClock, Unit.MegaHertz), ("vt", SensorRole.GpuVramTemp, Unit.Celsius)));
         p.Nodes.Add(Node(HardwareKind.Cpu, "cpu/0", "AMD Ryzen 9 3950X", ("t", SensorRole.CpuPackageTemp, Unit.Celsius), ("l", SensorRole.CpuTotalLoad, Unit.Percent), ("p", SensorRole.CpuPackagePower, Unit.Watt),
-            ("c", SensorRole.CpuEffectiveClockAverage, Unit.MegaHertz)));
+            ("c", SensorRole.CpuCoreClockAverage, Unit.MegaHertz)));
         p.Nodes.Add(Node(HardwareKind.Memory, "ram/0", "Memory", ("u", SensorRole.RamUsed, Unit.Gigabyte)));
         p.Nodes.Add(Node(HardwareKind.Network, "nic/0", "Ethernet", ("d", SensorRole.NetDownload, Unit.BytesPerSecond), ("u", SensorRole.NetUpload, Unit.BytesPerSecond)));
         var e = new PollingEngine(p, c, new MonitoringOptions(), new BoundedEventLog(c, Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance)); e.PrepareForManualTicks();

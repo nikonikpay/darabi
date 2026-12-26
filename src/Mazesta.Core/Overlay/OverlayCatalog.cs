@@ -35,6 +35,8 @@ public sealed record OverlayItem(string Id, OverlayPart Part, string LabelKey, S
     /// <summary>Only the sensors whose name starts with this ("P-Core", "E-Core": an Intel hybrid CPU names its cores' clocks so); null takes all.
     /// A machine without such sensors (a CPU with one kind of core) simply has no such item.</summary>
     public string? NamePrefix { get; init; }
+    /// <summary>One figure for all the cores: a hybrid CPU has no such item, because the mean of two kinds of core is the clock of neither (its P-cores and E-cores have one each).</summary>
+    public bool OneKindOfCore { get; init; }
     /// <summary>Only the cores of this CCD (counted from 1; the cores that share a level-3 cache): a Ryzen's CCDs each have a clock of their own. A machine with one
     /// CCD, or any Intel one, has no such item.</summary>
     public int? Ccd { get; init; }
@@ -93,12 +95,15 @@ public static class OverlayCatalog
         new("cpu.hotcore", OverlayPart.Cpu, "Overlay_HotCore", [SensorRole.CpuCoreTemp, SensorRole.CpuCcdTemp], OverlayAggregate.Max, Percent),
         new("cpu.load", OverlayPart.Cpu, "Overlay_Load", [SensorRole.CpuTotalLoad], FixedMax: Percent),
         new("cpu.maxthread", OverlayPart.Cpu, "Overlay_MaxThread", [SensorRole.CpuThreadLoad], OverlayAggregate.Max, Percent),
-        new("cpu.clock", OverlayPart.Cpu, "Overlay_Clock", [SensorRole.CpuEffectiveClockAverage, SensorRole.CpuCoreClockAverage, SensorRole.CpuCoreClock]),
+        new("cpu.clock", OverlayPart.Cpu, "Overlay_Clock", [SensorRole.CpuCoreClockAverage, SensorRole.CpuCoreClock], OverlayAggregate.Average) { OneKindOfCore = true },
         new("cpu.pclock", OverlayPart.Cpu, "Overlay_PClock", [SensorRole.CpuCoreClock], OverlayAggregate.Average) { NamePrefix = "P-Core" },
         new("cpu.eclock", OverlayPart.Cpu, "Overlay_EClock", [SensorRole.CpuCoreClock], OverlayAggregate.Average) { NamePrefix = "E-Core" },
+        new("cpu.effclock", OverlayPart.Cpu, "Overlay_EffClock", [SensorRole.CpuEffectiveClockAverage, SensorRole.CpuEffectiveClock, SensorRole.CpuMeasuredEffectiveClock], OverlayAggregate.Average) { OneKindOfCore = true },
+        new("cpu.peffclock", OverlayPart.Cpu, "Overlay_PEffClock", [SensorRole.CpuEffectiveClock, SensorRole.CpuMeasuredEffectiveClock], OverlayAggregate.Average) { NamePrefix = "P-Core" },
+        new("cpu.eeffclock", OverlayPart.Cpu, "Overlay_EEffClock", [SensorRole.CpuEffectiveClock, SensorRole.CpuMeasuredEffectiveClock], OverlayAggregate.Average) { NamePrefix = "E-Core" },
         .. Enumerable.Range(1, MaxCcds).Select(n => new OverlayItem($"cpu.ccd{n}", OverlayPart.Cpu, $"Overlay_CcdClock{n}", [SensorRole.CpuCoreClock], OverlayAggregate.Average) { Ccd = n }),
         .. Enumerable.Range(1, MaxCcds).Select(n => new OverlayItem($"cpu.ccdtemp{n}", OverlayPart.Cpu, $"Overlay_CcdTemp{n}", [SensorRole.CpuCcdTemp], FixedMax: Percent) { NamePrefix = $"CCD{n} " }),
-        new("cpu.maxclock", OverlayPart.Cpu, "Overlay_MaxClock", [SensorRole.CpuEffectiveClock, SensorRole.CpuCoreClock], OverlayAggregate.Max),
+        new("cpu.maxclock", OverlayPart.Cpu, "Overlay_MaxClock", [SensorRole.CpuCoreClock], OverlayAggregate.Max),
         new("cpu.power", OverlayPart.Cpu, "Overlay_Power", [SensorRole.CpuPackagePower]),
         // A Ryzen's highest core VID first: the SVI2 telemetry LHM reads on mobile Ryzens is stuck or far too high (1.55 V on a 5900HS), the VID follows the load.
         new("cpu.voltage", OverlayPart.Cpu, "Overlay_Voltage", [SensorRole.CpuCoreVid, SensorRole.CpuVcore], OverlayAggregate.Max),
@@ -155,15 +160,17 @@ public static class OverlayCatalog
     {
         // Playing: the frame rate first and charted with its session average, lowest and highest, then what limits it, then the link an online
         // game depends on: ping, packet loss, jitter and the traffic now.
-        ["game"] = Choices("fps low1 low01 appfps fgx fgtech res upscaler fps.avg fps.min fps.max frametime:c appft inputlag gpu.load:r gpu.temp gpu.clock gpu.power gpu.voltage gpu.hotspot:c gpu.vramtemp:c gpu.vram gpu.fanrpm cpu.load:r cpu.temp cpu.clock cpu.pclock cpu.eclock cpu.power cpu.voltage cpu.hotcore:c cpu.ccdtemp1 cpu.ccdtemp2 cpu.ccdtemp3 cpu.ccdtemp4 cpu.ccdtemp5 cpu.ccdtemp6 cpu.ccdtemp7 cpu.ccdtemp8 cpu.maxthread:b ram.load:r ram.used ram.temp ram.speed storage.temp storage.read:b storage.write:b net.ping:c net.jitter net.loss net.down net.up"),
+        ["game"] = Choices("fps low1 low01 appfps fgx fgtech res upscaler fps.avg fps.min fps.max frametime:c appft inputlag gpu.load:r gpu.temp gpu.clock gpu.power gpu.voltage gpu.hotspot:c gpu.vramtemp:c gpu.vram gpu.fanrpm cpu.load:r cpu.temp cpu.clock cpu.pclock cpu.eclock cpu.effclock cpu.peffclock cpu.eeffclock cpu.power cpu.voltage cpu.hotcore:c cpu.ccdtemp1 cpu.ccdtemp2 cpu.ccdtemp3 cpu.ccdtemp4 cpu.ccdtemp5 cpu.ccdtemp6 cpu.ccdtemp7 cpu.ccdtemp8 cpu.maxthread:b ram.load:r ram.used ram.temp ram.speed storage.temp storage.read:b storage.write:b net.ping:c net.jitter net.loss net.down net.up"),
         // Rendering: how busy and how hot the processors stay over a long job, memory, and the drive being written.
-        ["render"] = Choices("cpu.load:c cpu.temp:c cpu.clock cpu.power gpu.load:c gpu.temp gpu.power gpu.vram gpu.vramload gpu.vramtemp ram.used:c ram.load storage.read storage.write storage.activity"),
+        ["render"] = Choices("cpu.load:c cpu.temp:c cpu.clock cpu.pclock cpu.eclock cpu.effclock cpu.peffclock cpu.eeffclock cpu.power gpu.load:c gpu.temp gpu.power gpu.vram gpu.vramload gpu.vramtemp ram.used:c ram.load storage.read storage.write storage.activity"),
         // Troubleshooting: everything the processor, graphics card, memory and drives report - every temperature (each CCD's too), clock,
         // voltage, power and fan that tells a throttling or failing part. Items a machine has no sensor for are simply not drawn.
-        ["troubleshoot"] = Choices("cpu.load cpu.temp:c cpu.hotcore:c cpu.tctl:c cpu.ccdtemp1:c cpu.ccdtemp2:c cpu.ccdtemp3:c cpu.ccdtemp4:c cpu.ccdtemp5:c cpu.ccdtemp6:c cpu.ccdtemp7:c cpu.ccdtemp8:c cpu.clock cpu.maxclock cpu.pclock cpu.eclock cpu.ccd1 cpu.ccd2 cpu.ccd3 cpu.ccd4 cpu.ccd5 cpu.ccd6 cpu.ccd7 cpu.ccd8 cpu.power cpu.voltage cpu.maxthread cpu.fan " +
+        ["troubleshoot"] = Choices("cpu.load cpu.temp:c cpu.hotcore:c cpu.tctl:c cpu.ccdtemp1:c cpu.ccdtemp2:c cpu.ccdtemp3:c cpu.ccdtemp4:c cpu.ccdtemp5:c cpu.ccdtemp6:c cpu.ccdtemp7:c cpu.ccdtemp8:c cpu.clock cpu.maxclock cpu.pclock cpu.eclock cpu.effclock cpu.peffclock cpu.eeffclock cpu.ccd1 cpu.ccd2 cpu.ccd3 cpu.ccd4 cpu.ccd5 cpu.ccd6 cpu.ccd7 cpu.ccd8 cpu.power cpu.voltage cpu.maxthread cpu.fan " +
             "gpu.load gpu.temp:c gpu.hotspot:c gpu.vramtemp:c gpu.vram gpu.vramload gpu.clock gpu.memclock gpu.power gpu.voltage gpu.fan gpu.fanrpm " +
             "ram.load ram.temp:c ram.speed ram.used storage.temp:c storage.read storage.write storage.activity"),
     };
+    /// <summary>The processor's clocks in the order they stand: a machine has the pairs of a hybrid CPU or the single figures, never both.</summary>
+    public static readonly IReadOnlyList<string> CpuClocks = ["cpu.clock", "cpu.pclock", "cpu.eclock", "cpu.effclock", "cpu.peffclock", "cpu.eeffclock"];
     public const string DefaultPreset = "game";
     /// <summary>The ready-made sets in the order the shortcut walks them.</summary>
     public static readonly IReadOnlyList<string> PresetOrder = ["game", "render", "troubleshoot"];
@@ -209,6 +216,7 @@ public static class OverlayCatalog
         foreach (var role in item.Roles)
         {
             var all = nodes.SelectMany(n => n.Sensors.Where(s => s.Role == role && Named(s))).ToList();
+            if (item.OneKindOfCore && all.Any(s => s.Name.StartsWith("P-Core", StringComparison.Ordinal)) && all.Any(s => s.Name.StartsWith("E-Core", StringComparison.Ordinal))) return [];
             if (all.Count > 0) return all;
         }
         return [];

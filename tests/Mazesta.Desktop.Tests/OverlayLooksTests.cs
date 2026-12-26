@@ -14,21 +14,26 @@ public class OverlayLooksTests
     }
 
     private static readonly string[] Styles = ["line", "bars", "ring"];
-    private static OverlayViewModel Build(string layout, bool english, bool charts = false, bool one = false, string? wide = null, string[]? only = null)
+    private static OverlayViewModel Build(string layout, bool english, bool charts = false, bool one = false, string? wide = null, string[]? only = null, bool hybrid = false)
     {
         var c = new FakeClock(DateTimeOffset.UnixEpoch); var p = new FakeSensorProvider();
         p.Nodes.Add(Node(HardwareKind.Gpu, "gpu/0", "NVIDIA GeForce RTX 3060", ("t", SensorRole.GpuCoreTemp, Unit.Celsius), ("l", SensorRole.GpuLoad3D, Unit.Percent), ("c", SensorRole.GpuCoreClock, Unit.MegaHertz),
             ("p", SensorRole.GpuPower, Unit.Watt), ("v", SensorRole.GpuVoltage, Unit.Volt), ("m", SensorRole.GpuVramUsed, Unit.Gigabyte)));
-        p.Nodes.Add(Node(HardwareKind.Cpu, "cpu/0", "AMD Ryzen 5 7600X", ("t", SensorRole.CpuPackageTemp, Unit.Celsius), ("l", SensorRole.CpuTotalLoad, Unit.Percent), ("p", SensorRole.CpuPackagePower, Unit.Watt),
-            ("c", SensorRole.CpuEffectiveClockAverage, Unit.MegaHertz)));
+        (string, SensorRole, Unit)[] clocks = hybrid
+            ? [("P-Core #1", SensorRole.CpuCoreClock, Unit.MegaHertz), ("E-Core #1", SensorRole.CpuCoreClock, Unit.MegaHertz), ("P-Core #1 (Effective)", SensorRole.CpuMeasuredEffectiveClock, Unit.MegaHertz), ("E-Core #1 (Effective)", SensorRole.CpuMeasuredEffectiveClock, Unit.MegaHertz)]
+            : [("c", SensorRole.CpuCoreClockAverage, Unit.MegaHertz), ("e", SensorRole.CpuEffectiveClockAverage, Unit.MegaHertz)];
+        p.Nodes.Add(Node(HardwareKind.Cpu, "cpu/0", hybrid ? "Intel Core i7-14700K" : "AMD Ryzen 5 7600X", [("t", SensorRole.CpuPackageTemp, Unit.Celsius), ("l", SensorRole.CpuTotalLoad, Unit.Percent), ("p", SensorRole.CpuPackagePower, Unit.Watt), .. clocks]));
+        // Clocks as wide as real ones, each kind its own.
+        p.OnPoll = r => new([.. p.Nodes.SelectMany(n => n.Sensors).Select(s => new SensorReading(s.Id, s.Name switch { "P-Core #1" => 5500, "E-Core #1" => 4300, "P-Core #1 (Effective)" => 5120, "E-Core #1 (Effective)" => 3980, _ => s.Unit == Unit.MegaHertz ? 4250 : 42 }, r.Now, DataQuality.Ok, "fake"))],
+            p.Nodes.ToDictionary(n => n.Id, n => NodeStatus.Healthy(r.Now)));
         p.Nodes.Add(Node(HardwareKind.Memory, "ram/0", "Memory", ("u", SensorRole.RamUsed, Unit.Gigabyte)));
         p.Nodes.Add(Node(HardwareKind.Network, "nic/0", "Ethernet", ("d", SensorRole.NetDownload, Unit.BytesPerSecond), ("u", SensorRole.NetUpload, Unit.BytesPerSecond)));
         var e = new PollingEngine(p, c, new MonitoringOptions(), new BoundedEventLog(c, Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance)); e.PrepareForManualTicks();
         string[] ids = ["fps", "low1", "low01", "frametime", "fps.avg", "fps.min", "fps.max", "fgx", "appfps", "appft", "inputlag", "res", "upscaler", "fgtech",
-            "gpu.temp", "gpu.load", "gpu.clock", "gpu.power", "gpu.voltage", "gpu.vram", "cpu.temp", "cpu.load", "cpu.power", "cpu.clock", "ram.used", "net.down", "net.up"];
+            "gpu.temp", "gpu.load", "gpu.clock", "gpu.power", "gpu.voltage", "gpu.vram", "cpu.temp", "cpu.load", "cpu.power", .. OverlayCatalog.CpuClocks, "ram.used", "net.down", "net.up"];
         var frames = new FrameRateReading(82, 22, 12.3, 1, "game", 15, 27.3, 3) { InputLagMs = 48, OutputResolution = "1920×1080", Upscaler = "DLSS / FSR", FrameGenTech = "DLSS FG / FSR FG" };
         ids = only ?? ids;
-        var vm = new OverlayViewModel(e, a => { a(); return null!; }, [.. ids.Select((i, n) => new OverlayChoice(i, charts || i == wide, charts ? Styles[n % 3] : null, i == wide))], new Frames(frames), 0.9, 1, layout, null, english) { OneColumn = one };
+        var vm = new OverlayViewModel(e, a => { a(); return null!; }, [.. ids.Select((i, n) => new OverlayChoice(i, charts || i == wide, charts ? Styles[n % 3] : null, i == wide))], new Frames(frames), 0.9, 1, layout, null, english, themeItems: only is null ? null : [.. only.Select(i => new OverlayChoice(i, false))]) { OneColumn = one };
         vm.SetActive(true); for (int i = 0; i < 6; i++) e.TickOnce();
         return vm;
     }
@@ -44,6 +49,20 @@ public class OverlayLooksTests
         if (Environment.GetEnvironmentVariable("MAZESTA_OVERLAY_PNG") is { Length: > 0 } dir) { Directory.CreateDirectory(dir); bmp.Save(Path.Combine(dir, $"{layout}-{(english ? "en" : "fa")}.png")); }
     }
 
+    /// <summary>Every look has the P-cores, the E-cores and the effective clocks of a hybrid processor, and the plain pair of another; none is wider than the picture.</summary>
+    [Theory] [MemberData(nameof(Looks))]
+    public void Every_look_shows_the_clocks_of_each_kind_of_core(string layout, bool english)
+    {
+        // A fixed look starts from its own set, any other from the game set.
+        var set = OverlayViewModel.HasFixedSet(layout) ? OverlayViewModel.ThemeChoices(layout, null) : OverlayCatalog.Presets[OverlayCatalog.DefaultPreset];
+        string[] Clocks(bool hybrid) => [.. Build(layout, english, only: [.. set.Select(c => c.Id)], hybrid: hybrid).Sections.Single(s => s.Part == OverlayPart.Cpu).Rows.Select(r => r.Id).Where(OverlayCatalog.CpuClocks.Contains)];
+        Assert.Equal(["cpu.pclock", "cpu.eclock", "cpu.peffclock", "cpu.eeffclock"], Clocks(true)); Assert.Equal(["cpu.clock", "cpu.effclock"], Clocks(false));
+        var vm = Build(layout, english, only: [.. set.Select(c => c.Id)], hybrid: true);
+        using var bmp = OverlayRenderer.Render(vm, !english, 2f); Keep(bmp, $"hybrid-{layout}-{(english ? "en" : "fa")}");
+        using var without = OverlayRenderer.Render(Build(layout, english, only: [.. set.Select(c => c.Id).Except(OverlayCatalog.CpuClocks)], hybrid: true), !english, 2f);
+        Assert.True((long)bmp.Width * bmp.Height > (long)without.Width * without.Height, layout);   // drawn, not only listed
+    }
+
     [Theory] [InlineData("case-dark", true)] [InlineData("case-dark", false)] [InlineData("case-light", true)] [InlineData("case-light", false)]
     public void The_app_s_own_looks_draw_every_kind_of_chart(string layout, bool english)
     {

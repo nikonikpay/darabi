@@ -69,6 +69,14 @@ public static partial class OverlayRenderer
         private static string Join(params string?[] parts) => string.Join("  ·  ", parts.Where(p => !string.IsNullOrEmpty(p) && p != OverlayViewModel.Missing));
         /// <summary>"8.2 / 24 GB" when the whole is known, else the used figure alone.</summary>
         private string Of(string id, string? whole) => whole is null || N(id) == OverlayViewModel.Missing ? V(id) : $"{N(id)} / {whole}";
+        /// <summary>The processor's clocks in one line, whatever kind it is: "4200  ·  EFF 4170 MHz", or "P 5500  E 4200  ·  EFF P 5100  E 3900 MHz" for a hybrid. Empty when none is shown.</summary>
+        private string CpuClockLine()
+        {
+            string Pair(string p, string e) => string.Join("  ", new[] { ("P ", N(p)), ("E ", N(e)) }.Where(c => c.Item2 != OverlayViewModel.Missing).Select(c => c.Item1 + c.Item2));
+            string now = Has("cpu.clock") ? N("cpu.clock") : Pair("cpu.pclock", "cpu.eclock"), eff = Has("cpu.effclock") ? N("cpu.effclock") : Pair("cpu.peffclock", "cpu.eeffclock");
+            var line = Join(now, eff.Length > 0 && eff != OverlayViewModel.Missing ? "EFF " + eff : null);
+            return line.Length > 0 ? line + " MHz" : "";
+        }
         /// <summary>The size the game is drawn at and the upscaler it has loaded: "1920×1080  ·  DLSS".</summary>
         private string Scale() => Join(Has("res") ? N("res") : null, Has("upscaler") ? N("upscaler") : null);
         /// <summary>The line under the frame rate: the size and upscaler, then the frame-generation figures.</summary>
@@ -205,7 +213,7 @@ public static partial class OverlayRenderer
                 x += vm.Hold("bar/" + name, Math.Max(a, b)) + 16;
             }
             if (Has("gpu.load")) Cell("GPU", Hex("#B7A3FF"), V("gpu.load"), Join(V("gpu.temp"), V("gpu.power")));
-            if (Has("cpu.load")) Cell("CPU", Hex("#7FBFFF"), V("cpu.load"), Join(V("cpu.temp"), V("cpu.power")));
+            if (Has("cpu.load")) Cell("CPU", Hex("#7FBFFF"), V("cpu.load"), Join(V("cpu.temp"), V("cpu.power"), CpuClockLine()));
             if (Has("ram.used")) Cell("RAM", Hex("#5EDCC8"), V("ram.used"), vm.RamTotalText is { } t ? Say("Of") + " " + t : "");
             if (Has("net.ping")) Cell(Say("Net"), Hex("#FF9DBB"), V("net.ping"), Has("net.down") ? $"↓ {V("net.down")}  ↑ {V("net.up")}" : "");
             return new SizeF(x, H);
@@ -236,6 +244,7 @@ public static partial class OverlayRenderer
             }
             if (Has("gpu.load")) Line("GPU", Hex("#B7A3FF"), Join(V("gpu.load"), V("gpu.temp")), V("gpu.power"));
             if (Has("cpu.load")) Line("CPU", Hex("#7FBFFF"), Join(V("cpu.load"), V("cpu.temp")), V("cpu.power"));
+            if (CpuClockLine() is { Length: > 0 } clocks) { T(clocks, 11, Soft, x + 8, y + 4, bold: false); y += 16; }
             if (Has("gpu.vram")) Line("VRAM", Hex("#B7A3FF"), Of("gpu.vram", vm.VramTotalText), Has("gpu.vramload") ? V("gpu.vramload") : "");
             if (Has("ram.used")) Line("RAM", Hex("#5EDCC8"), Of("ram.used", vm.RamTotalText), Has("ram.load") ? V("ram.load") : "");
             if (Has("net.ping")) Line(Say("Net"), Hex("#FF9DBB"), V("net.ping"), Has("net.down") ? $"↓ {V("net.down")}   ↑ {V("net.up")}" : "");
@@ -272,6 +281,7 @@ public static partial class OverlayRenderer
                 T(Name(part) is { Length: > 0 } n ? n : p.ToUpperInvariant(), 13, Color.White, x, y + 15, max: 128);
                 T(V(p + ".load"), 15, Color.White, c1, y + 15, 1, num: true); T(V(p + ".temp"), 15, Color.White, c2, y + 15, 1, num: true); T(V(p + ".power"), 15, Color.White, c3, y + 15, 1, num: true);
                 y += 30;
+                if (p == "cpu" && CpuClockLine() is { Length: > 0 } clocks) { T(clocks, 11.5f, Soft, x, y + 4, bold: false); y += 16; }
             }
             Rule(x - 6, y + 2, x + w + 6, y + 2, rule); y += 8;
             if (Has("gpu.vram") || Has("ram.used"))
@@ -324,8 +334,9 @@ public static partial class OverlayRenderer
             };
             foreach (var (name, sub, hue, list) in groups)
             {
-                var rows = list.Where(r => Has(r.Id)).ToList(); if (rows.Count == 0) continue;
+                var rows = list.Where(r => Has(r.Id)).ToList(); string clocks = name == "CPU" ? CpuClockLine() : ""; if (rows.Count == 0 && clocks.Length == 0) continue;
                 Box(new RectangleF(x, y, w, 24), head, 6); float a = T(name, 11, hue, x + 8, y + 12); T(sub, 11, Color.White, x + w - 8, y + 12, 1, max: w - a - 30); y += 27;
+                if (clocks.Length > 0) { T(clocks, 11, grey, x + 8, y + 8, bold: false); y += 20; }
                 foreach (var (rid, text) in rows)
                 {
                     T(text, 12, Color.White, x + 8, y + 12, bold: false); Swing(new RectangleF(x + 98, y + 5, 70, 14), Trend(rid), hue);

@@ -397,7 +397,10 @@ public static partial class OverlayRenderer
         var strips = Strips(vm);
         float titleW = strips.Select(st => Text(m, st.Title, TagFace, TitleSize, FontStyle.Bold).Width).DefaultIfEmpty(0).Max() + 12;
         float numH = Text(m, "0", NumFace, NumSize, FontStyle.Bold).Height, rowH = numH + 2 * LinePad;
-        float Fig(OverlayRow r) { var n = Text(m, r.Number, NumFace, NumSize, FontStyle.Bold); var u = Text(m, r.UnitText, NumFace, UnitPx, FontStyle.Bold); return n.Width + (r.UnitText.Length > 0 ? 2 + u.Width : 0); }
+        // Its figures carry no names, but one clock of the processor cannot be told from another without a tag.
+        static string? Kind(string id) => id switch { "cpu.pclock" => "P", "cpu.eclock" => "E", "cpu.effclock" => "EFF", "cpu.peffclock" => "P EFF", "cpu.eeffclock" => "E EFF", _ => null };
+        float TagW(OverlayRow r) => Kind(r.Id) is { } k ? Text(m, k, TagFace, 9, FontStyle.Bold).Width + 3 : 0;
+        float Fig(OverlayRow r) { var n = Text(m, r.Number, NumFace, NumSize, FontStyle.Bold); var u = Text(m, r.UnitText, NumFace, UnitPx, FontStyle.Bold); return TagW(r) + n.Width + (r.UnitText.Length > 0 ? 2 + u.Width : 0); }
         // The figures laid out in lines that wrap at MaxLine; the first line of a part carries its name.
         var lines = new List<(Strip Strip, bool First, List<OverlayRow> Rows)>(); float need = 120;
         foreach (var st in strips)
@@ -463,10 +466,11 @@ public static partial class OverlayRenderer
                 float cx = rtl ? x0 + W - titleW : x0 + titleW;
                 foreach (var r in rows)
                 {
-                    var n = Text(m, r.Number, NumFace, NumSize, FontStyle.Bold); var u = Text(m, r.UnitText, NumFace, UnitPx, FontStyle.Bold); float fw = Fig(r), fx = rtl ? cx - fw : cx;
-                    Draw(g, r.Number, NumFace, NumSize, FontStyle.Bold, Num(hue), fx, y + (rowH - n.Height) / 2); Note(r.Id, new RectangleF(fx, y, fw, rowH));
+                    var n = Text(m, r.Number, NumFace, NumSize, FontStyle.Bold); var u = Text(m, r.UnitText, NumFace, UnitPx, FontStyle.Bold); float fw = Fig(r), at = rtl ? cx - fw : cx, fx = at + TagW(r);
+                    if (Kind(r.Id) is { } k) Draw(g, k, TagFace, 9, FontStyle.Bold, Faint, at, y + (rowH + n.Height) / 2 - Text(m, k, TagFace, 9, FontStyle.Bold).Height - 2);
+                    Draw(g, r.Number, NumFace, NumSize, FontStyle.Bold, Num(hue), fx, y + (rowH - n.Height) / 2); Note(r.Id, new RectangleF(at, y, fw, rowH));
                     if (r.UnitText.Length > 0) Draw(g, r.UnitText, NumFace, UnitPx, FontStyle.Bold, s_bare ? hue : Faint, fx + n.Width + 2, y + (rowH + n.Height) / 2 - u.Height - 2);
-                    cx = rtl ? fx - Gap : fx + fw + Gap;
+                    cx = rtl ? at - Gap : at + fw + Gap;
                 }
             }
             y += rowH;

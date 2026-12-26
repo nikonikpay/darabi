@@ -7,8 +7,8 @@ const CATALOG = [
   ["gpu.power", "Gpu", "Overlay_Power", ["GpuPower"]], ["gpu.voltage", "Gpu", "Overlay_Voltage", ["GpuVoltage"]], ["gpu.fan", "Gpu", "Overlay_Fan", ["GpuFanPercent"]],
   ["gpu.fanrpm", "Gpu", "Overlay_FanRpm", ["GpuFanRpm"]], ["gpu.vram", "Gpu", "Overlay_Vram", ["GpuVramUsed"]],
   ["cpu.temp", "Cpu", "Overlay_Temp", ["CpuPackageTemp", "CpuTctlTdie"]], ["cpu.hotcore", "Cpu", "Overlay_HotCore", ["CpuCoreTemp", "CpuCcdTemp"], "Max"], ["cpu.load", "Cpu", "Overlay_Load", ["CpuTotalLoad"]],
-  ["cpu.maxthread", "Cpu", "Overlay_MaxThread", ["CpuThreadLoad"], "Max"], ["cpu.clock", "Cpu", "Overlay_Clock", ["CpuEffectiveClockAverage", "CpuCoreClockAverage", "CpuCoreClock"]],
-  ["cpu.maxclock", "Cpu", "Overlay_MaxClock", ["CpuEffectiveClock", "CpuCoreClock"], "Max"], ["cpu.power", "Cpu", "Overlay_Power", ["CpuPackagePower"]], ["cpu.voltage", "Cpu", "Overlay_Voltage", ["CpuVcore"]],
+  ["cpu.maxthread", "Cpu", "Overlay_MaxThread", ["CpuThreadLoad"], "Max"], ["cpu.clock", "Cpu", "Overlay_Clock", ["CpuCoreClockAverage", "CpuCoreClock"]], ["cpu.effclock", "Cpu", "Overlay_EffClock", ["CpuEffectiveClockAverage", "CpuEffectiveClock"]],
+  ["cpu.maxclock", "Cpu", "Overlay_MaxClock", ["CpuCoreClock"], "Max"], ["cpu.power", "Cpu", "Overlay_Power", ["CpuPackagePower"]], ["cpu.voltage", "Cpu", "Overlay_Voltage", ["CpuVcore"]],
   ["cpu.fan", "Cpu", "Overlay_FanRpm", ["CpuFan"]],
   ["ram.used", "Memory", "Overlay_Used", ["RamUsed"]], ["ram.load", "Memory", "Overlay_Load", ["RamLoad"]], ["ram.temp", "Memory", "Overlay_Temp", ["DimmTemp"], "Max"],
   ["storage.temp", "Storage", "Overlay_HotDrive", ["StorageTemp"], "Max"], ["storage.read", "Storage", "Overlay_Read", ["StorageReadRate"], "Sum"], ["storage.write", "Storage", "Overlay_Write", ["StorageWriteRate"], "Sum"],
@@ -17,9 +17,9 @@ const CATALOG = [
   ["net.ping", "Network", "Overlay_Ping", []], ["net.loss", "Network", "Overlay_Loss", []], ["net.jitter", "Network", "Overlay_Jitter", []],
 ];
 const PRESETS = {
-  game: "fps:c low1 fps.avg fps.min fps.max frametime:c gpu.temp gpu.load gpu.clock gpu.vram gpu.power cpu.temp cpu.load cpu.maxthread ram.used ram.load net.ping net.loss net.jitter net.down net.up",
-  render: "cpu.load:c cpu.temp:c cpu.clock cpu.power gpu.load:c gpu.temp gpu.power gpu.vram gpu.vramtemp ram.used:c ram.load storage.read storage.write storage.activity",
-  troubleshoot: "cpu.load cpu.temp:c cpu.hotcore cpu.clock cpu.maxclock cpu.power cpu.voltage cpu.fan gpu.load gpu.temp:c gpu.hotspot gpu.vram gpu.vramtemp gpu.clock gpu.power gpu.voltage gpu.fanrpm ram.load storage.temp storage.read storage.write storage.activity",
+  game: "fps:c low1 fps.avg fps.min fps.max frametime:c gpu.temp gpu.load gpu.clock gpu.vram gpu.power cpu.temp cpu.clock cpu.effclock cpu.load cpu.maxthread ram.used ram.load net.ping net.loss net.jitter net.down net.up",
+  render: "cpu.load:c cpu.temp:c cpu.clock cpu.effclock cpu.power gpu.load:c gpu.temp gpu.power gpu.vram gpu.vramtemp ram.used:c ram.load storage.read storage.write storage.activity",
+  troubleshoot: "cpu.load cpu.temp:c cpu.hotcore cpu.clock cpu.effclock cpu.maxclock cpu.power cpu.voltage cpu.fan gpu.load gpu.temp:c gpu.hotspot gpu.vram gpu.vramtemp gpu.clock gpu.power gpu.voltage gpu.fanrpm ram.load storage.temp storage.read storage.write storage.activity",
 };
 // The items with a fixed 0-100 top (percentages and temperatures), as FixedMax in the catalog.
 const HUNDRED = new Set(["gpu.temp", "gpu.hotspot", "gpu.vramtemp", "gpu.load", "gpu.fan", "cpu.temp", "cpu.hotcore", "cpu.load", "cpu.maxthread", "ram.load", "ram.temp", "storage.temp", "storage.activity", "net.loss"]);
