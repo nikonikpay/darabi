@@ -87,6 +87,7 @@ internal sealed partial class SiteSession : IDisposable
     [GeneratedRegex(@"^staff/(revisions|lock|backup|me|shortages/count)")] private static partial Regex VolatileRoute();
     [GeneratedRegex(@"^staff/(products|customers|suppliers)(\?(.*))?$")] private static partial Regex KeptList();
     [GeneratedRegex(@"^staff/(customers|products|builds|jobs|invoices|ships|shortages)/(\d+)(?:\?lite=1)?$")] private static partial Regex OneRecord();
+    [GeneratedRegex(@"^staff/(customers|suppliers)/\d+/account$")] private static partial Regex AccountOf();
 
     /// <summary>The program's own list of what a desk needs without the site (the stock, the customers, the suppliers) keeps itself current from every list the site answers.</summary>
     private void Learn(string path, JsonElement? data)
@@ -97,6 +98,8 @@ internal sealed partial class SiteSession : IDisposable
     /// <summary>A record opened while changes of it wait in the queue shows those changes (marked "pending"), so a save made without the site is not seen to vanish.</summary>
     private JsonElement? WithPending(string path, JsonElement? data)
     {
+        // an account the copy could not give alone (the debts written by hand are not in it before plugin 2.32): with something waiting, or with the site away, it is worked out here from its last answer
+        if (data is { } acc && AccountOf().IsMatch(path)) return acc.TryGetProperty("offline", out _) || Queue.Of(_user, Origin).Count > 0 ? FromCopy(path, JsonNode.Parse(acc.GetRawText()) as JsonObject) ?? data : data;
         if (data is not { } d || OneRecord().Match(path) is not { Success: true } m || JsonNode.Parse(d.GetRawText()) is not JsonObject node) return data;
         var mine = Queue.Of(_user, Origin).Where(q => q.Error is null && q.Path == "staff/" + m.Groups[1].Value && JsonNode.Parse(q.Body) is JsonObject b && b["id"]?.ToString() == m.Groups[2].Value).ToList();
         if (mine.Count == 0) return data;
@@ -123,7 +126,7 @@ internal sealed partial class SiteSession : IDisposable
         if (OfflineQueue.TempsIn(path, route: true).Count > 0 || (!read && OfflineQueue.TempsIn(body).Count > 0)) return Unbooked(method, path, body);
         // right after a save, what follows from it elsewhere (the invoice a payment was for) is still on its way: a record of another kind, which may be opened to be edited, waits for it.
         // Lists do not: they are drawn from what is here, and again when the changes land (Changed)
-        if (read && !_after.IsCompleted && OneRecord().IsMatch(path) && !path.StartsWith(_afterKind, StringComparison.Ordinal)) await Task.WhenAny(_after, Task.Delay(TimeSpan.FromSeconds(5), ct));
+        if (read && !_after.IsCompleted && (OneRecord().IsMatch(path) || AccountOf().IsMatch(path)) && !path.StartsWith(_afterKind, StringComparison.Ordinal)) await Task.WhenAny(_after, Task.Delay(TimeSpan.FromSeconds(5), ct));
         // who this is and the site's settings: the program opens with the last known ones and asks the site behind them
         if (read && path is "staff/me" or "staff/config" && _opened.TryAdd(path, true) && _cache.Get(path) is { } known && Parse(known.Json) is { } start) { _ = RefreshAsync(path, known.Json, ct); return (200, start, null); }
         if (read && FromCopy(path) is { } copied) return (200, copied, null);   // (with what waits in the queue)
@@ -131,7 +134,7 @@ internal sealed partial class SiteSession : IDisposable
         // a save that may wait carries its own id from the first try, so one the site did book before the answer was lost is not booked again from the queue
         string? op = !read && OfflineQueue.Queueable(method, path, body) ? Guid.NewGuid().ToString("N") : null;
         // the site did not answer a moment ago: a read with an answer kept here is given at once instead of waiting for it again
-        bool skip = read && DateTime.Now < _downUntil && (_cache.Get(path) is not null || KeptList().Match(path) is { Success: true } kept && _cache.List(kept.Groups[1].Value, kept.Groups[3].Value) is not null);
+        bool skip = read && DateTime.Now < _downUntil && (_cache.Get(path) is not null || AccountOf().IsMatch(path) || KeptList().Match(path) is { Success: true } kept && _cache.List(kept.Groups[1].Value, kept.Groups[3].Value) is not null);
         var r = skip ? (Status: 0, Data: (JsonElement?)null, Error: (string?)"اتصال به سایت برقرار نشد.", Raw: "", Conflict: "") : await SendAsync(method, path, body, op, ct);
         if (!read && r.Status is >= 200 and < 300)
         {
@@ -155,6 +158,7 @@ internal sealed partial class SiteSession : IDisposable
                 try { if (JsonNode.Parse(old.Json) is JsonObject o) { o["offline"] = true; o["offlineAt"] = old.At.ToString("yyyy-MM-dd HH:mm"); using var doc = JsonDocument.Parse(o.ToJsonString()); return (200, WithPending(path, doc.RootElement.Clone()), null); } }
                 catch (JsonException) { }
             }
+            if (AccountOf().IsMatch(path) && FromCopy(path, guess: true) is { } worked) return (200, worked, null);
         }
         if (OfflineQueue.Queueable(method, path, body)) return Wait(path, string.IsNullOrEmpty(body) ? "{}" : body, op);
         return (0, null, method == "POST" ? "اتصال به سایت نیست و این کار بدون سایت انجام نمی‌شود (قطعی‌کردن، ابطال و حذف شماره و بررسی سایت را لازم دارند). ثبت و ویرایش پرونده‌ها، پرداخت و فاکتور پیش‌نویس در صف می‌ماند." : r.Error);

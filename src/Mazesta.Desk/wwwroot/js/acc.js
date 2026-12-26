@@ -412,6 +412,7 @@ setInterval(() => outboxBadge(false), 300000);
 /** Where a row of the account leads: its invoice, service or purchase, or the payment's own window (r: the account, whose lists hold the payment). Null: nowhere. */
 function accountGo(x, r) {
   if (['invoice', 'job', 'purchase'].includes(x.ref)) return () => { location.hash = '#/' + x.ref + '/' + x.id; };
+  if (isTemp(x.id)) return null;   // still in the queue
   const p = x.ref === 'payment' && can('accounting', 2) && r.payments.concat(r.received ? r.received.items : []).find(y => y.id === x.id);
   return p ? () => paymentDialog({ payment: p, invoices: r.invoices }) : null;
 }
@@ -424,7 +425,7 @@ async function accountSection(c) {
     h('div', { class: 'row' }, state(), r.site ? pill('حساب سایت: ' + r.site.login) : null,
       can('accounting', 2) ? h('a', { class: 'btn', href: '#/invoice/new?cid=' + c.id }, '+ فاکتور') : null, h('button', { class: 'btn', onclick: () => printForm('account', { c, r }, 'صورت‌حساب ' + c.name) }, 'چاپ صورت‌حساب'), can('accounting', 2) || can('payments', 2) ? h('button', { class: 'btn primary', onclick: () => paymentDialog({ customer: c, direction: 'in', invoices: r.invoices }) }, '+ واریزی') : null)),
     table(['تاریخ', 'شرح', 'بدهکار', 'بستانکار', 'مانده'], r.ledger.map(x => h('tr', { class: (accountGo(x, r) ? 'click' : '') + (x.dead ? ' muted' : ''), onclick: () => { const go = accountGo(x, r); if (go) go(); } },
-      h('td', { class: 'lat' }, x.at_j), h('td', {}, x.ref === 'due' ? [pill(x.type), ' ', x.text, can('accounting', 2) ? [' ', h('button', { type: 'button', class: 'btn sm', onclick: () => remove(x) }, 'حذف')] : null] : x.text), h('td', {}, x.debit ? money(x.debit) : ''), h('td', {}, x.credit ? money(x.credit) : ''), h('td', {}, money(x.balance)))), 'گردش مالی ثبت نشده است.'));
+      h('td', { class: 'lat' }, x.at_j), h('td', {}, x.ref === 'due' ? [pill(x.type), ' ', x.text, can('accounting', 2) ? [' ', h('button', { type: 'button', class: 'btn sm', onclick: () => remove(x) }, 'حذف')] : null] : [x.text, ' ', waits(x)]), h('td', {}, x.debit ? money(x.debit) : ''), h('td', {}, x.credit ? money(x.credit) : ''), h('td', {}, money(x.balance)))), 'گردش مالی ثبت نشده است.'));
   const out = h('div', {}, sec), got = r.received;   // money customers paid into this person's account for us: how many, how much, from whom and how (from plugin 2.28)
   if (got && got.count) out.append(h('section', { class: 'panel received' }, h('div', { class: 'title' }, h('h3', {}, 'پول‌هایی که به حساب این شخص آمده'), h('div', { class: 'row' }, pill(got.count + ' واریزی'), pill('جمع ' + money(got.total), 'ok'))),
     h('p', { class: 'muted' }, 'مشتری‌ها این مبلغ‌ها را به جای ما به حساب این شخص ریخته‌اند؛ در «حساب مشتری» بدهکار او شده و از طلبش از ما کم می‌شود.'), paymentsTable(got.items), got.count > got.items.length ? h('p', { class: 'muted' }, got.items.length + ' واریزی آخر نشان داده شده است.') : null));
@@ -434,16 +435,18 @@ async function accountSection(c) {
   return { pill: state(), debts: debtPanel(c, r), history: out };
 }
 
-/** What the customer owes and is owed, item by item (the site works it out: each invoice and service less its own payments; money tied to none is set off among itself). */
+/** Says when the debts written by hand may be missing or old: the account was worked out on this PC and the site's plugin (before 2.32) does not send them along. */
+const duesNote = r => r.dues_at === undefined ? null : h('p', { class: 'waitnote', role: 'status' }, 'اتصال به سایت نیست. ' + (r.dues_at ? 'بدهی و طلب‌هایی که دستی ثبت شده‌اند تا ' + r.dues_at + ' در این حساب هستند.' : 'اگر برای این شخص بدهی یا طلب دستی ثبت شده باشد، در این حساب نیست.'));
+/** What the customer owes and is owed, item by item (each invoice and service less its own payments; money tied to none is set off among itself). */
 function debtPanel(c, r) {
   const o = r.open; if (!o) return h('p', { class: 'muted' }, 'برای ریز بدهی و ثبت طلب مشتری، افزونهٔ سایت باید نسخهٔ ۲٫۱۸ یا تازه‌تر باشد.');
   const items = (list, empty) => table(['تاریخ', 'بابت', 'مبلغ', 'تسویه‌شده', 'مانده'], list.map(x => { const go = accountGo(x, r);
-    return h('tr', go ? { class: 'click', onclick: go } : {}, h('td', { class: 'lat' }, x.at_j), h('td', {}, h('b', {}, x.text), x.what ? h('div', { class: 'muted' }, x.what) : null),
+    return h('tr', go ? { class: 'click', onclick: go } : {}, h('td', { class: 'lat' }, x.at_j), h('td', {}, h('b', {}, x.text), ' ', waits(x), x.what ? h('div', { class: 'muted' }, x.what) : null),
       h('td', {}, money(x.amount)), h('td', {}, x.settled ? money(x.settled) : ''), h('td', {}, h('b', {}, money(x.left)))); }), empty);
   const card = (label, v, cls) => h('div', { class: 'card ' + cls }, h('b', {}, money(v)), h('span', {}, label));
   return h('section', { class: 'panel debts' }, h('div', { class: 'title' }, h('h3', {}, 'بدهی و طلب'), can('accounting', 2) ? h('div', { class: 'row' },
       h('button', { type: 'button', class: 'btn', onclick: () => dueDialog(c, 'credit') }, '+ طلب مشتری از ما'), h('button', { type: 'button', class: 'btn', onclick: () => dueDialog(c, 'debit') }, '+ بدهی دیگر مشتری')) : null),
-    h('div', { class: 'cards' }, card('کل بدهی مشتری', o.owes_total, 'owes'), card('طلب مشتری از ما', o.owed_total, 'owed'), card(r.balance > 0 ? 'مانده: مشتری بدهکار است' : r.balance < 0 ? 'مانده: ما بدهکاریم' : 'حساب تسویه است', Math.abs(r.balance), 'net')),
+    duesNote(r), h('div', { class: 'cards' }, card('کل بدهی مشتری', o.owes_total, 'owes'), card('طلب مشتری از ما', o.owed_total, 'owed'), card(r.balance > 0 ? 'مانده: مشتری بدهکار است' : r.balance < 0 ? 'مانده: ما بدهکاریم' : 'حساب تسویه است', Math.abs(r.balance), 'net')),
     h('h4', {}, 'ریز بدهی مشتری'), items(o.owes, 'بدهی بازی ندارد.'),
     o.owed.length ? [h('h4', {}, 'ریز طلب مشتری از ما'), items(o.owed)] : null,
     o.owed.length || r.ledger.some(x => x.ref === 'due') ? h('p', { class: 'muted' }, 'از هر فاکتور و سرویس فقط پولی کم شده که به خودِ آن ثبت شده است. پول بدون فاکتور و طلب و بدهیِ دستی با هم تهاتر می‌شوند، از قدیمی‌ترین؛ ستون «تسویه‌شده» همین را نشان می‌دهد و همهٔ ردیف‌ها در «حساب مشتری» پایین‌تر هستند.') : null);

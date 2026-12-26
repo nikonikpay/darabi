@@ -83,6 +83,21 @@ public class ReplicaTests : IDisposable
     }
 
     [Fact]
+    public void An_account_is_worked_out_here_with_what_waits_and_never_guessed_unasked()
+    {
+        using var r = new Replica(Path.Combine(_dir, "acc.db")); r.Own("ali", "http://x");
+        r.Apply(J(Sync("""{"customers":[{"id":1,"name":"ماتریکس"}],"invoices":[{"id":7,"kind":"sale","kindText":"فاکتور فروش","status":"final","no":"24","customer_id":1,"at":"2026-12-01","total":1000,"paid":0,"remaining":1000,"items":[]}]}""", reset: true)
+            .Replace("""["customers","products","builds"]""", """["customers","vendors","invoices","payments","cheques","jobs","purchases"]""")));
+        var config = JsonNode.Parse("""{"acc":{"kinds":{"sale":"فاکتور فروش"},"methods":{"card":"کارت"},"chequeStatuses":{}},"me":{"perms":{"accounting":2,"payments":2}}}""")!.AsObject(); const string path = "staff/customers/1/account";
+        var queue = new[] { new QueuedCall("a", "staff/payments", """{"id":0,"direction":"in","amount":"400","method":"card","customer_id":1,"at":"2026-12-02"}""", DateTime.Now, Temp: 8_000_000_000_000_001) };
+        Assert.Null(r.Answer(path, _ => null, () => config, queue));   // debts by hand are not in this copy and the site has not told them: not given as if it were whole
+        var acc = r.Answer(path, _ => null, () => config, queue, guess: true)!.Value; Assert.Equal(600, acc.GetProperty("balance").GetInt64()); Assert.Equal("", acc.GetProperty("dues_at").GetString());
+        Assert.True(acc.GetProperty("ledger")[1].GetProperty("pending").GetBoolean());
+        acc = r.Answer(path, _ => null, () => config, [queue[0] with { Error = "نه" }], guess: true)!.Value; Assert.Equal(1000, acc.GetProperty("balance").GetInt64()); Assert.True(acc.GetProperty("ledger")[1].GetProperty("refused").GetBoolean());   // refused: shown, counts for nothing
+        config["me"]!["perms"]!["accounting"] = 0; Assert.Null(r.Answer(path, _ => null, () => config, queue, guess: true));
+    }
+
+    [Fact]
     public async Task The_copy_of_a_real_site_answers_as_the_site_does_and_follows_it()
     {
         string[] cfg = (Environment.GetEnvironmentVariable("MAZESTA_DESK_LIVE") ?? "").Split('|');
@@ -111,6 +126,16 @@ public class ReplicaTests : IDisposable
             string id0 = x.GetProperty("id").GetRawText(); var lite = await a.CallAsync("GET", "staff/products/" + id0 + "?lite=1", null, ct); Assert.True(lite.Data!.Value.GetProperty("lite").GetBoolean());
             Same("product " + id0, "", JsonNode.Parse((await b.CallAsync("GET", "staff/products/" + id0, null, ct)).Data!.Value.GetProperty("product").GetRawText()), JsonNode.Parse(lite.Data!.Value.GetProperty("product").GetRawText()), wrong);
         }
+        // every person's and every supplier's account, line for line; a plugin before 2.32 keeps the debts written by hand to itself: A has asked for those once
+        var people = new List<string>();
+        for (int page = 1; ; page++)
+        {
+            var l = await b.CallAsync("GET", "staff/customers?per=50&page=" + page, null, ct); var ids = l.Data!.Value.GetProperty("items").EnumerateArray().Select(x => "staff/customers/" + x.GetProperty("id").GetRawText() + "/account").ToList();
+            people.AddRange(ids); if (ids.Count < 50) break;
+        }
+        int asked = proxy.Served; foreach (var path in people) await a.CallAsync("GET", path, null, ct); log.Add($"{people.Count} accounts opened with {proxy.Served - asked} requests");
+        people.AddRange((await b.CallAsync("GET", "staff/suppliers", null, ct)).Data!.Value.GetProperty("items").EnumerateArray().Select(x => "staff/suppliers/" + x.GetProperty("id").GetRawText() + "/account"));
+        paths.AddRange(people); var lines = new Dictionary<string, int>();
         proxy.Up = false;   // from here A has no site: every answer is its own copy
         long slowest = 0;
         foreach (var path in paths)
@@ -120,7 +145,9 @@ public class ReplicaTests : IDisposable
             if (theirs.Status != 200) continue;
             if (mine.Status != 200) { wrong.Add($"{path}: copy answered {mine.Status} {mine.Error}"); continue; }
             Same(path, "", JsonNode.Parse(theirs.Data!.Value.GetRawText()), JsonNode.Parse(mine.Data!.Value.GetRawText()), wrong);
+            if (theirs.Data!.Value.TryGetProperty("ledger", out var led)) foreach (var r in led.EnumerateArray()) { string what = r.GetProperty("kind").GetString() + (r.TryGetProperty("dead", out var dead) && dead.GetBoolean() ? " dead" : "") + (r.TryGetProperty("via", out _) ? " via" : ""); lines[what] = lines.GetValueOrDefault(what) + 1; }
         }
+        log.Add("account lines compared: " + string.Join(", ", lines.Select(l => l.Key + " " + l.Value)));
         log.Add($"{paths.Count} reads answered with the site cut off, slowest {slowest} ms");
 
         proxy.Up = true;
@@ -146,6 +173,61 @@ public class ReplicaTests : IDisposable
 
         if (Environment.GetEnvironmentVariable("MAZESTA_DESK_LOG") is { Length: > 0 } file) File.WriteAllLines(file, log.Concat(wrong));
         Assert.True(wrong.Count == 0, string.Join("\n", wrong.Take(40)));
+    }
+
+    /// <summary>Money entered with the site cut off stands in the accounts at once, and the site's own account, after everything is sent, is the same one.</summary>
+    [Fact]
+    public async Task Money_entered_without_the_site_is_in_the_account_as_the_site_will_have_it()
+    {
+        string[] cfg = (Environment.GetEnvironmentVariable("MAZESTA_DESK_LIVE") ?? "").Split('|');
+        if (cfg.Length != 5) return;   // no local site given
+        var ct = CancellationToken.None; string dirA = Path.Combine(_dir, "ma"), dirB = Path.Combine(_dir, "mb"); Directory.CreateDirectory(dirA); Directory.CreateDirectory(dirB);
+        using var proxy = new LiveSyncTests.Proxy(cfg[0]); using var a = new SiteSession(dirA); using var b = new SiteSession(dirB); a.SetServer(proxy.Url); b.SetServer(cfg[0]);
+        Assert.Equal(200, (await a.LoginAsync(cfg[1], cfg[2], ct)).Status); Assert.Equal(200, (await b.LoginAsync(cfg[3], cfg[4], ct)).Status);
+        async Task<JsonObject> Post(SiteSession s, string path, object body) { var r = await s.CallAsync("POST", path, JsonSerializer.Serialize(body), ct); Assert.True(r.Status is 200 or 201 or 202, $"{path}: {r.Status} {r.Error}"); return JsonNode.Parse(r.Data!.Value.GetRawText())!.AsObject(); }
+        async Task<JsonObject> Get(SiteSession s, string path) { var r = await s.CallAsync("GET", path, null, ct); Assert.True(r.Status == 200, $"{path}: {r.Status} {r.Error}"); return JsonNode.Parse(r.Data!.Value.GetRawText())!.AsObject(); }
+        int n = Random.Shared.Next(1000000, 9999999); long Id(JsonObject o) => (long)o["id"]!; string today = DateTime.Now.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        long who = Id(await Post(b, "staff/customers", new { name = "حساب بی‌سایت " + n, mobile = "0914" + n, roles = new[] { "customer" } })), holder = Id(await Post(b, "staff/customers", new { name = "نگهدار " + n, mobile = "0915" + n, roles = new[] { "seller", "payee" } }));
+        long vendor = (long)(await Get(b, "staff/suppliers"))["items"]!.AsArray().Single(v => (long)v!["customer_id"]! == holder)!["id"]!;
+        async Task<long> Sale(long price, long discount) { long id = Id(await Post(b, "staff/invoices", new { kind = "sale", customer_id = who, title = "سیستم", discount, items = new[] { new { name = "کالای " + price, qty = 2, unit_price = price } } })); await Post(b, "staff/invoices/finalize", new { id }); return id; }
+        long sold = await Sale(1_000_000, 150_000), gone = await Sale(70_000, 0);
+        await Post(b, "staff/payments", new { direction = "in", amount = 70_000, method = "cash", customer_id = who, invoice_id = gone, at = "2026-12-20" }); await Post(b, "staff/invoices/void", new { id = gone, reason = "آزمایش" });
+        var cheque = await Post(b, "staff/payments", new { direction = "in", amount = 90_000, method = "cheque", customer_id = who, at = "2026-12-21", cheque = new { no = "B" + n, due_at = "2027-01-05" } }); await Post(b, "staff/cheques", new { id = (long)cheque["cheque"]!["id"]!, status = "bounced" });
+        await Post(b, "staff/dues", new { customer_id = who, side = "debit", amount = 40_000, at = "2026-12-01", text = "ماندهٔ قدیم" }); await Post(b, "staff/dues", new { customer_id = who, side = "credit", amount = 5_000, at = "2026-12-02", text = "طلب" });
+        long job = Id(await Post(b, "staff/jobs", new { customer_id = who, device = "لپ‌تاپ", status = "received", received_at = "2026-12-10", labor_price = 200_000, complaint = "روشن نمی‌شود" }));
+
+        Assert.True(await a.SyncAsync(ct), a.State.Error); await a.CallAsync("GET", "staff/config", null, ct); await a.CallAsync("GET", "staff/me", null, ct);
+        string mine = $"staff/customers/{who}/account", other = $"staff/customers/{holder}/account", side = $"staff/suppliers/{vendor}/account"; var start = await Get(a, mine);
+        string stamp = (string)(await Get(a, "staff/jobs/" + job))["updated"]!; await Task.Delay(1100);
+        proxy.Up = false;
+        await Post(a, "staff/payments", new { direction = "in", amount = "2,000,000", method = "card", account = "ملت", invoice_id = sold, customer_id = who, tx = "111", at = today });
+        Assert.Equal((long)start["balance"]! - 2_000_000, (long)(await Get(a, mine))["balance"]!);   // at once
+        await Post(a, "staff/payments", new { direction = "in", amount = 300_000, method = "transfer", customer_id = who, via_id = vendor, via_account = "6037", tx = "222", at = today, confirmed = 0 });
+        await Post(a, "staff/payments", new { direction = "out", amount = 10_000, method = "cash", customer_id = who, at = today });
+        await Post(a, "staff/payments", new { direction = "out", amount = 25_000, method = "cash", vendor_id = vendor, at = today });
+        await Post(a, "staff/payments", new { direction = "in", amount = 60_000, method = "cheque", customer_id = who, at = today, cheque = new { no = "Q" + n, due_at = "2027-02-01" } });
+        await Post(a, "staff/invoices", new { kind = "sale", customer_id = who, title = "نیمه‌کاره", at = today, items = new[] { new { name = "رم", qty = 1, unit_price = 33_000 } } });
+        await Post(a, "staff/jobs", new { id = job, updated = stamp, status = "ready", labor_price = "250000", discount = "20000", pays = new object[] { new { amount = 100_000, account = "ملت", tx = "333", holder = "", via_id = 0, paid_at = today }, new { amount = "50000", account = "", tx = "444", holder = "", via_id = vendor, paid_at = today } } });
+        await Post(a, "staff/jobs", new { customer_id = who, device = "کیس", status = "received", received_at = today, labor_price = 80_000, parts = new[] { new { name = "فن", qty = 2, unit_price = 15_000 } } });
+        var here = new[] { await Get(a, mine), await Get(a, other), await Get(a, side) };
+        Assert.Contains(here[0]["ledger"]!.AsArray(), r => (string?)r!["ref"] == "due"); Assert.Equal(8, here[0]["ledger"]!.AsArray().Count(r => r!["pending"] is not null && (string)r["kind"]! is not "job"));
+        if (Environment.GetEnvironmentVariable("MAZESTA_DESK_LOG") is { Length: > 0 } file) File.WriteAllText(file + ".json", here[0].ToJsonString(new() { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }));
+
+        proxy.Up = true; await a.FlushAsync(ct); Assert.Equal(0, a.Queue.Pending); Assert.True(await a.SyncAsync(ct));
+        // the numbers the site gives (a service's, an invoice's) are the only difference
+        static string Plain(JsonNode? r) => string.Join(" | ", new[] { "at", "kind", "ref", "text", "debit", "credit", "dead", "type", "how", "tx", "balance", "left", "settled", "what" }.Select(k => System.Text.RegularExpressions.Regex.Replace(r![k]?.ToString().Replace("false", "") ?? "", @"سرویس \S+", "سرویس")));
+        int i = 0;
+        foreach (var path in new[] { mine, other, side })
+        {
+            var site = await Get(b, path); var was = here[i++]; var now = await Get(a, path);
+            foreach (var x in new[] { was, now })
+            {
+                var differ = site["ledger"]!.AsArray().Select(Plain).Zip(x["ledger"]!.AsArray().Select(Plain)).Where(p => p.First != p.Second).ToList();
+                Assert.True(differ.Count == 0 && site["ledger"]!.AsArray().Count == x["ledger"]!.AsArray().Count, path + "\n" + string.Join("\n", differ.Select(p => "site " + p.First + "\nhere " + p.Second)));
+                Assert.Equal((long)site["balance"]!, (long)x["balance"]!);
+                foreach (var s in new[] { "owes", "owed" }) if (site["open"] is { } open) Assert.Equal(open[s]!.AsArray().Select(Plain), x["open"]![s]!.AsArray().Select(Plain));
+            }
+        }
     }
 
     /// <summary>Everything the site answered is in the copy's answer with the same value; rows in the same order. (The copy may hold more about a row than the site's list gives.)</summary>

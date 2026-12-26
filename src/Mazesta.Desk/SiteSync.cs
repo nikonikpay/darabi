@@ -111,10 +111,10 @@ internal sealed partial class SiteSession
         if (_cache.Get("staff/me") is { } me) o["me"] = JsonNode.Parse(me.Json); return o;
     }
 
-    private JsonElement? FromCopy(string path)
+    private JsonElement? FromCopy(string path, JsonObject? kept = null, bool guess = false)
     {
         if (!CopyUsable) return null;
-        try { return _replica.Answer(path, Extras, Config, Queue.Of(_user, Origin)); }
+        try { return _replica.Answer(path, Extras, Config, Queue.Of(_user, Origin), kept, guess); }
         catch (Exception e) when (e is SqliteException or JsonException or InvalidOperationException) { return null; }
     }
 

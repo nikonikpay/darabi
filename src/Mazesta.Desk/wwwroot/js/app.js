@@ -294,7 +294,7 @@ async function pickDialog(v, entity, id, area) {
 // several customers or products entered in a row: saved, and an empty form is ready again with the caret in it
 const nextBtn = () => h('button', { class: 'btn', name: 'again', value: '1' }, 'ذخیره و بعدی'), again = e => { const y = !!(e.submitter && e.submitter.name === 'again'); if (y) S.hash = ''; return y; };
 // a record saved without the site: a number of this PC's until the site gives it one (OfflineQueue)
-const isTemp = id => +id >= 8e15, WAITS = 'در صف ارسال', waits = x => x.pending ? h('span', { class: 'pill warn', title: 'هنوز به سایت نرسیده؛ با وصل شدن خودکار فرستاده می‌شود.' }, WAITS) : null;
+const isTemp = id => +id >= 8e15, WAITS = 'در صف ارسال', waits = x => x.refused ? h('span', { class: 'pill bad', title: 'سایت این مورد را نپذیرفت؛ دلیلش در نوار بالای برنامه است.' }, 'ثبت نشد') : x.pending ? h('span', { class: 'pill warn', title: 'هنوز به سایت نرسیده؛ با وصل شدن خودکار فرستاده می‌شود.' }, WAITS) : null;
 const numOf = x => x.number || x.service_no || (x.pending ? WAITS : '');
 async function waitingNote(path) {
   const m = /\/(\d{16})$/.exec(path); if (!m || !isTemp(m[1])) return null;

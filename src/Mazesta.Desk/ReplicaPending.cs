@@ -48,7 +48,7 @@ internal sealed partial class Replica
             {
                 var doc = (JsonObject)JsonNode.Parse(blank)!; doc["id"] = q.Temp; Overlay(doc, body);
                 foreach (var (k, v) in body) if (!doc.ContainsKey(k) && k is not ("force" or "updated" or "c_name" or "c_mobile" or "c_mobile2")) doc[k] = v?.DeepClone();
-                Dress(kind, doc, body); if (kind == "tasks") NewTask(doc, q.At); doc["pending"] = true; (mine ??= new(all))[q.Temp] = new Row(doc);
+                Dress(kind, doc, body); if (kind == "tasks") NewTask(doc, q.At); if (kind == "payments") NewPayment(doc, body, q.At); doc["pending"] = true; if (q.Error is not null) doc["refused"] = true; (mine ??= new(all))[q.Temp] = new Row(doc);
             }
             else if (q.Error is null && Num(body, "id") is > 0 and var id && (mine ?? all).TryGetValue(id, out var row))
             {
@@ -120,6 +120,15 @@ internal sealed partial class Replica
                 o["kindText"] = Str(o, "kind") switch { "invoice" => "فاکتور", "job" => "سرویس", "build" => "سیستم نو", _ => "سایر" };
                 o["statusText"] = Str(o, "status") switch { "open" => "درخواست تازه", "looking" => "در حال پیدا کردن", "bought" => "خریداری شد", "arrived" => "رسید", "cancelled" => "لغو شد", var s => s }; break;
         }
+    }
+
+    /// <summary>What the site fills in when it books a payment: the day, whose invoice it was for, and that money sent to a bank account waits for someone to see it there.</summary>
+    private void NewPayment(JsonObject o, JsonObject body, DateTime at)
+    {
+        if (Str(o, "at").Length == 0) { o["at"] = at.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture); o["at_j"] = Jalali(Str(o, "at")); }
+        if (Num(o, "customer_id") == 0 && Num(o, "invoice_id") is > 0 and var inv && Holds("invoices") && View("invoices").TryGetValue(inv, out var v)) o["customer_id"] = Num(v.Doc, "customer_id");
+        if (Num(o, "vendor_id") == 0 && Num(o, "purchase_id") is > 0 and var buy && Holds("purchases") && View("purchases").TryGetValue(buy, out var u)) o["vendor_id"] = Num(u.Doc, "vendor_id");
+        if (!body.ContainsKey("confirmed")) o["confirmed"] = Str(o, "direction") == "in" && Str(o, "method") is "card" or "transfer" ? 0 : 1;
     }
 
     /// <summary>What the site fills in when it makes a task: the steps and name of its workflow, the record it is about, and whose turn it is (as MZC_Tasks::acts: the first step's people, or its maker's when it names nobody).</summary>

@@ -19,7 +19,7 @@ public class LiveSyncTests : IDisposable
     internal sealed class Proxy : IDisposable
     {
         private readonly HttpListener _l = new(); private readonly HttpClient _c = new(); private readonly string _target;
-        public volatile bool Up = true; public int Port { get; } = FreePort();
+        public volatile bool Up = true; public int Served; public int Port { get; } = FreePort();
         public Proxy(string target)
         {
             _target = target.TrimEnd('/'); _l.Prefixes.Add($"http://127.0.0.1:{Port}/"); _l.Start();
@@ -30,7 +30,7 @@ public class LiveSyncTests : IDisposable
                     HttpListenerContext ctx; try { ctx = await _l.GetContextAsync(); } catch (Exception e) when (e is HttpListenerException or ObjectDisposedException) { break; }
                     _ = Task.Run(async () =>
                     {
-                        if (!Up) { ctx.Response.Abort(); return; }
+                        if (!Up) { ctx.Response.Abort(); return; } Interlocked.Increment(ref Served);
                         try
                         {
                             using var req = new HttpRequestMessage(new HttpMethod(ctx.Request.HttpMethod), _target + ctx.Request.Url!.PathAndQuery);

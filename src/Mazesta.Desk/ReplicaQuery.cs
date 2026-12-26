@@ -128,8 +128,8 @@ internal sealed partial class Replica
     private static readonly string[] ShortageOrder = ["open", "looking", "bought", "arrived", "cancelled"];
 
     /// <summary>The answer to a read, or null when it is the site's to give. <paramref name="extras"/>: what a list's answer holds beside its rows (statuses, rights), from the site's last answer;
-    /// <paramref name="config"/>: the site's staff/config; <paramref name="waiting"/>: this person's calls in the queue, shown over the copy.</summary>
-    public JsonElement? Answer(string path, Func<string, JsonObject?> extras, Func<JsonObject?> config, IReadOnlyList<QueuedCall>? waiting = null)
+    /// <paramref name="config"/>: the site's staff/config; <paramref name="waiting"/>: this person's calls in the queue, shown over the copy; <paramref name="kept"/> and <paramref name="guess"/>: see Account.</summary>
+    public JsonElement? Answer(string path, Func<string, JsonObject?> extras, Func<JsonObject?> config, IReadOnlyList<QueuedCall>? waiting = null, JsonObject? kept = null, bool guess = false)
     {
         int cut = path.IndexOf('?');
         var seg = (cut < 0 ? path : path[..cut]).Split('/');
@@ -143,7 +143,8 @@ internal sealed partial class Replica
             {
                 JsonObject? o = seg.Length switch { 2 => List(seg[1], q, extras, config), 3 when seg[1] == "shortages" && seg[2] == "count" => ShortCount(extras), 3 when seg[1] == "products" && (q["lite"] == "1" || OfflineQueue.TempsIn(seg[2], route: true).Count > 0) && Holds("products") && View("products").GetValueOrDefault(long.TryParse(seg[2], out long p) ? p : 0) is { } product
                         => new JsonObject { ["lite"] = true, ["product"] = product.Doc.DeepClone(), ["bought"] = new JsonArray(), ["used"] = new JsonArray(), ["totals"] = null, ["pending"] = IsTrue(product.Doc, "pending") },   // where it was bought and used is the site's to say
-                    3 when long.TryParse(seg[2], out long id) => One(seg[1], id), _ => null };
+                    3 when long.TryParse(seg[2], out long id) => One(seg[1], id),
+                    4 when seg[3] == "account" && seg[1] is "customers" or "suppliers" && long.TryParse(seg[2], out long whose) => Account(seg[1], whose, config(), kept, guess), _ => null };
                 if (o is null) return null;
                 using var d = JsonDocument.Parse(o.ToJsonString()); return d.RootElement.Clone();
             }
