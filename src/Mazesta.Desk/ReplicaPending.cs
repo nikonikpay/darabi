@@ -97,7 +97,7 @@ internal sealed partial class Replica
             case "builds": case "jobs":
                 o["statusText"] = Text(Str(o, "status"), kind == "builds" ? "buildStatuses" : "jobStatuses"); o["deviceText"] = Str(o, "device_type") is { Length: > 0 } type ? Text(type, "deviceTypes") : "";
                 if (kind == "builds" && Str(o, "invoice_no") is { Length: > 0 } no) o["number"] = no;
-                if (kind == "jobs" && o.ContainsKey("labor_price") && o["parts"] is JsonArray used) o["total"] = Num(o, "labor_price") - Num(o, "discount") + used.OfType<JsonObject>().Sum(p => Math.Max(1, Num(p, "qty")) * Num(p, "unit_price")); break;
+                if (kind == "jobs" && o.ContainsKey("labor_price") && o["parts"] is JsonArray used) o["total"] = Math.Max(0, Num(o, "labor_price") - Num(o, "discount") + used.OfType<JsonObject>().Sum(p => Math.Max(1, Num(p, "qty")) * Num(p, "unit_price"))); break;
             case "invoices":
                 o["kindText"] = Text(Str(o, "kind"), "acc", "kinds"); o["statusText"] = Text(Str(o, "status"), "acc", "statuses");
                 if (o["items"] is JsonArray lines)

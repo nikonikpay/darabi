@@ -473,7 +473,7 @@ function rowsEditor(cols, rows, o) {
     const tr = h('tr', { 'data-pid': r && r.product_id ? r.product_id : '' });
     cols.forEach(c => {
       const v = r ? r[c.k] : (c.def == null ? '' : c.def);
-      const inp = c.type === 'product' ? productInput(c, v, tr, ro) : c.type === 'select' ? select(c.k, c.opts, v || c.def, { disabled: ro }) : c.type === 'check' ? h('input', { type: 'checkbox', name: c.k, checked: !!v, disabled: ro }) :
+      const inp = c.type === 'product' ? productInput(c, v, tr, ro) : c.type === 'select' ? select(c.k, c.opts, v || c.def, { disabled: ro }) : c.type === 'check' ? h('input', { type: 'checkbox', name: c.k, checked: !!v, disabled: ro }) : c.type === 'date' ? h('input', { type: 'date', name: c.k, value: v || '', readOnly: ro, 'aria-label': c.label }) :
         h('input', { type: 'text', inputmode: c.type === 'num' ? 'numeric' : null, name: c.k, value: v == null ? '' : v, dir: c.ltr || c.type === 'num' ? 'ltr' : null, list: c.list, autocomplete: c.list ? 'off' : null, readOnly: ro || c.readOnly, 'aria-label': c.label });
       if (c.money && !ro) { inp.value = grouped(inp.value); inp.addEventListener('input', () => groupDigits(inp)); }   // prices read by threes
       tr.append(h('td', { class: c.type === 'check' ? 'c' : '' }, inp));
@@ -542,18 +542,22 @@ async function viewBuild(id, q) {
 }
 
 /* ---------- job (a service) ---------- */
+/** The people into whose account a customer may have paid for us. Asked once by who has no copy of the suppliers on this PC (a desk with the stock right answers it here). */
+let payeesOnce = null;
+const payees = () => { const ask = () => GET('staff/suppliers?role=payee').then(r => r.items); return can('stock') ? ask().catch(() => []) : (payeesOnce = payeesOnce || ask()).catch(() => { payeesOnce = null; return []; }); };
 async function viewJob(id, q) {
   const isNew = id === 'new'; let j = { device: '', device_serial: '', device_type: 'system', media: [], complaint: '', work_done: '', status: 'received', received_at: today(), due_at: '', invoice_no: '', notes: '', parts: [], recv: [], pays: [], labor_price: 0, discount: 0, paid: 0, paid_note: '', is_mazesta: false, has_warranty: false, software: [], software_note: '' }, cust = null;
   if (!isNew) { j = await GET('staff/jobs/' + id); cust = { id: j.customer_id, name: j.customer_name, mobile: j.customer_mobile }; }
   else if (q.get('cid')) { const r = await GET('staff/customers/' + q.get('cid')); cust = r.customer; }
   const ro = !can('jobs', 2), money1 = can('payments'), money2 = can('payments', 2), picker = customerPicker(cust, !isNew), soft = softEditor(j, ro);
   // the money: the customer pays parts + services - discount; the costs we paid out are ours (the customer never sees them) and only lower the services' profit
-  const out = { parts: h('b', { class: 'lat' }), svc: h('b', { class: 'lat' }), total: h('b', { class: 'lat' }), profit: h('b', { class: 'lat' }) };
+  const out = { parts: h('b', { class: 'lat' }), svc: h('b', { class: 'lat' }), total: h('b', { class: 'lat' }), profit: h('b', { class: 'lat' }), got: h('b', { class: 'lat' }), left: h('b', { class: 'lat' }), leftWord: h('span') };
   const recalc = () => {
     if (!money1) return;
     const n = v => +digits(v).replace(/[^\d]/g, '') || 0; let p = 0, c = 0;
     parts.get().forEach(x => { const qn = n(x.qty) || 1; p += qn * n(x.unit_price); c += qn * n(x.buy_price); });
-    const lab = n(f.labor.value) - n(f.discount.value);
+    const lab = n(f.labor.value) - Math.min(n(f.discount.value), p + n(f.labor.value));   // a discount never takes the bill below nothing, as on the site
+    const got = pays.get().reduce((s, x) => s + n(x.amount), 0), left = p + lab - got; out.got.textContent = money(got); out.left.textContent = money(Math.abs(left)); out.leftWord.textContent = left < 0 ? 'اضافه‌دریافت (طلب مشتری)' : 'مانده (بدهی مشتری)';
     out.parts.textContent = money(p); out.svc.textContent = money(lab - n(f.paid.value)); out.total.textContent = money(p + lab); out.profit.textContent = money(p - c);
   };
   const f = { device: text('device', j.device, { readOnly: ro, placeholder: 'مثلاً: ASUS TUF F15' }), serial: text('device_serial', j.device_serial, { readOnly: ro, dir: 'ltr' }), dtype: select('device_type', S.cfg.deviceTypes || {}, j.device_type || 'system', { disabled: ro }),
@@ -570,13 +574,15 @@ async function viewJob(id, q) {
   const parts = rowsEditor(partCols, j.parts, { readOnly: ro, onchange: recalc });
   const checks = checksEditor(j, f.dtype, ro, 'موارد دریافتی');
   const recv = rowsEditor([{ k: 'name', label: 'قطعه / لوازمی که مشتری آورده' }, { k: 'serial', label: 'سریال', ltr: true }, { k: 'has_box', label: 'جعبه', type: 'check' }], j.recv, { readOnly: ro });
-  const pays = money1 ? rowsEditor([{ k: 'amount', label: 'مبلغ (تومان)', type: 'num' }, { k: 'account', label: 'حساب / صندوق', type: 'select', opts: accountOpts(...(j.pays || []).map(p => p.account)) }, { k: 'tx', label: 'شمارهٔ پیگیری', ltr: true }, { k: 'holder', label: 'به حساب چه کسی ریخت', list: 'payeelist' }], j.pays, { readOnly: !money2 }) : null;   // the same words as the payment form (acc.js); the names come from the customers who hold accounts for the shop
-  document.getElementById('payeelist')?.remove(); const payeeList = h('datalist', { id: 'payeelist' }); document.body.append(payeeList); if (pays && can('stock')) GET('staff/suppliers?role=payee').then(r => payeeList.append(...r.items.map(x => h('option', { value: x.name }))), () => { });
+  // whose account the money went to: ours, a person of the list (the sum then stands in that person's own account), or a name typed before the list was there
+  const people = money1 ? await payees() : [], had = j.pays || [], whose = p => p.via_id ? p.via_id : p.holder ? 'n:' + p.holder : 0;
+  const whom = Object.assign({ 0: 'حساب خودمان' }, Object.fromEntries(people.map(x => [x.id, x.name])), Object.fromEntries(had.filter(whose).map(p => [whose(p), p.holder])));
+  const pays = money1 ? rowsEditor([{ k: 'paid_at', label: 'تاریخ', type: 'date', def: today() }, { k: 'amount', label: 'مبلغ (تومان)', type: 'num' }, { k: 'account', label: 'حساب / صندوق', type: 'select', opts: accountOpts(...(j.pays || []).map(p => p.account)) }, { k: 'tx', label: 'شمارهٔ پیگیری', ltr: true }, { k: 'who', label: 'به حساب چه کسی ریخت', type: 'select', opts: whom, def: 0 }], had.map(p => Object.assign({}, p, { who: whose(p) })), { readOnly: !money2, onchange: recalc }) : null;   // the same words as the payment form (acc.js)
   const save = async e => {
     e.preventDefault(); const bad = picker.error(); if (bad) return toast(bad, 'err');
     const body = Object.assign({ id: isNew ? 0 : j.id, updated: j.updated, device: f.device.value, device_serial: f.serial.value, device_type: f.dtype.value, media: mediaOf(f.media), complaint: f.complaint.value, work_done: f.work.value, status: f.status.value, received_at: f.recv.value, due_at: f.due.value,
       invoice_no: digits(f.invoice.value), notes: f.notes.value, is_mazesta: $('input', f.maz).checked, has_warranty: $('input', f.war).checked, parts: parts.get().map(priceNum), recv: recv.get() }, picker.body(), ro ? {} : Object.assign(soft.body(), checks.body()));
-    if (money2) { Object.assign(body, { labor_price: digits(f.labor.value), discount: digits(f.discount.value), paid: digits(f.paid.value), paid_note: f.paidNote.value, pays: pays.get().map(p => Object.assign(p, { amount: digits(p.amount) })) }); }
+    if (money2) { Object.assign(body, { labor_price: digits(f.labor.value), discount: digits(f.discount.value), paid: digits(f.paid.value), paid_note: f.paidNote.value, pays: pays.get().map(({ who, ...p }) => Object.assign(p, { amount: digits(p.amount), via_id: +who || 0, holder: who === '0' ? '' : whom[who] })) }); }
     try { const r = await POST('staff/jobs', body); if (!r.queued) toast(isNew ? 'ثبت شد: ' + r.service_no : 'ذخیره شد.'); if (isNew) { if (!r.queued) S.after = () => offerPrint(r); location.hash = r.id ? '#/job/' + r.id : '#/jobs'; } else route(); }
     catch (err) { if (err.status === 409) { toast(err.message, 'err'); if (await ask('رکورد را دوباره بارگذاری کنم؟ (تغییرات این صفحه از بین می‌رود)', 'بارگذاری')) route(); } else fail(err); }
   };
@@ -585,7 +591,7 @@ async function viewJob(id, q) {
   const costs = money1 ? h('div', { class: 'wide money' }, h('h3', { class: 'wide' }, 'هزینه‌ها'), field('هزینهٔ خدمات', f.labor), field('تخفیف', f.discount), field('هزینه‌های پرداخت‌شده', f.paid, 'خرجی که خودمان برای این سرویس دادیم؛ مشتری نمی‌بیند و از سود خدمات کم می‌شود'), field('توضیحات هزینهٔ پرداخت‌شده', f.paidNote),
     h('div', { class: 'sum' }, h('span', {}, 'هزینهٔ قطعات'), out.parts), h('div', { class: 'sum big' }, h('span', {}, 'هزینهٔ نهایی (از مشتری)'), out.total), h('div', { class: 'sum' }, h('span', {}, 'سود خدمات'), out.svc),
     S.cfg.costSeen ? h('div', { class: 'sum' }, h('span', {}, 'سود قطعات'), out.profit) : null, field('شمارهٔ فاکتور', f.invoice),
-    pays ? h('div', { class: 'wide' }, h('label', { class: 'lbl' }, 'دریافت‌های مشتری'), pays.el) : null) : field('شمارهٔ فاکتور', f.invoice);
+    pays ? h('div', { class: 'wide' }, h('label', { class: 'lbl' }, 'دریافت‌های مشتری'), pays.el) : null, h('div', { class: 'sum' }, h('span', {}, 'دریافت‌شده'), out.got), h('div', { class: 'sum big' }, out.leftWord, out.left)) : field('شمارهٔ فاکتور', f.invoice);
   const el = h('div', {}, title(isNew ? 'پذیرش سرویس' : `سرویس ${numOf(j)}`, actions),
     h('form', { class: 'panel grid', onsubmit: save }, h('div', { class: 'wide' }, h('label', { class: 'lbl' }, 'مشتری'), picker.el), field('نوع دستگاه', f.dtype), field('وضعیت', f.status), field('تاریخ پذیرش', f.recv), field('تاریخ قول تحویل', f.due), devBox,
       h('div', { class: 'checks' }, f.maz, f.war), field('مشکل اعلام‌شده', f.complaint, '', 'wide'), field('کار انجام‌شده', f.work, '', 'wide'),

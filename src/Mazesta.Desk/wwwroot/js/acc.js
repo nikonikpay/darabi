@@ -175,10 +175,10 @@ async function viewInvoice(id, q) {
 }
 
 /* ---------- payments ---------- */
-const paymentsTable = items => table(['تاریخ', 'نوع', 'طرف حساب / سرفصل', 'روش', 'حساب', 'شمارهٔ پیگیری', 'مبلغ', 'فاکتور', 'تأیید'], items.map(p => h('tr', { class: can('accounting', 2) ? 'click' : '', onclick: () => can('accounting', 2) && paymentDialog({ payment: p }) },
+const paymentsTable = items => table(['تاریخ', 'نوع', 'طرف حساب / سرفصل', 'روش', 'حساب', 'شمارهٔ پیگیری', 'مبلغ', 'فاکتور', 'تأیید'], items.map(p => h('tr', { class: p.job_id || can('accounting', 2) ? 'click' : '', onclick: () => { if (p.job_id) location.hash = '#/job/' + p.job_id; else if (can('accounting', 2)) paymentDialog({ payment: p }); } },   // a service's payment is changed on the service itself
   h('td', { class: 'lat' }, p.at_j), h('td', {}, p.direction === 'in' ? pill('دریافت', 'ok') : pill('پرداخت', 'bad')), h('td', {}, p.customer_name || p.vendor_name || p.category, ' ', waits(p)), h('td', {}, p.methodText, p.cheque ? [' ', h('span', { class: 'lat' }, p.cheque.no), ' ', pill(p.cheque.statusText, p.cheque.status === 'bounced' ? 'bad' : '')] : null, p.via_name ? [' ', pill('به حساب «' + p.via_name + '»', 'bad')] : null),
   h('td', {}, p.via_name ? [h('div', {}, p.via_name), h('small', { class: 'lat muted' }, p.via_account)] : p.account), h('td', { class: 'lat' }, p.tx), h('td', { class: 'lat' }, money(p.amount)), h('td', {}, p.invoice_id ? h('a', { href: '#/invoice/' + p.invoice_id, onclick: e => e.stopPropagation() }, p.invoice_no || 'باز کردن') : ''),
-  h('td', {}, p.direction !== 'in' || p.cheque ? '' : p.confirmed ? [pill('تأیید شد', 'ok'), p.confirmed_at_j ? h('small', { class: 'lat muted' }, ' ' + p.confirmed_at_j) : null] : [pill('تأییدنشده', 'bad'), can('accounting', 2) ? [' ', h('button', { class: 'btn sm', onclick: e => { e.stopPropagation(); confirmPayment(p, true); } }, 'پول نشست')] : null]))), 'پرداختی نیست.');
+  h('td', {}, p.direction !== 'in' || p.cheque || p.job_id ? '' : p.confirmed ? [pill('تأیید شد', 'ok'), p.confirmed_at_j ? h('small', { class: 'lat muted' }, ' ' + p.confirmed_at_j) : null] : [pill('تأییدنشده', 'bad'), can('accounting', 2) ? [' ', h('button', { class: 'btn sm', onclick: e => { e.stopPropagation(); confirmPayment(p, true); } }, 'پول نشست')] : null]))), 'پرداختی نیست.');
 
 async function viewPayments(q) {
   const page = Math.max(1, +q.get('page') || 1), r = await GET('staff/payments' + qs({ q: q.get('q'), direction: q.get('direction'), expense: q.get('expense'), confirmed: q.get('confirmed'), page }));
@@ -195,7 +195,7 @@ async function viewPayments(q) {
  */
 async function paymentDialog(o) {
   const old = o.payment || null, inv = o.invoice || null;
-  let people = []; try { people = (await GET('staff/suppliers')).items; } catch (e) { }   // one list of people: sellers and account holders are customers with that role ticked
+  let people = []; try { people = can('stock') ? (await GET('staff/suppliers')).items : await payees(); } catch (e) { }   // one list of people: sellers and account holders are customers with that role ticked
   const sellers = people.filter(x => (x.roles || []).includes('seller') || (old && x.id === old.vendor_id) || x.id === o.vendor), payees = people.filter(x => (x.roles || []).includes('payee') || (old && x.id === old.via_id));
   modal(old ? 'ویرایش پرداخت' : inv ? 'دریافت برای ' + inv.kindText + ' ' + inv.no : 'دریافت / پرداخت', (b, close) => {
     const dir = select('direction', { in: 'دریافت (پول آمد)', out: 'پرداخت (پول رفت)' }, old ? old.direction : (o.direction || 'in'), { disabled: !!inv });
@@ -453,8 +453,9 @@ async function viewAccSummary(q) {
   return h('div', {}, title('خلاصهٔ مالی', h('span', { class: 'muted' }, r.from_j + ' تا ' + r.to_j), h('span', { class: 'pill' }, 'مبالغ به تومان')),
     h('div', { class: 'chips filters' }, Object.entries(r.periods).map(([k, p]) => h('button', { class: 'chip' + (q.get('period') === k || (!q.get('period') && k === 'month') ? ' on' : ''), onclick: () => { location.hash = '#/acc' + qs({ period: k }); } }, p.label))),
     h('div', { class: 'cards' }, card('فروش (' + r.sales.count + ' فاکتور)', m(r.sales.total)), card('برگشت از فروش', m(r.returns.total)), card('فروش خالص', m(r.net)), r.profit != null ? card('سود فاکتورها', m(r.profit), r.missing_cost ? r.missing_cost + ' ردیف قیمت خرید ندارد' : '') : null,
-      card('دریافتی', m(ins.reduce((s, x) => s + x.amount, 0))), card('پرداختی', m(outs.reduce((s, x) => s + x.amount, 0))), card('هزینه‌ها', m(r.expenses.reduce((s, x) => s + x.amount, 0)))),
-    h('div', { class: 'two' }, h('section', { class: 'panel' }, h('h3', {}, 'دریافت و پرداخت به روش'), table(['روش', 'دریافت', 'پرداخت'], Object.keys(A().methods).filter(k => r.flow.some(x => x.method === k)).map(k => h('tr', {}, h('td', {}, A().methods[k]),
+      card('دریافتی', m(ins.reduce((s, x) => s + x.amount, 0))), card('پرداختی', m(outs.reduce((s, x) => s + x.amount, 0))), card('هزینه‌ها', m(r.expenses.reduce((s, x) => s + x.amount, 0))),
+      r.services ? [card('سرویس‌های تمام‌شده (' + r.services.count + ')', m(r.services.total)), card('تخفیف فاکتورها و سرویس‌ها', m(r.sales.discount + r.services.discount))] : null),
+    h('div', { class: 'two' }, h('section', { class: 'panel' }, h('h3', {}, 'دریافت و پرداخت به روش'), table(['روش', 'دریافت', 'پرداخت'], [...new Set(r.flow.map(x => x.method))].map(k => h('tr', {}, h('td', {}, r.flow.find(x => x.method === k).methodText || A().methods[k]),
       h('td', { class: 'lat' }, m((ins.find(x => x.method === k) || { amount: 0 }).amount)), h('td', { class: 'lat' }, m((outs.find(x => x.method === k) || { amount: 0 }).amount)))))),
       h('section', { class: 'panel' }, h('h3', {}, 'هزینه‌ها'), table(['سرفصل', 'مبلغ'], r.expenses.map(x => h('tr', {}, h('td', {}, x.category), h('td', { class: 'lat' }, m(x.amount))))))),
     h('div', { class: 'two' }, h('section', { class: 'panel' }, h('h3', {}, 'موجودی حساب‌ها (از ابتدا)'), table(['حساب', 'مانده'], r.accounts.map(x => h('tr', {}, h('td', {}, x.account), h('td', { class: 'lat' }, m(x.balance)))))),
@@ -474,5 +475,5 @@ async function viewLedger(q) {
       ).concat([h('tr', {}, h('td', {}), h('td', {}, h('b', {}, 'جمع')), h('td', { class: 'lat' }, m(r.debit)), h('td', { class: 'lat' }, m(r.credit)), h('td', {}))]))),
     h('section', { class: 'panel' }, h('h3', {}, 'اسناد (۳۰۰ سند آخر)'), table(['تاریخ', 'سند', 'ردیف‌ها'], (r.entries || []).slice().reverse().map(e => h('tr', {}, h('td', {}, e.at_j), h('td', {}, e.text),
       h('td', { class: 'lat' }, e.lines.map(l => (l[1] ? 'بد ' + l[0] + ' ' + m(l[1]) : 'بس ' + l[0] + ' ' + m(l[2]))).join(' | ')))))),
-    h('p', { class: 'muted' }, 'دفتر کل از خود فاکتورها، پرداخت‌ها، چک‌ها و فاکتورهای خرید حساب می‌شود و چیزی جدا ذخیره نمی‌کند. سرویس‌های قدیمی (پرداخت‌های سرویس) در آن نیست و چک به وضعیت امروزش حساب می‌شود.'));
+    h('p', { class: 'muted' }, 'دفتر کل از خود فاکتورها، سرویس‌ها، پرداخت‌ها، چک‌ها و فاکتورهای خرید حساب می‌شود و چیزی جدا ذخیره نمی‌کند. سرویس وقتی آماده یا تحویل شود حساب می‌شود، به تاریخ تحویل (تا تحویل نشده، تاریخ پذیرش). خرجی که برای سرویس داده‌اید (هزینهٔ پرداخت‌شده) در آن نیست، مگر آن را جدا به‌عنوان هزینه ثبت کنید. چک به وضعیت امروزش حساب می‌شود.'));
 }
