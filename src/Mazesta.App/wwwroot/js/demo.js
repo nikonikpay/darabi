@@ -378,6 +378,12 @@ export async function call(m, p, emit) {
       monitors: [{ id: "1", x: 0, y: 0, width: 2560, height: 1440, primary: true }, { id: "2", x: 2560, y: 200, width: 1920, height: 1080, primary: false }], library: [{ path: "a.mp4", name: "a.mp4", kind: "video", exists: true, thumb: null }] };
     case "camera.read": return { real: 1, names: [], virt: [] };
     case "battery.test": return p.cmd === "stop" ? null : { state: "running", minutes: p.cmd === "start" ? 0 : 12.5, battery: demoBattery, drain: p.cmd === "start" ? null : { usedMwh: 3050, meanWatts: 14.6, fullChargeMinutes: 187 } };
+    case "netfix.auto": {
+      const checks = ["adapter", "gateway", "internet", "dns", "web", "secure", "proxy"].map((id) => ({ id, result: "Ok", detail: "" }));
+      emit("netfix", { running: "proxy" }); emit("netfix", { id: "proxy", detail: "server 127.0.0.1:10809, script —", error: null });
+      emit("netfix", { id: "flush", detail: null, error: null }); await new Promise((r) => setTimeout(r, 700));
+      return { verdict: "Connected", restart: false, checks, browsers: [{ id: "chrome", name: "Google Chrome", installed: true, problems: [] }, { id: "edge", name: "Microsoft Edge", installed: true, problems: [{ kind: "extension", detail: "Proxy Helper", fixable: false }] }, { id: "firefox", name: "Mozilla Firefox", installed: false, problems: [] }, { id: "opera", name: "Opera", installed: false, problems: [] }] };
+    }
     case "netfix.check": await new Promise((r) => setTimeout(r, 900)); return { verdict: "DnsFails", suggested: ["proxy", "dns", "flush"], proxy: { set: true, enabled: true, server: "127.0.0.1:10809", script: null },
       checks: [{ id: "adapter", result: "Ok", detail: "Wi-Fi: 192.168.1.34" }, { id: "gateway", result: "Ok", detail: "192.168.1.1: 2 ms" }, { id: "internet", result: "Ok", detail: "8.8.8.8: echo 41 ms; 1.1.1.1: TCP 53 open" },
         { id: "dns", result: "Failed", detail: "www.msftconnecttest.com, www.google.com: not resolved (DNS 10.202.10.202)" }, { id: "web", result: "Skipped", detail: null }, { id: "proxy", result: "Skipped", detail: "on; server 127.0.0.1:10809" }] };

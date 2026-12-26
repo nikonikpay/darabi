@@ -2054,8 +2054,8 @@ Next: run DISM /RestoreHealth on the Windows Tools page, then sfc again; test th
   <data name="GameBoost_Svc_SysMain" xml:space="preserve"><value>SysMain (Superfetch): preloads programs into memory; it reads the disk in the background.</value></data>
   <data name="GameBoost_Svc_Spooler" xml:space="preserve"><value>Print Spooler: needed to print. Leave it unticked if a printer is in use.</value></data>
   <data name="NetFix_Title" xml:space="preserve"><value>Internet connection troubleshooter</value></data>
-  <data name="NetFix_Sub" xml:space="preserve"><value>finds where the connection stops, then the usual repairs</value></data>
-  <data name="NetFix_Note" xml:space="preserve"><value>The check changes nothing: it looks at the adapter, the router, the internet, the DNS, a web page and the proxy settings, and shows what it measured. The repairs below change Windows; tick the ones you want.</value></data>
+  <data name="NetFix_Sub" xml:space="preserve"><value>Finds where the connection stops and repairs it by itself</value></data>
+  <data name="NetFix_Note" xml:space="preserve"><value>“Check only” changes nothing: it looks at the adapter, the router, the internet, DNS, a web page, a secure connection, the proxy and what each browser has of its own. “Check and repair automatically” clears the proxy and the DNS cache, then makes only the repairs the check calls for, checking again after each; the network reset is the last one and needs a restart.</value></data>
   <data name="NetFix_Check" xml:space="preserve"><value>Check the connection</value></data>
   <data name="NetFix_Checking" xml:space="preserve"><value>Checking the connection…</value></data>
   <data name="NetFix_Step_adapter" xml:space="preserve"><value>Network adapter and address</value></data>
@@ -2075,7 +2075,7 @@ Next: run DISM /RestoreHealth on the Windows Tools page, then sfc again; test th
   <data name="NetFix_Verdict_DnsFails" xml:space="preserve"><value>The internet is reached but names are not resolved: the DNS servers in use do not answer. Set the DNS and empty its cache.</value></data>
   <data name="NetFix_Verdict_WebBlocked" xml:space="preserve"><value>The internet is reached and names resolve, but the test web page did not come back as it should: a sign-in page, a filter, or a wrong setting answers in its place.</value></data>
   <data name="NetFix_Verdict_ProxyFails" xml:space="preserve"><value>A web page opens without the proxy, and not through the proxy that is set. Clear the proxy settings.</value></data>
-  <data name="NetFix_Repairs" xml:space="preserve"><value>Repairs</value></data>
+  <data name="NetFix_Repairs" xml:space="preserve"><value>Repairs by hand</value></data>
   <data name="NetFix_Run" xml:space="preserve"><value>Run the ticked repairs</value></data>
   <data name="NetFix_NoneTicked" xml:space="preserve"><value>Tick at least one repair.</value></data>
   <data name="NetFix_Fix_proxy" xml:space="preserve"><value>Clear the proxy settings</value></data>
@@ -4193,7 +4193,7 @@ Cancel: stop.</value></data>
   <data name="Help_Nav_Lights" xml:space="preserve"><value>Colours and effects of the RGB lights of memory, graphics card, board, fans and strips (Corsair, ASUS, Gigabyte, MSI and more), for all devices at once or one by one. When a part is not found, "Search again from the start" looks for every part afresh and names the programs that stand in the way. A part that takes only one colour for its whole light (some graphics cards) shows two or more chosen colours one after another. Each part is drawn with its lights; for a board header you can say whether a strip or a fan is drawn. Under “All devices”, the 3D computer is lit with the same colours and effects as the parts, and plays a change before you apply it; click a part in it to open its settings. A lit keyboard or mouse that is found stands before the case and shows its lights. “With sound” and “Screen colours” follow what the PC plays and shows. For a board header, “Identify” lights only that output, so you can see what is plugged into it. A header starts at 20 LEDs until you type its length or run automatic detection. A light controller that is found but cannot be driven yet is shown as found and is sent no commands. On a laptop the picture is a laptop, and its keyboard is lit with the colours of its own keys.</value></data>
   <data name="Help_Nav_Fans" xml:space="preserve"><value>The board's fan outputs: left to the board, a fixed speed, or a curve of temperature against speed that you draw. Ready profiles put one setting on every fan.</value></data>
   <data name="Help_Dns_Title" xml:space="preserve"><value>The DNS each adapter uses now. The test times every known DNS on this connection and can set the fastest; or pick one from the list.</value></data>
-  <data name="Help_NetFix_Title" xml:space="preserve"><value>Finds where the internet stops (adapter, router, internet, DNS, a web page, proxy) without changing anything, then offers the usual repairs: clear the proxy, set the DNS, empty the DNS cache, reset the network.</value></data>
+  <data name="Help_NetFix_Title" xml:space="preserve"><value>“Check and repair automatically” finds where the connection stops (adapter, modem, internet, DNS, web, HTTPS, proxy) and repairs it step by step, then mends what Chrome, Edge, Firefox or Opera have of their own. It clears the proxy. “Check only” changes nothing.</value></data>
   <data name="Help_Bsod_Title" xml:space="preserve"><value>The blue screens Windows recorded, with the stop code, its name and the likely causes to check. Reading changes nothing. “Test the related hardware” ticks the tests for those causes on the Tests page and runs them.</value></data>
   <data name="Help_Tools_Repair" xml:space="preserve"><value>Windows' own repair tools: SFC checks and fixes the system files, DISM checks and fixes the store SFC repairs from. Their real output is shown under the buttons.</value></data>
   <data name="Help_Tools_Windows" xml:space="preserve"><value>Deletes temporary files (%TEMP%), error reports and caches, shows what each one holds and what stayed because it was in use. “Reset the Windows Update cache” fixes an update that never finishes; it empties the update history list and needs a restart.</value></data>
@@ -5419,4 +5419,34 @@ Downloaded updates are removed and the update history list will be empty. Instal
   <data name="Update_Restart" xml:space="preserve"><value>Restart now</value></data>
   <data name="Update_Restart_Confirm" xml:space="preserve"><value>Restart the computer now?
 Save your work first.</value></data>
+  <data name="NetFix_Auto" xml:space="preserve"><value>Check and repair automatically</value></data>
+  <data name="NetFix_Auto_Confirm" xml:space="preserve"><value>Check and repair the connection?
+The Windows proxy is cleared (reconnect your VPN if you use one) and the DNS cache emptied. If needed: the DNS server is changed, the network adapter restarted, a browser with a bad setting asked to close, and last the network reset (then a restart is needed).</value></data>
+  <data name="NetFix_Auto_Running" xml:space="preserve"><value>Now: {0}…</value></data>
+  <data name="NetFix_Auto_GiveUp" xml:space="preserve"><value>The automatic repairs did not fix it: check the cable or Wi-Fi, restart the modem, and ask your provider.</value></data>
+  <data name="NetFix_Auto_services" xml:space="preserve"><value>Network services</value></data>
+  <data name="NetFix_Auto_proxy" xml:space="preserve"><value>Proxy cleared</value></data>
+  <data name="NetFix_Auto_flush" xml:space="preserve"><value>DNS cache emptied</value></data>
+  <data name="NetFix_Auto_enable" xml:space="preserve"><value>Switched-off adapter turned on</value></data>
+  <data name="NetFix_Auto_renew" xml:space="preserve"><value>New address from the modem</value></data>
+  <data name="NetFix_Auto_restart" xml:space="preserve"><value>Network adapter restarted</value></data>
+  <data name="NetFix_Auto_dns" xml:space="preserve"><value>DNS server changed</value></data>
+  <data name="NetFix_Auto_dnsback" xml:space="preserve"><value>The new DNS did not help; the old one is back</value></data>
+  <data name="NetFix_Auto_clock" xml:space="preserve"><value>Computer clock synchronized</value></data>
+  <data name="NetFix_Auto_reset" xml:space="preserve"><value>Network reset</value></data>
+  <data name="NetFix_Auto_browser" xml:space="preserve"><value>Browser setting</value></data>
+  <data name="NetFix_Auto_browsers" xml:space="preserve"><value>Checking the browsers</value></data>
+  <data name="NetFix_Step_secure" xml:space="preserve"><value>Secure connection (HTTPS) and clock</value></data>
+  <data name="NetFix_Verdict_SecureFails" xml:space="preserve"><value>Web pages come back but secure (HTTPS) connections fail: usually a wrong clock, or a program or network in the way.</value></data>
+  <data name="NetFix_Browsers" xml:space="preserve"><value>Browsers (their settings; no page is opened in them)</value></data>
+  <data name="NetFix_Browser_Absent" xml:space="preserve"><value>Not installed</value></data>
+  <data name="NetFix_Browser_Clean" xml:space="preserve"><value>No blocking setting found</value></data>
+  <data name="NetFix_Browser_Found" xml:space="preserve"><value>Has a setting of its own</value></data>
+  <data name="NetFix_Browser_policy" xml:space="preserve"><value>A forced setting (policy):</value></data>
+  <data name="NetFix_Browser_doh" xml:space="preserve"><value>Secure DNS with no fallback:</value></data>
+  <data name="NetFix_Browser_extension" xml:space="preserve"><value>An extension sets the proxy:</value></data>
+  <data name="NetFix_Browser_proxy" xml:space="preserve"><value>The browser's own proxy:</value></data>
+  <data name="NetFix_Browser_firewall" xml:space="preserve"><value>A firewall rule blocks it:</value></data>
+  <data name="NetFix_Browser_ByHand" xml:space="preserve"><value>(turn it off yourself)</value></data>
+  <data name="NetFix_Browser_Open" xml:space="preserve"><value>{0} is still open, so its setting was not changed; close it completely and run this again.</value></data>
 </root>

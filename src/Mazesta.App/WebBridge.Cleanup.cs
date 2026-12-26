@@ -43,7 +43,7 @@ public sealed partial class WebBridge
                     CleanResult? done = null; string? error = null;
                     try
                     {
-                        if (id == Cleanup.Delivery) error = await Tool("powershell.exe", "-NoProfile -NonInteractive -Command \"$ErrorActionPreference='Stop'; Delete-DeliveryOptimizationCache -Force\"").ConfigureAwait(true);
+                        if (id == Cleanup.Delivery) error = await Tool(@"WindowsPowerShell\v1.0\powershell.exe", "-NoProfile -NonInteractive -Command \"$ErrorActionPreference='Stop'; Delete-DeliveryOptimizationCache -Force\"").ConfigureAwait(true);
                         else if (id == Cleanup.Components) error = await Tool("Dism.exe", "/Online /Cleanup-Image /StartComponentCleanup").ConfigureAwait(true);
                         else if (id == Cleanup.Recycle)
                         {

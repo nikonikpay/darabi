@@ -15,7 +15,7 @@ public sealed record ProxySettings(bool Enabled, string? Server, string? AutoCon
 }
 
 /// <summary>Where the connection stops, read from the steps in order: the first that fails names the place.</summary>
-public enum NetVerdict { Connected, NoAdapter, NoAddress, NoGateway, NoInternet, DnsFails, ProxyFails, WebBlocked }
+public enum NetVerdict { Connected, NoAdapter, NoAddress, NoGateway, NoInternet, DnsFails, ProxyFails, WebBlocked, SecureFails }
 
 /// <summary>
 /// "My internet does not connect": the steps a technician walks through, and the usual repairs. The check only reads and probes - is an adapter
@@ -25,12 +25,14 @@ public enum NetVerdict { Connected, NoAdapter, NoAddress, NoGateway, NoInternet,
 /// </summary>
 public static class NetRepair
 {
-    public const string AdapterStep = "adapter", GatewayStep = "gateway", InternetStep = "internet", DnsStep = "dns", WebStep = "web", ProxyStep = "proxy";
+    public const string AdapterStep = "adapter", GatewayStep = "gateway", InternetStep = "internet", DnsStep = "dns", WebStep = "web", SecureStep = "secure", ProxyStep = "proxy";
     public const string FixProxy = "proxy", FixDns = "dns", FixFlush = "flush", FixReset = "reset";
     private const string InternetSettings = @"Software\Microsoft\Windows\CurrentVersion\Internet Settings";
     /// <summary>Public resolvers that answer on TCP 53 and, mostly, to an echo: any one answering means the line to the internet is up.</summary>
     private static readonly string[] Probes = ["8.8.8.8", "1.1.1.1", "4.2.2.4"];
     private static readonly string[] Names = ["www.msftconnecttest.com", "www.google.com"];
+    /// <summary>Any one of these answering over HTTPS, whatever it answers, means secure connections work.</summary>
+    private static readonly string[] SecureUrls = ["https://www.microsoft.com/", "https://www.google.com/generate_204", "https://www.digikala.com/"];
     private const string TestUrl = "http://www.msftconnecttest.com/connecttest.txt", TestBody = "Microsoft Connect Test";
 
     public static ProxySettings ReadProxy(IRegistryAccess registry) => new(
@@ -47,6 +49,7 @@ public static class NetRepair
         if (Failed(InternetStep)) return Failed(GatewayStep) ? NetVerdict.NoGateway : NetVerdict.NoInternet;
         if (Failed(DnsStep)) return NetVerdict.DnsFails;
         if (Failed(WebStep)) return NetVerdict.WebBlocked;
+        if (Failed(SecureStep)) return NetVerdict.SecureFails;
         return Failed(ProxyStep) ? NetVerdict.ProxyFails : NetVerdict.Connected;
     }
 
@@ -92,6 +95,7 @@ public static class NetRepair
         }
         bool online = checks[^1].Result == NetCheckResult.Ok;
 
+        TimeSpan? clock = null;
         if (!online) { checks.Add(new(DnsStep, NetCheckResult.Skipped, null)); checks.Add(new(WebStep, NetCheckResult.Skipped, null)); }
         else
         {
@@ -99,14 +103,23 @@ public static class NetRepair
             string servers = string.Join(", ", routed.SelectMany(a => a.Ip.DnsAddresses).Where(a => a.AddressFamily == AddressFamily.InterNetwork).Select(a => a.ToString()).Distinct());
             checks.Add(resolved.Count > 0 ? new(DnsStep, NetCheckResult.Ok, $"{string.Join("; ", resolved)} (DNS {servers})") : new(DnsStep, NetCheckResult.Failed, $"{string.Join(", ", Names)}: not resolved (DNS {servers})"));
             if (resolved.Count == 0) checks.Add(new(WebStep, NetCheckResult.Skipped, null));
-            else { var (ok, what) = await WebAsync(useProxy: false, ct).ConfigureAwait(false); checks.Add(new(WebStep, ok ? NetCheckResult.Ok : NetCheckResult.Failed, what)); }
+            else { var (ok, what, off) = await WebAsync(useProxy: false, ct).ConfigureAwait(false); clock = off; checks.Add(new(WebStep, ok ? NetCheckResult.Ok : NetCheckResult.Failed, what)); }
+        }
+        // A plain page can come back while every secure site fails: a wrong clock, or something in the way of TLS.
+        if (checks[^1].Id != WebStep || checks[^1].Result != NetCheckResult.Ok) checks.Add(new(SecureStep, NetCheckResult.Skipped, null));
+        else
+        {
+            var (ok, what) = await SecureAsync(ct).ConfigureAwait(false);
+            bool wrong = clock is { } d && d.Duration() > TimeSpan.FromMinutes(5);
+            if (wrong) what += $"; this computer's clock is {Math.Round(clock!.Value.Duration().TotalMinutes)} minutes off";
+            checks.Add(new(SecureStep, ok && !wrong ? NetCheckResult.Ok : NetCheckResult.Failed, what));
         }
 
         var proxy = ReadProxy(registry);
         string said = string.Join("; ", new[] { proxy.Enabled ? "on" : "off", proxy.Server is { Length: > 0 } s ? $"server {s}" : null, proxy.AutoConfigUrl is { Length: > 0 } u ? $"script {u}" : null }.OfType<string>());
         if (!proxy.HasData) checks.Add(new(ProxyStep, NetCheckResult.Ok, "none set"));
         else if (checks.First(c => c.Id == WebStep).Result != NetCheckResult.Ok) checks.Add(new(ProxyStep, NetCheckResult.Skipped, said));   // nothing to compare the proxy with
-        else { var (ok, what) = await WebAsync(useProxy: true, ct).ConfigureAwait(false); checks.Add(new(ProxyStep, ok ? NetCheckResult.Ok : NetCheckResult.Failed, $"{said}; through it: {what}")); }
+        else { var (ok, what, _) = await WebAsync(useProxy: true, ct).ConfigureAwait(false); checks.Add(new(ProxyStep, ok ? NetCheckResult.Ok : NetCheckResult.Failed, $"{said}; through it: {what}")); }
         return checks;
     }
 
@@ -145,7 +158,7 @@ public static class NetRepair
     }
 
     /// <summary>Windows' own connection test page: its body is fixed, so a sign-in page or a filter's page in its place shows.</summary>
-    private static async Task<(bool Ok, string What)> WebAsync(bool useProxy, CancellationToken ct)
+    private static async Task<(bool Ok, string What, TimeSpan? ClockOff)> WebAsync(bool useProxy, CancellationToken ct)
     {
         try
         {
@@ -153,9 +166,30 @@ public static class NetRepair
             using var http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(8) };
             using var r = await http.GetAsync(TestUrl, ct).ConfigureAwait(false);
             string body = r.IsSuccessStatusCode ? (await r.Content.ReadAsStringAsync(ct).ConfigureAwait(false)).Trim() : "";
-            return body == TestBody ? (true, $"{TestUrl}: HTTP {(int)r.StatusCode}") : (false, $"{TestUrl}: HTTP {(int)r.StatusCode}, not the expected page (a sign-in page or a filter answers instead)");
+            var off = DateTimeOffset.UtcNow - r.Headers.Date;
+            return body == TestBody ? (true, $"{TestUrl}: HTTP {(int)r.StatusCode}", off) : (false, $"{TestUrl}: HTTP {(int)r.StatusCode}, not the expected page (a sign-in page or a filter answers instead)", off);
         }
-        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or IOException) { ct.ThrowIfCancellationRequested(); return (false, $"{TestUrl}: {e.GetType().Name}: {e.Message}"); }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or IOException) { ct.ThrowIfCancellationRequested(); return (false, $"{TestUrl}: {e.GetType().Name}: {e.Message}", null); }
+    }
+
+    private static async Task<(bool Ok, string What)> SecureAsync(CancellationToken ct)
+    {
+        using var handler = new HttpClientHandler { UseProxy = false, AllowAutoRedirect = false };
+        using var http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(8) };
+        string last = "";
+        var tries = SecureUrls.Select(async url =>
+        {
+            try { using var r = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false); return (Ok: true, What: $"{url}: HTTP {(int)r.StatusCode}"); }
+            catch (Exception e) when (e is HttpRequestException or TaskCanceledException or IOException) { ct.ThrowIfCancellationRequested(); return (Ok: false, What: $"{url}: {e.InnerException?.Message ?? e.Message}"); }
+        }).ToList();
+        while (tries.Count > 0)
+        {
+            var done = await Task.WhenAny(tries).ConfigureAwait(false); tries.Remove(done);
+            var (ok, what) = await done.ConfigureAwait(false);
+            if (ok) return (true, what);
+            last = what;
+        }
+        return (false, last);
     }
 
     /// <summary>Switches the proxy off and removes the server and the script, for the user's programs (Internet Options) and for Windows' services
@@ -186,11 +220,12 @@ public static class NetRepair
     /// <summary>Winsock's catalog and the IP stack back to their defaults. Both take effect after a restart. "netsh int ip reset" ends with an
     /// error on many healthy systems (one registry key it may not write, even elevated) after resetting the rest: its lines are returned as they
     /// are, and only a failed Winsock reset counts as the step failing.</summary>
-    public static async Task<(string? Error, IReadOnlyList<string> Output)> ResetStackAsync(ICommandRunner runner, CancellationToken ct)
+    public static async Task<(string? Error, IReadOnlyList<string> Output)> ResetStackAsync(ICommandRunner runner, CancellationToken ct, bool ip = true)
     {
         var sock = await runner.RunAsync("netsh.exe", "winsock reset", WindowsTool.Oem, null, ct).ConfigureAwait(false);
-        var ip = await runner.RunAsync("netsh.exe", "int ip reset", WindowsTool.Oem, null, ct).ConfigureAwait(false);
-        return (sock.ExitCode == 0 ? null : Last(sock), [.. sock.Output, .. ip.Output]);
+        // "int ip reset" also wipes an address typed in by hand: it is left out on a computer that has one.
+        var stack = ip ? await runner.RunAsync("netsh.exe", "int ip reset", WindowsTool.Oem, null, ct).ConfigureAwait(false) : null;
+        return (sock.ExitCode == 0 ? null : Last(sock), [.. sock.Output, .. stack?.Output ?? []]);
     }
 
     private static string Last(CommandResult r) => r.Output.Count > 0 ? r.Output[^1] : $"exit code {r.ExitCode}";

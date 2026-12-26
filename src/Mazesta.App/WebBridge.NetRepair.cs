@@ -5,25 +5,121 @@ namespace Mazesta.App;
 public sealed partial class WebBridge
 {
     /// <summary>
-    /// The connection troubleshooter of the Windows tools page. "netfix.check" only reads and probes; "netfix.run" does the repairs the user
-    /// ticked, in a fixed order (proxy, DNS, DNS cache, and last the stack reset), and says what each one answered. The proxy settings that were
-    /// removed are returned and logged, so they can be put back by hand.
+    /// The connection troubleshooter of the Windows tools page. "netfix.check" only reads and probes; "netfix.auto" repairs by itself, checking
+    /// after every step (<see cref="NetAutoRepair"/>), then mends what one browser has of its own; "netfix.run" does the repairs the user ticked,
+    /// in a fixed order. Each says what Windows answered. Proxy settings and addressing that were removed are logged, so they can be put back.
     /// </summary>
     private void RegisterNetRepair()
     {
         var registry = new WindowsRegistry(); var runner = _sp.GetRequiredService<ICommandRunner>();
         bool busy = false;
 
-        MethodAsync("netfix.check", async _ =>
+        static object Checks(IReadOnlyList<NetCheck> checks) => checks.Select(c => new { id = c.Id, result = c.Result.ToString(), detail = c.Detail });
+        static object Browsers(IReadOnlyList<BrowserReport> all) => all.Select(b => new
+        {
+            id = b.Id, name = b.Name, installed = b.Installed, running = b.Running, problems = b.Problems.Select(x => new { kind = x.Kind, detail = x.Detail, fixable = x.Fixable }),
+        });
+        async Task<IReadOnlyList<NetCheck>> Check()
         {
             var checks = await NetRepair.CheckAsync(registry, CancellationToken.None).ConfigureAwait(true);
+            _log.LogInformation("Connection check: {Verdict}; {Steps}", NetRepair.Diagnose(checks), string.Join(" | ", checks.Select(c => $"{c.Id} {c.Result} {c.Detail}")));
+            return checks;
+        }
+        Task<IReadOnlyList<BrowserReport>> ReadBrowsers() => Task.Run(BrowserCheck.Read);
+
+        MethodAsync("netfix.check", async _ =>
+        {
+            var checks = await Check().ConfigureAwait(true);
             var verdict = NetRepair.Diagnose(checks); var proxy = NetRepair.ReadProxy(registry);
-            _log.LogInformation("Connection check: {Verdict}; {Steps}", verdict, string.Join(" | ", checks.Select(c => $"{c.Id} {c.Result} {c.Detail}")));
             return new
             {
-                verdict = verdict.ToString(), checks = checks.Select(c => new { id = c.Id, result = c.Result.ToString(), detail = c.Detail }),
+                verdict = verdict.ToString(), checks = Checks(checks), browsers = Browsers(await ReadBrowsers().ConfigureAwait(true)),
                 proxy = new { set = proxy.HasData, enabled = proxy.Enabled, server = proxy.Server, script = proxy.AutoConfigUrl }, suggested = NetRepair.Suggested(verdict, proxy),
             };
+        });
+
+        MethodAsync("netfix.auto", async _ =>
+        {
+            if (busy) throw new InvalidOperationException(Loc.Get("Tweaks_Busy"));
+            busy = true;
+            try
+            {
+                var ct = CancellationToken.None;
+                IReadOnlyList<NetCheck> checks = []; IReadOnlyList<AdapterSetup> before = []; bool restart = false;
+                void Report(string id, FixOutcome o, string? browser = null)
+                {
+                    _log.LogInformation("Automatic repair {Step} {Browser}: {Detail}; {Result}", id, browser, o.Detail, o.Error ?? "ok");
+                    Push("netfix", new { id, browser, detail = o.Detail, error = o.Error });
+                }
+                foreach (var a in NetAutoRepair.Setup(registry)) _log.LogInformation("Adapter before repair: {Name}, DHCP {Dhcp}, {Addresses}, gateway {Gateways}, static DNS {Dns}", a.Name, a.Dhcp, a.Addresses, a.Gateways, a.StaticDns);
+
+                var state = await NetAutoRepair.RunAsync(
+                    async () =>
+                    {
+                        checks = await Check().ConfigureAwait(true);
+                        Push("netfix", new { checks = Checks(checks) });
+                        return new NetState(NetRepair.Diagnose(checks), NetRepair.ReadProxy(registry).HasData);
+                    },
+                    async id =>
+                    {
+                        Push("netfix", new { running = id });
+                        switch (id)
+                        {
+                            case NetAutoRepair.Services: Report(id, await Task.Run(() => NetAutoRepair.StartServices(new WindowsServiceControl())).ConfigureAwait(true)); break;
+                            case NetAutoRepair.Proxy:
+                                var (was, error) = await NetRepair.ClearProxyAsync(registry, runner, ct).ConfigureAwait(true);
+                                NetRepair.AnnounceProxyChange();
+                                Report(id, new(error, $"server {was.Server ?? "—"}, script {was.AutoConfigUrl ?? "—"}"));
+                                break;
+                            case NetAutoRepair.Flush: Report(id, new(await NetRepair.FlushDnsAsync(runner, ct).ConfigureAwait(true), null)); break;
+                            case NetAutoRepair.Enable or NetAutoRepair.Restart:
+                                Report(id, await NetAutoRepair.AdaptersAsync(runner, id == NetAutoRepair.Enable, ct).ConfigureAwait(true));
+                                await Task.Delay(8000).ConfigureAwait(true);   // the link and the address take a few seconds to come back
+                                break;
+                            case NetAutoRepair.Renew:
+                                if (!NetAutoRepair.Setup(registry).All(a => !a.Dhcp)) Report(id, await NetAutoRepair.RenewAsync(runner, ct).ConfigureAwait(true));
+                                break;
+                            case NetAutoRepair.Dns:
+                                before = NetAutoRepair.Setup(registry);
+                                var current = DnsChoice.Current().Select(a => DnsChoice.Identify(a.Servers)).ToHashSet();
+                                var scores = await DnsBench.RunAsync(DnsChoice.Providers.Where(x => !current.Contains(x.Key)).Select(x => (x.Key, x.Value[0])), ct).ConfigureAwait(true);
+                                var best = DnsBench.Best(scores);
+                                Report(id, best is null ? new("no DNS server answered", null)
+                                    : new(await DnsChoice.ApplyAsync(best.Provider, runner, ct).ConfigureAwait(true), $"{best.Provider} {best.Server} ({best.MedianMs:F0} ms)"));
+                                break;
+                            case NetAutoRepair.Clock: Report(id, await NetAutoRepair.ResyncClockAsync(runner, ct).ConfigureAwait(true)); break;
+                            case NetAutoRepair.Reset:
+                                bool ip = NetAutoRepair.Setup(registry).All(a => a.Dhcp);
+                                var (failed, output) = await NetRepair.ResetStackAsync(runner, ct, ip).ConfigureAwait(true);
+                                _log.LogInformation("Reset output: {Output}", string.Join(" / ", output));
+                                restart = failed is null;
+                                Report(id, new(failed, ip ? "Winsock, TCP/IP" : "Winsock only: an address typed in by hand is kept"));
+                                break;
+                        }
+                    },
+                    async (id, after) =>
+                    {
+                        if (id != NetAutoRepair.Dns || after.Verdict is not (NetVerdict.DnsFails or NetVerdict.WebBlocked)) return;
+                        var errors = new List<string>();
+                        foreach (var c in before.SelectMany(NetAutoRepair.RestoreDns))
+                        {
+                            var r = await runner.RunAsync("netsh.exe", c, WindowsTool.Oem, null, ct).ConfigureAwait(true);
+                            if (r.ExitCode != 0) errors.Add(r.Output.Count > 0 ? r.Output[^1] : $"exit code {r.ExitCode}");
+                        }
+                        Report("dnsback", new(errors.Count > 0 ? string.Join("; ", errors) : null, null));
+                    }).ConfigureAwait(true);
+
+                // What one browser has of its own. A browser is asked to close only when a file of its has to be changed.
+                Push("netfix", new { running = "browsers" });
+                foreach (var b in await ReadBrowsers().ConfigureAwait(true))
+                    foreach (var problem in b.Problems.Where(x => x.Fixable))
+                    {
+                        bool closed = problem.Kind is not ("doh" or "proxy") || await BrowserCheck.CloseAsync(b.Id, ct).ConfigureAwait(true);
+                        Report("browser", new(closed ? await BrowserCheck.FixAsync(problem, runner, ct).ConfigureAwait(true) : Loc.Format("NetFix_Browser_Open", b.Name), problem.Detail), b.Name);
+                    }
+                return new { verdict = state.Verdict.ToString(), checks = Checks(checks), restart, browsers = Browsers(await ReadBrowsers().ConfigureAwait(true)) };
+            }
+            finally { busy = false; }
         });
 
         MethodAsync("netfix.run", async p =>
