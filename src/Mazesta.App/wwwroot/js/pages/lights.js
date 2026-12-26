@@ -218,7 +218,7 @@ export function mount(el) {
   let minis = [], allPreview = false;
   function drawOverview(s) {
     for (const m of minis) halt(m.drawing);
-    const inside = rigLights(s.devices, null, laptop).keys; tower.hidden = !inside.size;
+    const inside = rigLights(s.devices, null, laptop).keys; tower.hidden = !laptop && !inside.size;   // a laptop is shown as one even when only loose devices are lit: its keys stay dark
     minis = s.devices.map((d, i) => ({ d, i })).filter(({ d }) => !inside.has(d.key)).map(({ d, i }) => ({ d, i, drawing: schematic(d, { fans: fansOf(d) }) }));
     overview.replaceChildren(...minis.map(({ d, i, drawing }) => h("button", { type: "button", class: "rgb-mini", onclick: () => select(d.key) }, drawing.el, h("span", {}, partName(s.devices, i)))));
     paintOverview();
