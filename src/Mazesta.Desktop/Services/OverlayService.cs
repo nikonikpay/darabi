@@ -304,6 +304,7 @@ public sealed class OverlayService(PollingEngine engine, AppConfig config, IFram
         else { _menu?.Close(); _window?.SetEditing(false); _vm?.SetActive(false); _window?.Hide(); }
         if (config.OverlayRefresh > 0) Pace(visible);
         KeepDrivesLive();
+        LookKeys();
         config.OverlayVisible = visible;
         VisibilityChanged?.Invoke(visible);
     }
@@ -319,19 +320,25 @@ public sealed class OverlayService(PollingEngine engine, AppConfig config, IFram
         if (!on) PlaceChanged?.Invoke();
     }
 
-    /// <summary>Registers the global shortcuts (the settings' four, and Ctrl+Shift+O of the earliest releases) on a hidden message-only window of its own, so they work with or without
+    /// <summary>Registers the global shortcuts (the settings' five, and Ctrl+Shift+O of the earliest releases) on a hidden message-only window of its own, so they work with or without
     /// the main window. A key another program already holds is not registered (the overlay still works from its button and the tray, so the caller only logs it); false when the
     /// show-or-hide key could not be had.</summary>
     public bool RegisterHotkey()
     {
         _source ??= new HotkeyWindow(id => { switch (id) { case MenuId: ToggleMenu(); break; case AltMId: ToggleMove(); break; case LayoutId: CycleLayout(); Saved?.Invoke(); break; case PresetId: CyclePreset(); Saved?.Invoke(); break; default: Toggle(); break; } });
-        foreach (int id in new[] { HotkeyId, AltOId, AltMId, LayoutId, PresetId, MenuId }) UnregisterHotKey(_source.Handle, id);
+        foreach (int id in new[] { HotkeyId, AltOId }) UnregisterHotKey(_source.Handle, id);
+        LookKeys();
         var k = Keys.Parsed();
         bool old = RegisterHotKey(_source.Handle, HotkeyId, ModControl | ModShift | ModNoRepeat, VkO);
-        RegisterHotKey(_source.Handle, AltMId, k[1].Modifiers | ModNoRepeat, k[1].VirtualKey);   // (when the tray holds a shortcut, it signals the app: see OverlaySignals)
-        RegisterHotKey(_source.Handle, LayoutId, k[2].Modifiers | ModNoRepeat, k[2].VirtualKey); RegisterHotKey(_source.Handle, PresetId, k[3].Modifiers | ModNoRepeat, k[3].VirtualKey);
-        RegisterHotKey(_source.Handle, MenuId, k[4].Modifiers | ModNoRepeat, k[4].VirtualKey);
-        return RegisterHotKey(_source.Handle, AltOId, k[0].Modifiers | ModNoRepeat, k[0].VirtualKey) || old;
+        return RegisterHotKey(_source.Handle, AltOId, k[0].Modifiers | ModNoRepeat, k[0].VirtualKey) || old;   // (when the tray holds it, it signals the app: see OverlaySignals)
+    }
+
+    /// <summary>The keys that change the overlay (move, layout, set, menu) are held only while it is on screen: hidden, they change nothing and belong to other programs.</summary>
+    private void LookKeys()
+    {
+        if (_source is null) return;
+        int[] ids = [AltMId, LayoutId, PresetId, MenuId]; var k = Keys.Parsed();
+        for (int i = 0; i < ids.Length; i++) { UnregisterHotKey(_source.Handle, ids[i]); if (IsVisible) RegisterHotKey(_source.Handle, ids[i], k[i + 1].Modifiers | ModNoRepeat, k[i + 1].VirtualKey); }
     }
 
     /// <summary>The layout or the set changed by a shortcut: the settings are to be saved (the page shows the change too).</summary>

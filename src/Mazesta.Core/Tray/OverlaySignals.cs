@@ -10,11 +10,6 @@ public static class OverlaySignals
 {
     public const string Toggle = @"Local\Mazesta.Overlay.Toggle";
     public const string Shown = @"Local\Mazesta.Overlay.Shown";
-    /// <summary>Set by the tray (its Alt+M) to put the overlay in, or out of, the mode where the mouse moves and resizes it.</summary>
-    public const string Move = @"Local\Mazesta.Overlay.Move";
-    /// <summary>Set by the tray (its layout and set shortcuts) to take the overlay to its next layout, or to its next set of items.</summary>
-    public const string Menu = @"Local\Mazesta.Overlay.Menu";
-    public const string Layout = @"Local\Mazesta.Overlay.Layout", Preset = @"Local\Mazesta.Overlay.Preset";
     public const string Argument = "--overlay";
     /// <summary>Set by the tray when it wants a temperature reading: the app, which may be resting with nothing reading the sensors, polls and
     /// hands the result over through the shared block (HealthShare).</summary>

@@ -42,7 +42,7 @@ export function mount(el) {
   const folder = h("span", { class: "lat caption" }), version = h("span", { class: "lat caption" });
   // The users' edition: the name their shared benchmark results go under (empty: the one name every unnamed user gets). Mazesta's own
   // copies share under the company's name, so they have no such field.
-  // The overlay's global shortcuts: click a box and press the keys wanted (Alt, Ctrl or Win with a letter, digit or F-key). The app and the tray both hold them.
+  // The overlay's global shortcuts: click a box and press the keys wanted (Alt, Ctrl or Win with a letter, digit or F-key). The app holds them, the tray only the first; all but the first only while the overlay is on.
   const keyBoxes = {};
   const KEYS = [["toggle", "Settings_Keys_Toggle"], ["move", "Settings_Keys_Move"], ["layout", "Settings_Keys_Layout"], ["preset", "Settings_Keys_Preset"], ["menu", "Settings_Keys_Menu"]];
   const DEFAULT_KEYS = { toggle: "Alt+O", move: "Alt+M", layout: "Alt+U", preset: "Alt+P", menu: "Alt+I" };

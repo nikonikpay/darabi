@@ -102,7 +102,7 @@ internal sealed class TrayContext : ApplicationContext
         ]);
         _files.SettingsRead += () => { if (Renew()) return; _games.Check(); _wheel.Apply(); };
         static Mazesta.Core.Search.QuickItem Tool(string title, string words, string glyph) => new(Mazesta.Core.Search.QuickKind.Tool, title, words + " مازستا mazesta", title, Glyph: glyph);
-        _keys = new OverlayKeys(OverlayKeysFile.Read(paths.ConfigFile), ToggleOverlay, MoveOverlay, () => SignalApp(OverlaySignals.Layout), () => SignalApp(OverlaySignals.Preset), () => SignalApp(OverlaySignals.Menu));
+        _keys = new OverlayKeys(OverlayKeysFile.Read(paths.ConfigFile), ToggleOverlay);
     }
 
     /// <summary>The two temperatures for the middle of the round menu: the newest reading there is, with its time once it is a minute old; a part that was not read is left out.</summary>
@@ -139,16 +139,6 @@ internal sealed class TrayContext : ApplicationContext
     private void ToggleOverlay()
     {
         if (EventWaitHandle.TryOpenExisting(OverlaySignals.Toggle, out var toggle)) { using (toggle) toggle.Set(); return; }
-        StartApp(OverlaySignals.Argument);
-    }
-
-    /// <summary>A shortcut that only changes how the overlay looks: told to the running app; with no app running nothing is started for it (there is no overlay to change).</summary>
-    private static void SignalApp(string name) { if (EventWaitHandle.TryOpenExisting(name, out var e)) using (e) e.Set(); }
-
-    /// <summary>The move shortcut (Alt+M by default): the running app puts the overlay in the mode where the mouse moves and resizes it; with no app running it is started for the overlay alone.</summary>
-    private void MoveOverlay()
-    {
-        if (EventWaitHandle.TryOpenExisting(OverlaySignals.Move, out var move)) { using (move) move.Set(); return; }
         StartApp(OverlaySignals.Argument);
     }
 
