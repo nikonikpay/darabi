@@ -38,6 +38,7 @@ public class OpenRgbTests
         var d = OpenRgbProtocol.Device(0, Description(type: 2, matrix: false), 3);
         Assert.Equal(RgbKind.Graphics, d.Kind); Assert.Equal(4, d.LedCount);
         Assert.Equal(RgbKind.Motherboard, OpenRgbProtocol.Kind(0)); Assert.Equal(RgbKind.Cooler, OpenRgbProtocol.Kind(3)); Assert.Equal(RgbKind.Other, OpenRgbProtocol.Kind(-1));
+        var own = OpenRgbProtocol.Device(0, Description(type: 19), 3); Assert.Equal(RgbKind.Keyboard, own.Kind); Assert.True(own.BuiltIn); Assert.False(d.BuiltIn);   // a laptop's own keyboard
     }
 
     [Fact] public void A_cut_off_description_is_refused_not_guessed()

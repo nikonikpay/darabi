@@ -29,7 +29,9 @@ public sealed partial class WebBridge
         var engine = _sp.GetRequiredService<PollingEngine>();
         // The service number is Mazesta's own: a users' copy has no field for it, so one left in a carried-over settings file is not printed.
         if (!Staff) _config.ServiceNumber = "";
-        Method("app.boot", _ => new
+        // The 3D machine of the home and lighting pages is a laptop on a laptop. Asked of Windows here, away from the window, so the page's first call does not wait for it.
+        var laptop = Task.Run(() => Mazesta.Hardware.Rgb.RgbAutoStart.IsLaptop ? new { brand = Mazesta.Hardware.Rgb.RgbAutoStart.LaptopBrand } : null);
+        MethodAsync("app.boot", async _ => new
         {
             language = _config.Language, rtl = Loc.IsRtl, strings = Strings(),
             version = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "",
@@ -39,7 +41,7 @@ public sealed partial class WebBridge
                 // A test session cut off by a restart: the Tests page says where it stopped and why; this says so at the first look.
                 _sp.GetRequiredService<Diagnostics.TestEngine>().FindIncompleteSession() is not null ? Loc.Get("Test_Break_Banner") : null }.OfType<string>()) is { Length: > 0 } b ? b : null,
             units = Enum.GetValues<Unit>().ToDictionary(u => u.ToString(), Units.Symbol),
-            contact = Contact, updated = Program.TakeJustUpdated(), welcome = Program.FirstRun,
+            laptop = await laptop.ConfigureAwait(true), contact = Contact, updated = Program.TakeJustUpdated(), welcome = Program.FirstRun,
         });
         // The notice at the top about a session that was cut off is closed for good once the person closes it (it would otherwise come back at every start).
         Method("app.welcomed", _ => { Program.FirstRun = false; _store.Save(_config); return null; });   // saved now, so the next start finds a settings file

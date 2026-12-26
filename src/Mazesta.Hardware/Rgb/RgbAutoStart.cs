@@ -22,4 +22,8 @@ public static class RgbAutoStart
     /// <summary>Whether the app or the tray may start the lights' server without the user pressing anything.</summary>
     public static bool Allowed(RgbScene scene) => scene.MayStartByItself(Laptop.Value);
     public static bool IsLaptop => Laptop.Value;
+
+    private static readonly Lazy<string?> Maker = new(() => Mazesta.Core.Inventory.MakerBrand.Of(LampArrayKeyboard.Machine().Maker));
+    /// <summary>The name on this laptop's lid, null when its BIOS names no maker.</summary>
+    public static string? LaptopBrand => Maker.Value;
 }

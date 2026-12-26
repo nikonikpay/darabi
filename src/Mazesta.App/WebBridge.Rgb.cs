@@ -53,7 +53,7 @@ public sealed partial class WebBridge
             scene = new { all = scene.All, devices = scene.Devices }, effects = RgbEffects.All, palettes = RgbPalettes.All.Select(p => new { id = p.Id, colors = p.Colors }), report = Interlocked.Exchange(ref report, null), scan = Interlocked.Exchange(ref scan, null), simulated = session.Runner.Count,
             devices = client.Devices.Select(d => new
             {
-                index = d.Index, key = RgbScene.DeviceKey(d.Vendor, d.Name, d.Location), kind = d.Kind.ToString(), name = d.Name, vendor = d.Vendor, location = d.Location, leds = d.LedCount, active = d.ActiveMode,
+                index = d.Index, key = RgbScene.DeviceKey(d.Vendor, d.Name, d.Location), kind = d.Kind.ToString(), builtIn = d.BuiltIn, name = d.Name, vendor = d.Vendor, location = d.Location, leds = d.LedCount, active = d.ActiveMode,
                 color = d.Colors.Count > 0 ? d.Colors[0].Hex : null, colors = d.Colors.Take(MostLedsShown).Select(c => c.Hex), perLed = d.LedCount > 0 && d.LedCount <= MostLedsShown && d.Modes.Any(m => m.PerLed),
                 zones = d.Zones.Select(z => new { index = z.Index, name = z.Name, leds = z.LedsCount, counted = !z.Resizable || scene.Counted.Contains(RgbScene.ZoneKey(d.Vendor, d.Name, d.Location, z.Name)), min = z.LedsMin, max = z.LedsMax, resizable = z.Resizable, width = z.MatrixWidth, matrix = z.Matrix }),
                 ledNames = d.Kind == RgbKind.Keyboard ? d.LedNames : null,   // the keys' legends for the drawing
@@ -151,7 +151,7 @@ public sealed partial class WebBridge
                 connected = client.Connected, waiting = !client.Connected && (Volatile.Read(ref starting) != 0 || kept.Enabled && RgbAutoStart.Allowed(kept)),
                 devices = client.Devices.Select(d => new
                 {
-                    key = RgbScene.DeviceKey(d.Vendor, d.Name, d.Location), kind = d.Kind.ToString(), leds = d.LedCount, colors = d.Colors.Take(MostLedsShown).Select(c => c.Hex), shown = RgbShown.Of(d, kept),
+                    key = RgbScene.DeviceKey(d.Vendor, d.Name, d.Location), kind = d.Kind.ToString(), builtIn = d.BuiltIn, leds = d.LedCount, colors = d.Colors.Take(MostLedsShown).Select(c => c.Hex), shown = RgbShown.Of(d, kept),
                     zones = d.Zones.Select(z => new { name = z.Name, leds = z.LedsCount, resizable = z.Resizable }),
                 }),
             };

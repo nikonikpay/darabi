@@ -94,7 +94,7 @@ public sealed unsafe class AsusTufKeyboard : IDisposable
     public static RgbDevice Device(RgbColor last)
     {
         var mode = new RgbMode("Direct", 0xFFFF, RgbModeFlags.PerLedColor, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, []);
-        return new RgbDevice(Base, RgbKind.Keyboard, "ASUS TUF laptop keyboard", "ASUS", "ASUS ACPI (ATKACPI); one colour for the whole keyboard; not yet tested on a real laptop", "ATKACPI", [mode], 0, 1, [last], [new RgbZone(0, "Keyboard", 0, 1, 1, 1)]);
+        return new RgbDevice(Base, RgbKind.Keyboard, "ASUS TUF laptop keyboard", "ASUS", "ASUS ACPI (ATKACPI); one colour for the whole keyboard; not yet tested on a real laptop", "ATKACPI", [mode], 0, 1, [last], [new RgbZone(0, "Keyboard", 0, 1, 1, 1)]) { BuiltIn = true };
     }
 
     public void Dispose()
@@ -174,7 +174,7 @@ public sealed class LegionFourZoneKeyboard : IDisposable
     {
         var mode = new RgbMode("Direct", 0xFFFF, RgbModeFlags.PerLedColor, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, []);
         var colors = Enumerable.Range(0, LegionFourZone.Zones).Select(i => i < _last.Length ? _last[i] : default).ToList();
-        return new RgbDevice(Base, RgbKind.Keyboard, "Lenovo Legion keyboard (4 zones)", "Lenovo", "Lenovo ITE keyboard controller, four zones; not yet tested on a real laptop", "HID: " + _path, [mode], 0, LegionFourZone.Zones, colors, [new RgbZone(0, "Keyboard", 1, LegionFourZone.Zones, LegionFourZone.Zones, LegionFourZone.Zones)]);
+        return new RgbDevice(Base, RgbKind.Keyboard, "Lenovo Legion keyboard (4 zones)", "Lenovo", "Lenovo ITE keyboard controller, four zones; not yet tested on a real laptop", "HID: " + _path, [mode], 0, LegionFourZone.Zones, colors, [new RgbZone(0, "Keyboard", 1, LegionFourZone.Zones, LegionFourZone.Zones, LegionFourZone.Zones)]) { BuiltIn = true };
     }
 
     public void Dispose() { _throttle.Dispose(); lock (_gate) { _handle?.Dispose(); _handle = null; } }

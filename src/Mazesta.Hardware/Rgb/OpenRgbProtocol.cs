@@ -63,7 +63,7 @@ internal static class OpenRgbProtocol
     public static RgbDevice Device(int index, ReadOnlySpan<byte> data, uint version)
     {
         var r = new Reader(data.ToArray()); r.U32();   // its own size
-        var kind = Kind((int)r.U32()); string name = r.Str(), vendor = version >= 1 ? r.Str() : "", description = r.Str(); r.Str(); r.Str(); string location = r.Str();
+        int sort = (int)r.U32(); var kind = Kind(sort); string name = r.Str(), vendor = version >= 1 ? r.Str() : "", description = r.Str(); r.Str(); r.Str(); string location = r.Str();
         int modeCount = r.U16(); int active = (int)r.U32(); var modes = new List<RgbMode>(modeCount);
         for (int i = 0; i < modeCount; i++) modes.Add(ReadMode(r, version));
         int zoneCount = r.U16(); var zones = new List<RgbZone>(zoneCount);
@@ -71,7 +71,7 @@ internal static class OpenRgbProtocol
         int leds = r.U16(); var names = new List<string>(leds); for (int i = 0; i < leds; i++) { names.Add(r.Str()); r.U32(); }
         int colorCount = r.U16(); var colors = new List<RgbColor>(colorCount);
         for (int i = 0; i < colorCount; i++) colors.Add(r.Color());
-        return new RgbDevice(index, kind, name, vendor, description, location, modes, active, leds, colors, zones, LedNames: names);
+        return new RgbDevice(index, kind, name, vendor, description, location, modes, active, leds, colors, zones, LedNames: names) { BuiltIn = sort == Laptop };
     }
 
     /// <summary>A zone's map of places: height, width, then width×height LED numbers (all ones for an empty place). One whose size does not add up is left unread.</summary>
@@ -94,9 +94,10 @@ internal static class OpenRgbProtocol
         return new RgbMode(name, value, (RgbModeFlags)flags, speedMin, speedMax, bMin, bMax, cMin, cMax, speed, bright, direction, colorMode, colors);
     }
 
+    private const int Laptop = 19;
     internal static RgbKind Kind(int type) => type switch
     {
-        0 => RgbKind.Motherboard, 1 => RgbKind.Memory, 2 => RgbKind.Graphics, 3 => RgbKind.Cooler, 4 => RgbKind.Strip, 5 or 18 => RgbKind.Keyboard, 6 or 7 => RgbKind.Mouse,
+        0 => RgbKind.Motherboard, 1 => RgbKind.Memory, 2 => RgbKind.Graphics, 3 => RgbKind.Cooler, 4 => RgbKind.Strip, 5 or 18 or Laptop => RgbKind.Keyboard, 6 or 7 => RgbKind.Mouse,
         14 => RgbKind.Storage, 15 => RgbKind.Case, _ => RgbKind.Other
     };
 

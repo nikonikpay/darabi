@@ -37,6 +37,9 @@ public sealed record RgbOnboard(string Path, IReadOnlyList<byte> Channels, int L
 
 public sealed record RgbDevice(int Index, RgbKind Kind, string Name, string Vendor, string Description, string Location, IReadOnlyList<RgbMode> Modes, int ActiveMode, int LedCount, IReadOnlyList<RgbColor> Colors, IReadOnlyList<RgbZone> Zones, RgbOnboard? Onboard = null, IReadOnlyList<string>? LedNames = null)
 {
+    /// <summary>A laptop's own keyboard, not one plugged into it.</summary>
+    public bool BuiltIn { get; init; }
+
     /// <summary>The lengths of the device's separate lines of lights, in LED order, for a gradient or a moving effect to run along each by itself: an output that takes a
     /// strip (a header) is a line of its own; fixed zones that follow one another are one line.</summary>
     public IReadOnlyList<int> Runs()

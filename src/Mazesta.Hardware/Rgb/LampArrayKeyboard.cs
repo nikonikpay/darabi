@@ -146,7 +146,7 @@ public sealed unsafe class LampArrayKeyboard : IDisposable
         var mode = new RgbMode("Direct", 0xFFFF, RgbModeFlags.PerLedColor, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, []);
         var colors = Enumerable.Range(0, lamps).Select(i => last.Count > i ? last[i] : default).ToList();
         string maker = f.Family == LampFamily.Lenovo ? "Lenovo" : "ASUS";
-        return new RgbDevice(Base, RgbKind.Keyboard, $"{maker} laptop keyboard", maker, $"Windows Dynamic Lighting (LampArray), USB {f.Vid:X4}:{f.Pid:X4}; not yet tested on a real laptop", "LampArray: " + f.Id, [mode], 0, lamps, colors, [new RgbZone(0, "Keyboard", 1, (uint)lamps, (uint)lamps, (uint)lamps)]);
+        return new RgbDevice(Base, RgbKind.Keyboard, $"{maker} laptop keyboard", maker, $"Windows Dynamic Lighting (LampArray), USB {f.Vid:X4}:{f.Pid:X4}; not yet tested on a real laptop", "LampArray: " + f.Id, [mode], 0, lamps, colors, [new RgbZone(0, "Keyboard", 1, (uint)lamps, (uint)lamps, (uint)lamps)]) { BuiltIn = true };
     }
 
     public void Dispose() { lock (_gate) { Yield(); _flush?.Dispose(); _flush = null; WinRt.Release(_array); _array = 0; } }
