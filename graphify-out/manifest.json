@@ -3042,9 +3042,9 @@
     "semantic_hash": ""
   },
   "src/Mazesta.App/WebBridge.Tests.cs": {
-    "mtime": 1798039675.165028,
-    "seen": 1798139053.4225724,
-    "ast_hash": "b1f2e236c8772a4dbe502f5edc4a063b",
+    "mtime": 1798316564.1900332,
+    "seen": 1798317351.372854,
+    "ast_hash": "0cba9d1e39eb73eef1dd1a0f96e669ce",
     "semantic_hash": ""
   },
   "src/Mazesta.App/WebBridge.Tools.cs": {
@@ -3114,9 +3114,9 @@
     "semantic_hash": ""
   },
   "src/Mazesta.App/wwwroot/js/demo-strings.json": {
-    "mtime": 1798315640.7446694,
-    "seen": 1798315901.4176106,
-    "ast_hash": "4939e818f6af2f584833b963886bcb37",
+    "mtime": 1798316564.3696842,
+    "seen": 1798317351.3728883,
+    "ast_hash": "a9d3d30fd51881c77115eda95cebaecb",
     "semantic_hash": ""
   },
   "src/Mazesta.App/wwwroot/js/demo.js": {
@@ -7869,6 +7869,18 @@
     "mtime": 1798161806.95931,
     "seen": 1798315901.4191556,
     "ast_hash": "8e241e5f7b2c3121789d81dfc7fbc225",
+    "semantic_hash": ""
+  },
+  "src/Mazesta.Diagnostics/SessionLevels.cs": {
+    "mtime": 1798316582.4752228,
+    "seen": 1798317351.3743846,
+    "ast_hash": "a99ab1658a42824bf1c6e22dafc50e0b",
+    "semantic_hash": ""
+  },
+  "tests/Mazesta.Diagnostics.Tests/SessionLevelsTests.cs": {
+    "mtime": 1798316608.4356368,
+    "seen": 1798317351.3756464,
+    "ast_hash": "01915eea96e095173c64eb76b42d21c6",
     "semantic_hash": ""
   }
 }
