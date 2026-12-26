@@ -1084,6 +1084,7 @@ body.popout .chart { height: 100%; min-height: 120px; }
 .hosts-ed:focus { outline: none; border-color: var(--hue); }
 .problems { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 4px; font-size: 12px; }
 .problems li { color: var(--warn); }
+.problems.ran li { color: var(--paper-2); } .problems.ran li.fail { color: var(--fail); }   /* what was done, not a list of problems */
 .problems code { font: 12px var(--mono); direction: ltr; unicode-bidi: isolate; color: var(--paper-2); }
 /* Virtual memory: a choice of three, then the drive and sizes when the choice is a custom size. */
 .choice { display: grid; gap: 8px; margin-top: 4px; }

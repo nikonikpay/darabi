@@ -11,10 +11,10 @@ const PILL = { Ok: "pass", Failed: "fail", Skipped: "none" };
 const FIXES = ["proxy", "dns", "flush", "reset"];
 
 export function netfixBox(i) {
-  const list = h("div", { class: "nf-steps" }), verdict = h("p", { class: "msg" }), results = h("ul", { class: "problems" }), runMsg = h("p", { class: "msg" });
+  const list = h("div", { class: "nf-steps" }), verdict = h("p", { class: "msg" }), results = h("ul", { class: "problems ran" }), runMsg = h("p", { class: "msg" });
   const auto = h("button", { class: "btn go", type: "button", "data-a": "netfix-auto", onclick: autoRepair }, icon("bolt"), t("NetFix_Auto"));
   const check = h("button", { class: "btn", type: "button", onclick: () => run(false) }, icon("pulse"), t("NetFix_Check"));
-  const done = h("ul", { class: "problems" }), browsers = h("div", { class: "nf-steps" });
+  const done = h("ul", { class: "problems ran" }), browsers = h("div", { class: "nf-steps" });
   const dns = h("select", { class: "field", "aria-label": t("NetFix_Fix_dns") }, h("option", { value: "auto" }, t("NetFix_Dns_Auto")), h("option", { value: "google" }, t("NetFix_Dns_Google")));
   const ticks = new Map(FIXES.map((id) => [id, h("input", { type: "checkbox", value: id })]));
   const fixes = h("div", { class: "choice" }, FIXES.map((id) => h("label", {}, ticks.get(id), h("b", {}, t(`NetFix_Fix_${id}`), id === "dns" ? h("span", { class: "nf-dns" }, dns) : null),

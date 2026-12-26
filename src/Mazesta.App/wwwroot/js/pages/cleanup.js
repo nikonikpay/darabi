@@ -15,11 +15,11 @@ export function cleanupBox(i, windowsButtons) {
   const ticks = new Map(ITEMS.map(([id, on]) => [id, h("input", { type: "checkbox", value: id, checked: on })]));
   const sizes = new Map(ITEMS.map(([id]) => [id, h("span", { class: "caption" })]));
   const list = h("div", { class: "choice" }, ITEMS.map(([id]) => h("label", {}, ticks.get(id), h("b", {}, t(`Clean_${id}`), " ", sizes.get(id)), h("small", {}, t(`Clean_${id}_Note`)))));
-  const msg = h("p", { class: "msg" }), results = h("ul", { class: "problems" });
+  const msg = h("p", { class: "msg" }), results = h("ul", { class: "problems ran" });
   const temp = h("button", { class: "btn go", type: "button", "data-a": "clean-temp", onclick: () => run(TEMP) }, icon("bolt"), t("Clean_Temp"));
   const ticked = h("button", { class: "btn", type: "button", onclick: () => run([...ticks].filter(([, x]) => x.checked).map(([id]) => id)) }, t("Clean_Run"));
 
-  const upMsg = h("p", { class: "msg" }), upSteps = h("ul", { class: "problems" });
+  const upMsg = h("p", { class: "msg" }), upSteps = h("ul", { class: "problems ran" });
   const reset = h("button", { class: "btn", type: "button", "data-a": "clean-updates", onclick: resetUpdates }, icon("refresh"), t("Update_Reset"));
   const restart = h("button", { class: "btn primary", type: "button", hidden: true, onclick: restartNow }, t("Update_Restart"));
   let servicing = false;
