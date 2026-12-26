@@ -124,7 +124,7 @@ width:100vw;margin-inline-start:calc(50% - 50vw);background:var(--ink);color:var
 
 /* tuning and fan curves */
 #mzt .curve{touch-action:none;direction:ltr}
-#mzt .curve text{font:600 10px var(--lat);fill:#737a82}
+#mzt .curve text{font:600 10px var(--lat);fill:#969388}
 #mzt .fpt{cursor:ns-resize}
 #mzt .rig{background:var(--well);border:1px solid var(--rule);border-radius:4px;box-shadow:var(--recess);padding:22px 18px;display:grid;grid-template-columns:auto 1fr;gap:20px 26px;align-items:end}
 #mzt .rig .ram{display:flex;gap:6px;direction:ltr}
@@ -143,10 +143,10 @@ width:100vw;margin-inline-start:calc(50% - 50vw);background:var(--ink);color:var
 #mzt .sw button[aria-pressed="true"]{border-color:var(--paper);box-shadow:0 0 0 2px var(--ink-2) inset}
 
 /* overlay */
-#mzt .game{background:linear-gradient(160deg,#2b3340,#191c22 60%);border:1px solid var(--rule);border-radius:6px;padding:clamp(14px,2.4vw,22px);min-height:340px;display:flex;flex-direction:column;gap:14px}
-#mzt .game .segs{align-self:flex-start;background:rgb(14 16 18/.7)}
+#mzt .game{background:linear-gradient(160deg,#35332c,#1b1b18 60%);border:1px solid var(--rule);border-radius:6px;padding:clamp(14px,2.4vw,22px);min-height:340px;display:flex;flex-direction:column;gap:14px}
+#mzt .game .segs{align-self:flex-start;background:rgb(20 20 19/.75)}
 #mzt .ov{align-self:flex-end;width:min(100%,330px);direction:rtl;text-align:right;border-radius:20px;padding:8px;display:grid;gap:8px;font-family:var(--fa);line-height:1.4;--o-bg:#1b1b19;--o-card:#2a2a26;--o-head:#33322c;--o-ink:#f4f3ee;--o-mute:#a9a69b;--o-off:#46453e;background:var(--o-bg);color:var(--o-ink);box-shadow:0 20px 44px -18px rgb(0 0 0/.8),inset 0 0 0 1px rgb(255 255 255/.07)}
-#mzt .ov.light{--o-bg:#e6e3da;--o-card:#fbfaf5;--o-head:#f5eed8;--o-ink:#17191c;--o-mute:#5a5f66;--o-off:#d5d3cc}
+#mzt .ov.day{--o-bg:#e6e3da;--o-card:#fbfaf5;--o-head:#f5eed8;--o-ink:#17191c;--o-mute:#5a5f66;--o-off:#d5d3cc}
 #mzt .ov .card{background:var(--o-card);border-radius:14px;padding:9px 11px;animation:mzt-rise 420ms var(--ease) both}
 #mzt .ov .card:nth-child(2){animation-delay:70ms}#mzt .ov .card:nth-child(3){animation-delay:140ms}
 #mzt .ov .top{grid-column:1/-1;background:var(--o-head);display:flex;align-items:center;gap:10px}
@@ -163,13 +163,13 @@ width:100vw;margin-inline-start:calc(50% - 50vw);background:var(--ink);color:var
 #mzt .ov .big{display:block;font:750 22px/1.25 var(--lat);font-stretch:76%;direction:ltr;text-align:right}
 #mzt .ov .ticks{height:8px;margin:3px 0 5px;background:linear-gradient(to left,var(--hue) calc(var(--p)*1%),var(--o-off) 0);-webkit-mask:repeating-linear-gradient(to left,#000 0 2px,transparent 2px 5px);mask:repeating-linear-gradient(to left,#000 0 2px,transparent 2px 5px)}
 #mzt .ov .row{display:flex;justify-content:space-between;align-items:baseline;font-size:11px;color:var(--o-mute)}
-#mzt .ov.light .who b{color:color-mix(in oklab,var(--hue) 62%,#000)}
+#mzt .ov.day .who b{color:color-mix(in oklab,var(--hue) 62%,#000)}
 #mzt .ov.line{align-self:stretch;width:auto}
 #mzt .ov.line .top,#mzt .ov.line .run{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
 #mzt .ov.line .run{background:none;padding:0;gap:8px}
 #mzt .ov.line .run>div{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;background:var(--o-card);border-radius:12px;padding:7px 11px;flex:1 1 auto;font-size:11px;color:var(--o-mute)}
 #mzt .ov.line b.k{font:800 12px/1.5 var(--lat);color:var(--hue)}
-#mzt .ov.line.light b.k{color:color-mix(in oklab,var(--hue) 62%,#000)}
+#mzt .ov.line.day b.k{color:color-mix(in oklab,var(--hue) 62%,#000)}
 
 /* apps */
 #mzt .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
@@ -1001,7 +1001,7 @@ function row(k,v){return '<div class="row"><span>'+k+'</span>'+num(v)+'</div>'}
 var PARTS=[['GPU','--gpu','RTX 4070',97,[['دما','71°C'],['فرکانس','2745 MHz'],['توان','196 W'],['ولتاژ','0.975 V']]],['CPU','--cpu','Ryzen 7 7800X3D',42,[['دما','62°C'],['فرکانس','4850 MHz'],['توان','58 W'],['فرکانس مؤثر','4420 MHz']]]];
 function head(extra){return '<div class="card top"><span class="logo">مازستا</span><div class="fps"><span data-fps>'+fps+'</span><em>FPS</em></div>'+extra+'</div>'}
 function odraw(k){var line=k==='line',ft='زمان فریم <span class="n"><span data-ft>'+(1000/fps).toFixed(1)+'</span> ms</span>';
-OV.className='ov'+(line?' line':'')+(k==='light'?' light':'');
+OV.className='ov'+(line?' line':'')+(k==='light'?' day':'');
 if(line){OV.innerHTML=head('<span><bdi>1% low</bdi> '+num(112)+'</span><span><bdi>0.1% low</bdi> '+num(84)+'</span><span class="ft">'+ft+'</span>')+'<div class="card run">'+PARTS.map(function(p){return '<div style="--hue:var('+p[1]+')"><b class="k">'+p[0]+'</b>'+num(p[3]+'%')+p[4].slice(0,3).map(function(r){return num(r[1])}).join('')+'</div>'}).join('')+'<div style="--hue:var(--ram)"><b class="k">RAM</b>'+num('18.4 GB')+'</div></div>';return}
 OV.innerHTML=head('<span class="ft">'+ft+'</span>')+'<div class="card three"><span><bdi>1% low</bdi>'+num(112)+'</span><span><bdi>0.1% low</bdi>'+num(84)+'</span><span>میانگین'+num(141)+'</span></div><div class="two">'+PARTS.map(function(p){return '<div class="card" style="--hue:var('+p[1]+')"><div class="who"><span>'+p[2]+'</span><b>'+p[0]+'</b></div><span class="big">'+p[3]+'%</span><div class="ticks" style="--p:'+p[3]+'"></div>'+p[4].map(function(r){return row(r[0],r[1])}).join('')+'</div>'}).join('')+'</div><div class="two"><div class="card" style="--hue:var(--ram)"><div class="who"><span>مصرفی</span><b>RAM</b></div><span class="big">18.4 GB</span></div><div class="card" style="--hue:var(--net)"><div class="who"><span>دانلود</span><b>NET</b></div><span class="big">4.2 MB/s</span></div></div>'}
 on(O,'click','[data-o]',function(b){press($$('[data-o]',O),b);odraw(b.getAttribute('data-o'))});odraw('dark');
