@@ -10,11 +10,10 @@ namespace Mazesta.App;
 public sealed class MainWindow : Form
 {
     public const string Host = "mazesta.app";
-    private static readonly Color InkColor = Color.FromArgb(0x14, 0x14, 0x13);
-    private readonly WebView2 _view = new() { DefaultBackgroundColor = InkColor, Dock = DockStyle.Fill, Visible = false };
+    private readonly WebView2 _view = new() { Dock = DockStyle.Fill, Visible = false };
     private readonly IServiceProvider _services; private readonly AppPaths _paths; private readonly AppConfig _config; private readonly JsonStore<AppConfig> _store;
     private readonly bool _configCorrupt; private readonly ILogger _log;
-    private WebBridge? _bridge; private readonly LoadingPanel _loading = new() { Dock = DockStyle.Fill };
+    private WebBridge? _bridge; private readonly LoadingPanel _loading;
     private FormWindowState _lastState = FormWindowState.Normal;
 
     /// <summary>The UI thread, for the bridge and the engines' events.</summary>
@@ -25,7 +24,7 @@ public sealed class MainWindow : Form
     public MainWindow(IServiceProvider services, AppPaths paths, AppConfig config, JsonStore<AppConfig> store, bool configCorrupt, ILogger log, UiDispatcher dispatcher)
     {
         _services = services; _paths = paths; _config = config; _store = store; _configCorrupt = configCorrupt; _log = log; Dispatcher = dispatcher;
-        Text = "Mazesta"; BackColor = InkColor; StartPosition = FormStartPosition.CenterScreen;
+        Text = "Mazesta"; BackColor = _view.DefaultBackgroundColor = LoadingPanel.Ink(config.AppLight); _loading = new LoadingPanel(config.AppLight, Desktop.Localization.Loc.Get("Web_Boot_Window")); StartPosition = FormStartPosition.CenterScreen;
         // Sized here in device-independent pixels at the screen's scale (no automatic scaling later, so a restored placement is not scaled twice).
         AutoScaleMode = AutoScaleMode.None; float k = DeviceDpi / 96f;
         var room = Screen.PrimaryScreen?.WorkingArea.Size ?? new Size(int.MaxValue, int.MaxValue);   // 1560 is wider than a laptop's screen at a high scale
@@ -44,7 +43,7 @@ public sealed class MainWindow : Form
     protected override void OnHandleCreated(EventArgs e)
     {
         base.OnHandleCreated(e);
-        int on = 1; _ = DwmSetWindowAttribute(Handle, 20, ref on, sizeof(int));   // DWMWA_USE_IMMERSIVE_DARK_MODE: the frame matches the ink page
+        int on = _config.AppLight ? 0 : 1; _ = DwmSetWindowAttribute(Handle, 20, ref on, sizeof(int));   // DWMWA_USE_IMMERSIVE_DARK_MODE: the frame matches the page
     }
 
     /// <summary>The oldest WebView2 runtime the window's calls work on (settings 4 and DownloadStarting came with 92); an older one threw NotImplementedException
@@ -101,6 +100,9 @@ public sealed class MainWindow : Form
                 core.Reload();
             };
             _bridge = new WebBridge(core, _services, _paths, _config, _store, _configCorrupt, this, _log);
+            // The theme is the page's own (its browser storage): the one picked in the installer is put there before its first paint, once for each install.
+            if (_config.SetupTheme is "light" or "dark")
+                await core.AddScriptToExecuteOnDocumentCreatedAsync($"try {{ const s = {System.Text.Json.JsonSerializer.Serialize(_config.SetupStamp)}; if (localStorage.getItem('mazesta.setup') !== s) {{ localStorage.setItem('mazesta.theme', '{_config.SetupTheme}'); localStorage.setItem('mazesta.setup', s); }} }} catch {{ }}");
             core.Navigate($"https://{Host}/index.html");
         }
         catch (Exception e)
@@ -133,36 +135,6 @@ public sealed class MainWindow : Form
         _config.MainWindow = WindowPlacementRestore.Capture(this);
         _store.Save(_config);
         _bridge?.Dispose();
-    }
-
-    /// <summary>The window's native loading panel: the mark, a line of text, and a thin bar running across while the browser starts.</summary>
-    private sealed class LoadingPanel : Control
-    {
-        private readonly System.Windows.Forms.Timer _tick = new() { Interval = 30 };
-        private int _phase;
-        public LoadingPanel()
-        {
-            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
-            BackColor = InkColor;
-            _tick.Tick += (_, _) => { _phase = (_phase + 4) % 440; Invalidate(); }; _tick.Start();
-        }
-        public void Stop() => _tick.Stop();
-        protected override void OnPaint(PaintEventArgs e)
-        {
-            var g = e.Graphics; g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
-            float k = DeviceDpi / 96f, cx = Width / 2f, cy = Height / 2f;
-            using var title = new Font("Segoe UI", 28 * k, FontStyle.Bold, GraphicsUnit.Pixel); using var body = new Font("Segoe UI", 13 * k, GraphicsUnit.Pixel);
-            using var yellow = new SolidBrush(Color.FromArgb(0xFD, 0xD4, 0x00)); using var muted = new SolidBrush(Color.FromArgb(0x8F, 0x8C, 0x82));
-            using var center = new StringFormat { Alignment = StringAlignment.Center };
-            if (Desktop.Localization.Loc.IsRtl) center.FormatFlags |= StringFormatFlags.DirectionRightToLeft;
-            g.DrawString("MAZESTA", title, yellow, cx, cy - 40 * k, center);
-            g.DrawString(Desktop.Localization.Loc.Get("Web_Boot_Window"), body, muted, cx, cy + 4 * k, center);
-            float w = 220 * k, x = cx - w / 2, y = cy + 34 * k;
-            using (var track = new SolidBrush(Color.FromArgb(0x1C, 0x1C, 0x19))) g.FillRectangle(track, x, y, w, 3 * k);
-            float seg = w * 0.3f, pos = x - seg + (_phase / 440f) * (w + seg);
-            g.SetClip(new RectangleF(x, y, w, 3 * k)); g.FillRectangle(yellow, pos, y, seg, 3 * k); g.ResetClip();
-        }
-        protected override void Dispose(bool disposing) { if (disposing) _tick.Dispose(); base.Dispose(disposing); }
     }
 
     [DllImport("dwmapi.dll")] private static extern int DwmSetWindowAttribute(nint hwnd, int attribute, ref int value, int size);

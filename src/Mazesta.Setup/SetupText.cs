@@ -6,7 +6,12 @@ internal static class SetupText
     public static bool English;
     private static string T(string fa, string en) => English ? en : fa;
     public static string Title => T("نصب مازستا تست", "Install Mazesta Test");
-    public static string Language => T("English", "فارسی");
+    public static string UpdateTitle => T("به‌روزرسانی مازستا تست", "Update Mazesta Test");
+    public static string LanguageHead => T("زبان برنامه", "The program's language");
+    public static string ThemeHead => T("برنامه با کدام تم باز شود؟", "Which theme should the program open in?");
+    public static string ThemeDark => T("تم تیره", "Dark theme");
+    public static string ThemeLight => T("تم روشن", "Light theme");
+    public static string StepLook => T("زبان و تم", "Language and theme");
     public static string StepLicense => T("قرارداد", "Agreement");
     public static string StepOptions => T("نصب", "Install");
     public static string StepFinish => T("پایان", "Finish");

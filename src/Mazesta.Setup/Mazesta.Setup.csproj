@@ -25,6 +25,12 @@
     <Using Include="System.Drawing" />
     <Using Include="System.Windows.Forms" />
   </ItemGroup>
+  <!-- The app's own font and mark: the installer has its look. -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\Mazesta.Desktop\Fonts\Vazirmatn-Regular.ttf" LogicalName="Vazirmatn-Regular.ttf" />
+    <EmbeddedResource Include="..\Mazesta.Desktop\Fonts\Vazirmatn-Bold.ttf" LogicalName="Vazirmatn-Bold.ttf" />
+    <EmbeddedResource Include="..\Mazesta.Desktop\Assets\mazesta-logo.png" LogicalName="mazesta-logo.png" />
+  </ItemGroup>
   <ItemGroup Condition="'$(Payload7z)' != '' And Exists('$(Payload7z)')">
     <EmbeddedResource Include="$(Payload7z)" LogicalName="payload.7z" />
   </ItemGroup>

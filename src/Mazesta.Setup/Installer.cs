@@ -13,6 +13,12 @@ internal static class Installer
     public const string LanguageFile = "setup.language";
     public static string Version =>typeof(Installer).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "";
     public static string DefaultFolder => Path.Combine(Environment.GetEnvironmentVariable("ProgramW6432") ?? Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Mazesta Test");
+    /// <summary>The theme the app was in, when this user has used it; the installer opens in it (dark for anyone else).</summary>
+    public static bool EarlierLight()
+    {
+        try { return System.Text.RegularExpressions.Regex.IsMatch(File.ReadAllText(Path.Combine(ProfileRoot, "Data", "appconfig.json")), "\"appLight\"\\s*:\\s*true", System.Text.RegularExpressions.RegexOptions.IgnoreCase); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
+    }
     public static string ProfileRoot => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Mazesta Test");
     public static bool HasPayload => typeof(Installer).Assembly.GetManifestResourceStream("payload.7z") is not null && typeof(Installer).Assembly.GetManifestResourceStream("7za.exe") is not null;
 
@@ -83,8 +89,8 @@ internal static class Installer
         string exe = Path.Combine(folder, AppExe);
         if (!File.Exists(exe)) throw new InvalidDataException(AppExe);
         File.WriteAllText(Path.Combine(folder, Marker), "Mazesta Test: this copy is installed; each user's Data is in %LocalAppData%\\Mazesta Test\\Data.");
-        // The language picked here is the app's too: each user's copy takes it over once for this install (the time tells installs apart).
-        File.WriteAllText(Path.Combine(folder, LanguageFile), (SetupText.English ? "en " : "fa ") + DateTime.UtcNow.ToString("O", System.Globalization.CultureInfo.InvariantCulture));
+        // The language and theme picked here are the app's too: each user's copy takes it over once for this install (the time tells installs apart).
+        File.WriteAllText(Path.Combine(folder, LanguageFile), (SetupText.English ? "en " : "fa ") + DateTime.UtcNow.ToString("O", System.Globalization.CultureInfo.InvariantCulture) + (Look.Light ? " light" : " dark"));
         progress.Report((91, SetupText.Shortcuts));
         string menu = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms), ShortcutName);
         Directory.CreateDirectory(menu);

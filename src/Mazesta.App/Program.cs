@@ -64,11 +64,13 @@ internal sealed class Program : ApplicationContext
         if (args.Length == 2 && args[0] == Mazesta.Diagnostics.ExitWatch.Argument) return Mazesta.Diagnostics.ExitWatch.Watch(args[1], since => new Mazesta.Diagnostics.Whea.WheaErrorSource().Since(since).Count);
         // Explorer's right-click entries (block a program in the firewall, exclude a folder from the antivirus): one change, one box, no window of the app.
         if (ShieldCli.Is(args)) return ShieldCli.Run(args, ConfiguredLanguage());
-        // A downloaded release, started by the running app to put itself in place: no window, no services; see AppUpdater.Apply.
+        // A downloaded release, started by the running app to put itself in place: a small window that says so, no services; see AppUpdater.Apply.
         s_single = new Mutex(true, @"Global\Mazesta.Test.SingleInstance", out s_first);
         if (args.Length == 3 && args[0] == AppUpdater.ApplyArgument && int.TryParse(args[2], out int pid))
         {
-            AppUpdater.Apply(args[1], pid, () => { if (s_first) s_single.ReleaseMutex(); s_single.Dispose(); s_released = true; });
+            var (language, light) = Configured(AppPaths.Create(args[1])); Loc.SetLanguage(language);
+            var done = UpdatingWindow.Show(light, Loc.Get("AppUpd_Installing"));
+            AppUpdater.Apply(args[1], pid, () => { done(); if (s_first) s_single.ReleaseMutex(); s_single.Dispose(); s_released = true; });
             return 0;
         }
         JustUpdated = args.Contains(AppUpdater.UpdatedArgument);
@@ -120,16 +122,17 @@ internal sealed class Program : ApplicationContext
         catch (Exception m) when (m is InvalidOperationException or System.ComponentModel.Win32Exception) { }
     }
 
-    /// <summary>The language the user chose, read from the config file alone (no store, no services): the right-click actions speak it. Persian when nothing says otherwise.</summary>
-    private static string ConfiguredLanguage()
+    /// <summary>The language the user chose, read from the config file alone, with the theme (no store, no services): the right-click actions speak it. Persian when nothing says otherwise.</summary>
+    private static string ConfiguredLanguage() => Configured(DetectPaths(out _)).Language;
+    private static (string Language, bool Light) Configured(AppPaths paths)
     {
         try
         {
-            string file = Path.Combine(DetectPaths(out _).ConfigDir, "appconfig.json");
-            if (File.Exists(file)) { using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(file)); if (doc.RootElement.TryGetProperty("language", out var l) && l.GetString() is { Length: > 0 } code) return code; }
+            string file = Path.Combine(paths.ConfigDir, "appconfig.json");
+            if (File.Exists(file)) { using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(file)); return (doc.RootElement.TryGetProperty("language", out var l) && l.GetString() is { Length: > 0 } code ? code : "fa", doc.RootElement.TryGetProperty("appLight", out var a) && a.ValueKind == System.Text.Json.JsonValueKind.True); }
         }
         catch (Exception e) when (e is IOException or System.Text.Json.JsonException or UnauthorizedAccessException) { }
-        return "fa";
+        return ("fa", false);
     }
     /// <summary>A copy with <c>flash.json</c> beside it runs from a flash drive on a customer's PC: it takes the installed copy's Data (found through ClientData) and the shop's key from that file, which is never written into the customer's files.</summary>
     internal static AppPaths DetectPaths(out string key)

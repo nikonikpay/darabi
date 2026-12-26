@@ -29,7 +29,7 @@ function open(s) {
   const later = h("button", { class: "btn", type: "button", onclick: () => close() }, t("AppUpd_Notice_Later"));
   dialog = h("dialog", { class: "upd-dialog", "aria-labelledby": "upd-title" },
     h("div", { class: "upd-box" },
-      h("header", { class: "upd-head" }, h("span", { class: "upd-mark" }, icon("update")), h("div", {}, title, versions)),
+      h("header", { class: "upd-head" }, h("img", { class: "upd-mark", src: "img/logo.png", alt: "" }), h("div", {}, title, versions)),
       facts, h("h3", { class: "upd-sub" }, t("AppUpd_Notes")), notes, work, fail,
       h("p", { class: "upd-restart" }, icon("refresh"), h("span", {}, t("AppUpd_Notice_Restart"))),
       h("div", { class: "btn-row" }, go, later)));
