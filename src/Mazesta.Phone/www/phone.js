@@ -260,17 +260,19 @@ async function viewHome(p) {
   }, 600); q.addEventListener('input', find); q.addEventListener('keydown', e => { if (e.key === 'Enter' && q.value.trim()) { q.blur(); obey([q.value]).catch(fail); } }); if (q.value) find();
   const tiles = (counts, kind, title, map) => counts[kind] ? h('div', {}, h('h3', {}, title), h('div', { class: 'tiles' }, Object.entries(map).filter(([k]) => k !== 'cancelled' && k !== 'delivered').map(([k, t]) => h('a', { class: 'tile', href: `#/${kind}?status=${k}` }, lat(counts[kind][k] || 0), h('span', {}, t))))) : null;
   const kept = drafts().filter(d => d.at.startsWith('#/'));
+  rest.append(h('div', { class: 'row grow' }, can('jobs', 2) ? h('a', { class: 'btn primary', href: '#/job/new' }, 'پذیرش سرویس') : null, can('customers', 2) ? h('a', { class: 'btn', href: '#/customer/new' }, 'مشتری تازه') : null, can('builds', 2) ? h('a', { class: 'btn', href: '#/build/new' }, 'سیستم نو') : null, can('stock', 2) ? h('a', { class: 'btn', href: '#/purchase/new' }, 'فاکتور خرید') : null, h('a', { class: 'btn', href: '#/shortages' }, 'درخواست قطعه‌ها'), can('ships') ? h('a', { class: 'btn', href: '#/ships' }, 'گارانتی') : null),
+    work);
   if (kept.length) rest.append(h('div', {}, h('h3', {}, 'فرم‌های ذخیره‌نشده'), h('div', { class: 'cards' }, kept.map(d => { const x = d.data, el = h('div', { class: 'keptrow' }, card(d.at, d.title, x.customer_name || x.c_name || x.c_mobile || x.part_name || x.name || x.vendor_name || (d.title.includes(x.invoice_no) ? '' : x.invoice_no) || '', new Date(d.time).toLocaleString('fa-IR', { dateStyle: 'short', timeStyle: 'short' })), h('button', { type: 'button', class: 'x', 'aria-label': 'پاک کردن ' + d.title, onclick: async () => { if (await ask('نوشته‌های ذخیره‌نشدهٔ «' + d.title + '» پاک شود؟', 'پاک کن')) { bridge.draft(d.key, ''); route(); } } }, '×')); return el; }))));
-  rest.append(work, h('div', { class: 'row grow' }, can('jobs', 2) ? h('a', { class: 'btn primary', href: '#/job/new' }, 'پذیرش سرویس') : null, can('customers', 2) ? h('a', { class: 'btn', href: '#/customer/new' }, 'مشتری تازه') : null, can('builds', 2) ? h('a', { class: 'btn', href: '#/build/new' }, 'سیستم نو') : null, can('stock', 2) ? h('a', { class: 'btn', href: '#/purchase/new' }, 'فاکتور خرید') : null, h('a', { class: 'btn', href: '#/shortages' }, 'درخواست قطعه‌ها'), can('ships') ? h('a', { class: 'btn', href: '#/ships' }, 'گارانتی') : null),
+  rest.append(
     live,
     h('div', { class: 'row between foot' }, h('span', { class: 'muted' }, S.me.name), btn('خروج', async () => { const left = drafts(); if (await ask('از حساب خارج می‌شوید؟' + (left.length ? ' ' + left.length + ' فرم ذخیره‌نشده از این گوشی پاک می‌شود.' : ''), 'خروج')) { left.forEach(d => bridge.draft(d.key, '')); await bridge.logout(); S.me = null; login(); } }, 'sm')));
   const at = routing, fill = async () => {
     try {
       const counts = await homeData(fill), d = counts.home;
       const box = (title, cards) => cards.length ? h('div', {}, h('h3', {}, title), h('div', { class: 'cards' }, cards)) : null;
-      clear(work).append(...[box('نوبت من', d.tasks.map(taskCard)),
+      clear(work).append(...[box('تسویه‌شده، هماهنگی تحویل', d.settled.map(b => settledCard(b, fill))),
+        box('نوبت من', d.tasks.map(taskCard)),
         box('پیام‌ها', d.news.map(n => card('#/task/' + n.task_id, n.title, [n.who, n.actionText].filter(Boolean).join(': '), [n.note, n.at_j].filter(Boolean).join(' · ')))),
-        box('تسویه‌شده، هماهنگی تحویل', d.settled.map(b => settledCard(b, fill))),
         box('پیگیری مشتری', d.followups.map(f => card(`#/${f.kind}/${f.record}`, f.customer_name || f.number, [f.reasonText, f.resultText].filter(Boolean).join(' · '), [f.number, f.note, f.next_at_j].filter(Boolean).join(' · '))))].filter(Boolean));
       clear(live).append(...[tiles(counts, 'jobs', 'سرویس‌ها', S.cfg.jobStatuses), tiles(counts, 'builds', 'سیستم‌های نو', S.cfg.buildStatuses)].filter(Boolean));
       if (at === routing) dots('');
