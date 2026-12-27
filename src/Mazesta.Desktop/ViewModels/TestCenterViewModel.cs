@@ -48,7 +48,29 @@ public sealed partial class TestCenterViewModel : ObservableObject, IDisposable
         engine.TestStarted += OnTestStarted;
         engine.TestProgressChanged += OnTestProgress;
         engine.TestCompleted += OnTestCompleted;
+        // Made after a run began (the window closed and opened again): the events that told of it are gone, so it is read from the engine.
+        if (engine.Session is { } session) Show(session);
         if (engine.FindIncompleteSession() is { } cp) IncompleteSessionMessage = Describe(cp);
+    }
+
+    private void Show(TestSessionView s)
+    {
+        RunQueue = [.. s.Queue.Select(q => q.Definition.Id)]; Together = s.Together; ThermalStop = s.ThermalStop;
+        foreach (var q in s.Queue)
+        {
+            if (RowFor(q.Definition.Id) is not { } row) continue;
+            row.DurationText = q.DurationSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture); row.Parallel = q.Parallel;
+            row.Repeat = q.Repeat; if (q.Repeat == RepeatMode.Count) row.RepeatCountText = q.RepeatCount.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            SetOptions(row, q.Options);
+            row.IsSelected = true;
+        }
+        foreach (var result in s.Finished) Show(result);
+        foreach (var t in s.Running.OrderBy(t => t.StartedAt))
+        {
+            if (RowFor(t.Id) is not { } row) continue;
+            row.Outcome = TestOutcome.Running; if (t.Progress is { } p) Show(row, p);
+            CurrentStartedAt = t.StartedAt.ToLocalTime(); CurrentIndex = RunQueue.ToList().IndexOf(t.Id);
+        }
     }
 
     /// <summary>Where the broken-off session stopped, what it had found by then, and why it stopped as far as Windows' logs say (never guessed).</summary>
@@ -82,16 +104,19 @@ public sealed partial class TestCenterViewModel : ObservableObject, IDisposable
         CurrentStartedAt = DateTimeOffset.Now; CurrentIndex = next;
         if (RowFor(id) is { } row) { row.Outcome = TestOutcome.Running; row.PercentComplete = 0; row.StatusText = Loc.Get("Test_Status_Starting"); }
     });
-    private void OnTestProgress(TestId id, TestProgress p) => _dispatch(() => { if (RowFor(id) is { } row) { row.PercentComplete = p.PercentComplete; row.StatusText = p.Stage is null ? Loc.Get(p.StatusKey) : $"{Loc.Get(p.StatusKey)} · {Loc.Get(p.Stage)}"; } });
-    private void OnTestCompleted(TestId id, TestRunResult r) => _dispatch(() =>
+    private void OnTestProgress(TestId id, TestProgress p) => _dispatch(() => { if (RowFor(id) is { } row) Show(row, p); });
+    private static void Show(TestQueueRowViewModel row, TestProgress p) { row.PercentComplete = p.PercentComplete; row.StatusText = p.Stage is null ? Loc.Get(p.StatusKey) : $"{Loc.Get(p.StatusKey)} · {Loc.Get(p.Stage)}"; }
+    private void OnTestCompleted(TestId id, TestRunResult r) => _dispatch(() => Show(r));
+    private void Show(TestRunResult r)
     {
+        var id = r.Id;
         if (RowFor(id) is not { } row) return;
         row.Checks = r.Checks; row.Short = r.Short; row.TestedBytes = r.TestedBytes; row.RanSeconds = ((r.FinishedAt ?? r.StartedAt) - r.StartedAt).TotalSeconds;   // (before Outcome: the page reads them when it changes)
             row.Outcome = r.Outcome; row.ErrorCount = r.ErrorCount; row.Detail = r.Detail; row.StatusText = ""; row.Advice = TestAdvice.For(id.Value, r.Outcome);
         if (r.Outcome is TestOutcome.Passed or TestOutcome.Failed) row.PercentComplete = 1.0;
         // Side by side: when the test shown as current ends while another lane still runs, that one is the current test.
         if (CurrentRow == row && RunningRows is [var other, ..]) for (int i = 0; i < RunQueue.Count; i++) if (RunQueue[i] == other.Definition.Id) { CurrentIndex = i; break; }
-    });
+    }
 
     private void OnRowChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     { if (e.PropertyName == nameof(TestQueueRowViewModel.IsSelected)) StartCommand.NotifyCanExecuteChanged(); }
@@ -128,10 +153,15 @@ public sealed partial class TestCenterViewModel : ObservableObject, IDisposable
             row.IsSelected = entry is not null && row.IsAvailable; row.Parallel = entry?.Parallel == true;
             if (entry is null) continue;
             row.DurationText = entry.Seconds.ToString(System.Globalization.CultureInfo.InvariantCulture); row.Repeat = RepeatMode.Once;
-            foreach (var (key, value) in entry.Options ?? new Dictionary<string, string>())
-                if (row.Options.FirstOrDefault(o => o.Option.Key == key) is { } o) { if (o.IsChoice) o.SelectedChoice = o.Choices.FirstOrDefault(c => c.Value == value) ?? o.SelectedChoice; else o.Text = value; }
+            SetOptions(row, entry.Options);
         }
         ProfileNote = Loc.Get(profile.NoteKey);
+    }
+
+    private static void SetOptions(TestQueueRowViewModel row, IReadOnlyDictionary<string, string>? values)
+    {
+        foreach (var (key, value) in values ?? new Dictionary<string, string>())
+            if (row.Options.FirstOrDefault(o => o.Option.Key == key) is { } o) { if (o.IsChoice) o.SelectedChoice = o.Choices.FirstOrDefault(c => c.Value == value) ?? o.SelectedChoice; else o.Text = value; }
     }
 
     /// <summary>One length (whole seconds, as text) for every test; each row can still be changed afterwards.</summary>

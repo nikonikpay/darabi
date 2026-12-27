@@ -3,6 +3,10 @@ namespace Mazesta.Diagnostics;
 
 public enum TestEngineState { Idle, Running, Stopped }
 
+public sealed record RunningTest(TestId Id, DateTimeOffset StartedAt, TestProgress? Progress);
+/// <summary>The run under way, or the last one since the program started: what a page made after it began needs to show it.</summary>
+public sealed record TestSessionView(IReadOnlyList<QueuedTest> Queue, bool Together, bool ThermalStop, IReadOnlyList<TestRunResult> Finished, IReadOnlyList<RunningTest> Running);
+
 /// <summary>Queue runner (spec §8): one test after another, or the parts' load tests side by side (see <see cref="RunAsync"/>). A plain async pipeline over <see cref="ITestExecutor"/>
 /// calls - no dedicated thread like PollingEngine, since there is no cadence to own; CPU-bound executors
 /// do their own Task.Run. Registered as a singleton so a run survives page navigation.</summary>
@@ -24,7 +28,11 @@ public sealed class TestEngine(IEnumerable<ITestExecutor> executors, JsonStore<T
     public event Action<ThermalTrip, IReadOnlyList<TestId>>? ThermalStopped;
     /// <summary>What stopped the last session, or null when the guard did not.</summary>
     public ThermalTrip? LastTrip { get; private set; }
-    private readonly HashSet<TestId> _active = [];
+    // The session as far as it has got, under the lock of _running (lanes write it from their own threads).
+    private readonly Dictionary<TestId, RunningTest> _running = [];
+    private readonly List<TestRunResult> _finished = [];
+    private (IReadOnlyList<QueuedTest> Queue, bool Together, bool ThermalStop)? _session;
+    public TestSessionView? Session { get { lock (_running) return _session is { } s ? new(s.Queue, s.Together, s.ThermalStop, [.. _finished], [.. _running.Values]) : null; } }
     /// <summary>Every line of the live log as it is written, on the thread that wrote it (the engine's or a test's worker).</summary>
     public event Action<TestLogEntry>? Logged;
 
@@ -43,9 +51,10 @@ public sealed class TestEngine(IEnumerable<ITestExecutor> executors, JsonStore<T
     private void Emit(TestId? test, TestLogLevel level, string key, string? formula, params object?[] args) => Emit(new(clock.UtcNow, test, level, key, TestLog.Format(args), formula));
 
     /// <summary>A checkpoint that never reached Completed means the process ended mid-queue (crash, kill,
-    /// reboot - spec §2.5/§8). Null when the last session finished cleanly or none has run.</summary>
+    /// reboot - spec §2.5/§8). Null when the last session finished cleanly or none has run, and while one is running.</summary>
     public TestSessionCheckpoint? FindIncompleteSession()
     {
+        if (State == TestEngineState.Running) return null;   // its own unfinished checkpoint is not a session that broke off
         var loaded = checkpoints.Load();
         return loaded.Outcome != LoadOutcome.Defaulted && !loaded.Value.Completed && loaded.Value.QueueTestIds.Count > 0 ? loaded.Value : null;
     }
@@ -77,12 +86,12 @@ public sealed class TestEngine(IEnumerable<ITestExecutor> executors, JsonStore<T
         _cts = CancellationTokenSource.CreateLinkedTokenSource(external);   // before Running, so a Cancel that follows the state change always finds it
         var ct = _cts.Token;
         lock (_logLock) _log.Clear();
-        LastTrip = null; lock (_active) _active.Clear();
+        LastTrip = null; lock (_running) { _running.Clear(); _finished.Clear(); _session = (queue, together, thermal is not null); }
         SetState(TestEngineState.Running); SessionStarted?.Invoke(queue);
         void OnTrip(ThermalTrip trip)
         {
             LastTrip = trip;
-            TestId[] running; lock (_active) running = [.. _active];
+            TestId[] running; lock (_running) running = [.. _running.Keys];
             string lane = ThermalGuard.PartOf(trip.Sensor).ToString();
             var named = running.Where(r => r.Value.StartsWith(lane + ".", StringComparison.OrdinalIgnoreCase)).ToList() is { Count: > 0 } own ? own : running.ToList();
             Emit(named.Count > 0 ? named[0] : null, TestLogLevel.Error, trip.Sustained ? "Log_Thermal_Held" : "Log_Thermal_Over", null, "@Thermal_" + trip.Sensor, Math.Round(trip.ValueC), Math.Round(trip.LimitC), (int)Math.Round(thermal?.Hold.TotalMinutes ?? 0));
@@ -98,7 +107,7 @@ public sealed class TestEngine(IEnumerable<ITestExecutor> executors, JsonStore<T
         {
             var item = queue[i];
             lock (saving) { checkpoint.CurrentIndex = i; checkpoint.LastUpdatedAt = clock.UtcNow; checkpoints.Save(checkpoint); }
-            lock (_active) _active.Add(item.Definition.Id);
+            lock (_running) _running[item.Definition.Id] = new(item.Definition.Id, clock.UtcNow, null);
             TestStarted?.Invoke(item.Definition.Id);
             string? options = item.Options is { Count: > 0 } o ? string.Join(", ", o.Where(x => x.Value.Length > 0).Select(x => $"{x.Key}={x.Value}")) : null;
             Emit(item.Definition.Id, TestLogLevel.Info, "Log_Test_Start", string.IsNullOrEmpty(options) ? null : options, i + 1, queue.Count, "@" + item.Definition.NameKey, item.DurationSeconds);
@@ -110,7 +119,7 @@ public sealed class TestEngine(IEnumerable<ITestExecutor> executors, JsonStore<T
             }
             Emit(item.Definition.Id, result.Outcome switch { TestOutcome.Passed => TestLogLevel.Info, TestOutcome.Failed => TestLogLevel.Error, _ => TestLogLevel.Warning },
                 "Log_Test_End", result.Detail, "@" + item.Definition.NameKey, "@Test_Outcome_" + result.Outcome, result.ErrorCount);
-            lock (_active) _active.Remove(item.Definition.Id);
+            lock (_running) { _running.Remove(item.Definition.Id); _finished.Add(result); }
             TestCompleted?.Invoke(item.Definition.Id, result);
         }
         try
@@ -166,6 +175,7 @@ public sealed class TestEngine(IEnumerable<ITestExecutor> executors, JsonStore<T
         long shown = 0; (string?, string) shownKey = default;
         void Progress(TestProgress p)
         {
+            lock (_running) if (_running.TryGetValue(id, out var run)) _running[id] = run with { Progress = p };
             long now = System.Diagnostics.Stopwatch.GetTimestamp(); var key = (p.Stage, p.StatusKey);
             if (p.PercentComplete >= 1 || key != shownKey || System.Diagnostics.Stopwatch.GetElapsedTime(shown, now) >= TimeSpan.FromMilliseconds(200)) { shown = now; shownKey = key; TestProgressChanged?.Invoke(id, p); }
             if (checkpoint is null || (p.Stage == stage && clock.UtcNow - lastSave < TimeSpan.FromSeconds(10))) return;
@@ -187,7 +197,8 @@ public sealed class TestEngine(IEnumerable<ITestExecutor> executors, JsonStore<T
             if (ct.IsCancellationRequested) single = TestRunResult.Cancelled(id, started, clock.UtcNow);
             else
             {
-                try { single = await executor.RunAsync(request, ct).ConfigureAwait(false); }
+                // Off the caller's thread: an executor's own await must not need the UI thread, which waits for the run when the program ends.
+                try { single = await Task.Run(() => executor.RunAsync(request, ct), CancellationToken.None).ConfigureAwait(false); }
                 catch (OperationCanceledException) { single = TestRunResult.Cancelled(id, started, clock.UtcNow); }
                 // An exception out of an executor is the app's fault, never the part's: the test is Error (the report is then Incomplete),
                 // the queue goes on with the next test, and nothing is swallowed into a pass.

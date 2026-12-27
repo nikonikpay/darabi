@@ -41,7 +41,7 @@ internal sealed class Program : ApplicationContext
     private ServiceProvider? _services;
     private AppPaths? _paths; private AppConfig? _config; private JsonStore<AppConfig>? _store; private bool _configCorrupt; private ILogger? _log;
     private MainWindow? _main; private OverlayService? _overlay; private UiDispatcher? _ui; private FanController? _fans; private GpuFanController? _gpuFan;
-    private readonly System.Windows.Forms.Timer _idle = new() { Interval = 15_000 }; private readonly long _started = Environment.TickCount64; private readonly Mazesta.Core.Health.RestedRead _asked = new(); private bool _again;
+    private System.Windows.Forms.Timer? _ending; private readonly System.Windows.Forms.Timer _idle = new() { Interval = 15_000 }; private readonly long _started = Environment.TickCount64; private readonly Mazesta.Core.Health.RestedRead _asked = new(); private bool _again;
     /// <summary>The tray starts the app with no window, to have the sensors ready and to hold a fan profile (see <see cref="FanController"/>); it ends when the tray does.</summary>
     internal const string BackgroundArgument = "--background", InstallDriverArgument = "--install-driver";
 
@@ -278,11 +278,28 @@ internal sealed class Program : ApplicationContext
         _main = null; UiDispatcher.Owner = null;
         foreach (var w in Application.OpenForms.OfType<ChartWindow>().ToList()) w.Close();   // pop-out charts go with it
         window.Dispose();
+        CancelLoads();   // the window is where a run is watched and stopped: without it a test or benchmark would go on unseen
         if (Needed() && TrayRunning()) { _log?.LogInformation("Main window closed; the app stays while the tray runs ({What})", _overlay?.IsVisible == true ? "overlay" : "fan profile"); return; }
         // Everything the window started ends with this process; a fresh one takes its place and rests, so the next opening is quick again.
         _log?.LogInformation("Main window closed ({Why})", why);
-        _again = why == CloseReason.UserClosing && !FullExit && CanRest();
-        ExitThread();
+        bool again = why == CloseReason.UserClosing && !FullExit;
+        if (Loading && why is CloseReason.UserClosing or CloseReason.TaskManagerClosing) EndAfterLoads(again);
+        else { _again = again && CanRest(); ExitThread(); }
+    }
+
+    /// <summary>A cancelled test can take half a minute to stop (it checks and frees its memory). The app goes on answering meanwhile, so opening it
+    /// again brings a window that shows the run; blocked at the exit it would hold the single instance and a new start would do nothing.</summary>
+    private void EndAfterLoads(bool again)
+    {
+        var waited = System.Diagnostics.Stopwatch.StartNew();
+        _ending = new System.Windows.Forms.Timer { Interval = 200 };
+        _ending.Tick += (_, _) =>
+        {
+            if (_main is null && Loading && waited.Elapsed < TimeSpan.FromSeconds(45)) return;
+            _ending?.Dispose(); _ending = null;
+            if (_main is null) { _again = again && CanRest(); ExitThread(); }
+        };
+        _ending.Start();
     }
 
     private void OnOverlayVisibility(bool visible)
@@ -300,7 +317,7 @@ internal sealed class Program : ApplicationContext
     /// have failed (the tray then reads by itself). The first minute is left alone: the drives and memory are still joining, and the first polls go to the hardware report.</summary>
     private void Settle()
     {
-        if (_main is not null || _services is null || SelfTest.Requested() is not null) return;
+        if (_main is not null || _ending is not null || _services is null || SelfTest.Requested() is not null) return;
         var engine = _services.GetRequiredService<PollingEngine>();
         if (Needed() && TrayRunning()) { engine.Resume(); return; }
         if (Environment.TickCount64 - _started < 60_000 && TrayRunning()) return;
@@ -356,25 +373,34 @@ internal sealed class Program : ApplicationContext
         if (settings.Enabled && !WallpaperControl.Running()) WallpaperControl.Apply(paths, settings, log);
     }
 
-    /// <summary>A test still running when the program ends is cancelled and waited for: it frees its memory and writes its checkpoint first.</summary>
-    private void StopTests()
+    private Mazesta.Diagnostics.TestEngine? Tests => _services?.GetService<Mazesta.Diagnostics.TestEngine>();
+    private Mazesta.Diagnostics.Benchmarks.BenchmarkRunner? Benchmarks => _services?.GetService<Mazesta.Diagnostics.Benchmarks.BenchmarkRunner>();
+    private bool Loading => Tests?.State == Mazesta.Diagnostics.TestEngineState.Running || Benchmarks?.IsBusy == true;
+
+    private void CancelLoads()
     {
-        if (_services?.GetService<Mazesta.Diagnostics.TestEngine>() is not { State: Mazesta.Diagnostics.TestEngineState.Running } tests) return;
-        _log?.LogInformation("The program is ending while tests run; they are cancelled first");
-        tests.RequestCancel();
+        if (!Loading) return;
+        _log?.LogInformation("A test or benchmark is running; it is cancelled");
+        Tests?.RequestCancel(); Benchmarks?.Cancel();
+    }
+
+    /// <summary>A test or benchmark still running when the program ends is cancelled and waited for: it frees its memory and writes its checkpoint first.</summary>
+    private void StopLoads()
+    {
+        CancelLoads();
         var waited = System.Diagnostics.Stopwatch.StartNew();
-        while (tests.State == Mazesta.Diagnostics.TestEngineState.Running && waited.Elapsed < TimeSpan.FromSeconds(45)) Thread.Sleep(50);
-        if (tests.State == Mazesta.Diagnostics.TestEngineState.Running) _log?.LogWarning("The tests had not stopped after 45 seconds; ending all the same");
+        while (Loading && waited.Elapsed < TimeSpan.FromSeconds(45)) Thread.Sleep(50);
+        if (Loading) _log?.LogWarning("A test or benchmark had not stopped after 45 seconds; ending all the same");
     }
 
     private void End()
     {
-        _idle.Dispose(); _sampleWait?.Unregister(null); _sample?.Dispose();
+        _idle.Dispose(); _ending?.Dispose(); _sampleWait?.Unregister(null); _sample?.Dispose();
         _activateWait?.Unregister(null); _activate?.Dispose();
         _toggleWait?.Unregister(null); _toggle?.Dispose(); _shown?.Dispose(); _busy?.Reset(); _busy?.Dispose();
         if (_config is not null) _store?.Save(_config);   // the overlay's last state, when the app ended from the tray with no window to save it
         _usageUploader?.SendAsync().Wait(TimeSpan.FromSeconds(4)); _usageUploader?.Dispose(); Inbox?.Dispose(); Trend?.Dispose();   // what is left is sent on the way out, if the site answers quickly
-        StopTests();   // before anything a running test reads or writes is taken away under it
+        StopLoads();   // before anything a running test reads or writes is taken away under it
         _fans?.Dispose(); _gpuFan?.Dispose(); Recorder?.Dispose();
         if (_services is not null) { _services.GetRequiredService<PollingEngine>().Dispose(); _services.Dispose(); }
         LogProvider?.Dispose();

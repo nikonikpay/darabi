@@ -56,6 +56,25 @@ public class TestCenterViewModelTests
         Assert.False(row.IsSelected);   // switching back to a choice it cannot run drops the tick
     }
 
+    [Fact] public async Task A_page_made_in_the_middle_of_a_run_shows_it_and_can_stop_it()
+    {
+        var engine = new TestEngine([new HeldExecutor(WithOptions)], new Mazesta.Persistence.JsonStore<TestSessionCheckpoint>(Path.Combine(Path.GetTempPath(), "mazesta-vm-" + Guid.NewGuid().ToString("N") + ".json"), new Mazesta.Persistence.SchemaMigrator([]), TestSessionCheckpoint.CurrentSchemaVersion, Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance), new Mazesta.Core.Time.SystemClock());
+        var run = engine.RunAsync([new QueuedTest(WithOptions, 30, RepeatMode.Once, 1, new Dictionary<string, string> { ["size"] = "128" })]);
+        var vm = new TestCenterViewModel(engine, [new HeldExecutor(WithOptions)], a => { a(); return null!; });
+        var row = vm.Rows[0];
+        Assert.True(vm.IsRunning); Assert.True(row.IsSelected); Assert.Equal(TestOutcome.Running, row.Outcome); Assert.Equal("30", row.DurationText); Assert.Equal("128", row.Options[0].Value);
+        Assert.Same(row, vm.CurrentRow); Assert.Null(vm.IncompleteSessionMessage);
+        vm.CancelCommand.Execute(null); await run.WaitAsync(TimeSpan.FromSeconds(10));
+        var after = new TestCenterViewModel(engine, [new HeldExecutor(WithOptions)], a => { a(); return null!; });
+        Assert.False(after.IsRunning); Assert.Equal(TestOutcome.Cancelled, after.Rows[0].Outcome);
+    }
+
+    private sealed class HeldExecutor(TestDefinition definition) : ITestExecutor
+    {
+        public TestDefinition Definition => definition;
+        public async Task<TestRunResult> RunAsync(TestExecutionRequest request, CancellationToken ct) { await Task.Delay(Timeout.Infinite, ct); throw new InvalidOperationException(); }
+    }
+
     private sealed class PickyExecutor(TestDefinition definition) : ITestExecutor, ITestAvailability
     {
         public TestDefinition Definition => definition;
