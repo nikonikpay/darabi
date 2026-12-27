@@ -17,7 +17,8 @@ async function decode(list) {
   const out = []; for (const f of list) out.push({ bitmap: await createImageBitmap(f.jpeg, { resizeWidth: canvas.width, resizeHeight: canvas.height, resizeQuality: "high" }), delay: f.delay });
   return out;
 }
-const show = (next) => { frames?.forEach((f) => f.bitmap.close()); frames = next; round = next ? next.reduce((a, f) => a + f.delay, 0) : 0; fresh = true; };
+const told = () => { fresh = true; dispatchEvent(new Event("cooler-face")); };   // for a picture that stands still: draw it once more
+const show = (next) => { frames?.forEach((f) => f.bitmap.close()); frames = next; round = next ? next.reduce((a, f) => a + f.delay, 0) : 0; told(); };
 
 function standby(ms) {
   const W = canvas.width, H = canvas.height, s = ms / 1000, R = Math.min(W, H), cx = W / 2, cy = H / 2;
@@ -50,7 +51,7 @@ export const face = {
     return stamp;
   },
   /// A picture being chosen (the page's own drawing of it, told again at each of its frames), not yet on the cooler; null: what is really there again.
-  attempt(source) { if (source !== tried) last = ""; tried = source; fresh = true; },
+  attempt(source) { if (source !== tried) last = ""; tried = source; told(); },
   /// The frames the cooler has just taken: [{ jpeg: Blob, delay }].
   async keep(list) { show(await decode(list)); await store("readwrite", (o) => o.put({ cooler, list }, KEY)).catch(() => { /* shown until the app closes */ }); },
   async clear() { show(null); await store("readwrite", (o) => o.delete(KEY)).catch(() => {}); },

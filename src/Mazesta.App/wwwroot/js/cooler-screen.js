@@ -2,6 +2,8 @@ import { call, on } from "./bridge.js";
 import { t } from "./i18n.js";
 import { h, icon } from "./ui.js";
 import { box } from "./groups.js";
+import { face } from "./cooler-face.js";
+import { model3d } from "./model3d.js";
 
 const VIDEO_STEP = 0.1;    // a video is taken ten frames a second
 const SOURCE_SIDE = 960;   // frames are kept no larger than this on their longer side: enough for any of these screens
@@ -81,7 +83,8 @@ function lay(canvas, bitmap, fit, turn) {
 
 // The screen of a cooler that has one: a picture, GIF or video put on it, and a test of the screen itself. What the cooler cannot report (brightness,
 // whether a picture shows) is asked of the person. The box is shown only when such a cooler is there; the page is told then, to make room for it.
-export function coolerScreen(found) {
+// colors: the lights of the cooler as they are, for its picture beside the settings.
+export function coolerScreen(found, colors) {
   let screen = null, file = null, frames = [], turn = 0, timer = 0, reading = 0, busy = false;
   const now = h("p", { class: "msg", "aria-live": "polite" }), out = h("div", { class: "cooler-result" });
   const line = (ok, text) => h("p", { class: `note ${ok ? "ok" : "warn"}` }, text);
@@ -108,6 +111,7 @@ export function coolerScreen(found) {
   const canvas = h("canvas", { class: "cooler-preview", role: "img", "aria-label": t("Cooler_Media_Title"), hidden: true }), info = h("p", { class: "caption" });
   // The screen's own shape, before and after a file is chosen; pressing it chooses one.
   const frame = h("button", { class: "cooler-frame", type: "button", title: t("Cooler_Pick"), "aria-label": t("Cooler_Pick"), onclick: () => input.click() }, icon("camera"), canvas);
+  const pump = h("div", { class: "cooler-pump" });   // the pump in 3D, its screen playing what is chosen here
   const opts = h("div", { class: "cooler-opts", hidden: true }, h("div", { class: "cooler-line" }, fit, rotate), startRow, info);
   const picture = (there) => { opts.hidden = canvas.hidden = !there; frame.classList.toggle("full", there); };
   const reopen = h("input", { type: "checkbox", class: "switch", "aria-label": t("Cooler_Reopen") });
@@ -116,7 +120,7 @@ export function coolerScreen(found) {
   const test = button("btn", t("Cooler_Test_Run"), run, "play"); test.title = t("Cooler_Test_Note");
   const note = h("p", { class: "note" });
   const el = box({ cls: "p-cpu", ico: "fan", title: t("Cooler_Test_Title"), sub: "", a: "cooler", extra: "cooler-box", body: [
-    h("div", { class: "cooler-body" }, frame, h("div", { class: "cooler-side" },
+    h("div", { class: "cooler-body" }, pump, frame, h("div", { class: "cooler-side" },
       h("div", { class: "btn-row" }, pick, name), input, opts,
       h("label", { class: "rgb-keep", title: t("Cooler_Reopen_Note") }, reopen, t("Cooler_Reopen")),
       h("div", { class: "btn-row" }, send, clear, test))),
@@ -129,19 +133,19 @@ export function coolerScreen(found) {
   const off = on("cooler", (d) => say(d.what === "frame" ? t("Cooler_Sending", d.value, d.total) : t(d.what === "turn" ? "Cooler_Step_Turn" : "Cooler_Step_Light", d.value)));
   call("cooler.state").then((s) => {
     if (!s.found) return;
-    screen = s; el.hidden = false; lock(!!s.busy); found?.();
+    screen = s; el.hidden = false; lock(!!s.busy); found?.(); model3d(pump, "aio", { colors: colors && ((_, seconds) => colors(seconds)) });
     el.querySelector(".panel-head .ttl").append(h("div", { class: "panel-sub fa" }, s.name));
-    canvas.width = s.width; canvas.height = s.height; note.textContent = t("Cooler_Media_Note", s.width, s.height, s.maxFrames);
+    canvas.width = s.width; canvas.height = s.height; frame.style.aspectRatio = `${s.width} / ${s.height}`; frame.style.inlineSize = s.width > s.height ? "290px" : ""; note.textContent = t("Cooler_Media_Note", s.width, s.height, s.maxFrames);
   }).catch(() => {});
 
   // The chosen file as it will look, running at its own pace.
   function preview() {
     clearTimeout(timer); if (!frames.length) return;
     let i = 0;
-    const step = () => { lay(canvas, frames[i].bitmap, fit.value, turn); if (frames.length > 1) timer = setTimeout(() => { i = (i + 1) % frames.length; step(); }, Math.max(20, frames[i].delay)); };
+    const step = () => { lay(canvas, frames[i].bitmap, fit.value, turn); face.attempt(canvas); if (frames.length > 1) timer = setTimeout(() => { i = (i + 1) % frames.length; step(); }, Math.max(20, frames[i].delay)); };
     step();
   }
-  function drop() { clearTimeout(timer); for (const f of frames) f.bitmap.close(); frames = []; }
+  function drop() { clearTimeout(timer); face.attempt(null); for (const f of frames) f.bitmap.close(); frames = []; }
   async function load() {
     const mine = ++reading; lock(true); out.replaceChildren(); say(t("Cooler_Reading"));
     try {
@@ -161,9 +165,9 @@ export function coolerScreen(found) {
   function upload() {
     const sheet = h("canvas", { width: screen.width, height: screen.height });
     const data = frames.map((f) => { lay(sheet, f.bitmap, fit.value, turn); return { data: sheet.toDataURL("image/jpeg", 0.95).split(",")[1], delay: f.delay }; });
-    work(t("Tools_Working"), "cooler.upload", { frames: data, reopen: reopen.checked }, (r) => [r.done ? seen("Cooler_Sent_Ask", "Cooler_Seen_Yes", "Cooler_Seen_No") : line(false, r.error), r.done ? line(true, t("Cooler_Sent", r.seconds)) : null, makerNews(r.maker)]);
+    work(t("Tools_Working"), "cooler.upload", { frames: data, reopen: reopen.checked }, (r) => { if (r.done) face.keep(data.map((f) => ({ jpeg: new Blob([Uint8Array.from(atob(f.data), (c) => c.charCodeAt(0))], { type: "image/jpeg" }), delay: f.delay }))); else if (r.erased) face.clear(); return [r.done ? seen("Cooler_Sent_Ask", "Cooler_Seen_Yes", "Cooler_Seen_No") : line(false, r.error), r.done ? line(true, t("Cooler_Sent", r.seconds)) : null, makerNews(r.maker)]; });
   }
-  function erase() { work(t("Tools_Working"), "cooler.clear", undefined, (r) => [line(r.done, r.done ? t("Cooler_Cleared") : r.error), makerNews(r.maker)]); }
+  function erase() { work(t("Tools_Working"), "cooler.clear", undefined, (r) => { if (r.done || r.erased) { drop(); picture(false); name.textContent = ""; face.clear(); } return [line(r.done, r.done ? t("Cooler_Cleared") : r.error), makerNews(r.maker)]; }); }
   function run() {
     work(t("Tools_Working"), "cooler.test", undefined, (r) => [...r.turns.map((x) => line(x.confirmed, t(x.confirmed ? "Cooler_Turn_Ok" : "Cooler_Turn_No", x.degrees))),
       r.light ? seen("Cooler_Light_Ask", "Cooler_Light_Yes", "Cooler_Light_No") : null, r.error ? line(false, r.error) : null, r.restored ? null : line(false, t("Cooler_NotRestored")), maker(r.maker)]);

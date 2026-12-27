@@ -451,7 +451,6 @@ void main(){int k=int(T.z+.5);if(k==5){o=vec4(0.,0.,0.,lift*pow(max(0.,1.-length
  if(k==2){vec4 t=texture(decal,U);b=mix(b,t.rgb*t.rgb,t.a);if(me>.9)me=mix(me,.1,t.a);}
  if(k==3)em=b*1.6;
  if(k==4){vec3 t=texture(decal,U).rgb;em=t*t*1.25;}
- if(k==6){vec3 t=texture(live,U).rgb;em=t*t*1.5;}
  if(k==7){float q=hash(vec2(floor(O.y*90.),floor(O.z*90.)));g=clamp(g+(q-.5)*.12,.1,1.);b*=.95+.1*q;}
  if(k==8){float q=atan(U.y,U.x)+.5*eye.x+W.x*.12,z=pow(abs(cos(q-.9)),18.)+.7*pow(abs(cos(q+.55)),40.);b*=.3+.75*z;b*=.96+.04*sin(length(U)*170.);}
  g=clamp(g,.06,1.);float nv=max(dot(n,V),.001),nl=max(dot(n,key),0.),s=nl>0.?shade():0.;vec3 H=normalize(V+key);float nh=max(dot(n,H),0.),vh=max(dot(V,H),0.),a=g*g,a2=a*a,d=nh*nh*(a2-1.)+1.;
@@ -460,7 +459,8 @@ void main(){int k=int(T.z+.5);if(k==5){o=vec4(0.,0.,0.,lift*pow(max(0.,1.-length
  vec4 e=g*vec4(-1.,-.0275,-.572,.022)+vec4(1.,.0425,1.04,-.04);float a4=min(e.x*e.x,exp2(-9.28*nv))*e.x+e.y;vec2 ab=vec2(-1.04,1.04)*a4+e.zw;
  float occ=.62+.38*s;col+=env(reflect(-V,n),g)*(f0*ab.x+ab.y)*occ;col+=b*(1.-me)*(mix(vec3(.16,.155,.15),vec3(.46,.47,.5),n.y*.5+.5)+.12*max(n.z,0.))*occ;
  col=col*1.5+em;if(hot>0.&&abs(T.w-hot)<.5)col=col*1.35+vec3(1.,.72,.1)*(.05+.5*pow(1.-nv,2.));
- col=col*(2.51*col+.03)/(col*(2.43*col+.59)+.14);o=vec4(pow(clamp(col,0.,1.),vec3(1./2.2)),1.);}`;
+ col=col*(2.51*col+.03)/(col*(2.43*col+.59)+.14);o=vec4(pow(clamp(col,0.,1.),vec3(1./2.2)),1.);
+ if(k==6)o.rgb=min(texture(live,U).rgb*.97+env(reflect(-V,n),.12)*.03,1.);}`;
 const DEPTH = `#version 300 es
 precision mediump float;void main(){}`;
 
@@ -474,19 +474,19 @@ export function model3d(host, kind, { name = "", socket = "AM4", ram = "", color
   // a computer without a working graphics driver (or the software drawing setting) gets one flat still picture, never a slow software WebGL
   const gl = canvas.getContext("webgl2", { antialias: true, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true, failIfMajorPerformanceCaveat: true });
   const still = !gl || matchMedia("(prefers-reduced-motion: reduce)").matches || "still" in doc.documentElement.dataset;
-  const REST = { modem: [-.42, .5], drive: [-.36, .3], pc: [-.34, .2], laptop: [-.34, .5], ram: [-.4, .3] }[kind] || [-.36, .32], rig = kind === "pc" || kind === "laptop", SWING = rig ? .13 : .42, FOV = .46, SH = 1024, KEY = unit(kind === "pc" ? [-.36, .42, .86] : [-.42, .78, .62]);   // into the open case from the front, under its roof
+  const REST = { modem: [-.42, .5], drive: [-.36, .3], pc: [-.34, .2], laptop: [-.34, .5], ram: [-.4, .3] }[kind] || [-.36, .32], rig = kind === "pc" || kind === "laptop", face3 = kind === "pc" || kind === "aio", SWING = rig ? .13 : .42, FOV = .46, SH = 1024, KEY = unit(kind === "pc" ? [-.36, .42, .86] : [-.42, .78, .62]);   // into the open case from the front, under its roof
   let [a, tilt] = REST, zoom = 1, grab = false, dragged = false, stopped = false, seen = false, visible = true, hot = 0, frame = 0, timer = 0, sticks = Math.min(4, modules || 2), desk = "", mesh, dist, fitted = 0, R, PV, prog, dprog, vao, vbo, tex, strip, live, shown = 0, shadowTex, fbo, U, DU;
 
   const aspect = () => face.canvas.width / face.canvas.height;
   function build() {
-    const key = `${kind}|${sticks}|${socket}|${desk}|${kind === "pc" ? aspect() : ""}`; mesh = built.get(key); if (!mesh) built.set(key, mesh = shape());
+    const key = `${kind}|${sticks}|${socket}|${desk}|${face3 ? aspect() : ""}`; mesh = built.get(key); if (!mesh) built.set(key, mesh = shape());
     fitted = 0; if (gl) { gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferData(gl.ARRAY_BUFFER, mesh.data, gl.STATIC_DRAW); }
   }
   function shape() {
     const b = builder();
     if (kind === "gpu") gpu(b);
     else if (kind === "ram") { const pos = Array.from({ length: sticks }, (_, i) => i + (i >= 2 ? .7 : 0)), mid = pos.at(-1) / 2; for (const p of pos) b.at(move((p - mid) * .42, (p - mid) * -.1, (mid - p) * .92), () => ramStick(b)); }
-    else if (kind === "fan") caseFan(b); else if (kind === "cpu") cpu(b, socket); else if (kind === "modem") modem(b); 
+    else if (kind === "fan") caseFan(b); else if (kind === "cpu") cpu(b, socket); else if (kind === "aio") { pump(b, aspect()); const w = Math.min(1.46, 1.46 * aspect()) / 2; for (const s of [-1, 1]) b.tube(smooth([[w + .1, s * .2, .5], [w + .4, s * .2, .5], [w + .75, .25 + s * .16, .42], [w + .95, .75 + s * .06, .3], [w + 1 + s * -.03, 1.25, .2 + s * .1]], 10), .085, C.ink, [.05, .62], 16); } else if (kind === "modem") modem(b); 
     else if (kind === "pc") { tower(b, sticks, aspect());
       if (desk.includes("keyboard")) b.part("keyboard", () => b.at(mul(move(-.62, -3.11, 1.72), size(.94)), () => keyboard(b)));
       if (desk.includes("mouse")) b.part("mouse", () => b.at(mul(move(2.4, -3.11, 2.35), turn("y", -.12)), () => mouse(b))); }
@@ -524,12 +524,13 @@ export function model3d(host, kind, { name = "", socket = "AM4", ram = "", color
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, shadowTex, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     const print = () => { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, kind === "laptop" ? laptopAtlas(name, doc) : atlas(kind, kind === "ram" ? ram || "MEMORY" : ["cpu", "gpu"].includes(kind) ? name : "", doc)); gl.generateMipmap(gl.TEXTURE_2D); };
     print(); doc.fonts?.ready.then(() => { if (!stopped) { print(); draw(); } });
-    if (kind === "pc") { live = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, live); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); gl.bindTexture(gl.TEXTURE_2D, tex); }
+    if (face3) { live = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, live); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); gl.bindTexture(gl.TEXTURE_2D, tex); }
     const an = gl.getExtension("EXT_texture_filter_anisotropic"); if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 8);
     gl.enable(gl.DEPTH_TEST);
   }
   build();
-  if (kind === "pc") { const was = aspect(); face.ready().then(() => { if (!stopped) { if (aspect() !== was) build(); draw(); } }); }
+  const again = () => draw(); if (face3 && still) addEventListener("cooler-face", again);
+  if (face3) { const was = aspect(); face.ready().then(() => { if (!stopped) { if (aspect() !== was) build(); draw(); } }); }
   if ((kind === "ram" || kind === "pc") && !modules) ramModules().then((n) => { if (n > 0 && Math.min(4, n) !== sticks && !stopped) { sticks = Math.min(4, n); build(); draw(); } });
 
   // the strips' colours now, a row for each lane: the real ones when the caller has them, else a slow run of hues (warm white in the tower, dark on a laptop: its keyboard is lit only where its lights are known)
@@ -539,7 +540,7 @@ export function model3d(host, kind, { name = "", socket = "AM4", ram = "", color
     for (let lane = 0; lane < (rig ? LANES : 1); lane++) {
       const own = colors?.(lane, seconds)?.map((hex) => /^#[0-9a-f]{6}$/i.test(hex) ? [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) : null);
       for (let j = 0; j < 128; j++) { const q = j / 128, w = .5 + .5 * Math.sin(q * TAU + t * .0007), h = ((q * .35 + t * .00006) % 1) * 360;
-        const c = own?.[Math.floor(q * own.length)] || (kind === "laptop" ? [0, 0, 0] : kind === "pc" ? [255, 176 + 44 * w, 40 + 110 * w] : [hue(h, 0), hue(h, 8), hue(h, 4)]);
+        const c = own?.[Math.floor(q * own.length)] || (kind === "laptop" ? [0, 0, 0] : face3 ? [255, 176 + 44 * w, 40 + 110 * w] : [hue(h, 0), hue(h, 8), hue(h, 4)]);
         pixels.set([...c, 255], (lane * 128 + j) * 4); }
     }
   }
@@ -610,7 +611,7 @@ export function model3d(host, kind, { name = "", socket = "AM4", ram = "", color
     const rest = resting(); if (!rest) draw(t);
     timer = setTimeout(() => { frame = requestAnimationFrame(tick); }, rest ? 400 : pace - 8);
   }
-  function stop() { stopped = true; clearTimeout(timer); cancelAnimationFrame(frame); ro.disconnect(); watch.disconnect(); if (gl) setTimeout(() => gl.getExtension("WEBGL_lose_context")?.loseContext(), 400); }   // after the next page is up: letting go of the card takes a moment
+  function stop() { stopped = true; removeEventListener("cooler-face", again); clearTimeout(timer); cancelAnimationFrame(frame); ro.disconnect(); watch.disconnect(); if (gl) setTimeout(() => gl.getExtension("WEBGL_lose_context")?.loseContext(), 400); }   // after the next page is up: letting go of the card takes a moment
   // what is on the desk with it: some of "keyboard" and "mouse"; "bar" for a laptop with lights of its own beside the keys
   host.desk = (names) => { const now = names.join(); if (now === desk || stopped) return; desk = now; build(); draw(); };
   host.light = light; host.redraw = () => { if (still) draw(); }; tick(performance.now());

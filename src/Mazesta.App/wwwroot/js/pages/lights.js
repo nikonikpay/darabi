@@ -3,7 +3,7 @@
 // then a card for each device with the same choice and its own modes, and, for a board, the number of LEDs of each output (an addressable header is listed with
 // none until it is told). The makers' own lighting programs are stopped while the page holds the lights and started again when it lets go; the page says which.
 // Nothing is shown as done that the program refused.
-import { model3d } from "../model3d.js";
+import { model3d, LANE } from "../model3d.js";
 import { call } from "../bridge.js";
 import { t } from "../i18n.js";
 import { h, icon } from "../ui.js";
@@ -404,7 +404,7 @@ export function mount(el) {
   const grid = h("div", { class: "rgb-grid" }, allBox, list);
   // A cooler with a screen of its own has its panel under the stage.
   const top = h("div", { class: "rgb-top", hidden: true });
-  const cooler = coolerScreen(() => { top.append(cooler.el); top.hidden = false; });
+  const cooler = coolerScreen(() => { top.append(cooler.el); top.hidden = false; }, (seconds) => rig(LANE.cpu, seconds));
   el.append(h("header", { class: "page-head" }, h("div", {}, h("h1", { class: "page-title" }, t("Nav_Lights")), h("p", { class: "page-lede" }, t("Rgb_Page_Lede")))), bar, rail, grid, top);
   run("rgb.state");
   return () => { alive = false; clearTimeout(poll); cooler.stop(); if (identifying) call("rgb.identify", { stop: true }).catch(() => {}); /* the connection is the host's: it is let go by the button or when the app closes */ };
