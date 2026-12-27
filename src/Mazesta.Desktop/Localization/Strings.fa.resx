@@ -4668,8 +4668,8 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Cooler_NotFound" xml:space="preserve"><value>نمایشگر کولر پشتیبانی‌شده‌ای پیدا نشد.</value></data>
   <data name="Cooler_MakerStays" xml:space="preserve"><value>برنامه‌ی سازنده‌ی کولر بسته نشد؛ آن را ببندید و دوباره امتحان کنید.</value></data>
   <data name="Cooler_OpenFailed" xml:space="preserve"><value>نمایشگر کولر باز نشد؛ شاید برنامه‌ی دیگری آن را در دست دارد.</value></data>
-  <data name="Help_Cooler_Test_Title" xml:space="preserve"><value>عکس، GIF یا ویدئوی کوتاه را روی نمایشگر کولر می‌گذارد، آن را حذف می‌کند و صفحه را تست می‌کند (چرخش و نور). فعلاً DeepCool MYSTIQUE پشتیبانی می‌شود؛ کادر فقط وقتی دیده می‌شود که این کولر وصل باشد.</value></data>
-  <data name="HelpHow_Cooler_Test_Title" xml:space="preserve"><value>در «نور RGB» کادر «نمایشگر کولر» را پیدا کنید.|فایل را انتخاب کنید، جای‌گیری و چرخش را تنظیم کنید، «ارسال به کولر» را بزنید و تأیید کنید: محتوای قبلی کولر پاک می‌شود.|به کولر نگاه کنید و بگویید دیده می‌شود یا نه. برنامه‌ی سازنده بسته می‌ماند تا فایل شما روی صفحه بماند.|«حذف از کولر» آن را برمی‌دارد؛ «تست صفحه» تصویر را می‌چرخاند و نور را کم و زیاد می‌کند.</value></data>
+  <data name="Help_Cooler_Test_Title" xml:space="preserve"><value>عکس، GIF یا ویدئوی کوتاه را روی نمایشگر کولر می‌گذارد، آن را حذف می‌کند و صفحه را تست می‌کند (چرخش و نور، روی DeepCool). کولرهای پشتیبانی‌شده: DeepCool MYSTIQUE که روی خود دستگاه امتحان شده، و ASUS ROG Ryujin II و III که از روی پژوهش‌های منتشرشده ساخته شده و هنوز روی خود دستگاه امتحان نشده‌اند. مدل‌های دیگر Ryujin شناخته می‌شوند ولی چیزی به آن‌ها فرستاده نمی‌شود. کادر فقط وقتی دیده می‌شود که یکی از این کولرها وصل باشد.</value></data>
+  <data name="HelpHow_Cooler_Test_Title" xml:space="preserve"><value>در «نور RGB» کادر «نمایشگر کولر» را پیدا کنید.|فایل را انتخاب کنید، جای‌گیری و چرخش را تنظیم کنید، «ارسال به کولر» را بزنید و تأیید کنید: محتوای قبلی کولر پاک می‌شود.|به کولر نگاه کنید و بگویید دیده می‌شود یا نه. برنامه‌ی DeepCool بسته می‌ماند تا فایل شما روی صفحه بماند؛ Armoury Crate دوباره باز می‌شود، چون پمپ را کنترل می‌کند.|«حذف از کولر» آن را برمی‌دارد؛ «تست صفحه» تصویر را می‌چرخاند و نور را کم و زیاد می‌کند.</value></data>
   <data name="Cooler_Media_Title" xml:space="preserve"><value>عکس، GIF یا ویدئو</value></data>
   <data name="Cooler_Media_Note" xml:space="preserve"><value>فایل به اندازه‌ی صفحه ({0} در {1}) چیده و روی خود کولر ذخیره می‌شود. ارسال، هر چه الان روی آن ذخیره است را پاک می‌کند. GIF و ویدئو حداکثر {2} فریم می‌شوند (ویدئو: ده فریم در ثانیه).</value></data>
   <data name="Cooler_Pick" xml:space="preserve"><value>انتخاب فایل</value></data>
@@ -4702,6 +4702,19 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Cooler_Reopen" xml:space="preserve"><value>برنامه‌ی سازنده بعد از ارسال باز شود</value></data>
   <data name="Cooler_Reopen_Note" xml:space="preserve"><value>برنامه‌ی سازنده‌ی کولر برای ارسال بسته می‌شود. اگر دوباره باز شود، ممکن است تصویر خودش را روی فایل شما بیندازد.</value></data>
   <data name="Cooler_Maker_Closed" xml:space="preserve"><value>برنامه‌ی سازنده بسته ماند تا فایل شما روی صفحه بماند. اگر دوباره باز شود (از جمله بعد از ری‌استارت ویندوز) ممکن است تصویر خودش را برگرداند؛ اجرای خودکارش را می‌شود در صفحه‌ی «راه‌اندازی خودکار» خاموش کرد.</value></data>
+  <data name="Cooler_Percent" xml:space="preserve"><value>در حال ارسال… {0}٪</value></data>
+  <data name="Cooler_Asus_Note" xml:space="preserve"><value>فایل به اندازه‌ی صفحه ({0} در {1}) چیده و روی خود کولر، در جای جداگانه‌ی خودش، ذخیره می‌شود. GIF و ویدئو یک GIF با حداکثر {2} فریم می‌شوند (ویدئو: ده فریم در ثانیه) و اگر بزرگ باشند رنگ یا فریمشان کمتر می‌شود تا جا شوند. Armoury Crate هنگام ارسال بسته و بلافاصله بعد از آن دوباره باز می‌شود، چون پمپ و فن‌ها را هم کنترل می‌کند؛ ممکن است تصویر خودش را برگرداند.</value></data>
+  <data name="Cooler_Asus_Untried" xml:space="preserve"><value>این بخش از روی پژوهش‌های منتشرشده درباره‌ی این کولر ساخته شده و مازستا هنوز آن را روی خود این کولر امتحان نکرده است. اگر تصویر نیامد از Armoury Crate استفاده کنید.</value></data>
+  <data name="Cooler_Asus_Send_Ask" xml:space="preserve"><value>فایلی که قبلاً از اینجا فرستاده‌اید جایگزین می‌شود؛ عکس‌هایی که Armoury Crate ذخیره کرده می‌مانند. ادامه می‌دهید؟</value></data>
+  <data name="Cooler_Asus_Send_Ask2" xml:space="preserve"><value>عکسی که Armoury Crate روی کولر ذخیره کرده جایگزین می‌شود. ادامه می‌دهید؟</value></data>
+  <data name="Cooler_Asus_Send_Yes" xml:space="preserve"><value>جایگزین کن و بفرست</value></data>
+  <data name="Cooler_Asus_Clear_Ask" xml:space="preserve"><value>فایلی که از اینجا فرستاده شده پاک می‌شود و کولر انیمیشن ROG خودش را نشان می‌دهد. ادامه می‌دهید؟</value></data>
+  <data name="Cooler_NoPicture" xml:space="preserve"><value>این کولر شناخته شد، ولی روش گذاشتن عکس روی صفحه‌اش منتشر نشده است؛ پس چیزی به آن فرستاده نمی‌شود. برای صفحه‌اش از Armoury Crate استفاده کنید.</value></data>
+  <data name="Cooler_Stuck" xml:space="preserve"><value>کولر می‌گوید حافظه‌اش آماده نیست. کامپیوتر را خاموش کنید، کلید پاور (منبع تغذیه) را بزنید، دکمه‌ی روشن کردن کیس را ۳۰ ثانیه نگه دارید و دوباره روشن کنید. تا خودتان نخواهید چیز دیگری فرستاده نمی‌شود.</value></data>
+  <data name="Cooler_Full" xml:space="preserve"><value>روی کولر برای این فایل جا نیست. یک عکس را در Armoury Crate پاک کنید یا فایل کوتاه‌تری انتخاب کنید.</value></data>
+  <data name="Cooler_Firmware" xml:space="preserve"><value>این کولر نسخه‌ای اعلام می‌کند که اینجا شناخته نیست ({0})؛ برای همین چیزی به آن فرستاده نشد.</value></data>
+  <data name="Cooler_Light" xml:space="preserve"><value>روشنایی صفحه</value></data>
+  <data name="Cooler_Light_Broke" xml:space="preserve"><value>روشنایی تغییر نکرد: کولر آن را تأیید نکرد.</value></data>
   <data name="Log_Cfd_Start" xml:space="preserve"><value>{0} رشته شبیه‌سازی را بارها از یک نقطه‌ی شروع حل می‌کنند؛ همه‌ی بیت‌های نتیجه مقایسه می‌شود.</value></data>
   <data name="Log_Cfd_Progress" xml:space="preserve"><value>{0} تکرار مقایسه شد (هر کدام {1} گام)؛ {2} خطا.</value></data>
   <data name="Bench_Blast" xml:space="preserve"><value>CFD · شبیه‌سازی انفجار</value></data>

@@ -9,30 +9,13 @@ public sealed class MystiqueDevice : ICoolerScreen, ICoolerWire, IDisposable
 {
     private const string HardwareId = "vid_3633&pid_0009";
     private const byte SettingsOut = 0x01, SettingsIn = 0x81, StatusOut = 0x02, StatusIn = 0x82;
-    private static Guid _usbDevices = new("a5dcbf10-6530-11d2-901f-00c04fb951ed");
+    private static readonly Guid UsbDevices = new("a5dcbf10-6530-11d2-901f-00c04fb951ed");
     private readonly SafeFileHandle _file; private nint _usb;
 
     private MystiqueDevice(SafeFileHandle file, nint usb) { _file = file; _usb = usb; }
 
     /// <summary>The path of the first such cooler plugged in, or null when there is none.</summary>
-    public static string? Find()
-    {
-        nint set = SetupDiGetClassDevsW(ref _usbDevices, 0, 0, 0x12 /* present, device interfaces */);
-        if (set == -1) return null;
-        nint detail = Marshal.AllocHGlobal(2048);
-        try
-        {
-            for (uint i = 0; ; i++)
-            {
-                var data = new InterfaceData { Size = Marshal.SizeOf<InterfaceData>() };
-                if (!SetupDiEnumDeviceInterfaces(set, 0, ref _usbDevices, i, ref data)) return null;
-                Marshal.WriteInt32(detail, nint.Size == 8 ? 8 : 6);
-                if (!SetupDiGetDeviceInterfaceDetailW(set, ref data, detail, 2048, out _, 0)) continue;
-                if (Marshal.PtrToStringUni(detail + 4) is { } path && path.Contains(HardwareId, StringComparison.OrdinalIgnoreCase)) return path;
-            }
-        }
-        finally { Marshal.FreeHGlobal(detail); SetupDiDestroyDeviceInfoList(set); }
-    }
+    public static string? Find() => UsbPaths.Find(UsbDevices, p => p.Contains(HardwareId, StringComparison.OrdinalIgnoreCase));
 
     /// <exception cref="IOException">The cooler could not be opened: another program holds it, or it is gone.</exception>
     public static MystiqueDevice Open(string path)
@@ -87,11 +70,6 @@ public sealed class MystiqueDevice : ICoolerScreen, ICoolerWire, IDisposable
         _file.Dispose();
     }
 
-    [StructLayout(LayoutKind.Sequential)] private struct InterfaceData { public int Size; public Guid Class; public int Flags; public nint Reserved; }
-    [DllImport("setupapi.dll", CharSet = CharSet.Unicode, SetLastError = true)] private static extern nint SetupDiGetClassDevsW(ref Guid classGuid, nint enumerator, nint window, uint flags);
-    [DllImport("setupapi.dll", SetLastError = true)] private static extern bool SetupDiEnumDeviceInterfaces(nint set, nint device, ref Guid classGuid, uint index, ref InterfaceData data);
-    [DllImport("setupapi.dll", CharSet = CharSet.Unicode, SetLastError = true)] private static extern bool SetupDiGetDeviceInterfaceDetailW(nint set, ref InterfaceData data, nint detail, int size, out int needed, nint info);
-    [DllImport("setupapi.dll")] private static extern bool SetupDiDestroyDeviceInfoList(nint set);
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] private static extern SafeFileHandle CreateFileW(string name, uint access, uint share, nint security, uint disposition, uint flags, nint template);
     [DllImport("winusb.dll", SetLastError = true)] private static extern bool WinUsb_Initialize(SafeFileHandle device, out nint handle);
     [DllImport("winusb.dll")] private static extern bool WinUsb_Free(nint handle);

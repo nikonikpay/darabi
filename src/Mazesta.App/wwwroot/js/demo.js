@@ -454,8 +454,10 @@ export async function call(m, p, emit) {
     case "shield.avStart": shieldState.avStopped = false; return { ok: true };
     case "shield.openSecurity": return { ok: true };
     case "shield.block": case "shield.unblock": case "shield.exclude": case "shield.unexclude": return { ok: true };
-    case "cooler.state": return { found: true, busy: false, name: "DeepCool MYSTIQUE", width: 480, height: 640, maxFrames: 60 };
+    case "cooler.state": if (/[?&]ryujin/.test(location.search)) return { found: true, busy: false, name: "ASUS ROG Ryujin III", width: 320, height: 240, maxFrames: 60, maker: "asus", picture: !/ryujin=none/.test(location.search), ownPlace: true, light: true };
+      return { maker: "deepcool", picture: true, ownPlace: false, light: false, found: true, busy: false, name: "DeepCool MYSTIQUE", width: 480, height: 640, maxFrames: 60 };
     case "cooler.upload": case "cooler.clear": await new Promise((r) => setTimeout(r, 1500)); return { done: true, erased: true, error: null, maker: "back", seconds: 1.5 };
+    case "cooler.light": return { percent: p?.percent ?? 80, error: null };
     case "cooler.test": await new Promise((r) => setTimeout(r, 1500)); return { turns: [90, 180, 270, 0].map((degrees) => ({ degrees, confirmed: true })), light: true, restored: true, error: null, maker: "back" };
     case "fans.state": return fansState();
     case "fans.set": fanSet[p.id] = { ...(fanSet[p.id] || { manual: 50, source: "cpu", points: [[30, 30], [50, 40], [65, 60], [75, 80], [85, 100]] }), mode: p.mode, ...(p.percent != null ? { manual: p.percent } : {}), ...(p.source ? { source: p.source } : {}), ...(p.points ? { points: p.points } : {}) }; return fansState();

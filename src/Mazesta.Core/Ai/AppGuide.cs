@@ -98,7 +98,7 @@ public static class AppGuide
         P("tuning", "Nav_Tuning", "graphics card tuning (the page is called «تنظیم کارت گرافیک»): automatic and manual overclock and undervolt, clocks, voltage curve, power limit, the card's fan, saved profiles that switch by program; RAM XMP"),
         P("lights", "Nav_Lights", "RGB lighting colours and effects of memory, graphics card, board, fans and strips (Corsair, ASUS, Gigabyte, MSI), through OpenRGB; the LED count of a board header"),
         P("fans", "Nav_Fans", "motherboard fan control: automatic, fixed speed, or a temperature curve you drag (silent, standard, performance, full speed)"),
-        T("lights", "cooler", "Cooler_Test_Title", "a cooler's own screen (DeepCool MYSTIQUE): puts a picture, GIF or short video on it (this erases what is stored there), removes it again, and tests the screen by turning it and changing its brightness", null),
+        T("lights", "cooler", "Cooler_Test_Title", "a cooler's own screen (DeepCool MYSTIQUE; ASUS ROG Ryujin II and III, not yet tried on a real one): puts a picture, GIF or short video on it (this replaces what is stored there), removes it again, sets the brightness of a Ryujin III, and on the MYSTIQUE tests the screen by turning it and changing its brightness", null),
         T("tuning", "autoundervolt", "Tuning_AutoUndervolt", "finds the lowest stable voltage by itself (10 to 25 minutes)", "Assist_Hint_Tuning"),
         T("tuning", "autooverclock", "Tuning_AutoOverclock", "raises the clocks step by step while the card stays correct (10 to 25 minutes)", "Assist_Hint_Tuning"),
         T("tuning", "curve", "Tuning_Curve_Title", "measures and shows the card's voltage-frequency curve", null),

@@ -27,4 +27,22 @@ public static class CoolerPicture
         }
         catch (ArgumentException e) { throw new InvalidDataException("not a picture", e); }
     }
+
+    /// <summary>The frames as the one GIF a Ryujin takes, no larger than <paramref name="maxBytes"/>.</summary>
+    public static byte[] Gif(IReadOnlyList<ScreenFrame> frames, CoolerScreenInfo screen, int maxBytes)
+        => ScreenGif.Encode([.. frames.Select(f => Pixels(f.Jpeg, screen))], [.. frames.Select(f => f.DelayMs)], screen.Width, screen.Height, maxBytes);
+
+    private static byte[] Pixels(byte[] jpeg, CoolerScreenInfo screen)
+    {
+        using var read = new MemoryStream(jpeg, false); using var bitmap = new Bitmap(read);
+        var data = bitmap.LockBits(new Rectangle(0, 0, screen.Width, screen.Height), ImageLockMode.ReadOnly, PixelFormat.Format24bppRgb);
+        try
+        {
+            var rgb = new byte[screen.Width * screen.Height * 3]; int line = screen.Width * 3;
+            for (int y = 0; y < screen.Height; y++) System.Runtime.InteropServices.Marshal.Copy(data.Scan0 + y * data.Stride, rgb, y * line, line);
+            for (int i = 0; i < rgb.Length; i += 3) (rgb[i], rgb[i + 2]) = (rgb[i + 2], rgb[i]);   // Windows keeps blue first
+            return rgb;
+        }
+        finally { bitmap.UnlockBits(data); }
+    }
 }

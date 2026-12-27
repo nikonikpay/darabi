@@ -15,7 +15,10 @@ public interface ICoolerWire
     void Write(byte[] bytes);
 }
 
-public sealed record UploadResult(bool Done, bool Erased, string? Error);
+/// <summary>Why a cooler took nothing, where the person can do something about it.</summary>
+public enum ScreenTrouble { None, Stuck, Firmware, Full }
+
+public sealed record UploadResult(bool Done, bool Erased, string? Error, ScreenTrouble Trouble = ScreenTrouble.None);
 
 /// <summary>
 /// Putting pictures on a DeepCool MYSTIQUE: the order of messages published by NguyenPhan2810/deepcool-mystique-aio from a capture of the maker's program on a

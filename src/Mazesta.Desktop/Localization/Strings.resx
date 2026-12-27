@@ -4668,8 +4668,8 @@ Cancel: stop.</value></data>
   <data name="Cooler_NotFound" xml:space="preserve"><value>No supported cooler screen was found.</value></data>
   <data name="Cooler_MakerStays" xml:space="preserve"><value>The maker's program did not close; close it and try again.</value></data>
   <data name="Cooler_OpenFailed" xml:space="preserve"><value>The cooler's screen could not be opened; another program may be holding it.</value></data>
-  <data name="Help_Cooler_Test_Title" xml:space="preserve"><value>Puts a picture, GIF or short video on the screen of a cooler that has one, takes it off again, and tests the screen (turning and brightness). Today the DeepCool MYSTIQUE is supported; the box shows only when it is plugged in.</value></data>
-  <data name="HelpHow_Cooler_Test_Title" xml:space="preserve"><value>In "Lighting (RGB)", find the "Cooler screen" box.|Choose a file, set its placing and turn, then press "Send to the cooler" and confirm: what was stored on the cooler is erased.|Look at the cooler and answer whether it shows. The maker's program is left closed so your file stays.|"Remove from the cooler" takes it off; "Test the screen" turns the picture and changes the brightness.</value></data>
+  <data name="Help_Cooler_Test_Title" xml:space="preserve"><value>Puts a picture, GIF or short video on the screen of a cooler that has one, takes it off again, and tests the screen (turning and brightness, on the DeepCool). Supported: DeepCool MYSTIQUE, tried on a real one; ASUS ROG Ryujin II and III, built from published research and not tried by us yet. Other Ryujin models are recognised, but nothing is sent to them. The box shows only when one of these is plugged in.</value></data>
+  <data name="HelpHow_Cooler_Test_Title" xml:space="preserve"><value>In "Lighting (RGB)", find the "Cooler screen" box.|Choose a file, set its placing and turn, then press "Send to the cooler" and confirm: what was stored on the cooler is erased.|Look at the cooler and answer whether it shows. DeepCool's program is left closed so your file stays; Armoury Crate is started again, because it drives the pump.|"Remove from the cooler" takes it off; "Test the screen" turns the picture and changes the brightness.</value></data>
   <data name="Cooler_Media_Title" xml:space="preserve"><value>Picture, GIF or video</value></data>
   <data name="Cooler_Media_Note" xml:space="preserve"><value>The file is laid out for the screen ({0}×{1}) and stored on the cooler. Sending erases whatever is stored there now. A GIF or a video is cut to at most {2} frames (a video: ten frames a second).</value></data>
   <data name="Cooler_Pick" xml:space="preserve"><value>Choose a file</value></data>
@@ -4702,6 +4702,19 @@ Cancel: stop.</value></data>
   <data name="Cooler_Reopen" xml:space="preserve"><value>Start the maker's program afterwards</value></data>
   <data name="Cooler_Reopen_Note" xml:space="preserve"><value>The maker's program is closed to send the file. Started again, it can cover your file with its own screen.</value></data>
   <data name="Cooler_Maker_Closed" xml:space="preserve"><value>The maker's program was left closed so your file stays on the screen. When it is opened again, also after Windows restarts, it can put its own screen back; its startup can be turned off on the "Startup" page.</value></data>
+  <data name="Cooler_Percent" xml:space="preserve"><value>Sending… {0}%</value></data>
+  <data name="Cooler_Asus_Note" xml:space="preserve"><value>The file is laid out for the screen ({0}×{1}) and stored on the cooler, in a place of its own. A GIF or a video becomes a GIF of at most {2} frames (a video: ten frames a second); a large one gets fewer colours or frames so that it fits. Armoury Crate is closed while sending and started again right after, because it also drives the pump and the fans; it can put its own picture back.</value></data>
+  <data name="Cooler_Asus_Untried" xml:space="preserve"><value>Built from published research on this cooler; Mazesta has not tried it on a real one yet. If the picture does not come, use Armoury Crate.</value></data>
+  <data name="Cooler_Asus_Send_Ask" xml:space="preserve"><value>The file sent from here before is replaced; the pictures stored by Armoury Crate stay. Continue?</value></data>
+  <data name="Cooler_Asus_Send_Ask2" xml:space="preserve"><value>The picture that Armoury Crate stored on the cooler is replaced. Continue?</value></data>
+  <data name="Cooler_Asus_Send_Yes" xml:space="preserve"><value>Replace and send</value></data>
+  <data name="Cooler_Asus_Clear_Ask" xml:space="preserve"><value>The file sent from here is erased and the cooler shows its own ROG animation. Continue?</value></data>
+  <data name="Cooler_NoPicture" xml:space="preserve"><value>This cooler was recognised, but how a picture is put on its screen has not been published, so nothing is sent to it. Use Armoury Crate for its screen.</value></data>
+  <data name="Cooler_Stuck" xml:space="preserve"><value>The cooler says its storage is not ready. Shut the computer down, switch the power supply off, hold the power button for 30 seconds, then start again. Nothing more is sent until you ask.</value></data>
+  <data name="Cooler_Full" xml:space="preserve"><value>There is no room for this file on the cooler. Erase a picture in Armoury Crate, or choose a shorter one.</value></data>
+  <data name="Cooler_Firmware" xml:space="preserve"><value>This cooler reports a version that is not known here ({0}), so nothing was sent to it.</value></data>
+  <data name="Cooler_Light" xml:space="preserve"><value>Brightness</value></data>
+  <data name="Cooler_Light_Broke" xml:space="preserve"><value>The brightness was not changed: the cooler did not confirm it.</value></data>
   <data name="Log_Cfd_Start" xml:space="preserve"><value>{0} threads solve the simulation again and again from the same start; every bit of the result is compared.</value></data>
   <data name="Log_Cfd_Progress" xml:space="preserve"><value>{0} repeats compared ({1} steps each); {2} errors.</value></data>
   <data name="Bench_Blast" xml:space="preserve"><value>CFD · explosion</value></data>

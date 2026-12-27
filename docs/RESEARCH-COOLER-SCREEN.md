@@ -52,9 +52,31 @@ Not run: a video sent to the cooler (it takes the same path as a GIF), more than
 3. Driving the maker's window by UI automation: fragile, not recommended.
 
 ## Other brands
-Wanted by the owner: the same capability for every cooler with a screen. Today only the MYSTIQUE above is driven; no other has been run on a real machine.
+Wanted by the owner: the same capability for every cooler with a screen. Only the MYSTIQUE above has been run on a real machine; the ASUS Ryujin II and III below are driven from published research.
 
 Each maker has its own protocol. liquidctl documents pictures/GIFs for NZXT Kraken (Z and 2023/2024 models; GIF not on 2023 firmware 2.x) and experimental uploads for MSI MPG Coreliquid. For Corsair, Lian Li, Thermalright and ID-COOLING the search found no confirmed open driver for their screens (it was not exhaustive).
+
+## ASUS ROG Ryujin (2026-12-27; **no Ryujin was available: nothing here was run on a real one by us**)
+Code: `RyujinProtocol`, `RyujinUpload`, `ScreenGif` (Core), `RyujinDevice`, `ArmouryCrate` (Hardware). Own code from the facts published by the projects below; none of theirs was copied.
+
+| USB id (`0B05:`) | Model | In the app |
+|---|---|---|
+| `18AE` | Ryujin (first) | recognised, sent nothing: only its firmware query and fan duty are published, no picture |
+| `1988` | Ryujin II, firmware `AURJ1-S750` | picture, GIF, video as GIF |
+| `1AA2`, `1ADA` (White), `1ADE` (EVA) | Ryujin III, firmware `AURJ2-S750` | the same, and brightness |
+| `1BCB` | Ryujin III Extreme (640x480) | recognised, sent nothing: only a live stream from the PC is published, and the sources disagree on its colour order |
+| `1C76` | Ryujin IV | recognised, sent nothing |
+
+- Messages: 65-byte HID reports opening with `EC` on interface 1; events open with `EE`. The file goes in 4096-byte pieces to bulk endpoint `0x01` of interface 0 (WinUSB). The screen is 320x240.
+- The answer to the refresh (`71`) and the list of stored files (asked with `F1`) carry the same number; the list is told apart by not being empty.
+- Order: own animation shown (`51`), refresh (`71 01 01`, event `12`), list (`F1`), place chosen (`72`), begin (`73 01`, event `13 00 01`), size (`7F 02`), pieces (event `14` after each, 130 ms rest after every fourth), end (`73 FF`, event `13 00 FF`), shown (`5D`/`60`, `51`). Only events count as confirmation; plain answers are sometimes missing.
+- `EE 13 10 01` (not ready) is never asked again: the sources report that only cutting the power frees it.
+- Places: III has sixteen for JPEG and sixteen for GIF, Armoury Crate uses 0 to 9, the app uses 15. On II only place 1, Armoury Crate's own, is known to work, so its picture there is replaced.
+- Largest file 1.4 MB: captured from Armoury Crate on a II; on a III 400 KB is the most anyone reports. A larger animation is written with fewer colours, then with half the frames, at the same length.
+- GIF: 320x240, whole frames, one colour table, endless, never interlaced (an interlaced one shows as four squashed copies). The coolers play no video file, so a video is cut into frames.
+- Armoury Crate's two services are stopped while sending and always started again: they also drive the pump and the fans. The app never sends fan or pump messages.
+- Not offered because nobody has confirmed it: turning the picture, brightness on a II, the live readings screen.
+- **To check when a Ryujin comes in:** opening the bulk interface on Windows (two ways are tried), a JPEG, a small and a large GIF, removing, brightness, and whether Armoury Crate draws over the picture once it is back.
 
 ## Sources
 Reuse needs the licence notice in `THIRD-PARTY-NOTICES.md` (MIT, or MIT/Apache-2.0).
@@ -64,3 +86,4 @@ Reuse needs the licence notice in `THIRD-PARTY-NOTICES.md` (MIT, or MIT/Apache-2
 - <https://github.com/cassianorcarneiro/deepcool-display-controller/blob/main/PROTOCOL.md>
 - <https://github.com/liquidctl/liquidctl/blob/main/docs/kraken-x3-z3-guide.md>
 - <https://github.com/liquidctl/liquidctl/blob/main/docs/msi-mpg-coreliquid-guide.md>
+- Ryujin: <https://github.com/zaclanzon/ryujin-iii-lcd-linux>, <https://github.com/kuroame-dev/killryujin>, <https://github.com/marzliak/asus-rog-protocol-notes>, <https://github.com/luangrezende/case-canvas>, <https://github.com/vladulus/polylux>, <https://github.com/gabrielmaialva33/ryujin-lcd>, <https://github.com/therealarnold666/Ryujin-II-ez-drive>, <https://github.com/uijin-hong/asus-ryujin-controller>, <https://github.com/etreby/ryujin-lcd-studio>, <https://github.com/liquidctl/liquidctl/pull/914>, <https://github.com/liquidctl/liquidctl/pull/944>

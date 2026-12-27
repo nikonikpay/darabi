@@ -85,6 +85,7 @@ function lay(canvas, bitmap, fit, turn) {
 // whether a picture shows) is asked of the person. The box is shown only when such a cooler is there; the page is told then, to make room for it.
 // colors: the lights of the cooler as they are, for its picture beside the settings.
 export function coolerScreen(found, colors) {
+  const asus = () => screen?.maker === "asus";   // its program is always started again, and there is no screen test for it
   let screen = null, file = null, frames = [], turn = 0, timer = 0, reading = 0, busy = false;
   const now = h("p", { class: "msg", "aria-live": "polite" }), out = h("div", { class: "cooler-result" });
   const line = (ok, text) => h("p", { class: `note ${ok ? "ok" : "warn"}` }, text);
@@ -115,28 +116,41 @@ export function coolerScreen(found, colors) {
   const opts = h("div", { class: "cooler-opts", hidden: true }, h("div", { class: "cooler-line" }, fit, rotate), startRow, info);
   const picture = (there) => { opts.hidden = canvas.hidden = !there; frame.classList.toggle("full", there); };
   const reopen = h("input", { type: "checkbox", class: "switch", "aria-label": t("Cooler_Reopen") });
-  const send = button("btn primary", t("Cooler_Send"), () => askOnce(t("Cooler_Send_Ask"), t("Cooler_Send_Yes"), t("Cooler_Cancel"), upload), "check");
-  const clear = button("btn", t("Cooler_Clear"), () => askOnce(t("Cooler_Clear_Ask"), t("Cooler_Clear_Yes"), t("Cooler_Cancel"), erase), "x");
+  const send = button("btn primary", t("Cooler_Send"), () => askOnce(t(asus() ? screen.ownPlace ? "Cooler_Asus_Send_Ask" : "Cooler_Asus_Send_Ask2" : "Cooler_Send_Ask"), t(asus() ? "Cooler_Asus_Send_Yes" : "Cooler_Send_Yes"), t("Cooler_Cancel"), upload), "check");
+  const clear = button("btn", t("Cooler_Clear"), () => askOnce(t(asus() ? "Cooler_Asus_Clear_Ask" : "Cooler_Clear_Ask"), t("Cooler_Clear_Yes"), t("Cooler_Cancel"), erase), "x");
   const test = button("btn", t("Cooler_Test_Run"), run, "play"); test.title = t("Cooler_Test_Note");
-  const note = h("p", { class: "note" });
+  const note = h("p", { class: "note" }), untried = h("p", { class: "caption spec-note", hidden: true }, t("Cooler_Asus_Untried"));
+  const keepOpen = h("label", { class: "rgb-keep", title: t("Cooler_Reopen_Note") }, reopen, t("Cooler_Reopen")), mystiqueNotes = ["Cooler_Reopen_Note", "Cooler_Test_Note"].map((k) => h("p", { class: "note" }, t(k)));
+  const light = h("input", { type: "range", class: "range", min: 0, max: 100, value: 0, "aria-label": t("Cooler_Light"), onchange: () => dim(Number(light.value)) }), lit = h("b", { class: "num" });
+  const lightRow = h("label", { class: "cooler-line", hidden: true }, h("span", {}, t("Cooler_Light")), light, lit);
   const el = box({ cls: "p-cpu", ico: "fan", title: t("Cooler_Test_Title"), sub: "", a: "cooler", extra: "cooler-box", body: [
     h("div", { class: "cooler-body" }, pump, frame, h("div", { class: "cooler-side" },
       h("div", { class: "btn-row" }, pick, name), input, opts,
-      h("label", { class: "rgb-keep", title: t("Cooler_Reopen_Note") }, reopen, t("Cooler_Reopen")),
-      h("div", { class: "btn-row" }, send, clear, test))),
-    now, out,
-    h("details", { class: "rgb-more" }, h("summary", {}, t("Rgb_More")), note, h("p", { class: "note" }, t("Cooler_Reopen_Note")), h("p", { class: "note" }, t("Cooler_Test_Note")))] });
+      keepOpen, h("div", { class: "btn-row" }, send, clear, test), lightRow)),
+    untried, now, out,
+    h("details", { class: "rgb-more" }, h("summary", {}, t("Rgb_More")), note, ...mystiqueNotes)] });
   el.hidden = true;
-  const lock = (on_) => { busy = on_; for (const b of [pick, frame, clear, test, rotate, fit, start]) b.disabled = on_; send.disabled = on_ || !frames.length; };
+  const lock = (on_) => { busy = on_; for (const b of [pick, frame, clear, test, rotate, fit, start, light]) b.disabled = on_; send.disabled = on_ || !frames.length; };
   lock(false);
 
-  const off = on("cooler", (d) => say(d.what === "frame" ? t("Cooler_Sending", d.value, d.total) : t(d.what === "turn" ? "Cooler_Step_Turn" : "Cooler_Step_Light", d.value)));
+  const off = on("cooler", (d) => say(d.what === "frame" ? t("Cooler_Sending", d.value, d.total) : d.what === "percent" ? t("Cooler_Percent", d.value) : t(d.what === "turn" ? "Cooler_Step_Turn" : "Cooler_Step_Light", d.value)));
   call("cooler.state").then((s) => {
     if (!s.found) return;
     screen = s; el.hidden = false; lock(!!s.busy); found?.(); model3d(pump, "aio", { colors: colors && ((_, seconds) => colors(seconds)) });
     el.querySelector(".panel-head .ttl").append(h("div", { class: "panel-sub fa" }, s.name));
-    canvas.width = s.width; canvas.height = s.height; frame.style.aspectRatio = `${s.width} / ${s.height}`; frame.style.inlineSize = s.width > s.height ? "290px" : ""; note.textContent = t("Cooler_Media_Note", s.width, s.height, s.maxFrames);
+    canvas.width = s.width; canvas.height = s.height; frame.style.aspectRatio = `${s.width} / ${s.height}`; frame.style.inlineSize = s.width > s.height ? "290px" : ""; note.textContent = t(asus() ? "Cooler_Asus_Note" : "Cooler_Media_Note", s.width, s.height, s.maxFrames);
+    if (!asus()) return;
+    keepOpen.hidden = test.hidden = true; for (const n of mystiqueNotes) n.hidden = true;
+    if (!s.picture) { for (const e of [frame, el.querySelector(".cooler-side"), el.querySelector(".rgb-more")]) e.hidden = true; now.textContent = t("Cooler_NoPicture"); return; }
+    untried.hidden = false; if (s.light && !s.busy) dim();
   }).catch(() => {});
+
+  // The screen's brightness: read without a number, set with one. The line is there only once the cooler has said it.
+  async function dim(percent) {
+    lock(true);
+    try { const r = await call("cooler.light", percent === undefined ? undefined : { percent }); if (r.percent != null) { light.value = r.percent; lit.textContent = `${r.percent}%`; lightRow.hidden = false; } say(r.error || "", !!r.error); }
+    catch (e) { if (percent !== undefined) say(String(e.message || e), true); } finally { lock(false); }
+  }
 
   // The chosen file as it will look, running at its own pace.
   function preview() {
