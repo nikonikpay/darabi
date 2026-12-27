@@ -43,7 +43,8 @@ export function machine(tiles, boardName) {
     });
   };
   let light = () => null;
-  model3d(host, rigKind(), { name: rigName(), onPick: (part) => { if (laptop) return openPart(part); const n = nodes.find((x) => x.part === part); if (n) n.el.click(); else go("lights"); }, onHover: (part) => { show(part); if (laptop) hint.textContent = partName(part) || idle; }, onFrame: frame, colors: (lane, seconds) => light(lane, seconds) });
+  const asNode = (part) => part === "exhaust" ? "fans" : part;   // the rear fan stands for the case fans
+  model3d(host, rigKind(), { name: rigName(), onPick: (part) => { if (laptop) return openPart(part); const n = nodes.find((x) => x.part === asNode(part)); if (n) n.el.click(); else go("lights"); }, onHover: (part) => { show(asNode(part)); if (laptop) hint.textContent = partName(part) || idle; }, onFrame: frame, colors: (lane, seconds) => light(lane, seconds) });
   // the lights as they are set: asked again soon while they are still being looked for, and now and then after that, since the tray's menu changes them too
   let seen = "", empty = 0;
   (async function ask() {
