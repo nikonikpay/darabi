@@ -61,15 +61,20 @@ public sealed class GpuSceneExecutor(MemoryFactsSource? facts = null) : ITestExe
         catch (Exception) { }
         return list;
     }
-    /// <summary>Ray tracing starts on where the card has DXR 1.1, off otherwise.</summary>
-    private static readonly TestOption RayTracingPreferred = RayTracing with { Preferred = () => GpuFeatures.RayTracingAvailability(TestOptions.None(Scene!)) is null ? "on" : "off" };
+    /// <summary>Ray tracing starts on where the card has DXR 1.1, off otherwise - and off on a modest card, whose rays would set aside its light load.</summary>
+    // ponytail: the starting values are of the first-ranked card; choosing another in the list does not move them (a run with no load chosen asks the card it runs on).
+    private static readonly TestOption RayTracingPreferred = RayTracing with { Preferred = () => GpuDevices.Resolve("") is { } d && !Modest(d) && GpuFeatures.RayTracingAvailability(TestOptions.None(Scene!)) is null ? "on" : "off" };
+    private static bool Modest(GraphicsDevice d) => GpuKind.Modest(d.Name, (ulong)d.DedicatedMemorySize);
+    /// <summary>The load a card starts at: light on an old or small one (<see cref="GpuKind.Modest"/>), heavy otherwise.</summary>
+    private static string LoadFor(GraphicsDevice? d) => d is not null && Modest(d) ? "1" : "3";
     // The frame is drawn at the chosen size even where the screen is smaller (the window then shows it scaled down), so 4K load can be
     // tested on any monitor; full screen draws at the screen's own size.
     internal static readonly TestOption Resolution = new(ResolutionOption, "Test_Option_Resolution", TestOptionKind.Choice, "1920x1080",
         Sizes);
     public static readonly TestDefinition Scene = new(new TestId("gpu.scene.d3d"), "Test_Gpu_Scene3D", 300,
-        [GpuDevices.Option, Resolution, new TestOption(LoadOption, "Test_Option_GpuLoad", TestOptionKind.Choice, "3",
-            () => [new("1", "Test_GpuLoad_Light", true), new("2", "Test_GpuLoad_Medium", true), new("3", "Test_GpuLoad_Heavy", true), new("4", "Test_GpuLoad_Extreme", true)], When: RayTracingOption + "=off"), RayTracingPreferred, Weather, Frames, FullScreen, Sound, Overlay]);
+        // no fixed default: a run that names no load (a cycle's stage) takes the card's own, as the page does
+        [GpuDevices.Option, Resolution, new TestOption(LoadOption, "Test_Option_GpuLoad", TestOptionKind.Choice, "",
+            () => [new("1", "Test_GpuLoad_Light", true), new("2", "Test_GpuLoad_Medium", true), new("3", "Test_GpuLoad_Heavy", true), new("4", "Test_GpuLoad_Extreme", true)], When: RayTracingOption + "=off", Preferred: () => LoadFor(GpuDevices.Resolve(""))), RayTracingPreferred, Weather, Frames, FullScreen, Sound, Overlay]);
     public TestDefinition Definition => Scene;
 
     public Unavailability? CheckAvailability(TestOptions options) => options.Get(RayTracingOption) == "on" ? GpuFeatures.RayTracingAvailability(options) : GpuFeatures.GpuAvailability(options);
@@ -109,7 +114,7 @@ public sealed class GpuSceneExecutor(MemoryFactsSource? facts = null) : ITestExe
         var custom = SceneModel.LoadCustom(out string? modelProblem);
         string res = options.Get(ResolutionOption); bool screenSize = res == "fullscreen" /* an older saved choice: the screen's own size */, full = screenSize || options.Get(FullScreenOption) == "on", rayTraced = options.Get(RayTracingOption) == "on";
         var (w, h) = screenSize ? (0, 0) : ParseSize(res);
-        uint load = rayTraced ? 3 : (uint)Math.Clamp(int.TryParse(options.Get(LoadOption), out int l) ? l : 3, 1, 4);   // the load level is for the rasterised garden and is not offered with rays (as in the benchmark)
+        uint load = rayTraced ? 3 : (uint)Math.Clamp(int.TryParse(options.Get(LoadOption) is { Length: > 0 } chosen ? chosen : LoadFor(device), out int l) ? l : 3, 1, 4);   // the load level is for the rasterised garden and is not offered with rays (as in the benchmark)
         string mode = rayTraced ? "Direct3D 12 + ray tracing" : "Direct3D 12", level = LoadNames[load - 1];
         using var session = new D3D12Session(device, FramesOf(options.Get(FramesOption)));
         using var window = new TestWindow($"Mazesta — {mode} — Persian garden", w, h, full);

@@ -17,6 +17,12 @@ public static partial class GpuKind
         return name.Contains("Intel", StringComparison.OrdinalIgnoreCase) && !IntelCard().IsMatch(name);
     }
 
+    /// <summary>A card the 3-D scene starts light on: less than 4 GB of its own memory, or a generation before GeForce 10 (and AMD's HD and R5/R7/R9).
+    /// A "4 GB" card reports a little under 4 GiB, so the line is at 3.5. A name not known as old is judged by its memory alone.</summary>
+    public static bool Modest(string name, ulong dedicatedBytes) => dedicatedBytes < 7UL << 29 || Old().IsMatch(name.Replace("(TM)", "").Replace("(R)", ""));
+
+    // GeForce 3-digit models (GTX 980 Ti, GT 710, 940MX, GTX 960M - not MX150, GT 1030 or RTX), the Maxwell and Kepler Titans, Quadro K/M and older, Radeon HD / R5 / R7 / R9
+    [GeneratedRegex(@"GeForce\s+(?:(?:GTX|GTS|GT)\s*)?\d{3}(?!\d)|GTX\s+TITAN|Quadro\s+[KM]?\d{3,4}(?!\d)|Radeon\s+(?:HD\s*\d{4}|R[579]\b)", RegexOptions.IgnoreCase)] private static partial Regex Old();
     [GeneratedRegex(@"\b(RX|Pro|FirePro|Instinct)\b", RegexOptions.IgnoreCase)] private static partial Regex AmdCard();
     [GeneratedRegex(@"\bArc\b.*\b[AB]\d{3}", RegexOptions.IgnoreCase)] private static partial Regex IntelCard();
 }
