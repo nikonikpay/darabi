@@ -5,6 +5,7 @@
 // the page is hidden or off screen, while a benchmark runs and with reduced motion (one still frame), and ends when its card leaves the page.
 import { t as word } from "./i18n.js";
 import { face } from "./cooler-face.js";
+import { call } from "./bridge.js";
 
 let ramCount;
 const ramModules = () => ramCount ??= import("./bridge.js").then((m) => m.call("inventory.get")).then((i) => i?.ramModules || 0).catch(() => 0);
@@ -488,7 +489,7 @@ vec3 spin(vec3 v){float k=cos(rt),s=sin(rt);return v*k+cross(ra,v)*s+ra*dot(ra,v
 void main(){vec3 q=p,w=n;if(rt!=0.){q=spin(p-ro)+ro;w=spin(n);}O=p;W=(R*vec4(q,1.)).xyz;N=mat3(R)*w;B=c;T=m;U=uv;S=L*vec4(W,1.);gl_Position=P*vec4(W,1.);}`;
 const FS = `#version 300 es
 precision highp float;precision highp sampler2DShadow;in vec3 W,N,B,O;in vec4 T,S;in vec2 U;uniform sampler2D decal,strip,live;uniform sampler2DShadow sh;uniform vec3 eye,key;uniform float hot,lift,on;uniform vec2 px;out vec4 o;
-float bx(float x,float w,float e){return smoothstep(w+e,w-e,abs(x));}
+float bx(float x,float w,float e){return 1.-smoothstep(w-e,w+e,abs(x));}
 vec3 env(vec3 r,float g){float e=mix(.05,.7,g);vec3 c=mix(vec3(.05,.047,.045),vec3(.30,.31,.33),smoothstep(-.7,1.,r.y));
  float f=max(dot(r,normalize(vec3(-.45,.75,.5))),0.);c+=vec3(3.1,3.0,2.85)*bx(dot(r,vec3(.82,.45,.06)),.42,e)*bx(dot(r,normalize(vec3(-.2,-.45,.8))),.34,e)*smoothstep(0.,.35,f)/(1.+g*1.4);
  c+=vec3(1.25,1.3,1.45)*bx(r.x-.86,.13,e*.6)*bx(r.y-.1,.62,e)*step(-.4,r.z)/(1.+g);c+=vec3(.62,.61,.58)*smoothstep(-.2,1.,r.z)*(.34+.9*smoothstep(-.34,.3,r.y*.75+r.x*.65));c+=vec3(1.0,.78,.42)*bx(r.x+.9,.1,e*.6)*bx(r.y+.05,.55,e)/(1.+g);return c;}
@@ -506,26 +507,31 @@ void main(){int k=int(T.z+.5);if(k==5){o=vec4(0.,0.,0.,lift*pow(max(0.,1.-length
  if(k==7){float q=hash(vec2(floor(O.y*90.),floor(O.z*90.)));g=clamp(g+(q-.5)*.12,.1,1.);b*=.95+.1*q;}
  if(k==8){float q=atan(U.y,U.x)+.5*eye.x+W.x*.12,z=pow(abs(cos(q-.9)),18.)+.7*pow(abs(cos(q+.55)),40.);b*=.3+.75*z;b*=.96+.04*sin(length(U)*170.);}
  g=clamp(g,.06,1.);float nv=max(dot(n,V),.001),nl=max(dot(n,key),0.),s=nl>0.?shade():0.;vec3 H=normalize(V+key);float nh=max(dot(n,H),0.),vh=max(dot(V,H),0.),a=g*g,a2=a*a,d=nh*nh*(a2-1.)+1.;
- vec3 f0=mix(vec3(.04),b,me),F=f0+(1.-f0)*pow(1.-vh,5.);float kk=(g+1.)*(g+1.)/8.,G=1./((nl*(1.-kk)+kk)*(nv*(1.-kk)+kk)*4.);
+ vec3 f0=mix(vec3(.04),b,me),F=f0+(1.-f0)*pow(max(1.-vh,0.),5.);float kk=(g+1.)*(g+1.)/8.,G=1./((nl*(1.-kk)+kk)*(nv*(1.-kk)+kk)*4.);
  vec3 spec=F*min(a2/(3.1416*d*d),14.)*G,dif=b*(1.-me)*(1.-F)/3.1416,col=(spec+dif)*nl*s*vec3(3.5,3.38,3.15);
  vec4 e=g*vec4(-1.,-.0275,-.572,.022)+vec4(1.,.0425,1.04,-.04);float a4=min(e.x*e.x,exp2(-9.28*nv))*e.x+e.y;vec2 ab=vec2(-1.04,1.04)*a4+e.zw;
  float occ=.62+.38*s;col+=env(reflect(-V,n),g)*(f0*ab.x+ab.y)*occ;col+=b*(1.-me)*(mix(vec3(.16,.155,.15),vec3(.46,.47,.5),n.y*.5+.5)+.12*max(n.z,0.))*occ;
- col=col*1.5+em;if(hot>0.&&abs(T.w-hot)<.5)col=col*1.35+vec3(1.,.72,.1)*(.05+.5*pow(1.-nv,2.));
+ col=col*1.5+em;if(hot>0.&&abs(T.w-hot)<.5)col=col*1.35+vec3(1.,.72,.1)*(.05+.5*pow(max(1.-nv,0.),2.));
  col=col*(2.51*col+.03)/(col*(2.43*col+.59)+.14);o=vec4(pow(clamp(col,0.,1.),vec3(1./2.2)),1.);
  if(k==6)o.rgb=min(texture(live,U).rgb*.97*on+env(reflect(-V,n),.12)*.03,1.);}`;
 const DEPTH = `#version 300 es
 precision mediump float;void main(){}`;
 
 const built = new Map();   // a model's points, kept: the same part is shown again on every visit to its page
+let told = "";   // how the models are drawn, said to the app's log once: a broken picture reported from another PC is traced to it
+const tell = (how) => { if (how !== told) call("app.model3d", { how: told = how }).catch(() => {}); };
 
 // name (the part's own; for a laptop its maker's), socket, ram (name on the sticks), colors(lane, seconds) (live light colours, see LANE; null = not known), modules (sticks), onPick(part), onHover(part or null), onFrame(project)
 export function model3d(host, kind, { name = "", socket = "AM4", ram = "", colors = null, modules = 0, onPick = null, onHover = null, onFrame = null } = {}) {
   const doc = host.ownerDocument, canvas = doc.createElement("canvas");
   canvas.style.cssText = "width:100%;height:100%;display:block;cursor:grab;touch-action:none";
   canvas.setAttribute("role", "img"); canvas.setAttribute("aria-label", word("Hy_Orbit")); host.append(canvas);
-  // a computer without a working graphics driver (or the software drawing setting) gets one flat still picture, never a slow software WebGL
-  const gl = canvas.getContext("webgl2", { antialias: true, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true, failIfMajorPerformanceCaveat: true });
-  const still = !gl || matchMedia("(prefers-reduced-motion: reduce)").matches || "still" in doc.documentElement.dataset;
+  // Where the browser has no graphics card for the page (no working driver, a blocked one, the software drawing setting) it can still draw
+  // WebGL with the processor: the whole picture, once for each change and never on a timer. Only without any WebGL2 is it the flat one.
+  const want = { antialias: true, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true };
+  let gl = canvas.getContext("webgl2", { ...want, failIfMajorPerformanceCaveat: true });
+  const slow = !gl && !!(gl = canvas.getContext("webgl2", want));
+  const still = !gl || slow || matchMedia("(prefers-reduced-motion: reduce)").matches || "still" in doc.documentElement.dataset;
   const REST = { modem: [-.42, .5], drive: [-.36, .3], pc: [-.2, -.05], laptop: [-.34, .5], ram: [-.4, .3] }[kind] || [-.36, .32], rig = kind === "pc" || kind === "laptop", face3 = kind === "pc" || kind === "aio", SWING = rig ? .13 : .42, FOV = .46, SH = 1024, KEY = unit(kind === "pc" ? [-.36, .42, .86] : [-.42, .78, .62]);   // into the open case from the front, under its roof
   let [a, tilt] = REST, zoom = 1, grab = false, dragged = false, stopped = false, seen = false, visible = true, hot = 0, off = false, power = 1, turned = 0, last = 0, frame = 0, timer = 0, sticks = Math.min(4, modules || 2), desk = "", mesh, dist, fitted = 0, R, PV, prog, dprog, vao, vbo, tex, strip, live, shown = 0, shadowTex, fbo, U, DU;
 
@@ -563,7 +569,7 @@ export function model3d(host, kind, { name = "", socket = "AM4", ram = "", color
   }
   function program(fs) {
     const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, fs]]) { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); gl.attachShader(p, x); }
-    ["p", "n", "c", "m", "uv"].forEach((n, i) => gl.bindAttribLocation(p, i, n)); gl.linkProgram(p); return p;
+    ["p", "n", "c", "m", "uv"].forEach((n, i) => gl.bindAttribLocation(p, i, n)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) tell(`failed: ${gl.getProgramInfoLog(p)}`); return p;
   }
   const uniforms = (p) => new Proxy({}, { get: (o, n) => (o[n] ??= gl.getUniformLocation(p, n)) });
   if (gl) {
@@ -580,6 +586,7 @@ export function model3d(host, kind, { name = "", socket = "AM4", ram = "", color
     const an = gl.getExtension("EXT_texture_filter_anisotropic"); if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 8);
     gl.enable(gl.DEPTH_TEST);
   }
+  if (!told.startsWith("failed")) { const info = gl?.getExtension("WEBGL_debug_renderer_info"); tell(gl ? `${slow ? "software " : ""}WebGL2, ${gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)}` : "flat (no WebGL2)"); }
   build();
   const again = () => draw(); if (face3 && still) addEventListener("cooler-face", again);
   if (face3) { const was = aspect(); face.ready().then(() => { if (!stopped) { if (aspect() !== was) build(); draw(); } }); }
@@ -599,7 +606,7 @@ export function model3d(host, kind, { name = "", socket = "AM4", ram = "", color
     }
   }
   function draw(now = performance.now()) {
-    const q = Math.min(2, Math.max(1.5, devicePixelRatio || 1)), w = Math.round(canvas.clientWidth * q), h = Math.round(canvas.clientHeight * q); if (!w || !h || stopped) return;
+    const q = slow ? devicePixelRatio || 1 : Math.min(2, Math.max(1.5, devicePixelRatio || 1)), w = Math.round(canvas.clientWidth * q), h = Math.round(canvas.clientHeight * q); if (!w || !h || stopped) return;
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     const asp = w / h; if (fitted !== asp) { fitted = asp; dist = fit(asp); }
     const dt = Math.max(0, Math.min(100, now - last)) / 1000; last = now;   // the power button: the lights fade and the fans run down

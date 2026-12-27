@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using System.Collections; using System.Globalization; using System.Reflection; using System.Resources;
 using Mazesta.Core.Hardware; using Mazesta.Desktop.Localization; using Mazesta.Desktop.ViewModels; using Mazesta.Monitoring;
 using Microsoft.Extensions.DependencyInjection;
@@ -61,6 +62,7 @@ public sealed partial class WebBridge
         // The banner's "install by hand": the carried PawnIO setup opens with its own Install button; false when it could not be opened.
         Method("app.installPawnIo", _ => global::Mazesta.Hardware.Lhm.PawnIoDriver.LaunchSetup(Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance));
         Method("app.toggleOverlay", _ => { var o = _sp.GetRequiredService<Desktop.Services.OverlayService>(); o.Toggle(); return o.IsVisible; });
+        Method("app.model3d", p => { _log.LogInformation("3D models are drawn with {How}", Str(p, "how")); return null; });
         Method("app.navReady", _ => engine.Provider.Status.State is ProviderState.Ready or ProviderState.Degraded or ProviderState.Failed);
 
         void OnStatus(ProviderStatus s) => Push("provider", Provider(s));
