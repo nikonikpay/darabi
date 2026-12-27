@@ -4868,10 +4868,8 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Test_MemTrim_on" xml:space="preserve"><value>اول خالی شود (عادی)</value></data>
   <data name="Profile_Ram10" xml:space="preserve"><value>رم، بررسی کوتاه</value></data>
   <data name="Profile_Ram10_Note" xml:space="preserve"><value>حدود ده دقیقه از چهار آزمون رم: همهٔ نوع عملیات با شدت کمتر امتحان می‌شوند. دیده‌نشدن خطا تأیید کامل نیست؛ برای بررسی عمیق‌تر ۶۰ تا ۱۲۰ دقیقه پیشنهاد می‌شود.</value></data>
-  <data name="Profile_Bsod60" xml:space="preserve"><value>عیب‌یابی صفحه آبی، ۱ ساعت</value></data>
-  <data name="Profile_Bsod90" xml:space="preserve"><value>عیب‌یابی صفحه آبی، ۹۰ دقیقه (پیشنهادی)</value></data>
-  <data name="Profile_Bsod120" xml:space="preserve"><value>عیب‌یابی صفحه آبی، ۲ ساعت</value></data>
-  <data name="Profile_Bsod_Note" xml:space="preserve"><value>برای دستگاهی که تست‌ها را پاس می‌کند و با بستن برنامه صفحهٔ آبی می‌دهد: الگوها، توالی جامع، Bit Fade و چرخه‌های بار و رها کردن. بعد از پایان، دکمهٔ «خروج و مشاهده» پایین را بزنید؛ با آماده‌سازی و آن پنج دقیقه، کل زمان همان است که روی دکمه آمده.</value></data>
+  <data name="Profile_Bsod" xml:space="preserve"><value>صفحه آبی</value></data>
+  <data name="Profile_Bsod_Note" xml:space="preserve"><value>حدود ۶۷ دقیقه، برای دستگاهی که صفحهٔ آبی می‌دهد یا بی‌دلیل ری‌استارت می‌شود: ده دقیقه برای هر کدام از چهار آزمون رم (الگوها، توالی جامع، Bit Fade و چرخهٔ بار و رها کردن)، ده دقیقه Linpack، ده دقیقه صحنهٔ سه‌بعدی دایرکت‌ایکس ۱۲ روی کارت گرافیک، پنج دقیقه بار کامل پردازنده و دو دقیقه دمای گرافیک. روی رم زیاد ده دقیقه ممکن است به همهٔ الگوها نرسد. اگر صفحهٔ آبی موقع بستن برنامه می‌آید، بعد از پایان دکمهٔ «خروج و مشاهده» پایین را هم بزنید.</value></data>
   <data name="Exit_Title" xml:space="preserve"><value>مشاهدهٔ خروج برنامه</value></data>
   <data name="Exit_Hint" xml:space="preserve"><value>کل برنامه بسته می‌شود و یک پردازش کوچک جدا سیستم را {0} دقیقه زیر نظر می‌گیرد. برای دیدن نتیجه برنامه را دوباره باز کنید.</value></data>
   <data name="Exit_Start" xml:space="preserve"><value>خروج و مشاهده</value></data>
@@ -4884,7 +4882,7 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Exit_Status_Interrupted" xml:space="preserve"><value>قطع شد: راه‌اندازی دوباره بدون ثبت صفحهٔ آبی</value></data>
   <data name="Exit_Status_Inconclusive" xml:space="preserve"><value>بدون نتیجه</value></data>
   <data name="Exit_Status_NotTested" xml:space="preserve"><value>خروج کامل آزموده نشد</value></data>
-  <data name="Help_Exit_Title" xml:space="preserve"><value>برای دستگاهی که درست موقع بستن برنامه صفحهٔ آبی می‌دهد: برنامه واقعاً خارج می‌شود و یک پردازش کوچک جدا ثبت می‌کند بعدش چه شد. برای چنین دستگاهی صفحهٔ تست‌ها پروفایل‌های «عیب‌یابی صفحه آبی» ۱ ساعته، ۹۰ دقیقه‌ای (پیشنهادی) و ۲ ساعته هم دارد.</value></data>
+  <data name="Help_Exit_Title" xml:space="preserve"><value>برای دستگاهی که درست موقع بستن برنامه صفحهٔ آبی می‌دهد: برنامه واقعاً خارج می‌شود و یک پردازش کوچک جدا ثبت می‌کند بعدش چه شد. برای چنین دستگاهی صفحهٔ تست‌ها پروفایل «صفحه آبی» هم دارد.</value></data>
   <data name="HelpHow_Exit_Title" xml:space="preserve"><value>اول آزمون‌های رم را اجرا کنید.|اورلی و پروفایل فن را خاموش کنید.|«خروج و مشاهده» را بزنید و پنج دقیقه به سیستم دست نزنید.|برنامه را دوباره باز کنید و نتیجه را در صفحهٔ آزمون‌ها ببینید.</value></data>
   <data name="Detail_Mem_ShareAsked" xml:space="preserve"><value>رم نصب‌شده: {1} MiB؛ حجم انتخاب‌شده ({2} MiB) کامل در اختیار آزمون بود</value></data>
   <data name="Detail_Mem_ShareShort" xml:space="preserve"><value>رم نصب‌شده: {1} MiB؛ از {2} MiB انتخاب‌شده، {3} MiB بررسی شد</value></data>

@@ -39,12 +39,11 @@ public static class TestProfiles
         new("everyday", "Profile_Everyday", "Profile_Everyday_Note",
             [new("system.daily", 1380), new("storage.daily", 600), new("cpu.cycle", 540, Preset("transient")), new("gpu.cycle", 540, Preset("transient")),
              new("memory.sequence", 300, Preset("spike")), new("gpu.thermal", 120), new("storage.smart", 5)]),
-        // The RAM alone, for a machine that passes and then blue-screens when the program is closed. The tests' sum plus about three minutes of
-        // allocation and, for the long ones, five of watching the program's exit (asked for on the Tests page afterwards) is the whole time.
         new("ram10", "Profile_Ram10", "Profile_Ram10_Note", Ram(120, 240, 150, 90)),
-        new("bsod60", "Profile_Bsod60", "Profile_Bsod_Note", Ram(480, 1440, 210, 990)),
-        new("bsod90", "Profile_Bsod90", "Profile_Bsod_Note", Ram(720, 2400, 300, 1500)),
-        new("bsod120", "Profile_Bsod120", "Profile_Bsod_Note", Ram(1020, 3240, 360, 2100)),
+        // The owner's choice for a machine that blue-screens: every test of the page's RAM group (Linpack is one of them) and the DirectX scene ten minutes
+        // each, one processor test five, and the card's temperature, which every profile that loads the card reads.
+        new("bsod", "Profile_Bsod", "Profile_Bsod_Note",
+            [.. Ram(600, 600, 600, 600), new("cpu.linpack", 600), new("gpu.scene.d3d", 600), new("cpu.stress", 300), new("gpu.thermal", 120)]),
         new("osstorage", "Profile_OsStorage", "Profile_OsStorage_Note",
             [new("storage.sequential", 120), new("storage.random4k", 120), new("storage.smart", 5), new("windows.dism", 120), new("windows.sfc", 240)]),
     ];

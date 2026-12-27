@@ -4868,10 +4868,8 @@ Cancel: stop.</value></data>
   <data name="Test_MemTrim_on" xml:space="preserve"><value>Trim first (normal)</value></data>
   <data name="Profile_Ram10" xml:space="preserve"><value>RAM, short check</value></data>
   <data name="Profile_Ram10_Note" xml:space="preserve"><value>About ten minutes of the four RAM tests: every operation is tried with less intensity. No error seen is not a full confirmation; 60 to 120 minutes are recommended for a deeper check.</value></data>
-  <data name="Profile_Bsod60" xml:space="preserve"><value>Blue-screen hunt, 1 hour</value></data>
-  <data name="Profile_Bsod90" xml:space="preserve"><value>Blue-screen hunt, 90 min (recommended)</value></data>
-  <data name="Profile_Bsod120" xml:space="preserve"><value>Blue-screen hunt, 2 hours</value></data>
-  <data name="Profile_Bsod_Note" xml:space="preserve"><value>For a machine that passes and blue-screens when the program is closed: pattern, the comprehensive sequence, bit fade, and load and let-go cycles. When it ends, press “Close and watch” below; with preparation and those five minutes the whole time is the one on the button.</value></data>
+  <data name="Profile_Bsod" xml:space="preserve"><value>Blue screen</value></data>
+  <data name="Profile_Bsod_Note" xml:space="preserve"><value>About 67 minutes, for a machine that blue-screens or restarts for no visible reason: ten minutes for each of the four RAM tests (pattern, the comprehensive sequence, bit fade, and load and let-go cycles), ten minutes of Linpack, ten of the DirectX 12 3D scene on the graphics card, five of full processor load and two of graphics temperature. On a lot of RAM ten minutes may not reach every pattern. If the blue screen comes as the program closes, press “Close and watch” below afterwards as well.</value></data>
   <data name="Exit_Title" xml:space="preserve"><value>Watch the program's exit</value></data>
   <data name="Exit_Hint" xml:space="preserve"><value>Closes the whole program and watches the machine for {0} minutes from a small separate process. Open the program again to read the result.</value></data>
   <data name="Exit_Start" xml:space="preserve"><value>Close and watch</value></data>
@@ -4884,7 +4882,7 @@ Cancel: stop.</value></data>
   <data name="Exit_Status_Interrupted" xml:space="preserve"><value>Interrupted: restart with no blue-screen record</value></data>
   <data name="Exit_Status_Inconclusive" xml:space="preserve"><value>Inconclusive</value></data>
   <data name="Exit_Status_NotTested" xml:space="preserve"><value>The full exit was not tested</value></data>
-  <data name="Help_Exit_Title" xml:space="preserve"><value>For a machine that blue-screens right when the program closes: the program exits for real and a separate small process records what happens next. For such a machine the Tests page also has blue-screen hunt profiles of 1 hour, 90 minutes (suggested) and 2 hours.</value></data>
+  <data name="Help_Exit_Title" xml:space="preserve"><value>For a machine that blue-screens right when the program closes: the program exits for real and a separate small process records what happens next. For such a machine the Tests page also has the “Blue screen” profile.</value></data>
   <data name="HelpHow_Exit_Title" xml:space="preserve"><value>Run the RAM tests first.|Turn the overlay and fan profiles off.|Press “Close and watch” and leave the machine alone for five minutes.|Open the program again and read the result on the Tests page.</value></data>
   <data name="Detail_Mem_ShareAsked" xml:space="preserve"><value>Installed RAM: {1} MiB; the chosen size ({2} MiB) was held in full</value></data>
   <data name="Detail_Mem_ShareShort" xml:space="preserve"><value>Installed RAM: {1} MiB; {3} MiB of the {2} MiB chosen was checked</value></data>

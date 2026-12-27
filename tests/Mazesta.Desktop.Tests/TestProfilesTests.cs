@@ -44,14 +44,13 @@ public class TestProfilesTests
         Assert.All(TestProfiles.All.SelectMany(p => p.Tests).Where(t => t.Options is not null), t => Assert.True(t.Options!.ContainsKey("preset")));
     }
 
-    [Fact] public void The_blue_screen_profiles_leave_room_for_preparing_and_watching_the_exit_inside_their_time()
+    [Fact] public void The_blue_screen_profile_runs_every_ram_test_linpack_and_the_directx_scene_ten_minutes_and_one_processor_test_five()
     {
-        foreach (var (id, minutes) in new[] { ("bsod60", 60), ("bsod90", 90), ("bsod120", 120) })
-        {
-            var p = TestProfiles.All.Single(x => x.Id == id);
-            Assert.Equal((minutes - 8) * 60, p.Tests.Sum(t => t.Seconds));   // about three minutes of allocation and five of watching
-            Assert.Equal("all", p.Tests.Single(t => t.TestId == "memory.sequence").Options!["preset"]);
-        }
+        var p = TestProfiles.All.Single(x => x.Id == "bsod"); var ten = p.Tests.Where(t => t.Seconds == 600).Select(t => t.TestId).ToHashSet();
+        Assert.Equal([.. DeclaredIds().Where(id => id.StartsWith("memory.")), "cpu.linpack", "gpu.scene.d3d"], ten);
+        Assert.Equal(300, p.Tests.Single(t => t.TestId.StartsWith("cpu.") && t.TestId != "cpu.linpack").Seconds);
+        Assert.Equal("all", p.Tests.Single(t => t.TestId == "memory.sequence").Options!["preset"]);
+        Assert.Single(TestProfiles.All, x => x.Id.StartsWith("bsod"));
         Assert.Equal(600, TestProfiles.All.Single(x => x.Id == "ram10").Tests.Sum(t => t.Seconds));
     }
 
