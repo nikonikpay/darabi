@@ -26,12 +26,12 @@ const ID = size(1), TAU = Math.PI * 2, MIRROR = [-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 
 // a soft curve through the given points
 const smooth = (pts, k = 7) => [...pts.slice(1).flatMap((_, i) => { const [a, b, c, d] = [-1, 0, 1, 2].map((j) => pts[Math.max(0, Math.min(pts.length - 1, i + j))]); return Array.from({ length: k }, (_, j) => { const t = j / k; return b.map((v, e) => .5 * (2 * v + (c[e] - a[e]) * t + (2 * a[e] - 5 * v + 4 * c[e] - d[e]) * t * t + (3 * v - a[e] - 3 * c[e] + d[e]) * t ** 3)); }); }), pts.at(-1)];
 
-// Materials: [metalness, roughness]. Kinds: 0 solid, 1 light strip (u = place on the strip), 2 printed (atlas), 3 lamp of its own colour, 4 lit screen (atlas), 5 floor shadow, 6 the pump's live screen, 7 brushed, 8 turned (a disk's platter).
+// Materials: [metalness, roughness]. Kinds: 0 solid, 1 light strip (u = place on the strip), 2 printed (atlas), 3 lamp of its own colour, 4 lit screen (atlas), 5 floor shadow, 6 the pump's live screen, 7 brushed, 8 turned (a disk's platter), 9 a round light guide (as 1, dimmer at its edges).
 const PLASTIC = [0, .5], SATIN = [.35, .42], METAL = [1, .3], DULL = [1, .5], GOLD = [1, .26], RUBBER = [0, .85], BOARD = [.1, .48];
 const C = { black: 0x0f1115, ink: 0x1b1f24, dark: 0x2b3037, mid: 0x474e57, steel: 0x9aa2a9, silver: 0xc9cdd0, white: 0xe9e7e0, gold: 0xe7b24a, copper: 0xc77b4a, pcb: 0x1a1f25, yellow: 0xffd533 };
 const FLOATS = 15;   // place 3, normal 3, colour 3, metalness, roughness, kind, part, u, v
 // The light strips' rows: on the tower each part that lights up has its own (four memory sticks, three case fans); any other model is all in row 0.
-export const LANE = { board: 0, ram: 1, cpu: 5, gpu: 6, fans: 7, keyboard: 10, under: 11, mouse: 12 }; const LANES = 13;
+export const LANE = { board: 0, ram: 1, cpu: 5, gpu: 6, fans: 7, keyboard: 10, under: 11, mouse: 12, cable: 13 }; const LANES = 14;
 
 function builder() {
   const data = [], rotors = [], parts = new Map();
@@ -82,10 +82,10 @@ function builder() {
         quad([[...o, z - d / 2], [...e, z - d / 2], [...e, z + d / 2], [...o, z + d / 2]], [out], c, mat); });
     },
     // a round bar along a path
-    tube(pts, r, col, mat, n = 12) {
+    tube(pts, r, col, mat, n = 12, lit = false) {   // lit: a light guide, the strip's places along it
       let side = null; const c = lin(col), rings = pts.map((p, i) => { const t = unit(sub(pts[Math.min(i + 1, pts.length - 1)], pts[Math.max(i - 1, 0)])), k = side ? t[0] * side[0] + t[1] * side[1] + t[2] * side[2] : 0, u = side = unit(side ? side.map((x, e) => x - k * t[e]) : cross(t, Math.abs(t[1]) > .9 ? [1, 0, 0] : [0, 1, 0])), v = cross(t, u);   // each ring carries on from the one before, so a bend does not twist the bar
         return Array.from({ length: n + 1 }, (_, j) => { const q = (j / n) * TAU, k = u.map((x, e) => x * Math.cos(q) + v[e] * Math.sin(q)); return [p.map((x, e) => x + k[e] * r), k]; }); });
-      for (let i = 0; i < rings.length - 1; i++) for (let j = 0; j < n; j++) { const k = [rings[i][j], rings[i][j + 1], rings[i + 1][j + 1], rings[i + 1][j]]; quad(k.map((q) => q[0]), k.map((q) => q[1]), c, mat); }
+      for (let i = 0; i < rings.length - 1; i++) for (let j = 0; j < n; j++) { const k = [rings[i][j], rings[i][j + 1], rings[i + 1][j + 1], rings[i + 1][j]]; const u = [i, i, i + 1, i + 1].map((v) => [.01 + .98 * v / (rings.length - 1), (b.lane + .5) / LANES]), draw = () => quad(k.map((q) => q[0]), k.map((q) => q[1]), c, mat, lit ? u : undefined); lit ? b.as(9, draw) : draw(); }
     },
     // a flat outline pushed out along z (convex enough to fan from its middle)
     slab(pts, z, d, col, mat) {
@@ -325,8 +325,14 @@ function tower(b, sticks, aspect) {
   b.part("storage", () => b.at(mul(pcb, mul(move(-.45, -.1, .2), mul(turn("z", Math.PI / 2), size(.5)))), () => m2(b)));
   b.lane = LANE.gpu; b.part("gpu", () => b.at(mul(move(-1.02, y0 + 1.62, .42), size(.66)), () => gpu(b, { low: true })));
   b.lane = LANE.fans; b.part("fans", () => { for (const y of [1.98, .43, -1.12]) b.at(move(2.12, y, -D / 2 + .2), () => { caseFan(b, { r: .68, reverse: true }); b.lane++; }); });
-  // sleeved cables from the cover to the board
-  for (let i = 0; i < 6; i++) { const x = .72 + i * .055, y = by + .52 + i * .075; b.tube([[x + .5, y0 + .8, -.8], [x + .56, -1.2, -.72], [x + .5, .2, -.78], [x + .2, y - .05, -.8], [.62, y, -.98]], .026, i % 3 === 1 ? C.yellow : C.dark, RUBBER, 7); }
+  // the board's 24-pin lead: a plug, a band of light guides that bends out over the board's edge and goes back through the plate before the fans, and the clips that hold it
+  b.lane = LANE.cable; b.at(move(.543, by + .778, -.92), () => {
+    const way = smooth([[0, .24], [.01, .46], [.12, .74], [.37, .88], [.62, .74], [.72, .46], [.725, .1], [.725, -.36]], 5), line = (y, r, ...rest) => b.tube(way.map(([x, z]) => [x, y, z]), r, ...rest);
+    for (let i = 0; i < 12; i++) { const y = (i - 5.5) * .083; line(y, .037, 0xffffff, [0, .3], 8, true); if (i) line(y - .0415, .024, C.white, PLASTIC, 5); }
+    b.box(0, 0, .12, .24, 1.08, .3, C.white, [0, .36], .035); b.box(.125, 0, .14, .03, .2, .2, C.white, PLASTIC, .01); for (let i = 0; i < 12; i++) b.box(-.121, (i - 5.5) * .083, .12, .008, .05, .22, C.steel, PLASTIC, 0);
+    for (const i of [9, 27]) { const p = way[i], q = way[i + 1]; b.at(mul(move(p[0], 0, p[1]), turn("y", Math.atan2(q[0] - p[0], q[1] - p[1]))), () => { for (const s of [-1, 1]) b.box(0, s * .535, 0, .15, .07, .13, C.silver, [.1, .2], .02); b.box(-.055, 0, 0, .012, 1.05, .1, C.silver, [.1, .2], 0); }); }
+    b.box(.725, 0, -.36, .2, 1.2, .06, C.black, RUBBER, .02);
+  });
 }
 
 // What stands on the desk before the tower. The keyboard's strip is a sheet of 6 rows by 21 places (rig-lights.js lays the device's own keys on it); the mouse's is the wheel, the logo and 8 places down each side.
@@ -449,6 +455,7 @@ float shade(){vec3 s=S.xyz*.5+.5;if(s.x<0.||s.x>1.||s.y<0.||s.y>1.||s.z>1.)retur
 void main(){int k=int(T.z+.5);if(k==5){o=vec4(0.,0.,0.,lift*pow(max(0.,1.-length(U-.5)*2.),1.7));return;}
  vec3 V=normalize(eye-W),n=normalize(N);if(dot(n,V)<0.)n=-n;vec3 b=B;float me=T.x,g=T.y;vec3 em=vec3(0.);
  if(k==1){vec3 s=texture(strip,U).rgb;em=s*s*1.15;b=vec3(.12);}
+ if(k==9){vec3 s=texture(strip,U).rgb;em=s*s*(.12+.62*max(dot(n,V),0.));b=vec3(.04);}
  if(k==2){vec4 t=texture(decal,U);b=mix(b,t.rgb*t.rgb,t.a);if(me>.9)me=mix(me,.1,t.a);}
  if(k==3)em=b*1.6;
  if(k==4){vec3 t=texture(decal,U).rgb;em=t*t*1.25;}
@@ -541,7 +548,7 @@ export function model3d(host, kind, { name = "", socket = "AM4", ram = "", color
     for (let lane = 0; lane < (rig ? LANES : 1); lane++) {
       const own = colors?.(lane, seconds)?.map((hex) => /^#[0-9a-f]{6}$/i.test(hex) ? [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) : null);
       for (let j = 0; j < 128; j++) { const q = j / 128, w = .5 + .5 * Math.sin(q * TAU + t * .0007), h = ((q * .35 + t * .00006) % 1) * 360;
-        const c = own?.[Math.floor(q * own.length)] || (kind === "laptop" ? [0, 0, 0] : face3 ? [255, 176 + 44 * w, 40 + 110 * w] : [hue(h, 0), hue(h, 8), hue(h, 4)]);
+        const c = own?.[Math.floor(q * own.length)] || (kind === "pc" && lane === LANE.cable ? [0, 8, 4].map((n) => hue((q * 300 + t * .03) % 360, n)) : kind === "laptop" ? [0, 0, 0] : face3 ? [255, 176 + 44 * w, 40 + 110 * w] : [hue(h, 0), hue(h, 8), hue(h, 4)]);
         pixels.set([...c, 255], (lane * 128 + j) * 4); }
     }
   }
@@ -574,7 +581,7 @@ export function model3d(host, kind, { name = "", socket = "AM4", ram = "", color
     for (let i = 0; i < mesh.solid * FLOATS; i += FLOATS * 3) {
       const n = dir(R, [d[i + 3], d[i + 4], d[i + 5]]); if (n[2] < 0) continue;
       const pts = [0, 1, 2].map((k) => { const j = i + k * FLOATS, q = apply(R, [d[j], d[j + 1], d[j + 2]]), s = apply4(PV, q); return [(s[0] / s[3] + 1) * w / 2, (1 - s[1] / s[3]) * h / 2, q[2]]; }), l = .35 + .65 * Math.max(0, n[0] * KEY[0] + n[1] * KEY[1] + n[2] * KEY[2]);
-      faces.push([pts[0][2] + pts[1][2] + pts[2][2], pts, `rgb(${[6, 7, 8].map((k) => d[i + 11] === 1 ? pixels[(Math.floor(d[i + 14] * LANES) * 128 + Math.floor(d[i + 13] * 128)) * 4 + k - 6] : Math.round(255 * Math.min(1, d[i + k] ** .4545 * l))).join()})`]); }
+      faces.push([pts[0][2] + pts[1][2] + pts[2][2], pts, `rgb(${[6, 7, 8].map((k) => d[i + 11] === 1 || d[i + 11] === 9 ? pixels[(Math.floor(d[i + 14] * LANES) * 128 + Math.floor(d[i + 13] * 128)) * 4 + k - 6] : Math.round(255 * Math.min(1, d[i + k] ** .4545 * l))).join()})`]); }
     for (const [, p, c] of faces.sort((x, y) => x[0] - y[0])) { g.fillStyle = g.strokeStyle = c; g.beginPath(); p.forEach((q) => g.lineTo(q[0], q[1])); g.closePath(); g.fill(); g.stroke(); }
   }
   // where a part stands on the picture, in shares of its width and height

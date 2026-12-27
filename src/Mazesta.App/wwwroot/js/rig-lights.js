@@ -41,11 +41,12 @@ export function rigLights(devices, over = null, laptop = false) {
   const board = of("Motherboard")[0], ram = of("Memory"), coolers = of("Cooler");
   const heads = parts.filter((p) => p.d.kind === "Motherboard").flatMap((p) => p.spans.filter((s) => isFan(p.d, s.z)).map((s) => ({ p, spans: [s] })));
   const fans = heads.length ? heads : [...coolers.slice(1), ...of("Case")].map(whole);   // a fan hub is listed as a cooler
-  const lanes = [];
+  const lanes = [], cable = parts.find((p) => /strimer|24.?pin/i.test(p.d.name || ""));
   if (!laptop) {
   lanes[LANE.board] = board && { p: board, spans: board.spans.filter((s) => !s.z.resizable) };
   for (let i = 0; i < 4; i++) lanes[LANE.ram + i] = whole(ram.length === 1 ? ram[0] : ram[i]);   // one entry for the memory is the whole kit
   lanes[LANE.cpu] = whole(coolers[0]); lanes[LANE.gpu] = whole(of("Graphics")[0]);
+  lanes[LANE.cable] = whole(cable);
   for (let i = 0; i < 3; i++) lanes[LANE.fans + i] = fans[i % (fans.length || 1)];
   }
   const kb = of("Keyboard").find((p) => !laptop || p.d.builtIn), ms = of("Mouse")[0];
@@ -53,7 +54,11 @@ export function rigLights(devices, over = null, laptop = false) {
   if (ms) lanes[LANE.mouse] = { ...whole(ms), lay: mouseSpots(ms.d.leds) };
   const shown = lanes.filter(Boolean).flatMap((l) => l.spans.map((s) => s.z));
   const keys = new Set(lanes.filter(Boolean).map((l) => l.p).filter((p) => p.spans.every((s) => shown.includes(s.z))).map((p) => p.d.key));   // a board with a strip on a header is not
+  // A lead that does not name itself plays with a loose strip (a lead with lights on a header is one), else with the board it is plugged into; put in after the keys, so that strip keeps its own drawing.
+  const strip = of("Strip")[0], header = parts.filter((p) => p.d.kind === "Motherboard").flatMap((p) => p.spans.filter((s) => s.z.resizable && !isFan(p.d, s.z)).map((s) => ({ p, spans: [s] })))[0];
+  if (!laptop) lanes[LANE.cable] ||= whole(strip) || header || (lanes[LANE.board]?.spans.length ? lanes[LANE.board] : null);
   return Object.assign((lane, seconds) => {
+    if (lane === LANE.cable && !lanes[lane]) return null;   // nothing to follow: the model's own run of hues
     const on = lanes[lane], look = on && (over || on.p.d.shown); if (!on?.spans.length) return ["#000000"];
     if (look && on.p.when !== seconds) { on.p.when = seconds; on.p.out = frame(look, seconds, on.p.spans, on.p.d.leds); }
     const all = look ? on.p.out : on.p.d.colors; if (on.lay) return on.lay.map((i) => all[i] || "#000000");
