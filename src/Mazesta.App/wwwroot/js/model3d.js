@@ -284,8 +284,9 @@ function modem(b) {
   });
 }
 // The pump of a liquid cooler: a block with a lit rim round its screen, as long as the cooler's own screen is to its width.
+const pumpFace = (aspect) => { const h = Math.min(1.36, 1.2 / aspect); return [h * aspect, h]; };   // the screen's width and height
 function pump(b, aspect) {
-  const w = Math.min(1.46, 1.46 * aspect), h = Math.min(1.46, 1.46 / aspect), rim = rounded(w + .2, h + .2, .14), len = rim.map((p, i) => Math.hypot(...sub(rim[(i + 1) % rim.length], p))), all = len.reduce((p, q) => p + q, 0), n = 64;
+  const [w, h] = pumpFace(aspect), rim = rounded(w + .2, h + .2, .14), len = rim.map((p, i) => Math.hypot(...sub(rim[(i + 1) % rim.length], p))), all = len.reduce((p, q) => p + q, 0), n = 64;
   b.box(0, 0, .22, 1, 1, .2, C.copper, [1, .24]); b.slab(rounded(w + .06, h + .06, .12), .5, .44, C.ink, [.3, .4]); b.slab(rounded(w + .24, h + .24, .16), .8, .2, C.dark, [.9, .34]);
   for (let j = 0; j < n; j++) { let at = (j + .5) / n * all, i = 0; while (at > len[i]) at -= len[i++]; const p = rim[i], q = rim[(i + 1) % rim.length], k = at / len[i]; b.at(mul(move(p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k, .905), turn("z", Math.atan2(q[1] - p[1], q[0] - p[0]))), () => b.glow(j, n, 0, 0, 0, all / n, .04, .02)); }
   b.slab(rounded(w + .13, h + .13, .11), .91, .03, C.black, [0, .12]); b.print(0, 0, .93, w, h, [0, 0, 1, 1], C.black, [0, .14], 6);
@@ -320,7 +321,7 @@ function tower(b, sticks, aspect) {
   const rx = -.55, ry = top - .25, tank = rx + 2.45; b.lane = LANE.cpu;
   b.part("cpu", () => b.at(mul(pcb, move(-.45, 1.06, 0)), () => pump(b, aspect)));
   b.part("radiator", () => b.at(mul(move(rx, ry, -.05), turn("x", Math.PI / 2)), () => radiator(b)));
-  for (const s of [-1, 1]) { const x = -.98, y = by + 1.06 + s * .2, z = s * .3 - .05; b.tube(smooth([[x, y, -.72], [x + .26, y, -.66], [x + .75, y + .16, -.24 + s * .1], [tank - 1.05, y + .5, .05 + s * .16], [tank - .28, ry - .95, z], [tank, ry - .5, z], [tank, ry - .3, z]]), .085, C.ink, [.05, .62], 12); }
+  for (const s of [-1, 1]) { const x = -1.57 + pumpFace(aspect)[0] / 2, y = by + 1.06 + s * .2, z = s * .3 - .05; b.tube(smooth([[x, y, -.72], [x + .26, y, -.66], [x + .75, y + .16, -.24 + s * .1], [tank - 1.05, y + .5, .05 + s * .16], [tank - .28, ry - .95, z], [tank, ry - .5, z], [tank, ry - .3, z]]), .085, C.ink, [.05, .62], 12); }
   b.part("storage", () => b.at(mul(pcb, mul(move(-.45, -.1, .2), mul(turn("z", Math.PI / 2), size(.5)))), () => m2(b)));
   b.lane = LANE.gpu; b.part("gpu", () => b.at(mul(move(-1.02, y0 + 1.62, .42), size(.66)), () => gpu(b, { low: true })));
   b.lane = LANE.fans; b.part("fans", () => { for (const y of [1.98, .43, -1.12]) b.at(move(2.12, y, -D / 2 + .2), () => { caseFan(b, { r: .68, reverse: true }); b.lane++; }); });
@@ -486,7 +487,7 @@ export function model3d(host, kind, { name = "", socket = "AM4", ram = "", color
     const b = builder();
     if (kind === "gpu") gpu(b);
     else if (kind === "ram") { const pos = Array.from({ length: sticks }, (_, i) => i + (i >= 2 ? .7 : 0)), mid = pos.at(-1) / 2; for (const p of pos) b.at(move((p - mid) * .42, (p - mid) * -.1, (mid - p) * .92), () => ramStick(b)); }
-    else if (kind === "fan") caseFan(b); else if (kind === "cpu") cpu(b, socket); else if (kind === "aio") { pump(b, aspect()); const w = Math.min(1.46, 1.46 * aspect()) / 2; for (const s of [-1, 1]) b.tube(smooth([[w + .1, s * .2, .5], [w + .4, s * .2, .5], [w + .75, .25 + s * .16, .42], [w + .95, .75 + s * .06, .3], [w + 1 + s * -.03, 1.25, .2 + s * .1]], 10), .085, C.ink, [.05, .62], 16); } else if (kind === "modem") modem(b); 
+    else if (kind === "fan") caseFan(b); else if (kind === "cpu") cpu(b, socket); else if (kind === "aio") { pump(b, aspect()); const w = pumpFace(aspect())[0] / 2; for (const s of [-1, 1]) b.tube(smooth([[w + .1, s * .2, .5], [w + .4, s * .2, .5], [w + .75, .25 + s * .16, .42], [w + .95, .75 + s * .06, .3], [w + 1 + s * -.03, 1.25, .2 + s * .1]], 10), .085, C.ink, [.05, .62], 16); } else if (kind === "modem") modem(b); 
     else if (kind === "pc") { tower(b, sticks, aspect());
       if (desk.includes("keyboard")) b.part("keyboard", () => b.at(mul(move(-.62, -3.11, 1.72), size(.94)), () => keyboard(b)));
       if (desk.includes("mouse")) b.part("mouse", () => b.at(mul(move(2.4, -3.11, 2.35), turn("y", -.12)), () => mouse(b))); }
