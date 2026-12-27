@@ -24,5 +24,6 @@ public sealed class FailureAdviceTests
     {
         Assert.Equal(FailureKind.Unknown, FailureAdvice.Classify("storage.smart", "The test itself failed (InvalidOperationException: x)", crashed: true));
         Assert.Equal(FailureKind.GpuDriver, FailureAdvice.Classify("gpu.steady", "DXGI_ERROR_DEVICE_REMOVED", crashed: true));
+        Assert.Equal(FailureKind.Gpu, FailureAdvice.Classify("gpu.steady", "Module: [Vortice.Direct3D12]", crashed: true));   // the error text itself names the card's side
     }
 }

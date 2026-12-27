@@ -14,8 +14,8 @@ public static class FailureAdvice
         string part = testId.Split('.') is { Length: > 1 } p ? (p[0] == "bench" ? p[1] : p[0]) : testId;
         if (Has("device instance has been suspended", "GetDeviceRemovedReason", "DXGI_ERROR_DEVICE", "device removed", "device lost", "No DirectX 12 hardware GPU", "driver was reset", "0x887A0005", "0x887A0006", "0x887A0007", "0x887A0020", "TDR"))
             return FailureKind.GpuDriver;
-        if (crashed) return FailureKind.Unknown;   // the test itself broke: nothing is known about the part, so its advice is not given
         if (part is "gpu" or "power" && Has("DirectX", "D3D", "DXGI", "Direct3D", "shader", "VRAM", "adapter")) return FailureKind.Gpu;
+        if (crashed) return FailureKind.Unknown;   // the test itself broke and its error names nothing: the advice of its part would blame the part
         return part switch
         {
             "gpu" => FailureKind.Gpu, "memory" => FailureKind.Memory, "storage" => FailureKind.Storage, "network" => FailureKind.Network, "cpu" => FailureKind.Cpu, "windows" => FailureKind.Windows,
