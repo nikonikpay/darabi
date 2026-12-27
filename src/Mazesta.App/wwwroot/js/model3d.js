@@ -323,16 +323,16 @@ function rear(b, W, D, y0, top) {
     b.box(.42, -1.23, .058, .72, 1.66, .02, C.black, PLASTIC, 0); b.box(.42, -1.23, .068, .64, 1.58, .02, C.silver, [1, .3], .008); b.screw(.42, -.5, .085, .042);
     for (let i = 0; i < 4; i++) { const y = -.76 - i * .3; b.box(.27, y, .08, .13, .25, .02, C.steel, METAL, .006); b.box(.27, y, .09, .09, .2, .01, C.black, PLASTIC, 0); } b.mesh(.57, -1.23, .0795, .24, 1.3, C.silver, .08); b.box(.57, -1.23, .0785, .24, 1.3, .001, C.black, RUBBER, 0);
     // the power supply
-    b.at(move(0, y0 + .43, .05), () => { b.box(0, 0, 0, 2.3, .7, .03, C.black, RUBBER, .01); b.mesh(0, 0, .02, 2.24, .64, C.mid, .085); for (const x of [-1, 1]) for (const y of [-1, 1]) b.screw(x * 1.08, y * .28, .035, .045);
-      b.box(-.62, .02, .04, .5, .36, .06, C.ink, PLASTIC, .015); b.box(-.62, .02, .068, .36, .24, .01, 0x050608, PLASTIC, 0); for (const [x, y] of [[-.09, -.03], [.09, -.03], [0, .05]]) b.box(-.62 + x, .02 + y, .076, .022, .07, .02, C.steel, METAL, 0);
-      b.box(-.2, .02, .04, .17, .27, .06, C.ink, PLASTIC, .015); b.box(-.2, .02, .075, .11, .19, .03, C.dark, PLASTIC, .012); b.box(-.2, .065, .091, .012, .05, .004, C.white, PLASTIC, 0); });
+    b.at(move(0, y0 + .69, .05), () => { b.box(0, 0, 0, 2.2, 1.24, .03, C.black, RUBBER, .01); b.mesh(0, 0, .02, 2.14, 1.18, C.mid, .085); for (const x of [-1, 1]) for (const y of [-1, 1]) b.screw(x * 1.02, y * .54, .035, .05);
+      b.at(mul(move(-.1, .2, 0), size(1.15)), () => { b.box(-.62, .02, .04, .5, .36, .06, C.ink, PLASTIC, .015); b.box(-.62, .02, .068, .36, .24, .01, 0x050608, PLASTIC, 0); for (const [x, y] of [[-.09, -.03], [.09, -.03], [0, .05]]) b.box(-.62 + x, .02 + y, .076, .022, .07, .02, C.steel, METAL, 0);
+      b.box(-.2, .02, .04, .17, .27, .06, C.ink, PLASTIC, .015); b.box(-.2, .02, .075, .11, .19, .03, C.dark, PLASTIC, .012); b.box(-.2, .065, .091, .012, .05, .004, C.white, PLASTIC, 0); }); });
   });
 }
-// The front of the case under its glass: the power button in its lit ring, reset, two USB sockets, sound and the drive's lamp.
+// The front of the case under its glass: the power button in its lit ring (it turns the drawing off and on, see model3d), reset, two USB sockets, sound and the drive's lamp.
 function front(b, W, D, y0) {
-  b.at(mul(move(W / 2, y0 + .43, 0), turn("y", Math.PI / 2)), () => {
-    b.box(0, 0, 0, D, .86, .12, C.dark, [.9, .4], .03);
-    b.as(3, () => b.ring(.86, 0, .062, .155, .185, .02, 0xffd533, PLASTIC, 40)); b.cyl(.86, 0, .07, .15, .04, C.steel, [1, .3], 36); b.as(3, () => b.ring(.86, 0, .092, .035, .05, .004, 0xf3f0e4, PLASTIC, 24)); b.lamp(.86, .045, .093, .013, .05, .006, 0xf3f0e4);
+  b.at(mul(move(W / 2, y0 + .69, 0), mul(turn("y", Math.PI / 2), size(1.15))), () => {
+    b.box(0, 0, 0, D / 1.15, 1.18, .104, C.dark, [.9, .4], .03);
+    b.part("power", () => { b.as(3, () => b.ring(.86, 0, .062, .155, .185, .02, 0xffd533, PLASTIC, 40)); b.cyl(.86, 0, .07, .15, .04, C.steel, [1, .3], 36); b.as(3, () => b.ring(.86, 0, .092, .035, .05, .004, 0xf3f0e4, PLASTIC, 24)); b.lamp(.86, .045, .093, .013, .05, .006, 0xf3f0e4); });
     b.cyl(.5, 0, .068, .075, .03, C.steel, [1, .34], 28); b.cyl(.5, 0, .084, .025, .004, C.black, PLASTIC, 16);
     for (const x of [.13, -.3]) { b.box(x, 0, .062, .34, .16, .02, C.steel, METAL, .01); b.box(x, 0, .068, .29, .11, .02, C.black, PLASTIC, 0); b.box(x, .02, .074, .24, .04, .012, 0x2a6fd0, PLASTIC, 0); }
     b.ring(-.65, 0, .065, .045, .075, .02, C.steel, METAL, 24); b.cyl(-.65, 0, .06, .046, .012, C.black, PLASTIC, 16); b.lamp(-.9, 0, .064, .05, .05, .01, 0x59f0a0);
@@ -340,7 +340,7 @@ function front(b, W, D, y0) {
 }
 // The open tower of the home page: every part it names can be picked. aspect: the pump's screen, width to height.
 function tower(b, sticks, aspect) {
-  const W = 6.5, D = 2.7, y0 = -2.85, top = 3.5, H = top - y0, cy = (top + y0) / 2, plate = (x0, x1, lo, hi) => b.box((x0 + x1) / 2, (lo + hi) / 2, -D / 2, x1 - x0, hi - lo, .07, 0x343a42, [.5, .45], .02);
+  const W = 6.5, D = 2.7, y0 = -3.4, top = 3.5, H = top - y0, cy = (top + y0) / 2, plate = (x0, x1, lo, hi) => b.box((x0 + x1) / 2, (lo + hi) / 2, -D / 2, x1 - x0, hi - lo, .07, 0x343a42, [.5, .45], .02);
   // the back: solid behind the board, an open mesh behind the three fans that draw air through it
   const net = { x0: 1.3, x1: 2.94, lo: -1.92, hi: 2.78 }; plate(-W / 2, net.x0, y0, top); plate(net.x1, W / 2, y0, top); plate(net.x0, net.x1, y0, net.lo); plate(net.x0, net.x1, net.hi, top);
   for (let i = 1; i < 15; i++) b.box(net.x0 + i * (net.x1 - net.x0) / 15, (net.lo + net.hi) / 2, -D / 2, .024, net.hi - net.lo, .03, C.dark, [.8, .4], 0);
@@ -351,10 +351,10 @@ function tower(b, sticks, aspect) {
   for (let i = 0; i < 48; i++) b.box(-3.06 + i * .13, top, 0, .045, .06, D - .5, C.dark, [.8, .4], 0);
   for (const x of [-1, 1]) for (const z of [-1, 1]) { b.box(x * (W / 2 - .04), cy, z * (D / 2 - .05), .14, H, .14, C.dark, [.9, .36], .03); b.at(mul(move(x * 2.6, y0 - .16, z * .95), turn("x", Math.PI / 2)), () => b.cyl(0, 0, 0, .2, .2, C.black, RUBBER, 24)); }
   // the cover over the power supply: closed at the front of the case, open to the air under the graphics card, on its top and on its side; so is the floor
-  const cover = y0 + .42, vx = -.98, vw = 4.3, skin = (T, w, h) => b.at(T, () => { for (const k of [-1, 1]) { b.box(0, k * (h / 2 - .05), 0, w, .1, .05, 0x23282e, [.5, .46], .01); b.box(k * (w / 2 - .05), 0, 0, .1, h, .05, 0x23282e, [.5, .46], .01); } b.mesh(0, 0, .01, w - .16, h - .16, 0x474e57); });
-  b.box(vx, cover, -.02, vw - .06, .66, D - .34, 0x050608, RUBBER, 0); b.box(2.165, cover, -.02, 1.99, .74, D - .22, 0x23282e, [.5, .46], .04);
-  skin(move(vx, cover, D / 2 - .15), vw, .74); skin(mul(move(vx, cover + .35, -.02), turn("x", -Math.PI / 2)), vw, D - .22); skin(mul(move(0, y0 - .07, 0), turn("x", Math.PI / 2)), 4.6, 2.1);
-  for (let i = 0; i < 5; i++) b.at(mul(move(1.9 + i * .13, cover, D / 2 - .125), turn("z", -.35)), () => b.box(0, 0, 0, .05, .42, .012, i ? C.black : C.yellow, PLASTIC, 0));
+  const ch = 1.29, cover = y0 + .05 + ch / 2, vx = -.98, vw = 4.3, skin = (T, w, h) => b.at(T, () => { for (const k of [-1, 1]) { b.box(0, k * (h / 2 - .05), 0, w, .1, .05, 0x23282e, [.5, .46], .01); b.box(k * (w / 2 - .05), 0, 0, .1, h, .05, 0x23282e, [.5, .46], .01); } b.mesh(0, 0, .01, w - .16, h - .16, 0x474e57); });
+  b.box(vx, cover, -.02, vw - .06, ch - .08, D - .34, 0x050608, RUBBER, 0); b.box(2.165, cover, -.02, 1.99, ch, D - .22, 0x23282e, [.5, .46], .04);
+  skin(move(vx, cover, D / 2 - .15), vw, ch); skin(mul(move(vx, cover + ch / 2 - .02, -.02), turn("x", -Math.PI / 2)), vw, D - .22); skin(mul(move(0, y0 - .07, 0), turn("x", Math.PI / 2)), 4.6, 2.1);
+  for (let i = 0; i < 5; i++) b.at(mul(move(1.9 + i * .14, cover, D / 2 - .125), turn("z", -.35)), () => b.box(0, 0, 0, .05, .7, .012, i ? C.black : C.yellow, PLASTIC, 0));
   const by = .47, pcb = move(-1.12, by, -D / 2 + .13);
   b.part("board", () => b.at(mul(pcb, size(1.08)), () => board(b, { low: true })));
   const filled = (i) => sticks >= 4 || (sticks === 3 ? i < 3 : sticks === 2 ? i % 2 === 1 : i === 1);
@@ -365,7 +365,7 @@ function tower(b, sticks, aspect) {
   b.lane = LANE.radiator; b.part("radiator", () => b.at(mul(move(rx, ry, -.05), turn("x", Math.PI / 2)), () => radiator(b)));
   for (const s of [-1, 1]) { const x = -1.57 + pumpFace(aspect)[0] / 2, y = by + 1.06 + s * .2, z = s * .3 - .05; b.tube(smooth([[x, y, -.72], [x + .26, y, -.66], [x + .75, y + .16, -.24 + s * .1], [tank - 1.05, y + .5, .05 + s * .16], [tank - .28, ry - .95, z], [tank, ry - .5, z], [tank, ry - .3, z]]), .085, C.ink, [.05, .62], 12); }
   b.part("storage", () => b.at(mul(pcb, mul(move(-.45, -.1, .2), mul(turn("z", Math.PI / 2), size(.5)))), () => m2(b)));
-  b.lane = LANE.gpu; b.part("gpu", () => b.at(mul(move(-1.02, y0 + 1.62, .42), size(.66)), () => gpu(b, { low: true })));
+  b.lane = LANE.gpu; b.part("gpu", () => b.at(mul(move(-1.02, -1.23, .42), size(.66)), () => gpu(b, { low: true })));
   b.lane = LANE.fans; b.part("fans", () => { for (const y of [1.98, .43, -1.12]) b.at(move(2.12, y, -D / 2 + .2), () => { caseFan(b, { r: .68, reverse: true }); b.lane++; }); });
   // the board's 24-pin lead: a plug, a band of light guides that bends out over the board's edge and goes back through the plate before the fans, and the clips that hold it
   b.lane = LANE.cable; b.part("cable", () => b.at(move(.543, by + .778, -.92), () => {
@@ -487,7 +487,7 @@ in vec3 p,n,c;in vec4 m;in vec2 uv;uniform mat4 R,P,L;uniform vec3 ro,ra;uniform
 vec3 spin(vec3 v){float k=cos(rt),s=sin(rt);return v*k+cross(ra,v)*s+ra*dot(ra,v)*(1.-k);}
 void main(){vec3 q=p,w=n;if(rt!=0.){q=spin(p-ro)+ro;w=spin(n);}O=p;W=(R*vec4(q,1.)).xyz;N=mat3(R)*w;B=c;T=m;U=uv;S=L*vec4(W,1.);gl_Position=P*vec4(W,1.);}`;
 const FS = `#version 300 es
-precision highp float;precision highp sampler2DShadow;in vec3 W,N,B,O;in vec4 T,S;in vec2 U;uniform sampler2D decal,strip,live;uniform sampler2DShadow sh;uniform vec3 eye,key;uniform float hot,lift;uniform vec2 px;out vec4 o;
+precision highp float;precision highp sampler2DShadow;in vec3 W,N,B,O;in vec4 T,S;in vec2 U;uniform sampler2D decal,strip,live;uniform sampler2DShadow sh;uniform vec3 eye,key;uniform float hot,lift,on;uniform vec2 px;out vec4 o;
 float bx(float x,float w,float e){return smoothstep(w+e,w-e,abs(x));}
 vec3 env(vec3 r,float g){float e=mix(.05,.7,g);vec3 c=mix(vec3(.05,.047,.045),vec3(.30,.31,.33),smoothstep(-.7,1.,r.y));
  float f=max(dot(r,normalize(vec3(-.45,.75,.5))),0.);c+=vec3(3.1,3.0,2.85)*bx(dot(r,vec3(.82,.45,.06)),.42,e)*bx(dot(r,normalize(vec3(-.2,-.45,.8))),.34,e)*smoothstep(0.,.35,f)/(1.+g*1.4);
@@ -501,8 +501,8 @@ void main(){int k=int(T.z+.5);if(k==5){o=vec4(0.,0.,0.,lift*pow(max(0.,1.-length
  if(k==1){vec3 s=texture(strip,U).rgb;em=s*s*1.15;b=vec3(.12);}
  if(k==9){vec3 s=texture(strip,U).rgb;em=s*s*(.12+.62*max(dot(n,V),0.));b=vec3(.04);}
  if(k==2){vec4 t=texture(decal,U);b=mix(b,t.rgb*t.rgb,t.a);if(me>.9)me=mix(me,.1,t.a);}
- if(k==3)em=b*1.6;
- if(k==4){vec3 t=texture(decal,U).rgb;em=t*t*1.25;}
+ if(k==3)em=b*1.6*on;
+ if(k==4){vec3 t=texture(decal,U).rgb;em=t*t*1.25*on;}
  if(k==7){float q=hash(vec2(floor(O.y*90.),floor(O.z*90.)));g=clamp(g+(q-.5)*.12,.1,1.);b*=.95+.1*q;}
  if(k==8){float q=atan(U.y,U.x)+.5*eye.x+W.x*.12,z=pow(abs(cos(q-.9)),18.)+.7*pow(abs(cos(q+.55)),40.);b*=.3+.75*z;b*=.96+.04*sin(length(U)*170.);}
  g=clamp(g,.06,1.);float nv=max(dot(n,V),.001),nl=max(dot(n,key),0.),s=nl>0.?shade():0.;vec3 H=normalize(V+key);float nh=max(dot(n,H),0.),vh=max(dot(V,H),0.),a=g*g,a2=a*a,d=nh*nh*(a2-1.)+1.;
@@ -512,7 +512,7 @@ void main(){int k=int(T.z+.5);if(k==5){o=vec4(0.,0.,0.,lift*pow(max(0.,1.-length
  float occ=.62+.38*s;col+=env(reflect(-V,n),g)*(f0*ab.x+ab.y)*occ;col+=b*(1.-me)*(mix(vec3(.16,.155,.15),vec3(.46,.47,.5),n.y*.5+.5)+.12*max(n.z,0.))*occ;
  col=col*1.5+em;if(hot>0.&&abs(T.w-hot)<.5)col=col*1.35+vec3(1.,.72,.1)*(.05+.5*pow(1.-nv,2.));
  col=col*(2.51*col+.03)/(col*(2.43*col+.59)+.14);o=vec4(pow(clamp(col,0.,1.),vec3(1./2.2)),1.);
- if(k==6)o.rgb=min(texture(live,U).rgb*.97+env(reflect(-V,n),.12)*.03,1.);}`;
+ if(k==6)o.rgb=min(texture(live,U).rgb*.97*on+env(reflect(-V,n),.12)*.03,1.);}`;
 const DEPTH = `#version 300 es
 precision mediump float;void main(){}`;
 
@@ -527,7 +527,7 @@ export function model3d(host, kind, { name = "", socket = "AM4", ram = "", color
   const gl = canvas.getContext("webgl2", { antialias: true, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true, failIfMajorPerformanceCaveat: true });
   const still = !gl || matchMedia("(prefers-reduced-motion: reduce)").matches || "still" in doc.documentElement.dataset;
   const REST = { modem: [-.42, .5], drive: [-.36, .3], pc: [-.2, -.05], laptop: [-.34, .5], ram: [-.4, .3] }[kind] || [-.36, .32], rig = kind === "pc" || kind === "laptop", face3 = kind === "pc" || kind === "aio", SWING = rig ? .13 : .42, FOV = .46, SH = 1024, KEY = unit(kind === "pc" ? [-.36, .42, .86] : [-.42, .78, .62]);   // into the open case from the front, under its roof
-  let [a, tilt] = REST, zoom = 1, grab = false, dragged = false, stopped = false, seen = false, visible = true, hot = 0, frame = 0, timer = 0, sticks = Math.min(4, modules || 2), desk = "", mesh, dist, fitted = 0, R, PV, prog, dprog, vao, vbo, tex, strip, live, shown = 0, shadowTex, fbo, U, DU;
+  let [a, tilt] = REST, zoom = 1, grab = false, dragged = false, stopped = false, seen = false, visible = true, hot = 0, off = false, power = 1, turned = 0, last = 0, frame = 0, timer = 0, sticks = Math.min(4, modules || 2), desk = "", mesh, dist, fitted = 0, R, PV, prog, dprog, vao, vbo, tex, strip, live, shown = 0, shadowTex, fbo, U, DU;
 
   const aspect = () => face.canvas.width / face.canvas.height;
   function build() {
@@ -540,8 +540,8 @@ export function model3d(host, kind, { name = "", socket = "AM4", ram = "", color
     else if (kind === "ram") { const pos = Array.from({ length: sticks }, (_, i) => i + (i >= 2 ? .7 : 0)), mid = pos.at(-1) / 2; for (const p of pos) b.at(move((p - mid) * .42, (p - mid) * -.1, (mid - p) * .92), () => ramStick(b)); }
     else if (kind === "fan") caseFan(b); else if (kind === "cpu") cpu(b, socket); else if (kind === "aio") { pump(b, aspect()); const w = pumpFace(aspect())[0] / 2; for (const s of [-1, 1]) b.tube(smooth([[w + .1, s * .2, .5], [w + .4, s * .2, .5], [w + .75, .25 + s * .16, .42], [w + .95, .75 + s * .06, .3], [w + 1 + s * -.03, 1.25, .2 + s * .1]], 10), .085, C.ink, [.05, .62], 16); } else if (kind === "modem") modem(b); 
     else if (kind === "pc") { tower(b, sticks, aspect());
-      if (desk.includes("keyboard")) b.part("keyboard", () => b.at(mul(move(-.62, -3.11, 2.2), size(.94)), () => keyboard(b)));
-      if (desk.includes("mouse")) b.part("mouse", () => b.at(mul(move(2.4, -3.11, 2.8), turn("y", -.12)), () => mouse(b))); }
+      if (desk.includes("keyboard")) b.part("keyboard", () => b.at(mul(move(-.62, -3.66, 2.2), size(.94)), () => keyboard(b)));
+      if (desk.includes("mouse")) b.part("mouse", () => b.at(mul(move(2.4, -3.66, 2.8), turn("y", -.12)), () => mouse(b))); }
     else if (kind === "laptop") { laptop(b, desk.includes("bar")); if (desk.includes("mouse")) b.part("mouse", () => b.at(mul(move(3.7, -.17, .5), turn("y", -.12)), () => mouse(b))); }
     else if (kind === "drive") { b.at(mul(move(-.75, 0, 0), turn("y", .1)), () => hdd(b)); b.at(mul(move(1.35, -.02, .35), turn("y", -.12)), () => m2(b)); }
     else board(b);
@@ -595,13 +595,15 @@ export function model3d(host, kind, { name = "", socket = "AM4", ram = "", color
         const at = Math.max(0, q * own?.length - .5), l = own?.[Math.floor(at)], m = own?.[Math.ceil(at)] || l;
         const c = (kind === "pc" && lane === LANE.cable ? l?.map((v, k) => v + (m[k] - v) * (at % 1)) : own?.[Math.floor(q * own.length)])   // light guides run one colour into the next
           || (kind === "pc" && (lane === LANE.cable || lane === LANE.radiator) ? [0, 8, 4].map((n) => hue((q * 300 + t * .03) % 360, n)) : kind === "laptop" ? [0, 0, 0] : face3 ? [255, 176 + 44 * w, 40 + 110 * w] : [hue(h, 0), hue(h, 8), hue(h, 4)]);
-        pixels.set([...c, 255], (lane * 128 + j) * 4); }
+        pixels.set([...c.map((v) => v * power), 255], (lane * 128 + j) * 4); }
     }
   }
   function draw(now = performance.now()) {
     const q = Math.min(2, Math.max(1.5, devicePixelRatio || 1)), w = Math.round(canvas.clientWidth * q), h = Math.round(canvas.clientHeight * q); if (!w || !h || stopped) return;
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     const asp = w / h; if (fitted !== asp) { fitted = asp; dist = fit(asp); }
+    const dt = Math.max(0, Math.min(100, now - last)) / 1000; last = now;   // the power button: the lights fade and the fans run down
+    power = still ? +!off : Math.max(0, Math.min(1, power + (off ? -dt : dt) / 1.2)); if (!still) turned = (turned + dt * power) % 1e4;
     const t = still ? 0 : now, D = dist / zoom, r = mesh.radius, f = 1 / Math.tan(FOV / 2), near = Math.max(.1, D - r * 1.4), far = D + r * 1.6;
     R = view(a + (grab || still ? 0 : SWING * Math.sin(t * .00045)), tilt);
     PV = mul([f / asp, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, 2 * far * near / (near - far), 0], move(0, 0, -D));
@@ -610,12 +612,12 @@ export function model3d(host, kind, { name = "", socket = "AM4", ram = "", color
     // the key light's own view, looking down KEY at the middle
     const z = KEY, x = unit(cross([0, 1, 0], z)), y = cross(z, x), s = 1 / (r * 1.02), L = [x[0] * s, y[0] * s, -z[0] * s, 0, x[1] * s, y[1] * s, -z[1] * s, 0, x[2] * s, y[2] * s, -z[2] * s, 0, 0, 0, 0, 1];
     const run = (u, from, n, angle) => { gl.uniform1f(u.rt, angle); if (n > 0) gl.drawArrays(gl.TRIANGLES, from, n); };
-    const pass = (u) => { let from = 0; for (const o of mesh.rotors) { run(u, from, o.from - from, 0); gl.uniform3fv(u.ro, o.o); gl.uniform3fv(u.ra, o.ax); run(u, o.from, o.count, (t * .001 * o.speed) % TAU || .001); from = o.from + o.count; } run(u, from, mesh.solid - from, 0); };
+    const pass = (u) => { let from = 0; for (const o of mesh.rotors) { run(u, from, o.from - from, 0); gl.uniform3fv(u.ro, o.o); gl.uniform3fv(u.ra, o.ax); run(u, o.from, o.count, (turned * o.speed) % TAU || .001); from = o.from + o.count; } run(u, from, mesh.solid - from, 0); };
     gl.disable(gl.BLEND); gl.useProgram(dprog); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, null); gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, SH, SH); gl.clear(gl.DEPTH_BUFFER_BIT); gl.uniformMatrix4fv(DU.R, false, R); gl.uniformMatrix4fv(DU.P, false, L); gl.uniformMatrix4fv(DU.L, false, L); pass(DU);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.useProgram(prog);
     gl.bindTexture(gl.TEXTURE_2D, shadowTex); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, strip); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 128, LANES, 0, gl.RGBA, gl.UNSIGNED_BYTE, pixels); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
     if (live) { const now = face.paint(still ? 700 : t); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, live); if (now !== shown) { shown = now; gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, face.canvas); gl.generateMipmap(gl.TEXTURE_2D); } gl.activeTexture(gl.TEXTURE0); }
-    gl.uniform1i(U.live, live ? 3 : 0); gl.uniform1i(U.decal, 0); gl.uniform1i(U.strip, 1); gl.uniform1i(U.sh, 2); gl.uniformMatrix4fv(U.R, false, R); gl.uniformMatrix4fv(U.P, false, PV); gl.uniformMatrix4fv(U.L, false, L); gl.uniform3f(U.eye, 0, 0, D); gl.uniform3fv(U.key, KEY); gl.uniform2f(U.px, 1 / SH, 1 / SH); gl.uniform1f(U.hot, hot); gl.uniform1f(U.lift, doc.documentElement.dataset.theme === "light" ? .42 : .62);
+    gl.uniform1i(U.live, live ? 3 : 0); gl.uniform1i(U.decal, 0); gl.uniform1i(U.strip, 1); gl.uniform1i(U.sh, 2); gl.uniformMatrix4fv(U.R, false, R); gl.uniformMatrix4fv(U.P, false, PV); gl.uniformMatrix4fv(U.L, false, L); gl.uniform3f(U.eye, 0, 0, D); gl.uniform3fv(U.key, KEY); gl.uniform2f(U.px, 1 / SH, 1 / SH); gl.uniform1f(U.hot, hot); gl.uniform1f(U.on, power); gl.uniform1f(U.lift, doc.documentElement.dataset.theme === "light" ? .42 : .62);
     pass(U);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); run(U, mesh.solid, 6, 0); gl.depthMask(true);
     onFrame?.(project);
@@ -637,12 +639,12 @@ export function model3d(host, kind, { name = "", socket = "AM4", ram = "", color
     const c = canvas.getBoundingClientRect(), t = Math.tan(FOV / 2), x = (((e.clientX - c.left) / c.width) * 2 - 1) * t * c.width / c.height, y = (1 - ((e.clientY - c.top) / c.height) * 2) * t;
     const inv = unmove(R), from = apply(inv, [0, 0, dist / zoom]), way = dir(inv, [x, y, -1]);
     let best = null, near = 1e9;
-    for (const [name, p] of mesh.parts) { const o = apply(p.inv, from), v = dir(p.inv, way); let t0 = -1e9, t1 = 1e9; for (let k = 0; k < 3; k++) { const i = (p.lo[k] - o[k]) / v[k], j = (p.hi[k] - o[k]) / v[k]; t0 = Math.max(t0, Math.min(i, j)); t1 = Math.min(t1, Math.max(i, j)); } if (t0 > t1) continue; if (name === "board") t0 = 1e8;   // everything else sits on it, so it is picked only where nothing else is
+    for (const [name, p] of mesh.parts) { const o = apply(p.inv, from), v = dir(p.inv, way); let t0 = -1e9, t1 = 1e9; for (let k = 0; k < 3; k++) { const i = (p.lo[k] - o[k]) / v[k], j = (p.hi[k] - o[k]) / v[k]; t0 = Math.max(t0, Math.min(i, j)); t1 = Math.min(t1, Math.max(i, j)); } if (t0 > t1 || name === "power" && v[2] > 0) continue; if (name === "board") t0 = 1e8;   // everything else sits on it, so it is picked only where nothing else is
       if (t0 < near) { near = t0; best = name; } }
     return best;
   }
   const light = (part) => { const id = mesh.parts.get(part)?.id || 0; if (id === hot) return; hot = id; canvas.style.cursor = id ? "pointer" : "grab"; onHover?.(id ? part : null); draw(); };
-  canvas.addEventListener("click", (e) => { if (dragged) return e.stopPropagation(); const p = onPick && under(e); if (p) onPick(p); });
+  canvas.addEventListener("click", (e) => { if (dragged) return e.stopPropagation(); const p = onPick && under(e); if (p === "power") { off = !off; draw(); } else if (p) onPick(p); });
   canvas.onpointerdown = (e) => { dragged = false; grab = true; canvas.setPointerCapture(e.pointerId); };
   canvas.onpointerup = canvas.onpointercancel = () => { if (!dragged) grab = false; };
   canvas.onpointermove = (e) => {
