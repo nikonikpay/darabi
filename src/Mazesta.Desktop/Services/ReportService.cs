@@ -33,13 +33,15 @@ public sealed class ReportService
     /// <summary>Where the PDF printer (WebView2) keeps its profile - inside the portable Data folder.</summary>
     public string BrowserDataDir { get; }
     public event Action<StoredReport>? ReportCreated;
+    /// <summary>The report of the test session that ended last, still being written until the task completes. Null from a session's start until its end.</summary>
+    public Task<StoredReport?>? LastSessionReport { get; private set; }
 
     public ReportService(TestEngine engine, PollingEngine polling, InventoryCache inventory, BenchmarkRunner benchmarks, CheckupService checkup, AppConfig config, AppPaths paths, IClock clock, ILogger<ReportService> log)
     {
         _polling = polling; _inventory = inventory; _benchmarks = benchmarks; _checkup = checkup; _config = config; _clock = clock; _log = log; _own = Store = new(paths.ReportsDir); OwnReportsDirectory = paths.ReportsDir; BrowserDataDir = Path.Combine(paths.CacheDir, "report-browser");
-        engine.SessionStarted += q => { lock (_lock) { _queue = q; _results.Clear(); _sessionStart = _clock.UtcNow; _serviceNumber = _config.ServiceNumber; } };
+        engine.SessionStarted += q => { lock (_lock) { _queue = q; _results.Clear(); _sessionStart = _clock.UtcNow; _serviceNumber = _config.ServiceNumber; } LastSessionReport = null; };
         engine.TestCompleted += (id, r) => { lock (_lock) _results[id] = r; };
-        engine.StateChanged += s => { if (s == TestEngineState.Stopped) _ = Task.Run(CreateReportAsync); };
+        engine.StateChanged += s => { if (s == TestEngineState.Stopped) LastSessionReport = Task.Run(CreateReportAsync); };
         // A run on its own gets its report; a queue gets one report of all its completed runs when it ends. A run that measured nothing has nothing to report.
         benchmarks.Finished += b => { if (b.Result.Status == BenchmarkStatus.Completed && !benchmarks.InQueue) _ = Task.Run(() => CreateBenchmarkReportAsync([b])); };
         benchmarks.QueueFinished += runs => { var done = runs.Where(r => r.Result.Status == BenchmarkStatus.Completed).ToList(); if (done.Count > 0) _ = Task.Run(() => CreateBenchmarkReportAsync(done)); };
@@ -83,13 +85,13 @@ public sealed class ReportService
     /// <summary>The report's page to open or print, in today's look (see <see cref="ReportStore.EnsureLook"/>).</summary>
     public string Page(StoredReport stored) => Store.EnsureLook(stored, (report, language) => ReportHtml.Write(report, Font.Value, ReportText.For(language), language == (Loc.IsRtl ? "fa" : "en") ? Explain : null));
 
-    private async Task CreateReportAsync()
+    private async Task<StoredReport?> CreateReportAsync()
     {
         try
         {
             IReadOnlyList<QueuedTest> queue; Dictionary<TestId, TestRunResult> results; DateTimeOffset start; string service;
             lock (_lock) { queue = _queue; results = new(_results); start = _sessionStart; service = _serviceNumber; }
-            if (results.Count == 0) return;   // nothing ran (cancelled before the first test): there is nothing to report
+            if (results.Count == 0) return null;   // nothing ran (cancelled before the first test): there is nothing to report
 
             var tests = queue.Select(q => ToEntry(q, results.GetValueOrDefault(q.Definition.Id), start)).ToList();
             var machine = await _inventory.GetAsync().ConfigureAwait(false);
@@ -98,9 +100,9 @@ public sealed class ReportService
             var peaks = SensorSummarizer.Peaks(_polling, sensors, tests.Where(t => t.Outcome != ReportOutcome.NotRun).Select(t => (t.StartedAt, t.FinishedAt)));
             var findings = await Setup().ConfigureAwait(false);
             findings.AddRange(_checkup.SessionFindings().Concat(_checkup.Runs().SelectMany(c => c.All)).Select(CheckupText.Entry));   // (the session was judged before this: the checkup hears of its end first)
-            Save(SessionReport.Create(Brand, AppVersion, _clock.UtcNow, tests, sensors, machine, benchmarks: benchmarks, serviceNumber: service) with { Peaks = peaks, Findings = findings.Count > 0 ? findings : null, TestSensors = SensorSummarizer.PerTest(_polling, tests.Where(t => t.Outcome != ReportOutcome.NotRun).Select(t => (t.Id, t.StartedAt, t.FinishedAt)).Concat(benchmarks.Select(x => (ReportHtml.BenchKey(x), x.StartedAt ?? x.FinishedAt, x.FinishedAt)))) });
+            return Save(SessionReport.Create(Brand, AppVersion, _clock.UtcNow, tests, sensors, machine, benchmarks: benchmarks, serviceNumber: service) with { Peaks = peaks, Findings = findings.Count > 0 ? findings : null, TestSensors = SensorSummarizer.PerTest(_polling, tests.Where(t => t.Outcome != ReportOutcome.NotRun).Select(t => (t.Id, t.StartedAt, t.FinishedAt)).Concat(benchmarks.Select(x => (ReportHtml.BenchKey(x), x.StartedAt ?? x.FinishedAt, x.FinishedAt)))) });
         }
-        catch (Exception e) { _log.LogError(e, "Creating the test report failed"); }
+        catch (Exception e) { _log.LogError(e, "Creating the test report failed"); return null; }
     }
 
     private async Task CreateBenchmarkReportAsync(IReadOnlyList<RecordedBenchmark> runs)
@@ -159,12 +161,13 @@ public sealed class ReportService
 
     private static string AppVersion => Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "";
 
-    private void Save(SessionReport report)
+    private StoredReport Save(SessionReport report)
     {
         var wording = ReportText.For(Loc.IsRtl ? "fa" : "en");   // the report follows the app's language
         var stored = _own.Save(report, ReportHtml.Write(report, Font.Value, wording, Explain), ReportPlainText.Write(report, wording));
         _log.LogInformation("Report saved: {Folder} ({Verdict})", stored.Folder, report.Verdict);
         ReportCreated?.Invoke(stored);
+        return stored;
     }
 
     /// <summary>Writes the before/after page of two saved reports into the later one's folder and returns its path, or the reason the two

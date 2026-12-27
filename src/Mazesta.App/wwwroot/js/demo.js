@@ -468,6 +468,7 @@ export async function call(m, p, emit) {
     case "tuning.state": return tuning();
     case "tuning.set": if (p.field === "curve") { form.core = p.core; form.coreValue = +p.core; form.capValue = +p.cap; form.maxClock = p.cap; } return null;
     case "reports.state": return reports();
+    case "reports.sessionSummary": return true;
     case "drives.ioFaults": return demoIo.slice();
     case "drives.cableFixed": demoIo.length = 0; return null;
     case "bitlocker.get": return { known: true, volumes: [{ letter: "C:", state: "WaitingForActivation", canLock: true, recovery: false }, { letter: "D:", state: "Off", canLock: false, recovery: null }] };

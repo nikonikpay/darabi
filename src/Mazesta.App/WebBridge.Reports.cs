@@ -71,6 +71,13 @@ public sealed partial class WebBridge
             return new { ok = true };
         });
         Method("reports.select", p => { Row(p).IsSelected = Bool(p, "value"); return null; });
+        // The summary of the session that just ended, whatever the list shows (it may be another copy's); false while its report is still being written.
+        Method("reports.sessionSummary", _ =>
+        {
+            if (service.LastSessionReport is not { IsCompletedSuccessfully: true, Result: { } report }) return false;
+            if (reports.SummarizeCommand.CanExecute(null)) reports.SummarizeCommand.Execute(new ReportRowViewModel(report));
+            return true;
+        });
         MethodAsync("reports.exec", async p =>
         {
             switch (Str(p, "cmd"))

@@ -3,7 +3,7 @@
 // judges (CheckupService) and sends the result once. The report's summary is one button away.
 import { call, on } from "./bridge.js";
 import { t, fa } from "./i18n.js";
-import { h, icon, toast } from "./ui.js";
+import { h, icon } from "./ui.js";
 import { part } from "./parts.js";
 import { lengthText } from "./duration.js";
 import { findingCard, bySeverity } from "./pages/checkup.js";
@@ -31,6 +31,7 @@ function card(p) {
   ].filter(Boolean);
   const notGood = p.findings.filter((f) => f.level === "Problem" || f.level === "Attention");
   const good = p.findings.filter((f) => f.level === "Good");
+  const broke = p.tests.filter((x) => x.outcome === "Failed" || x.outcome === "Error");
   return h("section", { class: `done-part ${pt.cls} ${lvl}` },
     h("header", { class: "done-head" }, h("span", { class: "ico" }, icon(pt.icon)),
       h("div", { class: "grow" }, h("h3", {}, t(pt.key)), p.name ? h("small", { class: "lat" }, p.name) : null),
@@ -43,23 +44,23 @@ function card(p) {
     // What needs a look, in words; what was checked and found right, as short ticks.
     notGood.length ? h("ul", { class: "done-list" }, bySeverity(notGood).map((f) => h("li", { class: LEVEL[f.level] }, icon("alert"), h("span", {}, f.title)))) : null,
     good.length ? h("ul", { class: "done-list ok" }, good.map((f) => h("li", { class: "pass" }, icon("check"), h("span", {}, f.title)))) : null,
-    p.failed > 0 ? h("ul", { class: "done-list" }, p.tests.filter((x) => x.outcome === "Failed" || x.outcome === "Error").map((x) => h("li", { class: "fail" }, icon("x"), h("span", {}, `${x.name}: ${x.outcomeText}`)))) : null,
+    // A test that crashed is listed too, but not in the colour of a fault: nothing is known about the part from it.
+    broke.length ? h("ul", { class: "done-list" }, broke.map((x) => h("li", { class: x.outcome === "Failed" ? "fail" : "warn" }, icon(x.outcome === "Failed" ? "x" : "alert"), h("span", {}, `${x.name}: ${x.outcomeText}`)))) : null,
     p.findings.length ? h("details", { class: "done-more" }, h("summary", {}, t("Done_Details")), bySeverity(p.findings).map(findingCard)) : null);
 }
 
 export function show(s) {
   dialog?.remove();
   const close = () => { dialog?.close(); dialog?.remove(); dialog = null; };
-  // The summary of the report this session was saved as: the newest report.
-  const summary = h("button", { class: "btn", type: "button", onclick: async (e) => {
-    e.currentTarget.disabled = true;
+  // The summary of the report this session was saved as. The host knows which one that is; it is written some seconds after the run ends.
+  // Said inside the window: a toast would sit behind a modal dialog.
+  const note = h("p", { class: "msg fail", role: "status", hidden: true });
+  const summary = h("button", { class: "btn", type: "button", onclick: async () => {
+    summary.disabled = true; note.hidden = true;
     try {
-      const r = await call("reports.state");
-      const newest = [...(r.items || [])].sort((a, b) => b.created - a.created)[0];
-      if (!newest) { toast(t("Done_NoReport"), "fail"); return; }
+      if (!await call("reports.sessionSummary")) { note.textContent = t("Done_NoReport"); note.hidden = false; return; }
       close(); location.hash = "#/reports";
-      await call("reports.exec", { cmd: "summary", id: newest.id });
-    } catch (x) { toast(String(x.message || x), "fail"); } finally { if (dialog) e.currentTarget.disabled = false; }
+    } catch (x) { note.textContent = String(x.message || x); note.hidden = false; } finally { summary.disabled = false; }
   } }, icon("doc"), t("Done_Summary"));
   const lvl = s.onlyPartial ? "pass" : LEVEL[s.level] || "warn";
   // A session the temperature guard stopped: which reading, how hot, in which test.
@@ -72,7 +73,7 @@ export function show(s) {
   const banner = h("div", { class: `done-banner ${lvl}` },
     h("div", { class: "done-ring", style: { "--p": all.length ? passed / all.length * 100 : 0 } }, h("b", { class: "num" }, `${fa(passed)}/${fa(all.length)}`)),
     h("div", {}, h("h3", {}, t(good ? "Done_AllPassed" : s.onlyPartial ? "Done_Overall_Partial" : `Done_Overall_${s.level}`)), good && !errors ? h("p", {}, t("Done_NoErrors")) : null));
-  const OUT = { Passed: "pass", Failed: "fail", Error: "fail" };
+  const OUT = { Passed: "pass", Failed: "fail" };
   const rows = h("div", { class: "done-tests" }, all.map((x) => h("div", { class: `done-test ${part(x.part).cls}` },
     h("span", { class: "hy-pict" }, icon(part(x.part).icon)), h("span", { class: "grow" }, x.name),
     h("span", { class: `done-out ${OUT[x.outcome] || "warn"}` }, x.outcomeText), x.seconds ? h("span", { class: "num done-len" }, lengthText(String(x.seconds))) : null)));
@@ -82,6 +83,7 @@ export function show(s) {
         h("button", { class: "icon-btn", type: "button", title: t("Done_Close"), "aria-label": t("Done_Close"), onclick: close }, icon("x"))),
       h("div", { class: "done-body" }, banner, trip, rows,
         h("details", { class: "done-more done-all" }, h("summary", {}, t("Done_Details")), s.parts.map(card))),
+      note,
       h("div", { class: "btn-row" }, h("button", { class: "btn primary", type: "button", autofocus: "", onclick: () => { close(); location.hash = "#/tests"; } }, icon("flask"), t("Done_BackToTests")), summary,
         h("button", { class: "btn", type: "button", onclick: () => { close(); location.hash = "#/checkup"; } }, icon("pulse"), t("Nav_Checkup")))));
   dialog.addEventListener("close", () => { dialog?.remove(); dialog = null; });

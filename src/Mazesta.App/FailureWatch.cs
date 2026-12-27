@@ -39,7 +39,7 @@ public sealed class FailureWatch : IDisposable
         if (skipped) { _log.LogWarning("{Id} {Outcome}: {Detail}", id, outcome, detail); return; }
         if (!broke) return;
         _log.LogError(fault, "{Id} {Outcome} ({Errors} error(s)): {Detail}", id, outcome, errors, detail);
-        var kind = FailureAdvice.Classify(id, detail);
+        var kind = FailureAdvice.Classify(id, detail, crashed: outcome == "Error");
         lock (_lock) _pending.Add(new { id, name, outcome, kind = kind.ToString(), detail = Clip(detail), errors, at = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() });
     }
 

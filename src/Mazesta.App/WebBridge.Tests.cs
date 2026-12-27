@@ -163,7 +163,7 @@ public sealed partial class WebBridge
             var findings = judged?.Findings ?? [];
             static ShownResult Shown(TestRunResult r) => ShownRule.Of(r.Outcome == TestOutcome.Inconclusive, r.ErrorCount, r.Checks, r.Short);
             var clean = g.Runs.Where(r => Shown(r) == ShownResult.Passed).ToList();
-            int passed = g.Runs.Count(r => r.Outcome == TestOutcome.Passed) + clean.Count, failed = g.Runs.Count(r => r.Outcome is TestOutcome.Failed or TestOutcome.Error);
+            int passed = g.Runs.Count(r => r.Outcome == TestOutcome.Passed) + clean.Count, failed = g.Runs.Count(r => r.Outcome == TestOutcome.Failed);
             bool stopped = j.Trip is { } tr && Mazesta.Core.Health.ThermalGuard.PartOf(tr.Sensor).ToString() == g.Key;
             var verdict = SessionLevels.Part(g.Runs, stopped || findings.Any(f => f.Level == Mazesta.Core.Health.Checkup.FindingLevel.Problem),
                 findings.Any(f => f.Level == Mazesta.Core.Health.Checkup.FindingLevel.Attention));

@@ -19,4 +19,10 @@ public sealed class FailureAdviceTests
     [InlineData("whatever", "Out of memory", FailureKind.Memory)]
     [InlineData("whatever", "x", FailureKind.Unknown)]
     public void Classifies(string id, string? detail, FailureKind expected) => Assert.Equal(expected, FailureAdvice.Classify(id, detail));
+
+    [Fact] public void A_crashed_test_blames_no_part_but_keeps_a_driver_reset()
+    {
+        Assert.Equal(FailureKind.Unknown, FailureAdvice.Classify("storage.smart", "The test itself failed (InvalidOperationException: x)", crashed: true));
+        Assert.Equal(FailureKind.GpuDriver, FailureAdvice.Classify("gpu.steady", "DXGI_ERROR_DEVICE_REMOVED", crashed: true));
+    }
 }

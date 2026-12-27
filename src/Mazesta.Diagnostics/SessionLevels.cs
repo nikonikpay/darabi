@@ -7,12 +7,12 @@ public enum SessionLevel { Good, Attention, Incomplete, Problem }
 public static class SessionLevels
 {
     /// <summary><paramref name="problem"/> and <paramref name="attention"/> are what was found beside the runs (a finding, the heat guard's stop).
-    /// A test that was cancelled, unsupported, never run or checked nothing leaves the part Incomplete, never "it works".</summary>
+    /// A test that was cancelled, crashed (Error: nothing is known about the part), unsupported, never run or checked nothing leaves the part Incomplete, never "it works".</summary>
     public static SessionLevel Part(IReadOnlyCollection<TestRunResult> runs, bool problem, bool attention)
     {
         static ShownResult Shown(TestRunResult r) => ShownRule.Of(r.Outcome == TestOutcome.Inconclusive, r.ErrorCount, r.Checks, r.Short);
-        if (problem || runs.Any(r => r.Outcome is TestOutcome.Failed or TestOutcome.Error)) return SessionLevel.Problem;
-        if (runs.Any(r => r.Outcome is TestOutcome.Cancelled or TestOutcome.Unsupported or TestOutcome.NotRun or TestOutcome.Running || Shown(r) == ShownResult.NotChecked)) return SessionLevel.Incomplete;
+        if (problem || runs.Any(r => r.Outcome == TestOutcome.Failed)) return SessionLevel.Problem;
+        if (runs.Any(r => r.Outcome is TestOutcome.Cancelled or TestOutcome.Error or TestOutcome.Unsupported or TestOutcome.NotRun or TestOutcome.Running || Shown(r) == ShownResult.NotChecked)) return SessionLevel.Incomplete;
         return attention || runs.Any(r => r.Outcome == TestOutcome.Inconclusive && Shown(r) != ShownResult.Passed) ? SessionLevel.Attention : SessionLevel.Good;
     }
 
