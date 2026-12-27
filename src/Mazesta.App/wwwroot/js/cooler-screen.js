@@ -141,7 +141,7 @@ export function coolerScreen(found, colors) {
     const laptop = rigKind() === "laptop"; if (!s.found && laptop) return;
     own = (!s.found || !s.picture) && !laptop; if (own) { await face.ready(); sourceSide = 640; s = { ...s, width: face.canvas.width, height: face.canvas.height, maxFrames: OWN_FRAMES }; }
     screen = s; el.hidden = false; lock(!!s.busy); found?.(); model3d(pump, "aio", { colors: colors && ((_, seconds) => colors(seconds)) });
-    if (s.name) el.querySelector(".panel-head .ttl").append(h("div", { class: "panel-sub fa" }, s.name));
+    if (s.found) el.querySelector(".panel-head .ttl").append(h("div", { class: "panel-sub fa" }, s.name));
     canvas.width = s.width; canvas.height = s.height; frame.style.aspectRatio = `${s.width} / ${s.height}`; frame.style.inlineSize = s.width > s.height ? "290px" : ""; note.textContent = t(asus() ? "Cooler_Asus_Note" : "Cooler_Media_Note", s.width, s.height, s.maxFrames);
     if (own) {
       for (const e of [send, test, keepOpen, el.querySelector(".rgb-more")]) e.hidden = true; clear.lastChild.textContent = t("Cooler_Own_Clear");
