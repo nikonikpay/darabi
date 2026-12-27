@@ -59,11 +59,6 @@ public sealed partial class WebBridge
                 case "english": overlay.SetEnglish(Bool(p, "value")); break;
                 case "layout": overlay.SetLayout(Str(p, "value")); break;
                 case "refresh": overlay.SetRefresh(Num(p, "value") ?? 0); break;
-                // A shortcut chosen on the settings page: refused when it is not usable or another one already has it; the tray (which holds the same keys when the app is shut) restarts to pick it up.
-                case "key.toggle" or "key.move" or "key.layout" or "key.preset" or "key.menu":
-                    if (!overlay.SetKey(Str(p, "field")[4..], Str(p, "value"))) throw new ArgumentException(Loc.Get("Settings_Keys_Bad"));
-                    var tray = _sp.GetRequiredService<ITrayController>(); _ = Task.Run(() => { if (tray.Query().Running) tray.Restart(); });
-                    break;
                 // The address the ping goes to: an IPv4 address or a name. The echoes restart towards it when the overlay is next shown.
                 case "pingTarget":
                     {

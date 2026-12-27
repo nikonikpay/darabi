@@ -245,6 +245,9 @@ const tweaks = () => ({ busy: false, update: demoUpdate, presets: { standard: ["
 
 import { overlay, frames } from "./demo-overlay.js";
 
+const DEMO_KEYS = { quickSearch: "Ctrl+Alt+F", fileSearch: "Ctrl+Alt+Shift+F", wheel: "Ctrl+Space", colorPick: "Shift+Win+C", overlayToggle: "Alt+O", overlayMove: "Alt+M", overlayLayout: "Alt+U", overlayPreset: "Alt+P", overlayMenu: "Alt+I" };
+let demoKeys = DEMO_KEYS;
+
 // Checkup findings shaped as the host sends them, for the demo machine (a Ryzen 9 3950X and an RTX 3090).
 const finding = (code, level, measures, extra = {}) => ({ level, levelName: strings[`Check_Level_${level}`], title: strings[`Check_${code}`], text: strings[`Check_${code}_Text`],
   hint: extra.hint ? strings[`Check_Hint_${extra.hint}`] : null, subject: extra.subject ?? null, measures: measures.map(([k, value]) => ({ name: strings[`Check_M_${k}`], value })) });
@@ -311,6 +314,9 @@ export async function call(m, p, emit) {
   if (!started) { started = true; seed(); setTimeout(snapshot, 50); setInterval(() => { snapshot(); frames(emit); }, 2000); }
   if (m.startsWith("overlay.")) return overlay(m, p, HW, strings, emit);
   switch (m) {
+    case "keys.state": return { keys: demoKeys };
+    case "keys.set": demoKeys = { ...demoKeys, [p.name]: p.value }; return { keys: demoKeys };
+    case "keys.reset": demoKeys = { ...demoKeys, ...Object.fromEntries(p.names.map((n) => [n, DEMO_KEYS[n]])) }; return { keys: demoKeys };
     case "app.boot": return { language: "fa", rtl: true, strings, version: "demo", laptop: DEMO_LAPTOP, staff: !new URLSearchParams(location.search).has("client"), serviceNumber: "S-1405-0042", interval: 2, paused: false,
       contact: { sales: "09197588700", support: "09197588701", office: "021-41139", email: "info@dfmrendering.com", hours: "Contact_Hours", address: "Contact_Address", postcode: "1571837738" },
       provider: { state: "Ready", text: strings.Status_Provider_Ready.replace("{0}", "۴۱۲"), count: 412 }, banner: null,

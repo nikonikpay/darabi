@@ -75,6 +75,21 @@ public static class WheelFile
     }
 }
 
+/// <summary>The colour picker's shortcut, read as the searches' are (missing or damaged: Win+Shift+C).</summary>
+public static class ColorKeyFile
+{
+    public static Mazesta.Core.Tray.Hotkey Read(string configFile)
+    {
+        var fallback = Mazesta.Core.Tray.Hotkey.TryParse(Mazesta.Core.Tray.FileSearchSignals.DefaultColorKey)!;
+        try
+        {
+            using var doc = JsonDocument.Parse(File.ReadAllText(configFile));
+            return doc.RootElement.TryGetProperty("colorPickKey", out var k) && k.ValueKind == JsonValueKind.String ? Mazesta.Core.Tray.Hotkey.TryParse(k.GetString()) ?? fallback : fallback;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException) { return fallback; }
+    }
+}
+
 /// <summary>The overlay's shortcuts, read straight from appconfig.json for the tray (read-only, like <see cref="TrayIntervals"/>); a missing, damaged or clashing setting gives the defaults.</summary>
 public static class OverlayKeysFile
 {

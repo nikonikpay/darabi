@@ -10,13 +10,21 @@ namespace Mazesta.Tray;
 internal sealed class OverlayKeys : IDisposable
 {
     private const int WmHotkey = 0x0312, ModNoRepeat = 0x4000, IdToggle = 0x4D61;
-    private readonly Window _window; private readonly Mazesta.Core.Tray.Hotkey _key;
+    private readonly Window _window; private Mazesta.Core.Tray.Hotkey _key;
     private readonly System.Windows.Forms.Timer _retry = new() { Interval = 10_000 };
 
     public OverlayKeys(Mazesta.Core.Tray.OverlayHotkeys keys, Action toggle)
     {
         _window = new Window(toggle); _key = keys.Parsed()[0];
         _retry.Tick += (_, _) => Register(); Register();
+    }
+
+    /// <summary>The settings were saved again: the old key is given back and the new one asked for.</summary>
+    public void Apply(Mazesta.Core.Tray.OverlayHotkeys keys)
+    {
+        var key = keys.Parsed()[0];
+        if (key == _key) return;
+        UnregisterHotKey(_window.Handle, IdToggle); _key = key; Register();
     }
 
     private void Register() => _retry.Enabled = !RegisterHotKey(_window.Handle, IdToggle, _key.Modifiers | ModNoRepeat, _key.VirtualKey);

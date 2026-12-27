@@ -352,17 +352,8 @@ public sealed class OverlayService(PollingEngine engine, AppConfig config, IFram
     /// <summary>The layout or the set changed by a shortcut: the settings are to be saved (the page shows the change too).</summary>
     public event Action? Saved;
 
-    /// <summary>One shortcut changed on the settings page: false (and nothing changed) when the text is not a usable shortcut or another of the four already has it.</summary>
-    public bool SetKey(string which, string text)
-    {
-        if (Core.Tray.Hotkey.Normalize(text) is not { } key) return false;
-        var now = Keys;
-        var next = which switch { "toggle" => now with { Toggle = key }, "move" => now with { Move = key }, "layout" => now with { Layout = key }, "preset" => now with { Preset = key }, "menu" => now with { Menu = key }, _ => null };
-        if (next is null || next.Valid() != next) return false;
-        (config.OverlayKeyToggle, config.OverlayKeyMove, config.OverlayKeyLayout, config.OverlayKeyPreset, config.OverlayKeyMenu) = (next.Toggle, next.Move, next.Layout, next.Preset, next.Menu);
-        if (_source is not null) RegisterHotkey();
-        return true;
-    }
+    /// <summary>The settings' shortcuts changed: registered again, when this process holds any.</summary>
+    public void KeysChanged() { if (_source is not null) RegisterHotkey(); }
 
     /// <summary>A message-only window (no screen presence) that receives the shortcuts.</summary>
     private sealed class HotkeyWindow : NativeWindow

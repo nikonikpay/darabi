@@ -68,7 +68,7 @@ internal sealed class TrayContext : ApplicationContext
         // Explorer's right-click entries for the file tools: a selection gathered here, then the app wakes (or starts) and opens that box with it
         _shell = new Shell.ShellInbox(Path.Combine(paths.DataRoot, "tray", ShellFiles.FileName), () => { if (EventWaitHandle.TryOpenExisting(ShellFiles.Event, out var e)) using (e) e.Set(); else StartApp(""); },
             (tool, files) => OpenTool(tool, files));
-        _colors = new Colors.ColorHost(Path.Combine(Path.GetDirectoryName(logFile) ?? "", "colors.txt"));
+        _colors = new Colors.ColorHost(Path.Combine(Path.GetDirectoryName(logFile) ?? "", "colors.txt"), paths.ConfigFile);
         _color = new ToolStripMenuItem(TrayText.Color, null, (_, _) => _colors.Pick());
         _mixerWait = ThreadPool.RegisterWaitForSingleObject(_mixerSignal, (_, _) => { try { _ui.BeginInvoke(ShowMixer); } catch (InvalidOperationException) { } }, null, Timeout.Infinite, false);
         _convertWait = ThreadPool.RegisterWaitForSingleObject(_convertSignal, (_, _) => { try { _ui.BeginInvoke(() => Shell.ConvertForm.Open([])); } catch (InvalidOperationException) { } }, null, Timeout.Infinite, false);
@@ -100,7 +100,7 @@ internal sealed class TrayContext : ApplicationContext
             (Tool(TrayText.ConvertTitle, "تغییر فرمت پی دی اف فتوشاپ جی پی جی تغییر اندازه سایز عکس resize size convert image pdf psd jpg png webp heic format", "\uE8AB"), () => Shell.ConvertForm.Open([])),
             (Tool(TrayText.Color, "کالر پیکر color picker hex", "\uEF3C"), () => _colors.Pick()), (Tool(TrayText.Overlay, "اورلی فریم overlay fps", "\uE9D2"), ToggleOverlay),
         ]);
-        _files.SettingsRead += () => { if (Renew()) return; _games.Check(); _wheel.Apply(); };
+        _files.SettingsRead += () => { if (Renew()) return; _games.Check(); _wheel.Apply(); _colors.Apply(); _keys?.Apply(OverlayKeysFile.Read(paths.ConfigFile)); };
         static Mazesta.Core.Search.QuickItem Tool(string title, string words, string glyph) => new(Mazesta.Core.Search.QuickKind.Tool, title, words + " مازستا mazesta", title, Glyph: glyph);
         _keys = new OverlayKeys(OverlayKeysFile.Read(paths.ConfigFile), ToggleOverlay);
     }

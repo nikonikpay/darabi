@@ -7,6 +7,7 @@ import { t, fa, rtl } from "../i18n.js";
 import { fmt } from "../format.js";
 import { hw, value, subscribe } from "../store.js";
 import { h, icon, toast } from "../ui.js";
+import { hotkeys, OVERLAY_KEYS } from "../hotkeys.js";
 import { part, hueOf } from "../parts.js";
 
 const PARTS = ["Gaming", "Gpu", "Cpu", "Memory", "Storage", "Network"];
@@ -50,7 +51,7 @@ export function mount(el) {
   // How often the overlay's sensors are read while it is shown: any time in milliseconds (50 reads them back to back, "realtime"); applied when the field is left or Enter is pressed.
   const refresh = h("input", { type: "number", class: "field lat", style: { width: "84px" }, min: "50", max: "10000", step: "50", inputmode: "numeric", "aria-label": t("Web_Overlay_Refresh"), title: t("Web_Overlay_Refresh_Hint"),
     onchange: (e) => { const ms = Math.round(+e.target.value); call("overlay.set", { field: "refresh", value: Number.isFinite(ms) && ms >= 50 && ms <= 10000 ? ms / 1000 : 0 }).then(() => call("overlay.state").then(update)); } });
-  const hotkey = h("span", { class: "kbd lat" });
+  const hotkey = h("span", { class: "kbd lat" }), moveHint = h("span", {});
   // Where the ping, loss and jitter are measured to: an address or a name (a game server's, for the figure that matters in that game).
   const pingTarget = h("input", { class: "field lat", style: { width: "150px" }, "aria-label": t("Web_Overlay_PingTarget"), title: t("Web_Overlay_PingTarget_Hint"),
     onchange: (e) => call("overlay.set", { field: "pingTarget", value: e.target.value }).catch((x) => { toast(String(x.message || x)); call("overlay.state").then(update); }) });
@@ -73,7 +74,7 @@ export function mount(el) {
   el.append(
     h("header", { class: "page-head" }, h("div", {}, h("h1", { class: "page-title" }, t("Nav_Overlay")), h("p", { class: "page-lede" }, t("Web_Overlay_Lede")))),
     h("section", { class: "ov-bar" },
-      h("label", { class: "ov-show" }, show, h("span", {}, h("b", {}, t("Web_Overlay_Show")), h("small", {}, t("Web_Overlay_Hotkey"), " ", hotkey), h("small", {}, t("Web_Overlay_MoveHint")))),
+      h("label", { class: "ov-show" }, show, h("span", {}, h("b", {}, t("Web_Overlay_Show")), h("small", {}, t("Web_Overlay_Hotkey"), " ", hotkey), h("small", {}, moveHint))),
       h("label", { class: "ov-ctl" }, h("span", {}, t("Web_Overlay_Layout")), layouts),
       h("div", { class: "ov-ctl" }, acrossName, across),
       h("label", { class: "ov-ctl" }, h("span", {}, t("Overlay_Corner")), corner),
@@ -84,6 +85,7 @@ export function mount(el) {
       h("label", { class: "ov-ctl", title: t("Web_Overlay_Bare_Hint") }, h("span", {}, t("Web_Overlay_Bare")), bare),
       h("label", { class: "ov-ctl", title: t("Web_Overlay_English_Hint") }, h("span", {}, t("Web_Overlay_English")), english)),
     problem,
+    h("details", { class: "ov-keys", "data-a": "keys" }, h("summary", { class: "section-title" }, t("Keys_Overlay")), hotkeys(OVERLAY_KEYS, () => call("overlay.state").then(update))),
     h("h2", { class: "section-title" }, t("Web_Overlay_Presets")), presets, saveRow,
     h("div", { class: "ov-split" },
       h("div", {},
@@ -358,7 +360,7 @@ export function mount(el) {
     const reorder = rebuild || JSON.stringify(s.order) !== JSON.stringify(state.order);
     state = s; orderBox.hidden = !!s.lookFixed;
     bare.checked = s.bare; english.checked = !!s.english; preview.classList.toggle("bare", !!s.bare);
-    show.checked = s.visible; hotkey.textContent = s.hotkey;
+    show.checked = s.visible; hotkey.textContent = s.hotkey; moveHint.textContent = t("Web_Overlay_MoveHint", s.moveHotkey || "Alt+M");
     el.classList.toggle("ov-off", !s.visible);   // the settings show only while the overlay is on
     if (document.activeElement !== refresh) refresh.value = String(Math.round((s.refresh || 0.4) * 1000));
     if (!corner.options.length) corner.replaceChildren(...s.corners.map((c) => h("option", { value: c.value }, c.label)));

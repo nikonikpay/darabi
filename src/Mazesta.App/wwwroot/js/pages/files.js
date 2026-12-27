@@ -3,6 +3,7 @@
 import { call } from "../bridge.js";
 import { t } from "../i18n.js";
 import { h, icon, toast, ask } from "../ui.js";
+import { hotkeys } from "../hotkeys.js";
 import { box } from "../groups.js";
 
 const lat = (s) => h("span", { class: "lat" }, s);
@@ -139,7 +140,7 @@ export function colorBox(i) {
     msg.className = r.open ? "msg" : "msg fail"; msg.textContent = r.open ? "" : t("Files_Search_NoTray");
   } }, icon("drop"), t("Files_Color_Pick"));
   return box({ ico: "drop", cls: "p-tool", title: t("Files_Color_Title"), sub: t("Files_Color_Sub"), i, a: "color",
-    body: [h("div", { class: "btn-row", style: { marginTop: 0 } }, pick), msg, h("p", { class: "note" }, t("Files_Color_How"))] });
+    body: [h("div", { class: "btn-row", style: { marginTop: 0 } }, pick), msg, h("p", { class: "note" }, t("Files_Color_How")), hotkeys(["colorPick"])] });
 }
 
 // ——— The quick file search: it lives in the tray (its index and window), so this only opens it there ———
@@ -152,12 +153,12 @@ export function searchBox(i) {
     msg.className = r.open ? "msg" : "msg fail";
     msg.textContent = r.open ? "" : t(r.on ? "Files_Search_NoTray" : "Files_Search_Off");
   } }, icon("search"), text);
+  const keys = hotkeys(["quickSearch", "fileSearch"], (k) => { label.textContent = t("Files_Search_Open_Key", k.fileSearch); quickLabel.textContent = t("Files_Search_Quick", k.quickSearch); });
   call("search.state").then((s) => {
-    label.textContent = t("Files_Search_Open_Key", s.key); quickLabel.textContent = t("Files_Search_Quick", s.quick);
     if (!s.on) { msg.className = "msg fail"; msg.textContent = t("Files_Search_Off"); } else if (!s.tray) { msg.className = "msg fail"; msg.textContent = t("Files_Search_NoTray"); }
   });
   return box({ ico: "search", cls: "p-tool", title: t("Files_Search_Title"), sub: t("Files_Search_Sub"), i, a: "search",
-    body: [h("div", { class: "btn-row", style: { marginTop: 0 } }, button("quick.open", "btn primary", quickLabel), button("search.open", "btn", label)), msg, how] });
+    body: [h("div", { class: "btn-row", style: { marginTop: 0 } }, button("quick.open", "btn primary", quickLabel), button("search.open", "btn", label)), msg, how, keys] });
 }
 
 // ——— Each program's volume: a panel of the tray, opened from here or from the tray icon's menu ———
@@ -179,7 +180,7 @@ export function wheelBox(i) {
     msg.className = r.open ? "msg" : "msg fail"; msg.textContent = r.open ? "" : t("Files_Search_NoTray");
   } }, icon("apps"), t("Files_Wheel_Open"));
   return box({ ico: "apps", cls: "p-tool", title: t("Files_Wheel_Title"), sub: t("Files_Wheel_Sub"), i, a: "wheel",
-    body: [h("div", { class: "btn-row", style: { marginTop: 0 } }, open), msg, h("p", { class: "note" }, t("Files_Wheel_How"))] });
+    body: [h("div", { class: "btn-row", style: { marginTop: 0 } }, open), msg, h("p", { class: "note" }, t("Files_Wheel_How")), hotkeys(["wheel"])] });
 }
 
 // Pictures, PDF and Photoshop files to JPG, PNG or PDF: the converter is a window of the tray's, the same one Explorer's right-click entry opens.

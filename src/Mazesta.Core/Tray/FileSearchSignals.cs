@@ -16,6 +16,9 @@ public static class FileSearchSignals
     public const string Mixer = @"Local\Mazesta.Mixer.Show";
     /// <summary>Starts the tray's screen colour picker.</summary>
     public const string ColorPick = @"Local\Mazesta.Color.Pick";
+    public const string DefaultColorKey = "Shift+Win+C";   // Hotkey's own spelling: it is compared as text
+    /// <summary>Taken instead of the default when another program (PowerToys) holds that; a shortcut the user chose has no such second one.</summary>
+    public const string FallbackColorKey = "Ctrl+Alt+C";
     /// <summary>Opens the tray's round menu at the pointer.</summary>
     public const string Wheel = @"Local\Mazesta.Wheel.Show";
     public const string DefaultWheelKey = "Ctrl+Space";

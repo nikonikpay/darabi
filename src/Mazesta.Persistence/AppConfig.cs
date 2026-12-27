@@ -48,6 +48,8 @@ public sealed class AppConfig : IVersionedDocument
     public string FileSearchKey { get; set; } = Mazesta.Core.Tray.FileSearchSignals.DefaultKey;
     /// <summary>The shortcut of the search for everything (programs, Windows' pages, tools and files).</summary>
     public string QuickSearchKey { get; set; } = Mazesta.Core.Tray.FileSearchSignals.DefaultQuickKey;
+    /// <summary>The screen colour picker's global shortcut.</summary>
+    public string ColorPickKey { get; set; } = Mazesta.Core.Tray.FileSearchSignals.DefaultColorKey;
     /// <summary>The tray's round menu opens with its shortcut.</summary>
     public bool RadialMenu { get; set; } = true;
     public string RadialMenuKey { get; set; } = Mazesta.Core.Tray.FileSearchSignals.DefaultWheelKey;
