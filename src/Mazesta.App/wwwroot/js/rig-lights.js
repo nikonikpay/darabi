@@ -45,7 +45,7 @@ export function rigLights(devices, over = null, laptop = false) {
   if (!laptop) {
   lanes[LANE.board] = board && { p: board, spans: board.spans.filter((s) => !s.z.resizable) };
   for (let i = 0; i < 4; i++) lanes[LANE.ram + i] = whole(ram.length === 1 ? ram[0] : ram[i]);   // one entry for the memory is the whole kit
-  lanes[LANE.cpu] = whole(coolers[0]); lanes[LANE.gpu] = whole(of("Graphics")[0]);
+  lanes[LANE.cpu] = lanes[LANE.radiator] = whole(coolers[0]); lanes[LANE.gpu] = whole(of("Graphics")[0]);
   lanes[LANE.cable] = whole(cable);
   for (let i = 0; i < 3; i++) lanes[LANE.fans + i] = fans[i % (fans.length || 1)];
   }
@@ -57,11 +57,13 @@ export function rigLights(devices, over = null, laptop = false) {
   // A lead that does not name itself plays with a loose strip (a lead with lights on a header is one), else with the board it is plugged into; put in after the keys, so that strip keeps its own drawing.
   const strip = of("Strip")[0], header = parts.filter((p) => p.d.kind === "Motherboard").flatMap((p) => p.spans.filter((s) => s.z.resizable && !isFan(p.d, s.z)).map((s) => ({ p, spans: [s] })))[0];
   if (!laptop) lanes[LANE.cable] ||= whole(strip) || header || (lanes[LANE.board]?.spans.length ? lanes[LANE.board] : null);
+  if (!laptop) lanes[LANE.radiator] ||= fans[0] || lanes[LANE.cable];   // the radiator's fans, on a computer whose cooler has no lights of its own to ask
   return Object.assign((lane, seconds) => {
-    if (lane === LANE.cable && !lanes[lane]) return null;   // nothing to follow: the model's own run of hues
+    if ((lane === LANE.cable || lane === LANE.radiator) && !lanes[lane]) return null;   // nothing to follow: the model's own run of hues
     const on = lanes[lane], look = on && (over || on.p.d.shown); if (!on?.spans.length) return ["#000000"];
+    if (look && lane === LANE.cable) return frame(look, seconds, [{ from: 0, n: 24 }], 24);   // the look itself along the lead, not the few lights of the board it is plugged into
     if (look && on.p.when !== seconds) { on.p.when = seconds; on.p.out = frame(look, seconds, on.p.spans, on.p.d.leds); }
     const all = look ? on.p.out : on.p.d.colors; if (on.lay) return on.lay.map((i) => all[i] || "#000000");
     const cs = on.spans.flatMap(({ from, n }) => all.slice(from, from + n)); return cs.length ? cs : [all[0] || "#000000"];
-  }, { keys, desk: [kb && "keyboard", ms && "mouse", laptop && kb && lanes[LANE.under].lay[0] >= 0 && "bar"].filter(Boolean), of: (part) => lanes[LANE[part === "radiator" ? "cpu" : part]]?.p.d.key });
+  }, { keys, desk: [kb && "keyboard", ms && "mouse", laptop && kb && lanes[LANE.under].lay[0] >= 0 && "bar"].filter(Boolean), of: (part) => lanes[LANE[part === "exhaust" ? "fans" : part]]?.p.d.key });
 }

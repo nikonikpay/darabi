@@ -31,7 +31,7 @@ const PLASTIC = [0, .5], SATIN = [.35, .42], METAL = [1, .3], DULL = [1, .5], GO
 const C = { black: 0x0f1115, ink: 0x1b1f24, dark: 0x2b3037, mid: 0x474e57, steel: 0x9aa2a9, silver: 0xc9cdd0, white: 0xe9e7e0, gold: 0xe7b24a, copper: 0xc77b4a, pcb: 0x1a1f25, yellow: 0xffd533 };
 const FLOATS = 15;   // place 3, normal 3, colour 3, metalness, roughness, kind, part, u, v
 // The light strips' rows: on the tower each part that lights up has its own (four memory sticks, three case fans); any other model is all in row 0.
-export const LANE = { board: 0, ram: 1, cpu: 5, gpu: 6, fans: 7, keyboard: 10, under: 11, mouse: 12, cable: 13 }; const LANES = 14;
+export const LANE = { board: 0, ram: 1, cpu: 5, gpu: 6, fans: 7, keyboard: 10, under: 11, mouse: 12, cable: 13, radiator: 14 }; const LANES = 15;
 
 function builder() {
   const data = [], rotors = [], parts = new Map();
@@ -320,19 +320,19 @@ function tower(b, sticks, aspect) {
   // the liquid cooler: the pump with its screen on the processor, the radiator and its three fans under the roof, and the two hoses over the memory
   const rx = -.55, ry = top - .25, tank = rx + 2.45; b.lane = LANE.cpu;
   b.part("cpu", () => b.at(mul(pcb, move(-.45, 1.06, 0)), () => pump(b, aspect)));
-  b.part("radiator", () => b.at(mul(move(rx, ry, -.05), turn("x", Math.PI / 2)), () => radiator(b)));
+  b.lane = LANE.radiator; b.part("radiator", () => b.at(mul(move(rx, ry, -.05), turn("x", Math.PI / 2)), () => radiator(b)));
   for (const s of [-1, 1]) { const x = -1.57 + pumpFace(aspect)[0] / 2, y = by + 1.06 + s * .2, z = s * .3 - .05; b.tube(smooth([[x, y, -.72], [x + .26, y, -.66], [x + .75, y + .16, -.24 + s * .1], [tank - 1.05, y + .5, .05 + s * .16], [tank - .28, ry - .95, z], [tank, ry - .5, z], [tank, ry - .3, z]]), .085, C.ink, [.05, .62], 12); }
   b.part("storage", () => b.at(mul(pcb, mul(move(-.45, -.1, .2), mul(turn("z", Math.PI / 2), size(.5)))), () => m2(b)));
   b.lane = LANE.gpu; b.part("gpu", () => b.at(mul(move(-1.02, y0 + 1.62, .42), size(.66)), () => gpu(b, { low: true })));
   b.lane = LANE.fans; b.part("fans", () => { for (const y of [1.98, .43, -1.12]) b.at(move(2.12, y, -D / 2 + .2), () => { caseFan(b, { r: .68, reverse: true }); b.lane++; }); });
   // the board's 24-pin lead: a plug, a band of light guides that bends out over the board's edge and goes back through the plate before the fans, and the clips that hold it
-  b.lane = LANE.cable; b.at(move(.543, by + .778, -.92), () => {
+  b.lane = LANE.cable; b.part("cable", () => b.at(move(.543, by + .778, -.92), () => {
     const way = smooth([[0, .24], [.01, .46], [.12, .74], [.37, .88], [.62, .74], [.72, .46], [.725, .1], [.725, -.36]], 5), line = (y, r, ...rest) => b.tube(way.map(([x, z]) => [x, y, z]), r, ...rest);
     for (let i = 0; i < 12; i++) { const y = (i - 5.5) * .083; line(y, .037, 0xffffff, [0, .3], 8, true); if (i) line(y - .0415, .024, C.white, PLASTIC, 5); }
     b.box(0, 0, .12, .24, 1.08, .3, C.white, [0, .36], .035); b.box(.125, 0, .14, .03, .2, .2, C.white, PLASTIC, .01); for (let i = 0; i < 12; i++) b.box(-.121, (i - 5.5) * .083, .12, .008, .05, .22, C.steel, PLASTIC, 0);
     for (const i of [9, 27]) { const p = way[i], q = way[i + 1]; b.at(mul(move(p[0], 0, p[1]), turn("y", Math.atan2(q[0] - p[0], q[1] - p[1]))), () => { for (const s of [-1, 1]) b.box(0, s * .535, 0, .15, .07, .13, C.silver, [.1, .2], .02); b.box(-.055, 0, 0, .012, 1.05, .1, C.silver, [.1, .2], 0); }); }
     b.box(.725, 0, -.36, .2, 1.2, .06, C.black, RUBBER, .02);
-  });
+  }));
 }
 
 // What stands on the desk before the tower. The keyboard's strip is a sheet of 6 rows by 21 places (rig-lights.js lays the device's own keys on it); the mouse's is the wheel, the logo and 8 places down each side.
@@ -548,7 +548,9 @@ export function model3d(host, kind, { name = "", socket = "AM4", ram = "", color
     for (let lane = 0; lane < (rig ? LANES : 1); lane++) {
       const own = colors?.(lane, seconds)?.map((hex) => /^#[0-9a-f]{6}$/i.test(hex) ? [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) : null);
       for (let j = 0; j < 128; j++) { const q = j / 128, w = .5 + .5 * Math.sin(q * TAU + t * .0007), h = ((q * .35 + t * .00006) % 1) * 360;
-        const c = own?.[Math.floor(q * own.length)] || (kind === "pc" && lane === LANE.cable ? [0, 8, 4].map((n) => hue((q * 300 + t * .03) % 360, n)) : kind === "laptop" ? [0, 0, 0] : face3 ? [255, 176 + 44 * w, 40 + 110 * w] : [hue(h, 0), hue(h, 8), hue(h, 4)]);
+        const at = Math.max(0, q * own?.length - .5), l = own?.[Math.floor(at)], m = own?.[Math.ceil(at)] || l;
+        const c = (kind === "pc" && lane === LANE.cable ? l?.map((v, k) => v + (m[k] - v) * (at % 1)) : own?.[Math.floor(q * own.length)])   // light guides run one colour into the next
+          || (kind === "pc" && (lane === LANE.cable || lane === LANE.radiator) ? [0, 8, 4].map((n) => hue((q * 300 + t * .03) % 360, n)) : kind === "laptop" ? [0, 0, 0] : face3 ? [255, 176 + 44 * w, 40 + 110 * w] : [hue(h, 0), hue(h, 8), hue(h, 4)]);
         pixels.set([...c, 255], (lane * 128 + j) * 4); }
     }
   }
