@@ -2132,6 +2132,7 @@ div.findings { max-height: none; overflow: visible; }
 .hotkeys .kv > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .hotkeys .kv dt, .hotkeys .kv dd { border: 0; }
 .hotkeys .key-capture { width: 180px; max-width: 100%; text-align: center; cursor: pointer; }
+.hotkeys .kv dd small { display: block; text-align: center; }
 .ov-keys { margin: 14px 0; }
 .ov-keys > summary { cursor: pointer; }
 .ov-keys > .hotkeys { max-width: 620px; }

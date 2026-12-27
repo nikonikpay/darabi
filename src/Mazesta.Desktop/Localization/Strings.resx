@@ -5461,4 +5461,5 @@ The Windows proxy is cleared (reconnect your VPN if you use one) and the DNS cac
   <data name="Keys_Overlay" xml:space="preserve"><value>Overlay shortcuts</value></data>
   <data name="Help_Settings_Keys_Title" xml:space="preserve"><value>Every shortcut that works anywhere in Windows: the round menu, the two searches, the colour picker and the keys of the on-screen overlay. Click a box and press the keys you want; the change applies at once. Two features cannot share a shortcut, and keys another program holds are refused. The same boxes are in each tool's own box and on the Overlay page.</value></data>
   <data name="HelpHow_Settings_Keys_Title" xml:space="preserve"><value>Click a shortcut's box and press the new keys (Alt, Ctrl or Win with a letter, digit, F-key or Space).|If another Mazesta feature or another program has that combination, a message says so and the old shortcut stays.|“Back to the defaults” puts the shortcuts of that list back.</value></data>
+  <data name="Keys_ColorFallback" xml:space="preserve"><value>If another program has it: Ctrl+Alt+C</value></data>
 </root>
