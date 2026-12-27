@@ -37,7 +37,7 @@ export function searchBox(pages, go) {
   const input = h("input", { class: "field", type: "search", role: "combobox", "aria-expanded": "true", "aria-controls": "pal-list", placeholder: t("Pal_Hint"), "aria-label": t("Nav_Search"), autocomplete: "off", spellcheck: false });
   const list = h("div", { class: "pal-list", id: "pal-list", role: "listbox", "aria-label": t("Nav_Search") });
   let at = 0, coolerThere = false;
-  call("cooler.state").then((s) => { coolerThere = s.found; }).catch(() => {});   // the cooler's box is there only with such a cooler
+  call("cooler.state").then((s) => { coolerThere = s.found || !boot.laptop; }).catch(() => {});   // on a laptop the cooler's box is there only with such a cooler
   const entries = () => [...pages.map((p) => ({ page: p.id, target: null, name: t(p.key) })),
     ...BOXES.filter(([page, target]) => pages.some((p) => p.id === page) && (target !== "send" || boot.staff) && (target !== "cooler" || coolerThere)).map(([page, target, key]) => ({ page, target, name: t(key), where: t(pages.find((p) => p.id === page).key) }))];
   const point = (i) => { const all = list.querySelectorAll("button"); if (!all.length) return; at = (i + all.length) % all.length; all.forEach((b, k) => b.setAttribute("aria-selected", String(k === at))); input.setAttribute("aria-activedescendant", all[at].id); all[at].scrollIntoView({ block: "nearest" }); };

@@ -1,11 +1,11 @@
-// What stands on the screen of the pump in the 3D computer: the picture or GIF last put on the cooler from this app, the one being tried on the lighting page before it is sent, or,
-// with neither, a small animation with Mazesta's logo. A picture the maker's own program put there is not known here: the cooler does not report it.
+// What stands on the screen of the pump in the 3D computer: the picture or GIF last put on the cooler from this app, the one being tried on the lighting page before it is sent, on a
+// computer whose cooler takes no picture the one chosen for the 3D computer alone, or, with none of these, a small animation with Mazesta's logo. A picture the maker's own program put there is not known here: the cooler does not report it.
 import { LOGO_VIEWBOX, LOGO_PATHS } from "./logo.js";
 import { call } from "./bridge.js";
 
-const LONG = 360, KEY = "picture";   // the longer side the frames are kept at: the screen is small on the picture
+const LONG = 360, KEY = "picture", OWN = "model";   // the longer side the frames are kept at: the screen is small on the picture
 const canvas = document.createElement("canvas"), g = canvas.getContext("2d"), logo = LOGO_PATHS.map((d) => new Path2D(d)), [, , LW, LH] = LOGO_VIEWBOX.split(" ").map(Number), TAU = Math.PI * 2;
-let frames = null, round = 0, tried = null, fresh = true, last = "", stamp = 0, cooler = "", ready = null;
+let frames = null, round = 0, tried = null, fresh = true, last = "", stamp = 0, cooler = "", place = KEY, ready = null;
 const size = (w, h) => { const k = LONG / Math.max(w, h); canvas.width = Math.round(w * k); canvas.height = Math.round(h * k); fresh = true; };
 size(3, 4);
 
@@ -61,9 +61,14 @@ function standby(ms) {
 
 export const face = {
   canvas,
-  /// The cooler this computer has decides the screen's shape and whether the kept picture is its own; without one the logo plays on a wide screen.
+  /// The cooler this computer has decides the screen's shape and whether the kept picture is its own. Where nothing can be sent to one, the picture chosen for the 3D computer stands there, or the last one a
+  /// cooler that is no longer plugged in was given, in the shape it was laid out for.
   ready: () => ready ??= call("cooler.state").then(async (s) => {
-    if (!s.found) return; cooler = s.name; size(s.width, s.height);
+    if (!s.found || !s.picture) {
+      place = OWN; const kept = await store("readonly", (o) => o.get(OWN)) ?? (s.found ? null : await store("readonly", (o) => o.get(KEY)));
+      if (kept?.list.length && !frames) { const one = await createImageBitmap(kept.list[0].jpeg); size(one.width, one.height); one.close(); show(await decode(kept.list)); } return;
+    }
+    cooler = s.name; size(s.width, s.height);
     const kept = await store("readonly", (o) => o.get(KEY)); if (kept?.cooler === cooler && !frames) show(await decode(kept.list));
   }).catch(() => { /* the logo plays */ }),
   /// Draws what is due at this moment; the number changes when the picture did.
@@ -77,7 +82,7 @@ export const face = {
   },
   /// A picture being chosen (the page's own drawing of it, told again at each of its frames), not yet on the cooler; null: what is really there again.
   attempt(source) { if (source !== tried) last = ""; tried = source; told(); },
-  /// The frames the cooler has just taken: [{ jpeg: Blob, delay }].
-  async keep(list) { show(await decode(list)); await store("readwrite", (o) => o.put({ cooler, list }, KEY)).catch(() => { /* shown until the app closes */ }); },
-  async clear() { show(null); await store("readwrite", (o) => o.delete(KEY)).catch(() => {}); },
+  /// The frames the cooler has just taken, or the ones chosen for the 3D computer: [{ jpeg: Blob, delay }].
+  async keep(list) { show(await decode(list)); await store("readwrite", (o) => o.put({ cooler, list }, place)).catch(() => { /* shown until the app closes */ }); },
+  async clear() { show(null); await store("readwrite", (o) => place === OWN ? o.put({ list: [] }, OWN) : o.delete(KEY)).catch(() => {}); },
 };
