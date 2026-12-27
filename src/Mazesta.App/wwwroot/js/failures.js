@@ -21,9 +21,9 @@ export function show(f, boot) {
     h("h3", {}, t("Fail_Try")), h("ol", {}, t(`Advice_${k}_Steps`).split("|").map((s) => h("li", {}, s))),
     // A drive's connection was the suspect: once its cable or its place was changed, the old errors are set aside here, so only a new one warns again.
     k === "Storage" ? h("button", { class: "btn", type: "button", title: t("Web_Storage_CableFixed_Hint"), onclick: (e) => { e.currentTarget.disabled = true; call("drives.cableFixed").then(() => toast(t("Fail_CableFixed_Done"))); } }, t("Web_Storage_CableFixed")) : null));
-  const exportBtn = h("button", { class: "btn", type: "button", onclick: async (e) => {
-    e.currentTarget.disabled = true;
-    try { await call("diag.export"); toast(t("Web_Diag_Exported")); } catch (x) { toast(String(x.message || x), "fail"); } finally { e.currentTarget.disabled = false; }
+  const exportBtn = h("button", { class: "btn", type: "button", onclick: async () => {
+    exportBtn.disabled = true;
+    try { await call("diag.export"); toast(t("Web_Diag_Exported")); } catch (x) { toast(String(x.message || x), "fail"); } finally { exportBtn.disabled = false; }
   } }, icon("bug"), t("Web_Diag_Export"));
   const close = () => { dialog?.close(); dialog?.remove(); dialog = null; };
   dialog = h("dialog", { class: "upd-dialog fail-dialog", "aria-labelledby": "fail-title" },
