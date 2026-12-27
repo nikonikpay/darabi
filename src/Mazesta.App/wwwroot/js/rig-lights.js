@@ -58,5 +58,5 @@ export function rigLights(devices, over = null, laptop = false) {
     if (look && on.p.when !== seconds) { on.p.when = seconds; on.p.out = frame(look, seconds, on.p.spans, on.p.d.leds); }
     const all = look ? on.p.out : on.p.d.colors; if (on.lay) return on.lay.map((i) => all[i] || "#000000");
     const cs = on.spans.flatMap(({ from, n }) => all.slice(from, from + n)); return cs.length ? cs : [all[0] || "#000000"];
-  }, { keys, desk: [kb && "keyboard", ms && "mouse", laptop && kb && lanes[LANE.under].lay[0] >= 0 && "bar"].filter(Boolean), of: (part) => lanes[LANE[part]]?.p.d.key });
+  }, { keys, desk: [kb && "keyboard", ms && "mouse", laptop && kb && lanes[LANE.under].lay[0] >= 0 && "bar"].filter(Boolean), of: (part) => lanes[LANE[part === "radiator" ? "cpu" : part]]?.p.d.key });
 }
