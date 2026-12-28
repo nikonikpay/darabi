@@ -10,7 +10,14 @@ js = (root / 'src/Mazesta.App/wwwroot/js/model3d.js').read_text(encoding='utf-8'
 js, a = re.subn(r'^import \{ t as word \} from "\./i18n\.js";$', 'const word = () => "مدل سه‌بعدی کامپیوتر؛ با کشیدن می‌چرخد";', js, flags=re.M)
 js, b = re.subn(r'^const ramModules = .*$', 'const ramModules = async () => 0;', js, flags=re.M)
 js, c = re.subn(r'^export ', '', js, flags=re.M)
-assert a == 1 and b == 1 and c == 2 and 'import(' not in js, 'model3d.js changed: check the replacements'
+# the pump screen (cooler-face.js, with the logo) goes in too, in its own scope: there is no cooler or app to ask here, so Mazesta's animation plays
+def part(name):
+    return re.sub(r'^export ', '', (root / 'src/Mazesta.App/wwwroot/js' / name).read_text(encoding='utf-8').replace('\r\n', '\n'), flags=re.M)
+
+face = re.sub(r'^import .*\n', '', part('logo.js') + part('cooler-face.js'), flags=re.M)
+js, d = re.subn(r'^import \{ face \} from "\./cooler-face\.js";$', lambda _: 'const face = (() => {\n' + face + 'return face;\n})();', js, flags=re.M)
+js, e = re.subn(r'^import \{ call \} from "\./bridge\.js";$', 'const call = async () => { throw new Error("no app"); };', js, flags=re.M)
+assert a == 1 and b == 1 and c == 2 and d == 1 and e == 1 and not re.search(r'^import |import\(', js, re.M), 'model3d.js changed: check the replacements'
 
 glue = r'''
 // The banner: the model in place of the flat drawing, which stays where WebGL2 is not there.
