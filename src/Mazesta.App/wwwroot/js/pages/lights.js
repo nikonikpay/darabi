@@ -395,17 +395,20 @@ export function mount(el) {
   }
 
   const allBox = box({ cls: "p-lights-all", ico: "sliders", title: t("Rgb_All"), sub: t("Rgb_All_Sub"), i: 1, body: [allBody] });
-  // The controls as one bar across the top; the set's panel, the hint and the devices' cards follow in columns, so no panel leaves a hole beside it.
+  // The buttons and their answer sit right under the parts, in the column that stays in view; the longer reports follow at the foot of the page.
+  const ctl = h("section", { class: "rgb-bar solo rgb-ctl" },
+    h("div", { class: "rgb-bar-ctl" }, h("div", { class: "btn-row" }, start, rescan, dark, release), h("label", { class: "rgb-keep" }, keep, t("Rgb_Keep")), h("label", { class: "rgb-field inline" }, h("span", {}, t("Rgb_PowerEnd")), powerEnd)),
+    msg);
+  const side = h("div", { class: "rgb-col" }, rail, ctl);
   const bar = h("section", { class: "rgb-bar solo" },
     h("div", { class: "rgb-bar-main" },
-      h("div", { class: "rgb-bar-ctl" }, h("div", { class: "btn-row" }, start, rescan, dark, release), h("label", { class: "rgb-keep" }, keep, t("Rgb_Keep")), h("label", { class: "rgb-field inline" }, h("span", {}, t("Rgb_PowerEnd")), powerEnd)),
-      lapBox, makers, msg, foundBox, scanBox,
+      lapBox, makers, foundBox, scanBox,
       h("details", { class: "rgb-more" }, h("summary", {}, t("Rgb_More")), h("p", { class: "note" }, t("Rgb_Note")), h("p", { class: "note" }, t("Rgb_PowerEnd_Note")))));
   const grid = h("div", { class: "rgb-grid" }, allBox, list);
   // A cooler with a screen of its own has its panel under the stage.
   const top = h("div", { class: "rgb-top", hidden: true });
   const cooler = coolerScreen(() => { top.append(cooler.el); top.hidden = false; }, (seconds) => rig(LANE.cpu, seconds));
-  el.append(h("header", { class: "page-head" }, h("div", {}, h("h1", { class: "page-title" }, t("Nav_Lights")), h("p", { class: "page-lede" }, t("Rgb_Page_Lede")))), bar, rail, grid, top);
+  el.append(h("header", { class: "page-head" }, h("div", {}, h("h1", { class: "page-title" }, t("Nav_Lights")), h("p", { class: "page-lede" }, t("Rgb_Page_Lede")))), side, bar, grid, top);
   run("rgb.state");
   return () => { alive = false; clearTimeout(poll); cooler.stop(); if (identifying) call("rgb.identify", { stop: true }).catch(() => {}); /* the connection is the host's: it is let go by the button or when the app closes */ };
 }
