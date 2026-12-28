@@ -13,7 +13,7 @@ import { runPanel } from "./testrun.js";
 // [title key, [part, roles that name the sensor (the first one found is used), every = one line per device of that part (two processors, several drives)] ...]
 // Every main part is drawn whatever test runs, so the heat of the neighbours shows while one part is loaded.
 const CARDS = [
-  ["Live_Temps", ["Cpu", ["CpuPackageTemp", "CpuTctlTdie", "CpuCoreTemp"], true], ["Gpu", ["GpuHotSpotTemp", "GpuCoreTemp"], true], ["Memory", ["DimmTemp"]], ["Motherboard", ["BoardTemp"]], ["Storage", ["StorageTemp"], true]],
+  ["Live_Temps", ["Cpu", ["CpuPackageTemp", "CpuTctlTdie", "CpuCoreTemp"], true], ["Gpu", ["GpuCoreTemp"], true], ["Gpu", ["GpuHotSpotTemp"], true, "Overlay_HotSpot"], ["Gpu", ["GpuVramTemp"], true, "Overlay_VramTemp"], ["Memory", ["DimmTemp"]], ["Motherboard", ["BoardTemp"]], ["Storage", ["StorageTemp"], true]],
   ["Live_Power", ["Cpu", ["CpuPackagePower"], true], ["Gpu", ["GpuPower"], true]],
   ["Live_Clocks", ["Cpu", ["CpuEffectiveClockAverage", "CpuCoreClockAverage", "CpuCoreClock"], true], ["Gpu", ["GpuCoreClock"], true], ["Gpu", ["GpuMemoryClock"]]],
   ["Live_Load", ["Cpu", ["CpuTotalLoad"], true], ["Gpu", ["GpuLoad3D", "GpuLoadD3D3D", "GpuLoadCompute"], true], ["Memory", ["RamLoad"]]],
@@ -83,14 +83,14 @@ export function liveView() {
   function build() {
     cards = []; body.replaceChildren();
     for (const [title, ...wants] of CARDS) {
-      const lines = [], used = new Map();
-      for (const [kind, roles, every] of wants) {
+      const lines = [], used = new Set(); let spare = 0;   // no two lines of one chart share a spare colour
+      for (const [kind, roles, every, what] of wants) {   // `what` names a second reading of the same part
         const nodes = topNodes(kind);
         (every ? nodes : nodes.slice(0, 1)).forEach((n, i) => {
           const s = kind === "Motherboard" ? sensorsUnder(n).find((x) => roles.includes(x.role)) : pick(n, ...roles); if (!s) return;
-          const nth = used.get(kind) || 0; used.set(kind, nth + 1);
-          const many = every && nodes.length > 1, name = t(part(kind).key) + (many ? ` ${i + 1}` : "");   // two drives are Storage 1 and Storage 2, as the design has them
-          lines.push({ id: s.id, unit: s.unit, color: nth ? SPARE[(nth - 1) % SPARE.length] : hueOf(kind), label: name, series: null, now: h("b", { class: "num" }) });
+          const first = !used.has(kind); used.add(kind);
+          const many = every && nodes.length > 1, name = t(part(kind).key) + (many ? ` ${i + 1}` : "") + (what ? ` · ${t(what)}` : "");   // two drives are Storage 1 and Storage 2, as the design has them
+          lines.push({ id: s.id, unit: s.unit, color: first ? hueOf(kind) : SPARE[spare++ % SPARE.length], label: name, series: null, now: h("b", { class: "num" }) });
         });
       }
       if (!lines.length) continue;
