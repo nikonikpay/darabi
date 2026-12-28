@@ -43,7 +43,8 @@ const boot = (tries) => {
     t.dot.setAttribute("cx", x); t.dot.setAttribute("cy", y); } };
   const hex = (h) => "#" + [0, 8, 4].map((n) => { const k = (n + h / 30) % 12; return Math.round(255 * (.52 - .48 * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, "0"); }).join("");
   const colors = (lane, s) => Array.from({ length: 32 }, (_, i) => hex((((i * 4 + lane * 29 - s * 45) % 360) + 360) % 360));
-  const GO = { cpu: "mzt-spec", board: "mzt-spec", ram: "mzt-spec", gpu: "mzt-tuning", storage: "mzt-drive", fans: "mzt-fans", keyboard: "mzt-rgb", mouse: "mzt-rgb" };
+  const GO = { cpu: "mzt-rgb", radiator: "mzt-rgb", cable: "mzt-rgb", board: "mzt-check", ram: "mzt-spec", gpu: "mzt-gaming", storage: "mzt-drive", fans: "mzt-fans", keyboard: "mzt-manual", mouse: "mzt-manual" };
+  host.nextElementSibling?.append(" روی هر قطعه‌ی مدل بزنید تا به توضیحش بروید.");
   model3d(stage, "pc", { modules: 4, colors, onFrame: place, onPick: (p) => document.getElementById(GO[p])?.scrollIntoView({ behavior: "smooth" }) });
   stage.desk(["keyboard", "mouse"]);
   stage.firstChild.style.touchAction = "pan-y";   // a finger moving up or down scrolls the page; sideways turns the model
