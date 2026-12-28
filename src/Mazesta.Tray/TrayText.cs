@@ -51,6 +51,7 @@ internal static class TrayText
     public static string NoDrives => T("هنوز سلامت دیسک‌ها خوانده نشده است.", "Drive health has not been read yet.");
     public static string NotAvailable => T("در دسترس نیست", "Not available");
     public static string Temps => T("دما", "Temps");
+    public static string Hardware => T("سخت‌افزار", "Hardware");
     public static string Health => T("سلامت دیسک", "Drive health");
     public static string AllGood => T("مشکلی دیده نشد", "No problem found");
     public static string CheckFailed => T("بررسی انجام نشد", "The check did not run");
@@ -447,7 +448,9 @@ internal static class TrayText
         $"Disk {instance} is stuck at 100% active time while moving almost nothing (under 2 MB/s). The system slows or freezes; the disk or its driver may be faulty. Back up its data.");
 
     /// <summary>Errors Windows logged. They say something went wrong on the way, not which part is broken, and the words say so.</summary>
-    public static string SystemErrors(SystemErrors e) => e.Source == "WHEA"
+    public static string SystemErrors(SystemErrors e) => e.Source == "WHEA" && e.Device is { } at && Mazesta.Diagnostics.Storage.SystemErrors.IsCorrectedPcie(e.EventId)
+        ? CorrectedPcie(e, at)
+        : e.Source == "WHEA"
         ? T($"ویندوز {e.Count} خطای سخت‌افزاری (WHEA {e.EventId}) ثبت کرده است. پردازنده، رم یا یک قطعهٔ PCIe ممکن است ناپایدار باشد؛ اگر اورکلاک یا آندرولت دارید برگردانید و بخش تست‌ها را اجرا کنید.",
             $"Windows logged {e.Count} hardware error(s) (WHEA {e.EventId}). The processor, the memory or a PCIe part may be unstable: undo any overclock or undervolt and run the tests.")
         : e.EventId == 55
@@ -455,6 +458,21 @@ internal static class TrayText
             $"Windows logged file system damage ({e.Source} {e.EventId}, {e.Count} time(s)). Back up what matters and check the drive with chkdsk.")
         : T($"ویندوز خطای ارتباط با دیسک ثبت کرده است ({e.Source} {e.EventId}{(e.Device is { } d ? $"، {d}" : "")}، {e.Count} بار). علت می‌تواند خود دیسک، کابل، درگاه یا برق آن باشد. از اطلاعات مهم نسخهٔ پشتیبان بگیرید.",
             $"Windows logged disk errors ({e.Source} {e.EventId}{(e.Device is { } x ? $", {x}" : "")}, {e.Count} time(s)). The disk, its cable, its port or its power can be the cause. Back up what matters.");
+
+    /// <summary>A corrected PCI Express error: nothing was lost, so it is said calmly, and it names what is at the address (or behind the port) when Windows still knows it.</summary>
+    private static string CorrectedPcie(SystemErrors e, string at)
+    {
+        var parts = e.Parts ?? [];
+        string some = string.Join(T("، ", ", "), parts.Take(3)) + (parts.Count > 3 ? "…" : "");
+        string where = parts.Count switch
+        {
+            0 => T($"روی یک قطعهٔ PCIe (نشانی {at})", $"on a PCIe part (address {at})"),
+            1 => T($"روی اتصال «{some}»", $"on the link of “{some}”"),
+            _ => T($"روی درگاهی که این قطعه‌ها پشت آن‌اند: {some}", $"on a port with these parts behind it: {some}"),
+        };
+        return T($"ویندوز {e.Count} خطای اصلاح‌شدهٔ PCI Express {where} ثبت کرده است (WHEA {e.EventId}). خطا خودکار اصلاح شده و گاه‌به‌گاه آن معمولاً نگرانی ندارد؛ اگر زیاد تکرار شد، BIOS و درایور آن قطعه را به‌روز کنید و محکم بودن اتصالش را بررسی کنید.",
+            $"Windows logged {e.Count} corrected PCI Express error(s) {where} (WHEA {e.EventId}). It was corrected automatically and an occasional one is usually nothing to worry about; if it keeps coming back, update the BIOS and that part's driver and check that it is seated well.");
+    }
 
     public static string DriveName(TrayDrive d) => d.Letters is null ? d.Name : $"{d.Name} ({d.Letters})";
 

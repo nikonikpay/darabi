@@ -18,7 +18,7 @@ internal sealed class TrayContext : ApplicationContext
     private static readonly TimeSpan Busy = TimeSpan.FromSeconds(20);
     private readonly TrayIntervals _intervals; private readonly string _logFile;
     private readonly NotifyIcon _icon; private readonly System.Windows.Forms.Timer _temps = new(), _health = new(), _ram = new(); private readonly HealthAlerts _rules; private readonly MemoryPressure _memory; private readonly string _ramFile;
-    private readonly Announced _drivesAnnounced = new(); private readonly SystemErrorWatch _errors = new(new StorageEventSource(), new Mazesta.Diagnostics.Whea.WheaErrorSource()); private DateTimeOffset _errorsRead; private string? _link; private DateTimeOffset _screenWarned;
+    private readonly Announced _drivesAnnounced = new(); private readonly SystemErrorWatch _errors = new(new StorageEventSource(), new Mazesta.Diagnostics.Whea.WheaErrorSource(), p => Mazesta.Hardware.Details.PciParts.At(p.Segment, p.Bus, p.Device, p.Function, p.Vendor, p.DeviceId)); private DateTimeOffset _errorsRead; private string? _link; private DateTimeOffset _screenWarned;
     private readonly ToolStripMenuItem _status = new() { Enabled = false }, _checkNow, _overlay;
     private readonly GpuProfilesMenu _gpu; private readonly GpuAutoSwitch _auto; private OverlayKeys? _keys; private readonly PowerTimerMenu _power; private readonly System.Windows.Forms.Timer _gpuAtStart = new() { Interval = 15_000 }; private readonly RgbMenu _rgb; private readonly FanMenu _fans;
     private SummaryForm? _summary; private bool _checking; private FileSearch.FileSearchHost? _files; private readonly ToolStripMenuItem _search, _quick;
@@ -163,19 +163,21 @@ internal sealed class TrayContext : ApplicationContext
         if (_checking) { Schedule(_temps, Busy); return; }
         Begin(); _temps.Stop();
         TrayCheck check;
+        List<string> hardware = [];   // a stuck disk and Windows' own error log: a row of their own, not the temperatures'
         try
         {
             var sample = await Within(Task.Run(TakeSample), TimeSpan.FromMinutes(3));
             var now = DateTimeOffset.UtcNow;
             var alerts = _rules.Evaluate(sample, now).Select(TrayText.Alert).ToList();
-            alerts.AddRange((await StalledDisksAsync()).Select(TrayText.DiskStalled));
-            alerts.AddRange((await Within(Task.Run(() => _errors.Since(_errorsRead, now)), TimeSpan.FromMinutes(1))).Select(TrayText.SystemErrors)); _errorsRead = now;
+            hardware.AddRange((await StalledDisksAsync()).Select(TrayText.DiskStalled));
+            hardware.AddRange((await Within(Task.Run(() => _errors.Since(_errorsRead, now)), TimeSpan.FromMinutes(1))).Select(TrayText.SystemErrors)); _errorsRead = now;
             check = new(now, "temps", sample.CpuTempC, sample.GpuTempC, [], alerts, null, sample.GpuHotSpotC);
             foreach (var a in alerts) Notify(a);
             CheckScreen(now);
         }
         catch (Exception e) { check = new(DateTimeOffset.UtcNow, "temps", null, null, [], [], e.Message); }
-        End(check);
+        foreach (var a in hardware) Notify(a);
+        End(check, hardware.Count > 0 ? new(check.Time, "hardware", null, null, [], hardware, null) : null);
         Schedule(_temps, _rules.IsWatching ? TimeSpan.FromSeconds(_intervals.WatchSeconds) : TimeSpan.FromMinutes(_intervals.IdleMinutes));
     }
 
@@ -268,10 +270,15 @@ internal sealed class TrayContext : ApplicationContext
 
     private void Begin() { _checking = true; _checkNow.Enabled = false; Changed?.Invoke(); }
 
-    private void End(TrayCheck check)
+    private void Log(TrayCheck check)
     {
         try { Checks = TrayCheckLog.Append(_logFile, check); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Checks = [.. Checks.TakeLast(TrayCheckLog.Keep - 1), check]; }
+    }
+
+    private void End(TrayCheck check, TrayCheck? also = null)
+    {
+        Log(check); if (also is not null) Log(also);
         _checking = false; _checkNow.Enabled = true;
         Refresh(); Changed?.Invoke();
         Memory.Release();

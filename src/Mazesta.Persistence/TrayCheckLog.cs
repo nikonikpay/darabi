@@ -6,7 +6,7 @@ namespace Mazesta.Persistence;
 public sealed record TrayDrive(string Name, string? Status, int? WearPercent, double? TemperatureC, bool NeedsAttention, string? Letters = null,
     string? Level = null, string? TempLevel = null, IReadOnlyList<string>? Issues = null);
 
-/// <summary>One tray check: <see cref="Kind"/> is "temps" (a sensor poll) or "health" (the drives). <see cref="Problems"/> are the alerts it raised,
+/// <summary>One tray check: <see cref="Kind"/> is "temps" (a sensor poll), "health" (the drives) or "hardware" (what Windows itself reported, logged only when there is something). <see cref="Problems"/> are the alerts it raised,
 /// in words; <see cref="Error"/> is why the check itself failed. A value the check could not read is null.</summary>
 public sealed record TrayCheck(DateTimeOffset Time, string Kind, double? CpuTempC, double? GpuTempC, IReadOnlyList<TrayDrive> Drives, IReadOnlyList<string> Problems, string? Error,
     double? GpuHotSpotC = null)   // absent in checks logged before the hot spot was read
