@@ -11,7 +11,7 @@ const LABEL = {
   overlayToggle: "Settings_Keys_Toggle", overlayMove: "Settings_Keys_Move", overlayLayout: "Settings_Keys_Layout", overlayPreset: "Settings_Keys_Preset", overlayMenu: "Settings_Keys_Menu",
 };
 // by the physical key, not the letter it types: a Persian layout types another one
-const keyName = (e) => /^Key[A-Z]$/.test(e.code) ? e.code[3] : /^Digit\d$/.test(e.code) ? e.code[5] : /^F\d{1,2}$/.test(e.code) ? e.code
+const keyName = (e) => /^Key[A-Z]$/.test(e.code) ? e.code[3] : /^Digit\d$/.test(e.code) ? e.code[5] : /^F\d{1,2}$/.test(e.code) ? e.code : e.code === "Backquote" ? "~"
   : ["Insert", "Delete", "Home", "End", "PageUp", "PageDown", "Space"].includes(e.code) ? e.code : null;
 
 /** onChange gets the shortcuts in force, when they are first read and after each change. */

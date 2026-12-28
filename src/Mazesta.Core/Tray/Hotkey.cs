@@ -2,12 +2,12 @@ namespace Mazesta.Core.Tray;
 
 /// <summary>
 /// A global shortcut as the settings keep it ("Alt+U", "Ctrl+Shift+F9"): the modifiers and one key. It needs Alt, Ctrl or the Windows key (a bare letter or
-/// Shift+letter would take that key from every program), and a letter, a digit, F1-F24 or one of the navigation keys.
+/// Shift+letter would take that key from every program), and a letter, a digit, F1-F24, one of the navigation keys or ~ (the key above Tab).
 /// </summary>
 public sealed record Hotkey(int Modifiers, int VirtualKey)
 {
     public const int Alt = 0x1, Ctrl = 0x2, Shift = 0x4, Win = 0x8;
-    private static readonly (string Name, int Vk)[] Named = [("Insert", 0x2D), ("Delete", 0x2E), ("Home", 0x24), ("End", 0x23), ("PageUp", 0x21), ("PageDown", 0x22), ("Space", 0x20)];
+    private static readonly (string Name, int Vk)[] Named = [("Insert", 0x2D), ("Delete", 0x2E), ("Home", 0x24), ("End", 0x23), ("PageUp", 0x21), ("PageDown", 0x22), ("Space", 0x20), ("~", 0xC0)];   // 0xC0: the key above Tab
 
     public static Hotkey? TryParse(string? text)
     {

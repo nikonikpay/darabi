@@ -42,7 +42,8 @@ public class AppConfigMigrationTests
     {
         var o = new Migration6To7().Apply(JsonNode.Parse("""{"fileSearchKey":"Ctrl+Alt+F","quickSearchKey":"Ctrl+Space","radialMenuKey":"Ctrl+Alt+W"}""")!.AsObject());
         Assert.Equal(["Ctrl+Alt+Shift+F", "Ctrl+Alt+F", "Ctrl+Space"], new[] { "fileSearchKey", "quickSearchKey", "radialMenuKey" }.Select(k => o[k]!.ToString()));
-        var d = new AppConfig(); Assert.Equal((d.FileSearchKey, d.QuickSearchKey, d.RadialMenuKey), (o["fileSearchKey"]!.ToString(), o["quickSearchKey"]!.ToString(), o["radialMenuKey"]!.ToString()));
+        var d = new AppConfig(); var now = new Migration10To11().Apply(o); Assert.Equal((d.FileSearchKey, d.QuickSearchKey, d.RadialMenuKey), (now["fileSearchKey"]!.ToString(), now["quickSearchKey"]!.ToString(), now["radialMenuKey"]!.ToString()));
+        Assert.Equal("Ctrl+Alt+Space", new Migration10To11().Apply(JsonNode.Parse("""{"radialMenuKey":"Ctrl+Alt+Space"}""")!.AsObject())["radialMenuKey"]!.ToString());
         Assert.Equal("Win+F8", new Migration6To7().Apply(JsonNode.Parse("""{"radialMenuKey":"Win+F8"}""")!.AsObject())["radialMenuKey"]!.ToString());
     }
 

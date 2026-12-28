@@ -5,8 +5,8 @@ public sealed record OverlaySetLook(string Layout, double Scale, double Opacity,
 public sealed record ChartWindowConfig(string SensorId, WindowPlacement? Placement, int WindowMinutes);
 public sealed class AppConfig : IVersionedDocument
 {
-    public const int CurrentSchemaVersion = 10;
-    public static IReadOnlyList<IMigration> Migrations { get; } = [new Migration0To1(), new Migration1To2(), new Migration2To3(), new Migration3To4(), new Migration4To5(), new Migration5To6(), new Migration6To7(), new Migration7To8(), new Migration8To9(), new Migration9To10()];
+    public const int CurrentSchemaVersion = 11;
+    public static IReadOnlyList<IMigration> Migrations { get; } = [new Migration0To1(), new Migration1To2(), new Migration2To3(), new Migration3To4(), new Migration4To5(), new Migration5To6(), new Migration6To7(), new Migration7To8(), new Migration8To9(), new Migration9To10(), new Migration10To11()];
     public int SchemaVersion { get; set; } = CurrentSchemaVersion;
     public string Language { get; set; } = "fa";
     /// <summary>Which install's language choice this user's settings have already taken over (see <see cref="SetupChoice"/>); empty for none.</summary>
@@ -198,7 +198,7 @@ public sealed class Migration5To6 : IMigration
         return o;
     }
 }
-/// <summary>The round menu takes Ctrl+Space, the search for everything Ctrl+Alt+F and the file search Ctrl+Alt+Shift+F. A shortcut still on its old default moves; a chosen one stays.</summary>
+/// <summary>The round menu took Ctrl+Space, the search for everything Ctrl+Alt+F and the file search Ctrl+Alt+Shift+F. A shortcut still on its old default moves; a chosen one stays.</summary>
 public sealed class Migration6To7 : IMigration
 {
     public int From => 6;
@@ -246,4 +246,10 @@ public sealed class Migration9To10 : IMigration
         return o;
         static bool Is(JsonNode? n, double size) => n is JsonValue v && v.TryGetValue(out double x) && Math.Abs(x - size) <= 1;
     }
+}
+/// <summary>Ctrl+Space, the round menu's old default, selects files in Explorer: a menu still on it moves to Alt+~.</summary>
+public sealed class Migration10To11 : IMigration
+{
+    public int From => 10;
+    public JsonObject Apply(JsonObject d) { var o = (JsonObject)d.DeepClone(); if (o["radialMenuKey"]?.ToString() == "Ctrl+Space") o["radialMenuKey"] = "Alt+~"; return o; }
 }

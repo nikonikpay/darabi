@@ -245,7 +245,7 @@ const tweaks = () => ({ busy: false, update: demoUpdate, presets: { standard: ["
 
 import { overlay, frames } from "./demo-overlay.js";
 
-const DEMO_KEYS = { quickSearch: "Ctrl+Alt+F", fileSearch: "Ctrl+Alt+Shift+F", wheel: "Ctrl+Space", colorPick: "Shift+Win+C", overlayToggle: "Alt+O", overlayMove: "Alt+M", overlayLayout: "Alt+U", overlayPreset: "Alt+P", overlayMenu: "Alt+I" };
+const DEMO_KEYS = { quickSearch: "Ctrl+Alt+F", fileSearch: "Ctrl+Alt+Shift+F", wheel: "Alt+~", colorPick: "Shift+Win+C", overlayToggle: "Alt+O", overlayMove: "Alt+M", overlayLayout: "Alt+U", overlayPreset: "Alt+P", overlayMenu: "Alt+I" };
 let demoKeys = DEMO_KEYS;
 
 // Checkup findings shaped as the host sends them, for the demo machine (a Ryzen 9 3950X and an RTX 3090).

@@ -60,7 +60,7 @@ public static class FileSearchFile
     }
 }
 
-/// <summary>The round menu's switch and shortcut, read as the searches' are (missing or damaged: on, Ctrl+Space).</summary>
+/// <summary>The round menu's switch and shortcut, read as the searches' are (missing or damaged: on, Alt+~). The tray may read the file before the app has migrated it, so the old default counts as unset.</summary>
 public static class WheelFile
 {
     public static (bool On, Mazesta.Core.Tray.Hotkey Key) Read(string configFile)
@@ -69,7 +69,8 @@ public static class WheelFile
         try
         {
             using var doc = JsonDocument.Parse(File.ReadAllText(configFile)); var root = doc.RootElement;
-            return (!root.TryGetProperty("radialMenu", out var v) || v.ValueKind != JsonValueKind.False, root.TryGetProperty("radialMenuKey", out var k) && k.ValueKind == JsonValueKind.String ? Mazesta.Core.Tray.Hotkey.TryParse(k.GetString()) ?? fallback : fallback);
+            bool old = !root.TryGetProperty("schemaVersion", out var s) || !s.TryGetInt32(out int n) || n < 11;
+            return (!root.TryGetProperty("radialMenu", out var v) || v.ValueKind != JsonValueKind.False, root.TryGetProperty("radialMenuKey", out var k) && k.ValueKind == JsonValueKind.String && !(old && k.GetString() == "Ctrl+Space") ? Mazesta.Core.Tray.Hotkey.TryParse(k.GetString()) ?? fallback : fallback);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { return (true, fallback); }
     }
