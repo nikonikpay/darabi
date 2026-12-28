@@ -3648,10 +3648,10 @@
     "semantic_hash": "917626e265d631dbaed9ab3a609a1ec0"
   },
   "site/pages/mazesta-test.html": {
-    "mtime": 1798440135.6964102,
-    "seen": 1798449025.142037,
-    "ast_hash": "079a19ab2bab81de6f404f6f3bc9b387",
-    "semantic_hash": "079a19ab2bab81de6f404f6f3bc9b387"
+    "mtime": 1798493708.419741,
+    "seen": 1798493781.980863,
+    "ast_hash": "1933b62154d8fda7eab7f6e1618ab16e",
+    "semantic_hash": "1933b62154d8fda7eab7f6e1618ab16e"
   },
   "src/Mazesta.App/wwwroot/chart.html": {
     "mtime": 1797522590.8630493,
@@ -6545,12 +6545,6 @@
     "ast_hash": "47ab91c51d6733bcba3a932ece9591b1",
     "semantic_hash": "47ab91c51d6733bcba3a932ece9591b1"
   },
-  "skills-lock.json": {
-    "mtime": 1792704726.2430656,
-    "seen": 1798449025.139944,
-    "ast_hash": "0cce5d5b2992bec5d9131c2637461056",
-    "semantic_hash": "0cce5d5b2992bec5d9131c2637461056"
-  },
   "src/Mazesta.App/wwwroot/js/hybrid.js": {
     "mtime": 1798112428.7055004,
     "seen": 1798449025.140133,
@@ -7644,10 +7638,10 @@
     "semantic_hash": "59f0dcadcd302fe11cd3513850224184"
   },
   "site/pages/build-hero3d.py": {
-    "mtime": 1798440135.6072702,
-    "seen": 1798449025.1399314,
-    "ast_hash": "50708e0a4c4a2d01eb3709b6ef44cf26",
-    "semantic_hash": "50708e0a4c4a2d01eb3709b6ef44cf26"
+    "mtime": 1798493708.4182339,
+    "seen": 1798493781.980863,
+    "ast_hash": "924632f37c7ba8d349f191897aad5c6a",
+    "semantic_hash": "924632f37c7ba8d349f191897aad5c6a"
   },
   "site/tests/forms.php": {
     "mtime": 1798288027.876757,
