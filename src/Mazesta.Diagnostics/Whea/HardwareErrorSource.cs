@@ -1,4 +1,4 @@
-using System.Diagnostics.Eventing.Reader; using System.Globalization; using System.Xml.Linq;
+using System.Diagnostics.Eventing.Reader; using System.Globalization; using System.Xml; using System.Xml.Linq;
 namespace Mazesta.Diagnostics.Whea;
 
 public sealed record HardwareErrorEvent(DateTimeOffset Time, int EventId, string Summary, PciAddress? Pci = null);
@@ -31,20 +31,30 @@ public sealed class WheaErrorSource : IHardwareErrorSource
         using var reader = new EventLogReader(new EventLogQuery("System", PathType.LogName, query));
         var events = new List<HardwareErrorEvent>();
         for (var record = reader.ReadEvent(); record is not null && events.Count < MaxEvents; record = reader.ReadEvent())
-            using (record) events.Add(new(record.TimeCreated ?? default, record.Id, Summarize(record), PciOf(record.ToXml())));
+            using (record) events.Add(new(record.TimeCreated ?? default, record.Id, Summarize(record), PciOf(record)));
         return events;
     }
 
     /// <summary>The PCI address in a record's named fields (the PCI Express events carry them; the wording of the message is localized, the names are not); null for any other record.</summary>
     public static PciAddress? PciOf(string xml)
     {
-        var data = XDocument.Parse(xml).Descendants().Where(e => e.Name.LocalName == "Data" && e.Attribute("Name") is not null)
+        XDocument doc;
+        try { doc = XDocument.Parse(xml); }
+        catch (XmlException) { return null; }   // the text fields come from the firmware and can hold characters XML does not allow
+        var data = doc.Descendants().Where(e => e.Name.LocalName == "Data" && e.Attribute("Name") is not null)
             .GroupBy(e => e.Attribute("Name")!.Value).ToDictionary(g => g.Key, g => g.First().Value.Trim());
         int? N(string name) => !data.TryGetValue(name, out var v) ? null
             : v.StartsWith("0x", StringComparison.OrdinalIgnoreCase) ? int.TryParse(v.AsSpan(2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out int h) ? h : null
             : int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out int d) ? d : null;
         return data.ContainsKey("PortType") && N("Bus") is { } bus && N("Device") is { } device && N("Function") is { } function && N("VendorID") is { } vendor && N("DeviceID") is { } id
             ? new(N("Segment") ?? 0, bus, device, function, vendor, id) : null;
+    }
+
+    /// <summary>A record whose XML cannot be had or read keeps its place without an address: it is still an error Windows logged.</summary>
+    private static PciAddress? PciOf(EventRecord record)
+    {
+        try { return PciOf(record.ToXml()); }
+        catch (EventLogException) { return null; }
     }
 
     private static string Summarize(EventRecord record)

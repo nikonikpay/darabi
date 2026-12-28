@@ -36,5 +36,6 @@ public class SystemErrorWatchTests
         static string Xml(string data) => $"<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System/><EventData>{data}</EventData></Event>";
         Assert.Equal(new PciAddress(0, 0, 1, 3, 0x1022, 0x14BA), WheaErrorSource.PciOf(Xml("<Data Name='PortType'>4</Data><Data Name='Bus'>0x0</Data><Data Name='Device'>0x1</Data><Data Name='Function'>0x3</Data><Data Name='Segment'>0x0</Data><Data Name='VendorID'>0x1022</Data><Data Name='DeviceID'>0x14ba</Data>")));
         Assert.Null(WheaErrorSource.PciOf(Xml("<Data Name='ApicId'>0</Data><Data Name='MCABank'>5</Data>")));
+        Assert.Null(WheaErrorSource.PciOf(Xml("<Data Name='FRUText'>&#x1;</Data>")));
     }
 }
