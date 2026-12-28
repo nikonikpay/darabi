@@ -1,3 +1,5 @@
 # Installed agent skills (third-party copies), not part of the app
 .agents/
 .claude/
+# Local-only experiment: never published, so kept out of the graph too
+prototypes/
