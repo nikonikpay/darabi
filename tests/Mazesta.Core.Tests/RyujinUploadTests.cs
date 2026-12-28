@@ -1,16 +1,18 @@
 using System.Text; using Xunit; using Mazesta.Core.Cooler;
 namespace Mazesta.Core.Tests;
 
-/// <summary>The Ryujin's messages and the order of an upload, against a stand-in that answers as the published captures do. Not a check on a real cooler.</summary>
+/// <summary>The messages of the ASUS coolers and the order of an upload, against a stand-in that answers as the published captures (and, for the Strix, the cooler
+/// we have) do. Not a check on a real cooler.</summary>
 public class RyujinUploadTests
 {
-    private static readonly RyujinModel Second = RyujinProtocol.Models.Single(m => m.ProductId == 0x1988), Third = RyujinProtocol.Models.Single(m => m.ProductId == 0x1AA2);
+    private static readonly RyujinModel Second = RyujinProtocol.Models.Single(m => m.ProductId == 0x1988), Third = RyujinProtocol.Models.Single(m => m.ProductId == 0x1AA2),
+        Strix = RyujinProtocol.Models.Single(m => m.ProductId == 0x1B4F);
 
     private sealed class Cooler(RyujinModel model) : IRyujinWire
     {
         public readonly List<byte[]> Sent = []; public readonly List<byte> Stored = []; public readonly Queue<byte[]> Out = new();
         public string Firmware = model.Firmware + "-0108"; public bool EventFirst, LoseFirstBegin; public byte NotReady; public int SilentPiece = -1; public uint FreeKb = 20000, Used; public int Pieces;
-        public byte Light = 40;
+        public byte Light = 40, Held;
         public string Codes => string.Join(' ', Sent.Select(s => Convert.ToHexString(s, 1, s[1] == 0x73 ? 2 : 1)));
 
         private static byte[] R(params byte[] b) { var r = new byte[65]; b.CopyTo(r, 0); return r; }
@@ -20,6 +22,13 @@ public class RyujinUploadTests
         {
             Assert.Equal(65, m.Length); Assert.Equal(0xEC, m[0]); Sent.Add(m);
             byte[] answer = R(0xEC, (byte)(m[1] & 0x7F)); byte[]? happened = null;
+            if (model.Screen == RyujinScreen.Strix && m[1] is 0xDC or 0x5C or 0xF1)
+            {
+                if (m[1] == 0xDC) answer[5] = answer[9] = answer[15] = Light;
+                if (m[1] == 0x5C) { Assert.Equal(m[5], m[9]); Assert.Equal(m[5], m[15]); Light = m[5]; }
+                if (m[1] == 0xF1) { BitConverter.GetBytes(FreeKb).CopyTo(answer, 8); BitConverter.GetBytes(Used).CopyTo(answer, 13); BitConverter.GetBytes(Used).CopyTo(answer, 18); }
+                Out.Enqueue(answer); return;
+            }
             switch (m[1])
             {
                 case 0x82: Encoding.ASCII.GetBytes(Firmware).CopyTo(answer, 3); break;
@@ -30,7 +39,7 @@ public class RyujinUploadTests
                 case 0xF1: answer[4] = 0xA8; answer[15] = answer[17] = (byte)Used; break;
                 case 0x7F: answer[4] = 0x10; break;
                 case 0x73 when m[2] == 1 && LoseFirstBegin: LoseFirstBegin = false; return;
-                case 0x73: happened = R(0xEE, 0x13, m[2] == 1 ? NotReady : (byte)0, m[2]); break;
+                case 0x73: happened = R(0xEE, 0x13, m[2] == 1 ? NotReady : m[2] == 3 ? Held : (byte)0, m[2]); break;
             }
             if (EventFirst && happened is not null) { Out.Enqueue(happened); Out.Enqueue(answer); return; }
             if (m[1] != 0x73) Out.Enqueue(answer);   // the plain answer to 73 is the one that is often missing
@@ -110,6 +119,43 @@ public class RyujinUploadTests
         var c = new Cooler(Third) { Used = 0x3FF }; Assert.True(On(Third, c).Clear().Done); Assert.DoesNotContain(c.Sent, m => m[1] == 0x72);
         c = new Cooler(Third) { Used = 0x83FF }; Assert.True(On(Third, c).Clear().Done);
         Assert.Equal(new[] { (1, 15), (2, 15) }, c.Sent.Where(m => m[1] == 0x72).Select(m => ((int)m[3], (int)m[4])));
+    }
+
+    [Fact] public void The_strix_is_sent_no_animation_and_takes_one_frame()
+    {
+        var c = new Cooler(Strix); var result = On(Strix, c).Send(File(9000), true);
+        Assert.False(result.Done); Assert.False(result.Erased); Assert.Empty(c.Sent); Assert.Equal(1, Strix.Info.MaxFrames);
+    }
+
+    [Fact] public void A_still_goes_to_the_strix_and_is_shown_as_uploaded()
+    {
+        var c = new Cooler(Strix); Assert.True(On(Strix, c).Send(File(9000), false).Done);
+        Assert.Equal("82 51 71 F1 72 7301 7F 73FF 5D 51", c.Codes);
+        Assert.Equal(new byte[] { 0xEC, 0x72, 1, 1, 15 }, c.Sent[4][..5]);
+    }
+
+    [Fact] public void A_still_on_the_strix_is_a_stored_jpeg()
+    {
+        var shown = RyujinProtocol.Show(Strix, false);
+        Assert.Equal(new byte[] { 0xEC, 0x5D, 0, 1, 0x11, 1, 15, 0, 0, 5 }, shown[0][..10]); Assert.Equal(new byte[] { 0xEC, 0x51, 0x11, 1, 15 }, shown[1][..5]);
+        Assert.Equal(new byte[] { 0xEC, 0x72, 1, 1, 15 }, RyujinProtocol.Select(Strix, false)[..5]);
+        Assert.Equal((480, 480), (Strix.Info.Width, Strix.Info.Height));
+    }
+
+    [Fact] public void The_strix_keeps_films_and_stills_apart_in_what_it_holds()
+    {
+        var c = new Cooler(Strix) { Used = 0x8000 }; Assert.True(On(Strix, c).Clear().Done);
+        Assert.Equal(new[] { (1, 15), (0, 15) }, c.Sent.Where(m => m[1] == 0x72).Select(m => ((int)m[3], (int)m[4])));
+    }
+
+    [Fact] public void A_file_the_strix_still_holds_is_not_reported_as_removed()
+    {
+        var c = new Cooler(Strix) { Used = 0x8000, Held = 0x10 }; Assert.False(On(Strix, c).Clear().Done);
+    }
+
+    [Fact] public void The_strix_brightness_is_written_in_its_three_places()
+    {
+        var c = new Cooler(Strix) { Light = 30 }; Assert.Equal(30, On(Strix, c).Brightness()); Assert.True(On(Strix, c).SetBrightness(75).Done); Assert.Equal(75, c.Light);
     }
 
     [Fact] public void The_brightness_is_changed_and_read_back()

@@ -4677,6 +4677,10 @@ Cancel: stop.</value></data>
   <data name="Cooler_Own_Shown" xml:space="preserve"><value>It is on the 3D computer now, on the home page too.</value></data>
   <data name="Cooler_Own_Clear" xml:space="preserve"><value>Take off the 3D computer</value></data>
   <data name="Cooler_Pick" xml:space="preserve"><value>Choose a file</value></data>
+  <data name="Cooler_Zoom" xml:space="preserve"><value>Size</value></data>
+  <data name="Cooler_Reframe" xml:space="preserve"><value>Reset</value></data>
+  <data name="Cooler_Frame_Hint" xml:space="preserve"><value>Drag the picture to choose the part that is shown; the mouse wheel makes it larger or smaller.</value></data>
+  <data name="Cooler_Pick_Filter" xml:space="preserve"><value>Pictures, GIFs and videos</value></data>
   <data name="Cooler_Fit" xml:space="preserve"><value>Placing</value></data>
   <data name="Cooler_Fit_cover" xml:space="preserve"><value>Fill the screen (cut at the edges)</value></data>
   <data name="Cooler_Fit_contain" xml:space="preserve"><value>Whole picture (black around it)</value></data>
@@ -4687,8 +4691,6 @@ Cancel: stop.</value></data>
   <data name="Cooler_Info_Anim" xml:space="preserve"><value>{0} frames, {1} seconds</value></data>
   <data name="Cooler_File_Bad" xml:space="preserve"><value>This file cannot be read here. Choose a JPEG, PNG or GIF picture, or an MP4 or WebM video.</value></data>
   <data name="Cooler_Send" xml:space="preserve"><value>Send to the cooler</value></data>
-  <data name="Cooler_Send_Ask" xml:space="preserve"><value>Whatever is stored on the cooler's screen now is erased and replaced. Continue?</value></data>
-  <data name="Cooler_Send_Yes" xml:space="preserve"><value>Erase and send</value></data>
   <data name="Cooler_Cancel" xml:space="preserve"><value>Cancel</value></data>
   <data name="Cooler_Sending" xml:space="preserve"><value>Sending frame {0} of {1}…</value></data>
   <data name="Cooler_Sent" xml:space="preserve"><value>Sending took {0} seconds.</value></data>
@@ -4709,9 +4711,8 @@ Cancel: stop.</value></data>
   <data name="Cooler_Percent" xml:space="preserve"><value>Sending… {0}%</value></data>
   <data name="Cooler_Asus_Note" xml:space="preserve"><value>The file is laid out for the screen ({0}×{1}) and stored on the cooler, in a place of its own. A GIF or a video becomes a GIF of at most {2} frames (a video: ten frames a second); a large one gets fewer colours or frames so that it fits. Armoury Crate is closed while sending and started again right after, because it also drives the pump and the fans; it can put its own picture back.</value></data>
   <data name="Cooler_Asus_Untried" xml:space="preserve"><value>Built from published research on this cooler; Mazesta has not tried it on a real one yet. If the picture does not come, use Armoury Crate.</value></data>
-  <data name="Cooler_Asus_Send_Ask" xml:space="preserve"><value>The file sent from here before is replaced; the pictures stored by Armoury Crate stay. Continue?</value></data>
-  <data name="Cooler_Asus_Send_Ask2" xml:space="preserve"><value>The picture that Armoury Crate stored on the cooler is replaced. Continue?</value></data>
-  <data name="Cooler_Asus_Send_Yes" xml:space="preserve"><value>Replace and send</value></data>
+  <data name="Cooler_Asus_Stills" xml:space="preserve"><value>On this cooler only still pictures work for now: from a GIF or a video one frame is put on it. Moving pictures are not supported yet.</value></data>
+  <data name="Cooler_Asus_Stills_Note" xml:space="preserve"><value>The picture is laid out for the screen ({0}×{1}) and stored on the cooler, in a place of its own. Armoury Crate is closed while sending and started again right after, because it also drives the pump and the fans; it can put its own picture back.</value></data>
   <data name="Cooler_Asus_Clear_Ask" xml:space="preserve"><value>The file sent from here is erased and the cooler shows its own ROG animation. Continue?</value></data>
   <data name="Cooler_NoPicture" xml:space="preserve"><value>This cooler was recognised, but how a picture is put on its screen has not been published, so nothing is sent to it. Use Armoury Crate for its screen.</value></data>
   <data name="Cooler_Stuck" xml:space="preserve"><value>The cooler says its storage is not ready. Shut the computer down, switch the power supply off, hold the power button for 30 seconds, then start again. Nothing more is sent until you ask.</value></data>

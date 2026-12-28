@@ -1979,6 +1979,8 @@ body.popout .chart { height: 100%; min-height: 120px; }
 .cooler-frame { display: grid; place-items: center; flex: none; inline-size: 210px; max-inline-size: 100%; aspect-ratio: 3 / 4; padding: 0; overflow: hidden; border-radius: 10px; border: 1px dashed var(--rule-2); background: var(--ink); color: var(--paper-3); cursor: pointer; }
 .cooler-frame:hover:not(:disabled) { border-color: var(--paper-3); color: var(--paper); } .cooler-frame.full { border-style: solid; background: #000; } .cooler-frame > svg { inline-size: 30px; block-size: 30px; stroke: currentColor; } .cooler-frame.full > svg { display: none; }
 .cooler-preview { inline-size: 100%; block-size: 100%; }
+.cooler-frame.full:not(:disabled) { cursor: grab; touch-action: none; } .cooler-frame.full:active:not(:disabled) { cursor: grabbing; }   /* dragged to choose the part shown */
+.cooler-size .range { inline-size: 140px; } .cooler-size b { min-inline-size: 3.2em; }
 .cooler-side { align-self: stretch; display: grid; gap: 10px; justify-items: center; text-align: center; } .cooler-side .btn-row { margin: 0; gap: 6px; justify-content: center; } .cooler-side .rgb-keep { margin: 0; font-size: 12.5px; } .cooler-side input[type="file"] { display: none; }
 .cooler-box .btn { padding: 4px 10px; font-size: 12.5px; gap: 6px; } .cooler-box .btn svg { inline-size: 15px; block-size: 15px; } .cooler-box .btn.icon { padding-inline: 7px; }
 .cooler-opts { display: grid; gap: 6px; justify-items: center; } .cooler-opts .caption { margin: 0; } .cooler-line, .cooler-start { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; } .cooler-start { font-size: 12.5px; color: var(--paper-2); } .cooler-start .field.num { inline-size: 84px; }

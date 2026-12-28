@@ -3,15 +3,15 @@ using Mazesta.Core.Cooler; using Microsoft.Win32; using Microsoft.Win32.SafeHand
 namespace Mazesta.Hardware.Cooler;
 
 /// <summary>
-/// An ASUS ROG Ryujin: its messages go over a HID interface, which several programs can hold at once, and the file itself over a second interface that Windows
-/// gives its WinUSB driver. Not run on a real Ryujin by us.
+/// An ASUS ROG Ryujin or Strix LC III LCD: its messages go over a HID interface, which several programs can hold at once, and the file itself over a second
+/// interface that Windows gives its WinUSB driver. Run by us on a Strix LC III LCD, not on a Ryujin.
 /// </summary>
 public sealed class RyujinDevice : IRyujinWire, IDisposable
 {
     private const string UsbKey = @"SYSTEM\CurrentControlSet\Enum\USB\";
     private const int Pending = 997;
     private readonly RyujinModel _model; private readonly FileStream _hid; private readonly BlockingCollection<byte[]> _reports = []; private readonly CancellationTokenSource _stop = new(); private readonly Task _reader;
-    private SafeFileHandle? _file; private nint _usb;
+    private SafeFileHandle? _file; private nint _usb; private byte _pipe;
 
     private RyujinDevice(RyujinModel model, FileStream hid) { _model = model; _hid = hid; _reader = Task.Run(ReadAll); }
 
@@ -58,7 +58,7 @@ public sealed class RyujinDevice : IRyujinWire, IDisposable
             Marshal.Copy(chunk, 0, data, chunk.Length);
             Marshal.StructureToPtr(new NativeOverlapped { EventHandle = done.SafeWaitHandle.DangerousGetHandle() }, record, false);
             // the time limit set on the pipe ends a transfer the cooler does not take, so this wait ends too and the memory is free again
-            bool ok = WinUsb_WritePipe(_usb, 0x01, data, chunk.Length, 0, record) || Marshal.GetLastWin32Error() == Pending;
+            bool ok = WinUsb_WritePipe(_usb, _pipe, data, chunk.Length, 0, record) || Marshal.GetLastWin32Error() == Pending;
             if (!ok || !WinUsb_GetOverlappedResult(_usb, record, out int sent, true) || sent != chunk.Length) throw new IOException($"The cooler did not take the file (WinUSB error {Marshal.GetLastWin32Error()}).");
         }
         finally { Marshal.FreeHGlobal(record); Marshal.FreeHGlobal(data); }
@@ -71,9 +71,13 @@ public sealed class RyujinDevice : IRyujinWire, IDisposable
         var file = CreateFileW(path, 0xC0000000, 3, 0, 3, 0x40000000, 0);
         if (file.IsInvalid) { int code = Marshal.GetLastWin32Error(); file.Dispose(); throw new IOException($"The cooler's file interface could not be opened (Windows error {code})."); }
         if (!WinUsb_Initialize(file, out nint usb)) { int code = Marshal.GetLastWin32Error(); file.Dispose(); throw new IOException($"The cooler's file interface could not be opened (WinUSB error {code})."); }
+        // the pipe to the cooler is asked for: 01 on a Ryujin, 02 on a Strix
+        byte pipe = 0;
+        for (byte i = 0; pipe == 0 && WinUsb_QueryPipe(usb, 0, i, out var found); i++) if (found.Type == 2 /* bulk */ && (found.Id & 0x80) == 0 /* out */) pipe = found.Id;
+        if (pipe == 0) { WinUsb_Free(usb); file.Dispose(); throw new IOException("The cooler's file interface has no channel to it."); }
         uint limit = 8000;
-        if (!WinUsb_SetPipePolicy(usb, 0x01, 3 /* transfer timeout */, 4, ref limit)) { int code = Marshal.GetLastWin32Error(); WinUsb_Free(usb); file.Dispose(); throw new IOException($"The cooler's file interface did not take its settings (WinUSB error {code})."); }
-        _file = file; _usb = usb;
+        if (!WinUsb_SetPipePolicy(usb, pipe, 3 /* transfer timeout */, 4, ref limit)) { int code = Marshal.GetLastWin32Error(); WinUsb_Free(usb); file.Dispose(); throw new IOException($"The cooler's file interface did not take its settings (WinUSB error {code})."); }
+        _file = file; _usb = usb; _pipe = pipe;
     }
 
     /// <summary>Windows names the interface by an id kept in the registry; where there is none, the name of the device object is used instead. Each was
@@ -104,6 +108,8 @@ public sealed class RyujinDevice : IRyujinWire, IDisposable
         _file?.Dispose(); _hid.Dispose(); _reports.Dispose(); _stop.Dispose();
     }
 
+    [StructLayout(LayoutKind.Sequential)] private struct PipeInfo { public int Type; public byte Id; public ushort MaxPacket; public byte Interval; }
+    [DllImport("winusb.dll", SetLastError = true)] private static extern bool WinUsb_QueryPipe(nint handle, byte setting, byte index, out PipeInfo pipe);
     [StructLayout(LayoutKind.Sequential)] private struct PropertyKey { public Guid Set; public uint Id; }
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] private static extern SafeFileHandle CreateFileW(string name, uint access, uint share, nint security, uint disposition, uint flags, nint template);
     [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)] private static extern int CM_Locate_DevNodeW(out int node, string id, uint flags);

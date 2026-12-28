@@ -1,6 +1,6 @@
 namespace Mazesta.Core.Cooler;
 
-/// <summary>A Ryujin as an upload sees it.</summary>
+/// <summary>A Ryujin or Strix cooler as an upload sees it.</summary>
 /// <remarks>The senders throw <see cref="IOException"/> when Windows does not deliver.</remarks>
 public interface IRyujinWire
 {
@@ -21,15 +21,15 @@ public sealed class RyujinUpload(RyujinModel model, IRyujinWire wire, Action<Tim
     private readonly List<byte[]> _early = [];   // an event can come before the answer to the message that caused it
     private bool _erased, _open, _left;
 
-    public UploadResult Send(byte[] file, bool gif, Action<int>? percent = null) => Guard(() =>
+    public UploadResult Send(byte[] file, bool gif, Action<int>? percent = null) => gif && model.Film ? new(false, false, "A Strix is sent no animation (see RyujinModel.Film).") : Guard(() =>
     {
-        if (file.Length is 0 or > RyujinProtocol.MaxFile) throw new Refused(ScreenTrouble.Full, $"{file.Length} bytes");
+        if (file.Length == 0 || file.Length > RyujinProtocol.MaxFile) throw new Refused(ScreenTrouble.Full, $"{file.Length} bytes");
         Leave();
         var stored = Table();
-        if (stored.FreeKb is { } free && !stored.Used(gif, model.Slot) && free < file.Length / 1024 + 1) throw new Refused(ScreenTrouble.Full, $"{free} KB free, {file.Length} bytes to send");
-        // the second generation is told to delete first, as Armoury Crate does; the third writes over its own place
+        if (stored.FreeKb is { } free && !stored.Used(model, gif, model.Slot) && free < file.Length / 1024 + 1) throw new Refused(ScreenTrouble.Full, $"{free} KB free, {file.Length} bytes to send");
+        // the second generation is told to delete first, as Armoury Crate does; the others write over their own place
         if (model.Screen == RyujinScreen.Second) { Delete(gif); Table(); }
-        Ask(RyujinProtocol.Select(gif, model.Slot));
+        Ask(RyujinProtocol.Select(model, gif));
         Open();
         var go = Ask(RyujinProtocol.Announce(file.Length));
         if (go[2] != 0 || go[3] != 0 || go[4] != 0x10) throw new IOException($"The size was refused ({Convert.ToHexString(go.AsSpan(0, 5))}).");
@@ -40,7 +40,8 @@ public sealed class RyujinUpload(RyujinModel model, IRyujinWire wire, Action<Tim
             file.AsSpan(at, Math.Min(piece.Length, file.Length - at)).CopyTo(piece);
             wire.Bulk(piece);
             if (Await(r => r[0] == 0xEE && r[1] == 0x14, Event) is null) throw new IOException($"Piece {i + 1} of {pieces} was not confirmed.");
-            if (i % 4 == 3) wait(TimeSpan.FromMilliseconds(130));   // without this rest a Ryujin II restarted in the middle of a file
+            if (model.Film) wait(TimeSpan.FromMilliseconds(50));   // ASUS's library rests this long after each piece
+            else if (i % 4 == 3) wait(TimeSpan.FromMilliseconds(130));   // without this rest a Ryujin II restarted in the middle of a file
             percent?.Invoke((i + 1) * 100 / pieces);
         }
         wire.Send(RyujinProtocol.End());
@@ -53,16 +54,16 @@ public sealed class RyujinUpload(RyujinModel model, IRyujinWire wire, Action<Tim
     public UploadResult Clear() => Guard(() =>
     {
         Leave(); var stored = Table();
-        foreach (bool gif in new[] { false, true }) if (stored.Used(gif, model.Slot)) Delete(gif);
+        foreach (bool gif in new[] { false, true }) if (stored.Used(model, gif, model.Slot)) Delete(gif);
         Ask(RyujinProtocol.BuiltIn());
     });
 
     /// <summary>The screen's brightness in percent, or null when the cooler does not say.</summary>
-    public int? Brightness() { try { return Ask(RyujinProtocol.AskDisplay())[7] is <= 100 and var p ? p : null; } catch (IOException) { return null; } }
+    public int? Brightness() { try { return RyujinProtocol.BrightnessOf(model, Ask(RyujinProtocol.AskDisplay())); } catch (IOException) { return null; } }
 
     public UploadResult SetBrightness(int percent) => Guard(() =>
     {
-        Ask(RyujinProtocol.Brightness(Ask(RyujinProtocol.AskDisplay()), percent));
+        Ask(RyujinProtocol.Brightness(model, Ask(RyujinProtocol.AskDisplay()), percent));
         if (Brightness() is { } now && now != percent) throw new IOException($"The brightness reads {now}%, not {percent}%.");
     });
 
@@ -114,9 +115,11 @@ public sealed class RyujinUpload(RyujinModel model, IRyujinWire wire, Action<Tim
 
     private void Delete(bool gif)
     {
-        Ask(RyujinProtocol.Select(gif, model.Slot));
+        Ask(RyujinProtocol.Select(model, gif));
         _erased = true; wire.Send(RyujinProtocol.Delete());
-        if (Await(Slot(0x03), Event) is null) throw new IOException("The deletion was not confirmed.");
+        if (Await(Slot(0x03), Event) is not { } gone) throw new IOException("The deletion was not confirmed.");
+        // a Strix answers 10 for a file its player still holds, and keeps it; a Ryujin III was captured answering 10 to a deletion that did happen
+        if (model.Screen == RyujinScreen.Strix && gone[2] != 0) throw new IOException("The file is in use and was not deleted.");
         wait(TimeSpan.FromMilliseconds(500)); Drain();
     }
 

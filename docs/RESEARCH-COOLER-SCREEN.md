@@ -87,3 +87,27 @@ Reuse needs the licence notice in `THIRD-PARTY-NOTICES.md` (MIT, or MIT/Apache-2
 - <https://github.com/liquidctl/liquidctl/blob/main/docs/kraken-x3-z3-guide.md>
 - <https://github.com/liquidctl/liquidctl/blob/main/docs/msi-mpg-coreliquid-guide.md>
 - Ryujin: <https://github.com/zaclanzon/ryujin-iii-lcd-linux>, <https://github.com/kuroame-dev/killryujin>, <https://github.com/marzliak/asus-rog-protocol-notes>, <https://github.com/luangrezende/case-canvas>, <https://github.com/vladulus/polylux>, <https://github.com/gabrielmaialva33/ryujin-lcd>, <https://github.com/therealarnold666/Ryujin-II-ez-drive>, <https://github.com/uijin-hong/asus-ryujin-controller>, <https://github.com/etreby/ryujin-lcd-studio>, <https://github.com/liquidctl/liquidctl/pull/914>, <https://github.com/liquidctl/liquidctl/pull/944>
+
+## ASUS ROG Strix LC III LCD (0b05:1b4f, firmware AXLC2-S5F9-0105), 2026-12-29
+
+One is in the development PC. Sources: [sebastian-leandro/strix-lcd](https://github.com/sebastian-leandro/strix-lcd) (facts only; it is GPL-3.0 and no code of
+it is used here) and a static reading of ASUS's `AacAIOFanHal_x64.dll` 1.5.7 (classes `S5F9`, `AacS5F9`, `MultiMediaPlayer`; nothing of it was run).
+
+- HID interface 1 takes 65-byte reports opening with EC, events open with EE, as on the Ryujin. The file goes over WinUSB interface 0, bulk OUT **02** (IN 82).
+- Screen 480×480. Kinds of file for `72 01 <type> <slot>`: 0 AVI, 1 JPEG, 2 GIF. The storage table reports 32 AVI places, 32 JPEG places and **no GIF
+  places**, so an animation has to be an AVI. 32 MB in all.
+- Upload: `72 01 type slot`, `73 01` (event `EE 13 00 01`), `7F 02 size32` (reply `7F 00 00 10`), 4096-byte pieces each confirmed by `EE 14 00`, 50 ms rest,
+  `73 FF` (`EE 13 00 FF`). Delete: `72 …`, `73 03`; `EE 13 10 03` means the player holds the file and it stays.
+- Show a JPEG: `5D 00 01 11 01 slot 00 00 05`, `51 11 01 slot`. An AVI: `5D 00 01 14 01 slot 00 00 01`, `51 14 01 slot`. Built-in animation: `51 14 00 00`.
+  `D0` reports what is shown (kind, source, slot).
+- Display settings `DC`: rotation at bytes 3-4, brightness at bytes 5, 9 and 15 (written back with `5C 01`).
+
+**What happened on the real cooler.** A JPEG works: uploaded, shown (`D0` reads `11 01 0F`) and seen by the owner on the screen. Brightness was set and read
+back, and deleting the stored file works. A test AVI written by this app (MJPEG, 30 frames of 480×480 at 10 fps) was stored and accepted but **did not play**:
+the picture stood still on ASUS's animation, no show command changed `D0`, deleting the file answered "in use", and a restart did not help — the cooler
+had to be unplugged from the mains. **So the format of the AVI is not known; do not send a guessed one.** Until it is, the app sends a Strix stills only
+(`RyujinModel.Film`).
+
+**Where the format is.** ASUS's `ArmouryAIOSDK.dll` runs `..\AIOFanSDKAddOn\Gif2AviTool.exe` (`0 "in.gif" "out.avi"`, `3 "in.mp4" "out.avi"`, `4 "in" "out"
+fps` to limit the frame rate, also crop, resize and rotate). The add-on (`AIOFanSDKAddOn` 1.1.2, listed as needed by this model's device page) was not
+installed. An AVI that tool writes is what to upload first, unchanged, and then to copy.
