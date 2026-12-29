@@ -118,9 +118,11 @@ public sealed partial class WebBridge
         }
         // The lights forget their colours when the PC sleeps, and the server's handles into them go dead: when it wakes the lights' server is started afresh (the tray does that when it
         // runs: this side then only connects to its new one) and the scene is put on again, once more a while later in case a device was still coming up.
+        long resumedAt = long.MinValue / 2;
         PowerModeChangedEventHandler wake = (_, e) =>
         {
-            if (e.Mode != PowerModes.Resume || !scene.Enabled || !(client.Connected || RgbAutoStart.Allowed(scene))) return;
+            if (e.Mode == PowerModes.Resume) Volatile.Write(ref resumedAt, Environment.TickCount64);
+            if (e.Mode != PowerModes.Resume ||!scene.Enabled || !(client.Connected || RgbAutoStart.Allowed(scene))) return;
             _ = Task.Run(async () =>
             {
                 for (int pass = 0; pass < 2; pass++)
@@ -151,6 +153,7 @@ public sealed partial class WebBridge
             _ = Task.Run(async () =>
             {
                 await Task.Delay(3500).ConfigureAwait(false); Volatile.Write(ref screenPending, 0);
+                if (Environment.TickCount64 - Volatile.Read(ref resumedAt) < 90_000) return;   // an announced wake: the handler above has it
                 if (Interlocked.CompareExchange(ref busy, 1, 0) != 0) return;
                 try
                 {

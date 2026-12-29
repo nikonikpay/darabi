@@ -15,7 +15,7 @@ internal sealed class RgbMenu : IDisposable
     private readonly ToolStripMenuItem _dark; private int _busy; private CancellationTokenSource _stale = new();
     private readonly System.Windows.Forms.Timer _watch = new() { Interval = 10000 }; private bool _appWas;
     public ToolStripMenuItem Menu { get; }
-    private readonly ScreenWakeSignal _screen = new(); private int _screenPending;
+    private readonly ScreenWakeSignal _screen = new(); private int _screenPending; private long _resumedAt = long.MinValue / 2;
 
     public RgbMenu(AppPaths paths, Action<string, ToolTipIcon> notify)
     {
@@ -40,15 +40,17 @@ internal sealed class RgbMenu : IDisposable
         _screen.Woke += OnScreenBack;
     }
 
-    /// <summary>The screen is back (on a Modern Standby laptop this is all that is heard of a wake): the lights are sent again, and only if that fails is their server started afresh.</summary>
+    /// <summary>The screen is back (on a Modern Standby laptop this is all that is heard of a wake): the lights are sent again, and only if that fails is their server started afresh.
+    /// A PC whose wake is announced is left to <see cref="OnPower"/>, which waits for its devices: an early write here could use up the note of how the lights were.</summary>
     private void OnScreenBack()
     {
         if (Interlocked.Exchange(ref _screenPending, 1) == 1) return;
         _ = Task.Run(async () =>
         {
             await Task.Delay(3000); Volatile.Write(ref _screenPending, 0);
+            if (Environment.TickCount64 - Volatile.Read(ref _resumedAt) < 90_000) return;
             Log("screen back on");
-            if (!await BackAsync(recover: false, final: true)) await BackAsync(recover: true, final: true);
+            if (!await BackAsync(recover: false, final: false)) await BackAsync(recover: true, final: false);
         });
     }
 
@@ -122,6 +124,7 @@ internal sealed class RgbMenu : IDisposable
     {
         if (e.Mode == PowerModes.Suspend) { AtPowerEnd(); return; }
         if (e.Mode != PowerModes.Resume) return;
+        Volatile.Write(ref _resumedAt, Environment.TickCount64);
         Log("resume");
         // The devices are not up at once, and an old connection into them is dead: the lights' server is started afresh a few seconds after the wake, and what is to be shown is
         // put on again a while later in case a device was still coming up the first time.
