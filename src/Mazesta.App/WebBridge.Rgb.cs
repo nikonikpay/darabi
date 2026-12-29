@@ -146,7 +146,8 @@ public sealed partial class WebBridge
         var screen = new ScreenWakeSignal(); int screenPending = 0;
         screen.Woke += () =>
         {
-            if (!scene.Enabled || !(client.Connected || RgbAutoStart.Allowed(scene)) || Interlocked.Exchange(ref screenPending, 1) == 1) return;
+            // With the tray running this is its work: it reads the scene afresh, while the copy here may be older than a choice made in the tray's menu.
+            if (TrayRuns() || !scene.Enabled || !(client.Connected || RgbAutoStart.Allowed(scene)) || Interlocked.Exchange(ref screenPending, 1) == 1) return;
             _ = Task.Run(async () =>
             {
                 await Task.Delay(3500).ConfigureAwait(false); Volatile.Write(ref screenPending, 0);
