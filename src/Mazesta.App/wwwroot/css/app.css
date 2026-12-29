@@ -1483,8 +1483,9 @@ body.popout .chart { height: 100%; min-height: 120px; }
 .chk-health { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: baseline; margin: 12px 0 6px; --hue: var(--pass); }
 .chk-health b { font-size: 26px; }
 .chk-health .progress { grid-column: 1 / -1; height: 8px; }
-.chk-ok.on { color: var(--pass); border-color: color-mix(in oklab, var(--pass) 50%, transparent); background: color-mix(in oklab, var(--pass) 10%, transparent); }
-.chk-bad.on { color: var(--fail); border-color: color-mix(in oklab, var(--fail) 50%, transparent); background: color-mix(in oklab, var(--fail) 10%, transparent); }
+/* The call made. Both buttons are quiet ones, and the quiet button's own rules (here and in skin.css, hover too) paint over a shorter selector: the pressed one looked untouched. */
+.btn.quiet.chk-ok.on, .btn.quiet.chk-ok.on:hover:not(:disabled) { color: var(--pass); border-color: var(--pass); background: color-mix(in oklab, var(--pass) 18%, transparent); }
+.btn.quiet.chk-bad.on, .btn.quiet.chk-bad.on:hover:not(:disabled) { color: var(--fail); border-color: var(--fail); background: color-mix(in oklab, var(--fail) 18%, transparent); }
 .chk-screen { position: fixed; inset: 0; z-index: 1000; cursor: none; outline: none; display: grid; place-items: center; }
 .chk-hint { background: rgb(0 0 0 / 0.7); color: #fff; padding: 12px 18px; border-radius: 6px; font-size: 14px; transition: opacity 600ms; }
 .chk-hint.fade { opacity: 0; }
