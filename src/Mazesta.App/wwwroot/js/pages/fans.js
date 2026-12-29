@@ -110,6 +110,11 @@ export function mount(el) {
   }
   const resetAll = h("button", { class: "btn", type: "button", hidden: true, onclick: () => act("fans.reset") }, icon("refresh"), t("Fans_Reset"));
 
+  // Shown once the answer says there is an output to drive.
+  const profiles = box({ cls: "p-cpu", ico: "sliders", title: t("Fans_Profiles_Title"), sub: t("Fans_Profiles_Sub"), a: "fans", i: 0,
+    body: [profileBar, h("div", { class: "rgb-row" }, saver.input, saver.btn, saver.over, delBtn), h("p", { class: "note" }, t("Fans_Profile_Tray"))] });
+  profiles.hidden = true;
+
   const act = async (method, params) => {
     try { render(await call(method, params)); msg.textContent = ""; msg.className = "msg"; } catch (e) { msg.className = "msg fail"; msg.textContent = String(e.message || e); }
   };
@@ -176,6 +181,7 @@ export function mount(el) {
     banner.hidden = s.supported; banner.textContent = s.supported ? "" : t("Fans_Unsupported");
     resetAll.hidden = !s.supported;
     temps.textContent = s.supported ? [s.cpu != null ? `${t("Fans_Src_cpu")} ${Math.round(s.cpu)}°` : "", s.gpu != null ? `${t("Fans_Src_gpu")} ${Math.round(s.gpu)}°` : ""].filter(Boolean).join("  ·  ") : "";
+    profiles.hidden = !s.supported;   // with no output to drive (most laptops) a profile would do nothing
     drawProfiles(s);
     const unwired = s.channels.filter((c) => !c.wired).length;
     wiredNote.hidden = !unwired; if (unwired) { wiredText.textContent = t("Fans_Unwired", unwired); wiredBtn.textContent = t(showUnwired ? "Fans_HideUnwired" : "Fans_ShowUnwired"); }
@@ -201,8 +207,7 @@ export function mount(el) {
   const dragging = () => !!el.querySelector(".fan-curve .pt.hot");
 
   el.append(h("header", { class: "page-head" }, h("div", {}, h("h1", { class: "page-title" }, t("Nav_Fans")), h("p", { class: "page-lede" }, t("Fans_Lede")))),
-    banner, box({ cls: "p-cpu", ico: "sliders", title: t("Fans_Profiles_Title"), sub: t("Fans_Profiles_Sub"), a: "fans", i: 0,
-      body: [profileBar, h("div", { class: "rgb-row" }, saver.input, saver.btn, saver.over, delBtn), h("p", { class: "note" }, t("Fans_Profile_Tray"))] }),
+    banner, profiles,
     h("div", { class: "btn-row", style: { marginTop: 0 } }, resetAll, h("span", { class: "grow" }), temps), msg, wiredNote, grid, h("p", { class: "note" }, t("Fans_Note")));
   call("fans.state").then(render).catch((e) => { msg.className = "msg fail"; msg.textContent = String(e.message || e); });
   timer = setInterval(poll, 2000);
