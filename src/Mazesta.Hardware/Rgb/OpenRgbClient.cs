@@ -16,7 +16,8 @@ public sealed class OpenRgbClient : IDisposable
     private readonly int[] _neoSizes = new int[AsusAuraNeo.Headers]; private readonly RgbColor[][] _neoLast = [[], [], []];
     // A laptop's keyboard through Windows' lighting standard (see LampArrayKeyboard): likewise a device of our own, and its writes never reach the server.
     private readonly LampArrayKeyboard _lamp = new(); private LampArrayKeyboard.Found? _lampFound; private bool _lampProbed; private RgbColor[] _lampLast = [];
-    // The laptop keyboards that Windows does not light through LampArray: a Legion's four zones (HID) or a TUF's one colour (ACPI); at most one of the three is ever found.
+    // The laptop keyboards that Windows does not light through LampArray: a ROG's or a Legion's four zones (HID) or a TUF's one colour (ACPI); at most one of the four is ever found.
+    private AsusFourZoneKeyboard? _asus;
     private LegionFourZoneKeyboard? _legion; private AsusTufKeyboard? _tuf; private RgbColor _tufLast;
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string, RgbColor[]> _onboard = new();   // what was last written to the lights the server does not know, by controller
 
@@ -65,11 +66,15 @@ public sealed class OpenRgbClient : IDisposable
                     if (!RgbAutoStart.IsLaptop) return;
                     var (maker, model) = LampArrayKeyboard.Machine(); var f = LampArrayKeyboard.Find(maker, model);
                     if (f is not null && _lamp.Open(f)) { _lampFound = f; return; }
+                    _asus = AsusFourZoneKeyboard.Open(maker);
+                    if (_asus is not null) return;
                     _legion = LegionFourZoneKeyboard.Open(maker, model);
                     if (_legion is null) _tuf = AsusTufKeyboard.Open(maker);
                 }).ConfigureAwait(false); _lampProbed = true;
             }
             if (_lampFound is not null) list.Add(LampArrayKeyboard.Device(_lampFound, _lamp.Lamps, _lampLast));
+            // The server takes a four-zone ROG keyboard for one with a colour per key and leaves half of it dark: its entry is left out, ours takes its place.
+            if (_asus is not null) { list.RemoveAll(d => d.Index < AsusAuraNeo.Base && _asus.Owns(d.Location)); list.Add(_asus.Device()); }
             if (_legion is not null) list.Add(_legion.Device());
             if (_tuf is not null) list.Add(AsusTufKeyboard.Device(_tufLast));
             return _devices = list;
@@ -190,6 +195,7 @@ public sealed class OpenRgbClient : IDisposable
         {
             await SendAsync(d.Index, OpenRgbProtocol.UpdateMode, OpenRgbProtocol.Mode(index, mode, _version), ct).ConfigureAwait(false);
             if (mode.PerLed && leds is { Count: > 0 }) await SendLedsAsync(d, Enumerable.Range(0, d.LedCount).Select(i => leds[Math.Min(i, leds.Count - 1)]).ToList(), ct).ConfigureAwait(false);
+            else if (d.Index == AsusFourZoneKeyboard.Base && !mode.PerLed) _asus?.Run(mode);
         }
         finally { _gate.Release(); }
     }
@@ -216,6 +222,11 @@ public sealed class OpenRgbClient : IDisposable
         await _gate.WaitAsync(ct).ConfigureAwait(false);
         try
         {
+            if (d.Index == AsusFourZoneKeyboard.Base)   // ours: its own effects are started on the keyboard, colours are painted
+            {
+                if (!mode.PerLed) _asus?.Run(send); else if (color is { } all4) _asus?.Paint([.. Enumerable.Repeat(all4, d.LedCount)]);
+                return;
+            }
             var packet = OpenRgbProtocol.Mode(d.Modes.ToList().IndexOf(mode), send, _version);
             await SendAsync(d.Index, OpenRgbProtocol.UpdateMode, packet, ct).ConfigureAwait(false);
             if (color is { } leds && mode.PerLed)
@@ -233,6 +244,7 @@ public sealed class OpenRgbClient : IDisposable
     {
         if (d.Index == AsusAuraNeo.Base) { PaintNeo(d, colors); return; }
         if (d.Index == LampArrayKeyboard.Base) { _lampLast = [.. colors]; _lamp.Paint(colors); return; }
+        if (d.Index == AsusFourZoneKeyboard.Base) { _asus?.Paint(colors); return; }
         if (d.Index == LegionFourZoneKeyboard.Base) { _legion?.Paint(colors); return; }
         if (d.Index == AsusTufKeyboard.Base) { if (colors.Count > 0) _tufLast = colors[0]; _tuf?.Paint(colors); return; }
         int own = d.Onboard?.Leds ?? 0;
@@ -274,6 +286,6 @@ public sealed class OpenRgbClient : IDisposable
     }
 
     public void Disconnect() => Close();
-    private void Close() { _lamp.Yield(); _legion?.Dispose(); _legion = null; _tuf?.Dispose(); _tuf = null; _stream?.Dispose(); _tcp?.Dispose(); _stream = null; _tcp = null; _devices = []; }
+    private void Close() { _lamp.Yield(); _asus?.Dispose(); _asus = null; _legion?.Dispose(); _legion = null; _tuf?.Dispose(); _tuf = null; _stream?.Dispose(); _tcp?.Dispose(); _stream = null; _tcp = null; _devices = []; }
     public void Dispose() { Close(); _neo.Dispose(); _lamp.Dispose(); _gate.Dispose(); }
 }

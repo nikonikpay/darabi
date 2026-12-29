@@ -18,6 +18,8 @@ internal sealed class PaintThrottle(int periodMs, Func<RgbColor[], bool> send) :
 
     private bool Send(RgbColor[] colors) { bool ok = send(colors); _nextAt = Stopwatch.GetTimestamp() + periodMs * Stopwatch.Frequency / 1000; return ok; }
     private void Flush() { lock (_gate) { if (_pending is { } p && !_disposed) { _pending = null; Send(p); } } }
+    /// <summary>Forgets colours still waiting: something newer than them is about to be sent another way.</summary>
+    public void Drop() { lock (_gate) _pending = null; }
     public void Dispose() { lock (_gate) { _disposed = true; _pending = null; _timer?.Dispose(); _timer = null; } }
 }
 
@@ -179,10 +181,10 @@ public sealed class LegionFourZoneKeyboard : IDisposable
 
     public void Dispose() { _throttle.Dispose(); lock (_gate) { _handle?.Dispose(); _handle = null; } }
 
-    [StructLayout(LayoutKind.Sequential)] private struct Caps { public ushort Usage, UsagePage, InputReportByteLength, OutputReportByteLength, FeatureReportByteLength; [MarshalAs(UnmanagedType.ByValArray, SizeConst = 17)] public ushort[] Reserved; public ushort NumberLinkCollectionNodes, NumberInputButtonCaps, NumberInputValueCaps, NumberInputDataIndices, NumberOutputButtonCaps, NumberOutputValueCaps, NumberOutputDataIndices, NumberFeatureButtonCaps, NumberFeatureValueCaps, NumberFeatureDataIndices; }
-    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] private static extern SafeFileHandle CreateFileW(string name, uint access, uint share, nint security, uint disposition, uint flags, nint template);
-    [DllImport("hid.dll", SetLastError = true)] private static extern bool HidD_SetFeature(SafeFileHandle file, byte[] report, int length);
-    [DllImport("hid.dll")] private static extern bool HidD_GetPreparsedData(SafeFileHandle file, out nint data);
-    [DllImport("hid.dll")] private static extern bool HidD_FreePreparsedData(nint data);
-    [DllImport("hid.dll")] private static extern int HidP_GetCaps(nint data, out Caps caps);
+    [StructLayout(LayoutKind.Sequential)] internal struct Caps { public ushort Usage, UsagePage, InputReportByteLength, OutputReportByteLength, FeatureReportByteLength; [MarshalAs(UnmanagedType.ByValArray, SizeConst = 17)] public ushort[] Reserved; public ushort NumberLinkCollectionNodes, NumberInputButtonCaps, NumberInputValueCaps, NumberInputDataIndices, NumberOutputButtonCaps, NumberOutputValueCaps, NumberOutputDataIndices, NumberFeatureButtonCaps, NumberFeatureValueCaps, NumberFeatureDataIndices; }
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] internal static extern SafeFileHandle CreateFileW(string name, uint access, uint share, nint security, uint disposition, uint flags, nint template);
+    [DllImport("hid.dll", SetLastError = true)] internal static extern bool HidD_SetFeature(SafeFileHandle file, byte[] report, int length);
+    [DllImport("hid.dll")] internal static extern bool HidD_GetPreparsedData(SafeFileHandle file, out nint data);
+    [DllImport("hid.dll")] internal static extern bool HidD_FreePreparsedData(nint data);
+    [DllImport("hid.dll")] internal static extern int HidP_GetCaps(nint data, out Caps caps);
 }
