@@ -142,6 +142,27 @@ public sealed partial class WebBridge
         };
         SystemEvents.PowerModeChanged += wake; _cleanup.Add(() => SystemEvents.PowerModeChanged -= wake);
 
+        // A Modern Standby laptop says nothing of its sleep or its wake: the screen coming back is what is heard, and the scene is sent again then.
+        var screen = new ScreenWakeSignal(); int screenPending = 0;
+        screen.Woke += () =>
+        {
+            if (!scene.Enabled || !(client.Connected || RgbAutoStart.Allowed(scene)) || Interlocked.Exchange(ref screenPending, 1) == 1) return;
+            _ = Task.Run(async () =>
+            {
+                await Task.Delay(3500).ConfigureAwait(false); Volatile.Write(ref screenPending, 0);
+                if (Interlocked.CompareExchange(ref busy, 1, 0) != 0) return;
+                try
+                {
+                    var r = client.Connected ? RgbConnect.Connected : await session.ConnectAsync(true, scene.StopMakers, scene, CancellationToken.None).ConfigureAwait(false);
+                    if (r == RgbConnect.Connected) await session.ApplyAsync(scene, CancellationToken.None).ConfigureAwait(false);
+                    _log.LogInformation("The lights after the screen came back: {Result}", r);
+                }
+                catch (Exception ex) when (ex is System.Net.Sockets.SocketException or IOException or InvalidDataException or OperationCanceledException or InvalidOperationException) { _log.LogWarning(ex, "The lights after the screen came back: failed"); client.Disconnect(); }
+                finally { Volatile.Write(ref busy, 0); }
+            });
+        };
+        _cleanup.Add(screen.Dispose);
+
         // The home page's 3D computer: what each part is lit with, and nothing else. It neither connects nor waits for a call in hand; the scene is read again because the tray changes it too.
         Method("rgb.look", _ =>
         {

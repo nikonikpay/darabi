@@ -15,6 +15,7 @@ internal sealed class RgbMenu : IDisposable
     private readonly ToolStripMenuItem _dark; private int _busy; private CancellationTokenSource _stale = new();
     private readonly System.Windows.Forms.Timer _watch = new() { Interval = 10000 }; private bool _appWas;
     public ToolStripMenuItem Menu { get; }
+    private readonly ScreenWakeSignal _screen = new(); private int _screenPending;
 
     public RgbMenu(AppPaths paths, Action<string, ToolTipIcon> notify)
     {
@@ -36,6 +37,19 @@ internal sealed class RgbMenu : IDisposable
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException) { }
         _appWas = AppRuns(); _watch.Start();   // always: the page can switch the scene on after the tray started
         SystemEvents.PowerModeChanged += OnPower; SystemEvents.SessionEnding += OnEnding;
+        _screen.Woke += OnScreenBack;
+    }
+
+    /// <summary>The screen is back (on a Modern Standby laptop this is all that is heard of a wake): the lights are sent again, and only if that fails is their server started afresh.</summary>
+    private void OnScreenBack()
+    {
+        if (Interlocked.Exchange(ref _screenPending, 1) == 1) return;
+        _ = Task.Run(async () =>
+        {
+            await Task.Delay(3000); Volatile.Write(ref _screenPending, 0);
+            Log("screen back on");
+            if (!await BackAsync(recover: false, final: true)) await BackAsync(recover: true, final: true);
+        });
     }
 
     // The app owns the lights while its window is open (it keeps rgb-owner.pid): the process alone says nothing, it can live on hidden after the window closed. A choice made in this
@@ -214,7 +228,7 @@ internal sealed class RgbMenu : IDisposable
     /// <summary>The tray ends: the server it started is ended too, unless the app is running and may be using it.</summary>
     public void Dispose()
     {
-        SystemEvents.PowerModeChanged -= OnPower; SystemEvents.SessionEnding -= OnEnding; _watch.Dispose(); _sceneWatch?.Dispose(); _stale.Cancel();
+        SystemEvents.PowerModeChanged -= OnPower; SystemEvents.SessionEnding -= OnEnding; _screen.Dispose(); _watch.Dispose(); _sceneWatch?.Dispose(); _stale.Cancel();
         _session.Release(leaveRunning: AppRuns()); _session.Client.Dispose();
     }
 }
