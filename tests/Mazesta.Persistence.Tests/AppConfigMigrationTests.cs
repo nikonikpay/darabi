@@ -24,7 +24,7 @@ public class AppConfigMigrationTests
         var migrated = new SchemaMigrator(AppConfig.Migrations).Migrate(doc, 3, out var steps);
         Assert.Equal(1, steps); Assert.Equal(3, (int)migrated["schemaVersion"]!); Assert.Equal("x", (string)migrated["shopName"]!);
         var config = migrated.Deserialize<AppConfig>(JsonStore<AppConfig>.Options)!;
-        Assert.Equal((20, 10, 60), (config.TrayFirstCheckSeconds, config.TrayIdleIntervalMinutes, config.TrayWatchIntervalSeconds));
+        Assert.Equal((300, 10, 60), (config.TrayFirstCheckSeconds, config.TrayIdleIntervalMinutes, config.TrayWatchIntervalSeconds));
     }
     [Fact] public void V4_moves_the_hourly_tray_check_to_ten_minutes_but_keeps_a_chosen_value()
     {
@@ -38,6 +38,9 @@ public class AppConfigMigrationTests
         var o = new SchemaMigrator(AppConfig.Migrations).Migrate(doc, 4, out var steps);
         Assert.Equal(1, steps); Assert.Equal((60, 60, 15, 98, 88), ((int)o["trayIdleIntervalMinutes"]!, (int)o["trayWatchIntervalSeconds"]!, (int)o["trayHealthIntervalMinutes"]!, (int)o["trayCpuAlertC"]!, (int)o["trayGpuAlertC"]!));
     }
+    [Theory] [InlineData(20, 300)] [InlineData(45, 45)]
+    public void The_old_first_check_delay_becomes_five_minutes_and_a_chosen_one_stays(int before, int after)
+        => Assert.Equal(after, (int)new Migration11To12().Apply(JsonNode.Parse($$"""{"trayFirstCheckSeconds":{{before}}}""")!.AsObject())["trayFirstCheckSeconds"]!);
     [Fact] public void Old_default_shortcuts_move_and_a_chosen_one_stays()
     {
         var o = new Migration6To7().Apply(JsonNode.Parse("""{"fileSearchKey":"Ctrl+Alt+F","quickSearchKey":"Ctrl+Space","radialMenuKey":"Ctrl+Alt+W"}""")!.AsObject());

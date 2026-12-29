@@ -20,7 +20,7 @@ internal sealed class TrayContext : ApplicationContext
     private readonly NotifyIcon _icon; private readonly System.Windows.Forms.Timer _temps = new(), _health = new(), _ram = new(); private readonly HealthAlerts _rules; private readonly MemoryPressure _memory; private readonly string _ramFile;
     private readonly Announced _drivesAnnounced = new(); private readonly SystemErrorWatch _errors = new(new StorageEventSource(), new Mazesta.Diagnostics.Whea.WheaErrorSource(), p => Mazesta.Hardware.Details.PciParts.At(p.Segment, p.Bus, p.Device, p.Function, p.Vendor, p.DeviceId)); private DateTimeOffset _errorsRead; private string? _link; private DateTimeOffset _screenWarned;
     private readonly ToolStripMenuItem _status = new() { Enabled = false }, _checkNow, _overlay;
-    private readonly GpuProfilesMenu _gpu; private readonly GpuAutoSwitch _auto; private OverlayKeys? _keys; private readonly PowerTimerMenu _power; private readonly System.Windows.Forms.Timer _gpuAtStart = new() { Interval = 15_000 }; private readonly RgbMenu _rgb; private readonly FanMenu _fans;
+    private readonly GpuProfilesMenu _gpu; private readonly GpuAutoSwitch _auto; private OverlayKeys? _keys; private readonly PowerTimerMenu _power; private readonly System.Windows.Forms.Timer _gpuAtStart = new() { Interval = 15_000 }, _residentAfter = new(); private readonly RgbMenu _rgb; private readonly FanMenu _fans;
     private SummaryForm? _summary; private bool _checking; private FileSearch.FileSearchHost? _files; private readonly ToolStripMenuItem _search, _quick;
     // each program's volume: the panel is made on first use; the app opens it through a named event Windows waits on (nothing polls)
     private readonly Shell.ShellInbox _shell; private readonly Colors.ColorHost _colors; private readonly ToolStripMenuItem _color;
@@ -86,14 +86,18 @@ internal sealed class TrayContext : ApplicationContext
         _temps.Tick += async (_, _) => { if (Benchmarking() || TrayIntervals.SkipInGames(_configFile) && GpuAutoSwitch.GameInFront()) Schedule(_temps, TimeSpan.FromMinutes(1)); else await CheckTempsAsync(); };
         _health.Tick += async (_, _) => { if (Benchmarking()) Schedule(_health, TimeSpan.FromMinutes(1)); else await CheckHealthAsync(); };
         _ram.Tick += (_, _) => CheckMemory();
-        Schedule(_ram, TimeSpan.FromSeconds(intervals.FirstCheckSeconds + 20));
-        // The first checks come shortly after sign-in, not during it, and not both at once.
-        Schedule(_temps, TimeSpan.FromSeconds(intervals.FirstCheckSeconds)); Schedule(_health, TimeSpan.FromSeconds(intervals.FirstCheckSeconds + 40));
-        // The GPU profile a little after sign-in, once the driver has settled.
-        _gpuAtStart.Tick += async (_, _) => { _gpuAtStart.Stop(); StartResident(); _gpu.ApplyAtStart(); _fans.ApplyAtStart(); await _rgb.ApplyAtStartAsync(); Memory.Release(); };
+        // The first checks come once Windows has loaded (five minutes after sign-in unless set otherwise), and not all at once.
+        var first = intervals.FirstDelay(SinceSignIn());
+        Schedule(_ram, first + TimeSpan.FromSeconds(20));
+        Schedule(_temps, first); Schedule(_health, first + TimeSpan.FromSeconds(40));
+        // The GPU profile a little after sign-in, once the driver has settled. The app copy that holds the sensors starts with it, or, while the checks wait for Windows,
+        // just ahead of the first of them (a fan profile or the lights still start what they need at once).
+        bool waiting = first > TimeSpan.FromSeconds(30);
+        if (waiting) { _residentAfter.Tick += (_, _) => { _residentAfter.Stop(); StartResident(); }; Schedule(_residentAfter, first - TimeSpan.FromSeconds(15)); }
+        _gpuAtStart.Tick += async (_, _) => { _gpuAtStart.Stop(); if (!waiting) StartResident(); _gpu.ApplyAtStart(); _fans.ApplyAtStart(); await _rgb.ApplyAtStartAsync(); Memory.Release(); };
         _gpuAtStart.Start();
         // the quick file search: its index read a minute after the first checks, unless the shortcut asks for it sooner
-        _files = new FileSearch.FileSearchHost(paths.ConfigFile, _games, TimeSpan.FromSeconds(intervals.FirstCheckSeconds + 60), Path.Combine(Path.GetDirectoryName(logFile) ?? "", "file-search.txt"),
+        _files = new FileSearch.FileSearchHost(paths.ConfigFile, _games, TimeSpan.FromSeconds(80), Path.Combine(Path.GetDirectoryName(logFile) ?? "", "file-search.txt"),
         [
             (Tool(TrayText.OpenApp, "برنامه تست بنچمارک open app test benchmark", "\uE80F"), OpenApp), (Tool(TrayText.Summary, "دما سلامت temperature health status", "\uE9D9"), ShowSummary), (Tool(TrayText.CheckNow, "دما سلامت check temperature", "\uE73E"), () => _checkNow.PerformClick()),
             (Tool(TrayText.Search, "فایل پوشه file folder search", "\uE721"), () => _files?.Open()), (Tool(TrayText.Space, "حجم درایو پر شده فضای خالی disk space full size", "\uEDA2"), ShowSpace), (Tool(TrayText.Mixer, "ولوم میکسر volume mixer mute", "\uE767"), ShowMixer),
@@ -140,6 +144,18 @@ internal sealed class TrayContext : ApplicationContext
     {
         if (EventWaitHandle.TryOpenExisting(OverlaySignals.Toggle, out var toggle)) { using (toggle) toggle.Set(); return; }
         StartApp(OverlaySignals.Argument);
+    }
+
+    /// <summary>How long ago this user's desktop came up (its Explorer). Not the PC's up time: with fast startup that runs on across a shut down. No Explorer yet means just now.</summary>
+    private static TimeSpan SinceSignIn()
+    {
+        using var me = Process.GetCurrentProcess();
+        DateTime? started = null;
+        foreach (var p in Process.GetProcessesByName("explorer"))
+            using (p)
+                try { if (p.SessionId == me.SessionId && (started is null || p.StartTime < started)) started = p.StartTime; }
+                catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException) { }   // gone, or not ours to read
+        return started is { } at ? DateTime.Now - at : TimeSpan.Zero;
     }
 
     private static void Schedule(System.Windows.Forms.Timer timer, TimeSpan after) { timer.Stop(); timer.Interval = (int)Math.Clamp(after.TotalMilliseconds, 1000, int.MaxValue); timer.Start(); }
@@ -454,7 +470,7 @@ internal sealed class TrayContext : ApplicationContext
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing) { _power.Dispose(); _keys?.Dispose(); _files?.Dispose(); _mixerWait.Unregister(null); _mixerSignal.Dispose(); _mixer?.Dispose(); _spaceWait.Unregister(null); _spaceSignal.Dispose(); _space?.Dispose(); _shell.Dispose(); _wheel.Dispose(); _games.Dispose(); _convertWait.Unregister(null); _convertSignal.Dispose(); _colors.Dispose(); _ui.Dispose(); _auto.Dispose(); _rgb.Dispose(); _temps.Dispose(); _health.Dispose(); _ram.Dispose(); _gpuAtStart.Dispose(); _summary?.Dispose(); lock (_sensorLock) CloseSensors(); _icon.Visible = false; _icon.Dispose(); }
+        if (disposing) { _power.Dispose(); _keys?.Dispose(); _files?.Dispose(); _mixerWait.Unregister(null); _mixerSignal.Dispose(); _mixer?.Dispose(); _spaceWait.Unregister(null); _spaceSignal.Dispose(); _space?.Dispose(); _shell.Dispose(); _wheel.Dispose(); _games.Dispose(); _convertWait.Unregister(null); _convertSignal.Dispose(); _colors.Dispose(); _ui.Dispose(); _auto.Dispose(); _rgb.Dispose(); _temps.Dispose(); _health.Dispose(); _ram.Dispose(); _residentAfter.Dispose(); _gpuAtStart.Dispose(); _summary?.Dispose(); lock (_sensorLock) CloseSensors(); _icon.Visible = false; _icon.Dispose(); }
         base.Dispose(disposing);
     }
 }

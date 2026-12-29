@@ -4,7 +4,7 @@
 import { t } from "../i18n.js";
 import { h, icon, toast } from "../ui.js";
 import { boot, logo } from "../app.js";
-import { call } from "../bridge.js";
+import { call, on } from "../bridge.js";
 
 // A compact full-size layout, by KeyboardEvent.code (the physical key, whatever the keyboard language).
 const KEYS = [
@@ -136,24 +136,39 @@ function keyboard(cleanup) {
   const total = () => { count.textContent = `${lit().length} / ${keys.size}`; };
   const restore = () => { for (const k of keys.values()) k.classList.remove("hit", "down"); for (const code of saved("keys") || []) keys.get(code)?.classList.add("hit"); total(); last.textContent = "-"; };
   restore(); onEvent(cleanup, "mz-checks-clear", restore);
-  const press = (e) => {
-    e.preventDefault();
-    const key = keys.get(e.code), fresh = key && !key.classList.contains("hit");
+  const hit = (code, typed) => {
+    const key = keys.get(code), fresh = key && !key.classList.contains("hit");
     key?.classList.add("hit", "down");
-    last.textContent = `${e.code}${e.key && e.key.length === 1 ? ` (${e.key})` : ""}`;
+    last.textContent = `${code}${typed && typed.length === 1 ? ` (${typed})` : ""}`;
     total(); if (fresh) save("keys", lit());
   };
+  const press = (e) => { e.preventDefault(); hit(e.code, e.key); };
   const onDown = (e) => { if (armed) press(e); };
   // Windows gives Print Screen to the system on the way down: the page sees only the release, so that is where the key counts.
   const onUp = (e) => { if (!armed) return; if (e.code === "PrintScreen") press(e); e.preventDefault(); keys.get(e.code)?.classList.remove("down"); };
   window.addEventListener("keydown", onDown, true); window.addEventListener("keyup", onUp, true);
   cleanup.push(() => { window.removeEventListener("keydown", onDown, true); window.removeEventListener("keyup", onUp, true); });
-  const arm = h("button", { class: "btn go", onclick: () => { armed = !armed; arm.classList.toggle("on", armed); arm.lastChild.textContent = t(armed ? "Checks_Keys_Stop" : "Checks_Keys_Start"); } },
-    icon("play"), h("span", {}, t("Checks_Keys_Start")));
+  // While it listens the app holds the keyboard (the Windows key opens no Start menu, shortcuts do nothing) and sends each key here; without that
+  // (the hook was refused, or a browser) the page's own key events above do what they can.
+  cleanup.push(on("checks.key", ({ code, down }) => { if (!armed) return; if (down) hit(code); else keys.get(code)?.classList.remove("down"); }));
+  const held = h("p", { class: "chk-text", hidden: true }, t("Checks_Keys_Locked"));   // not a caption: those fold away behind a "?"
+  const listen = async (want) => {
+    armed = want; arm.classList.toggle("on", want); arm.lastChild.textContent = t(want ? "Checks_Keys_Stop" : "Checks_Keys_Start");
+    if (!want) for (const k of keys.values()) k.classList.remove("down");
+    let locked = false;
+    try { locked = !!(await call("checks.keyLock", { on: want }))?.locked; } catch { /* no bridge for it: nothing is held */ }
+    held.hidden = !(armed && locked);
+  };
+  const arm = h("button", { class: "btn go", onclick: () => listen(!armed) }, icon("play"), h("span", {}, t("Checks_Keys_Start")));
   const reset = h("button", { class: "btn quiet", onclick: () => { save("keys", null); restore(); } }, icon("refresh"), t("Checks_Reset"));
-  return card("Keys", "menu", h("div", {}, h("p", { class: "chk-text" }, t("Checks_Keys_Text")),
+  const box = card("Keys", "menu", h("div", {}, h("p", { class: "chk-text" }, t("Checks_Keys_Text")),
     h("div", { class: "btn-row" }, arm, reset, h("span", { class: "grow" }), h("span", { class: "caption" }, t("Checks_Keys_Last")), last, h("span", { class: "caption" }, t("Checks_Keys_Count")), count),
-    h("div", { class: "kb-wrap" }, board)));
+    held, h("div", { class: "kb-wrap" }, board)));
+  // A click anywhere else (another check, another page) ends the test: the keyboard is never held behind the person's back. Leaving the page does the same.
+  const outside = (e) => { if (armed && !box.contains(e.target)) listen(false); };
+  document.addEventListener("click", outside, true);
+  cleanup.push(() => { document.removeEventListener("click", outside, true); if (armed) listen(false); });
+  return box;
 }
 
 // A picker of the sound devices of one kind ("audioinput", "audiooutput"); the first entry is Windows' default. Names show once the microphone was allowed.

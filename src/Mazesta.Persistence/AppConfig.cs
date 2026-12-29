@@ -5,8 +5,8 @@ public sealed record OverlaySetLook(string Layout, double Scale, double Opacity,
 public sealed record ChartWindowConfig(string SensorId, WindowPlacement? Placement, int WindowMinutes);
 public sealed class AppConfig : IVersionedDocument
 {
-    public const int CurrentSchemaVersion = 11;
-    public static IReadOnlyList<IMigration> Migrations { get; } = [new Migration0To1(), new Migration1To2(), new Migration2To3(), new Migration3To4(), new Migration4To5(), new Migration5To6(), new Migration6To7(), new Migration7To8(), new Migration8To9(), new Migration9To10(), new Migration10To11()];
+    public const int CurrentSchemaVersion = 12;
+    public static IReadOnlyList<IMigration> Migrations { get; } = [new Migration0To1(), new Migration1To2(), new Migration2To3(), new Migration3To4(), new Migration4To5(), new Migration5To6(), new Migration6To7(), new Migration7To8(), new Migration8To9(), new Migration9To10(), new Migration10To11(), new Migration11To12()];
     public int SchemaVersion { get; set; } = CurrentSchemaVersion;
     public string Language { get; set; } = "fa";
     /// <summary>Which install's language choice this user's settings have already taken over (see <see cref="SetupChoice"/>); empty for none.</summary>
@@ -36,8 +36,8 @@ public sealed class AppConfig : IVersionedDocument
     /// <summary>The users' edition has already decided whether the tray starts with Windows: it registers that on its first start (the default is on),
     /// and from then on only the settings page changes it. Absent in older files, so the first start after the update does it once.</summary>
     public bool TrayLogonDecided { get; set; }
-    /// <summary>Delay before the tray's first health check after sign-in, so it never runs during it.</summary>
-    public int TrayFirstCheckSeconds { get; set; } = 20;
+    /// <summary>How long after sign-in the tray makes its first check: five minutes, so Windows, the drivers and the startup programs have loaded.</summary>
+    public int TrayFirstCheckSeconds { get; set; } = 300;
     /// <summary>How often the tray checks while nothing is wrong.</summary>
     public int TrayIdleIntervalMinutes { get; set; } = 10;
     /// <summary>The tray puts its temperature check off while a game (a full-screen program) is in front.</summary>
@@ -252,4 +252,10 @@ public sealed class Migration10To11 : IMigration
 {
     public int From => 10;
     public JsonObject Apply(JsonObject d) { var o = (JsonObject)d.DeepClone(); if (o["radialMenuKey"]?.ToString() == "Ctrl+Space") o["radialMenuKey"] = "Alt+~"; return o; }
+}
+/// <summary>The tray's first check was 20 seconds after sign-in, while Windows was still loading; it is now five minutes. A delay a person chose stays.</summary>
+public sealed class Migration11To12 : IMigration
+{
+    public int From => 11;
+    public JsonObject Apply(JsonObject d) { var o = (JsonObject)d.DeepClone(); if (o["trayFirstCheckSeconds"] is JsonValue v && v.TryGetValue<int>(out int n) && n == 20) o["trayFirstCheckSeconds"] = 300; return o; }
 }
