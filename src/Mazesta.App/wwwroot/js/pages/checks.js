@@ -465,6 +465,7 @@ function sendBox(cleanup) {
 export function mount(el) {
   const cleanup = pageCleanup;
   el.append(h("header", { class: "page-head" }, h("div", {}, h("h1", { class: "page-title" }, t("Nav_Checks")), h("p", { class: "page-lede" }, t("Checks_Lede")))),
-    h("div", { class: "chk-grid" }, display(), touch(), speakers(cleanup), microphone(cleanup), webcam(cleanup), mouse(cleanup), battery(cleanup), usb(cleanup)), keyboard(cleanup), boot.staff ? sendBox(cleanup) : null);
+    h("div", { class: "chk-grid" }, display(), touch(), speakers(cleanup), microphone(cleanup), webcam(cleanup), mouse(cleanup), battery(cleanup), usb(cleanup)), keyboard(cleanup));
+  if (boot.staff) el.append(sendBox(cleanup));   // not an argument of the append above: a null there is written on the page
   return () => { cleanup.forEach((f) => f()); cleanup.length = 0; };
 }
