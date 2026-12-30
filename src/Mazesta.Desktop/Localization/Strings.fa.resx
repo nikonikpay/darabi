@@ -3530,7 +3530,7 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Rgb_Kind_Storage" xml:space="preserve"><value>درایو</value></data>
   <data name="Rgb_Kind_Case" xml:space="preserve"><value>کیس</value></data>
   <data name="Rgb_Kind_Other" xml:space="preserve"><value>قطعهٔ دیگر</value></data>
-  <data name="Nav_Group_Lights" xml:space="preserve"><value>فن و نور</value></data>
+  <data name="Nav_Group_Lights" xml:space="preserve"><value>نور و فن</value></data>
   <data name="Nav_Lights" xml:space="preserve"><value>نور RGB</value></data>
   <data name="Nav_Fans" xml:space="preserve"><value>کنترل فن</value></data>
   <data name="Rgb_Page_Lede" xml:space="preserve"><value>رنگ و افکت نور رم، کارت گرافیک، مادربرد، فن و نوار LED.</value></data>
@@ -4225,7 +4225,7 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="HelpFam_Nav_Group_Apps" xml:space="preserve"><value>اینکه این سیستم نیاز برنامه‌های تخصصی و مدل‌های هوش مصنوعی محلی را دارد یا نه، بر اساس اعلام خود سازنده‌ها.</value></data>
   <data name="HelpFam_Nav_Group_Gaming" xml:space="preserve"><value>تنظیم‌های ویندوز برای بازی، بازی‌هایی که روی این سیستم اجرا می‌شوند، نمایش عددها روی صفحه، و اورکلاک و آندرولت کارت گرافیک. تغییرهای کارت موقت‌اند و با ری‌استارت به کارخانه برمی‌گردند.</value></data>
   <data name="HelpFam_Nav_Tuning" xml:space="preserve"><value>اورکلاک، آندرولت و محدودیت توان کارت گرافیک. همه‌ی تغییرات موقت‌اند و امتحانشان بی‌خطر است: با ری‌استارت تنظیمات کارخانه برمی‌گردد.</value></data>
-  <data name="HelpFam_Nav_Group_Lights" xml:space="preserve"><value>فن‌های مادربرد و نورهای RGB، برای همهٔ برندها از یک جا.</value></data>
+  <data name="HelpFam_Nav_Group_Lights" xml:space="preserve"><value>نورهای RGB و فن‌های مادربرد، برای همهٔ برندها از یک جا.</value></data>
   <data name="HelpFam_Nav_Group_Windows" xml:space="preserve"><value>ابزارهای خود ویندوز: اتصال اینترنت، تعمیر، تنظیمات، امنیت، آپدیت و درایورها.</value></data>
   <data name="HelpFam_Nav_Reports" xml:space="preserve"><value>هر بار اجرای تست به‌صورت گزارش نگه داشته می‌شود تا باز کنید، مقایسه کنید و بفرستید.</value></data>
   <data name="HelpFam_Nav_Messages" xml:space="preserve"><value>پیام‌های مازستا که اینجا برای خواندن دوباره می‌مانند.</value></data>

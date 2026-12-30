@@ -57,7 +57,7 @@ export const FAMILIES = [
   { key: "Nav_Group_Hardware", icon: "cpu", pages: ["monitoring", "system", "cpu", "gpu", "ram", "storage", "network"] },
   { key: "Nav_Group_Tests", icon: "flask", pages: ["checkup", "tests", "benchmarks", "checks", "trend"] },
   { key: "Nav_Group_Gaming", icon: "gamepad", pages: ["play", "games", "overlay", "tuning"] },
-  { key: "Nav_Group_Lights", icon: "fan", pages: ["fans", "lights"] },
+  { key: "Nav_Group_Lights", icon: "fan", pages: ["lights", "fans"] },
   { key: "Nav_Group_Windows", icon: "win", pages: ["tools", "tweaks", "updates", "drivers", "autorun", "wake", "shield", "wallpaper"] },
   { key: "Nav_Group_Apps", icon: "apps", pages: ["apps", "ai"] },
   { key: "Nav_Reports", icon: "doc", pages: ["reports"] },
