@@ -48,8 +48,9 @@ function setVerdict(key, v) { const all = verdicts(); if (v) all[key] = v; else 
 function verdictButtons(key, cleanup) {
   // A call also tells the card to keep what is on it now (the camera's picture, a recording still running).
   const call_ = (v) => { document.dispatchEvent(new CustomEvent("mz-verdict", { detail: key })); setVerdict(key, verdicts()[key] === v ? "" : v); };
-  const ok = h("button", { class: "btn quiet chk-ok", onclick: () => call_("ok") }, icon("check"), t("Checks_Ok"));
-  const bad = h("button", { class: "btn quiet chk-bad", onclick: () => call_("bad") }, icon("alert"), t("Checks_Problem"));
+  // A second press takes the call back (a wrong press), but the second half of a double-click does not: that looked like a dead button.
+  const ok = h("button", { class: "btn quiet chk-ok", onclick: (e) => e.detail > 1 || call_("ok") }, icon("check"), t("Checks_Ok"));
+  const bad = h("button", { class: "btn quiet chk-bad", onclick: (e) => e.detail > 1 || call_("bad") }, icon("alert"), t("Checks_Problem"));
   const show = () => { const v = verdicts()[key]; ok.classList.toggle("on", v === "ok"); bad.classList.toggle("on", v === "bad"); };
   document.addEventListener("mz-checks", show); cleanup.push(() => document.removeEventListener("mz-checks", show)); show();
   return [ok, bad];
