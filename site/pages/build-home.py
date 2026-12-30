@@ -378,7 +378,7 @@ BODY = f"""
 
 <section class="h-wrap h-sec">
   {head("آخرین محصولات", more="مشاهده همه", more_href=SITE + "/online-shopping/")}
-  {rail(products(8), "prods", "آخرین محصولات")}
+  <div class="h-withside">{rail(products(8), "prods", "آخرین محصولات")}<span class="h-side">{pic(imgs(S[8])[0][0], "کیس طرح اسکورپیون")}</span></div>
   <h3 class="h-mini">دسته بندی محصولات</h3>
   <div class="h-cats" data-rv>{"".join(cats())}</div>
 </section>
@@ -415,8 +415,7 @@ BODY = f"""
 </section>
 
 <section class="h-wrap h-sec">
-  {head("مهم نیست سیستم‌تان را از کجا خریده‌اید", "همیشه روی کمک مازستا حساب کنید.")}
-  {head("سیستم‌های مازستا", more="مشاهده همه", more_href=SITE + "/product-category/systems/")}
+  {head("سیستم‌های مازستا", "مهم نیست سیستم‌تان را از کجا خریده‌اید، همیشه روی کمک مازستا حساب کنید.", more="مشاهده همه", more_href=SITE + "/product-category/systems/")}
   {rail(products(19), "prods", "سیستم‌های مازستا")}
 </section>
 
@@ -439,7 +438,7 @@ BODY = f"""
     <div><a class="h-logo" href="{SITE}/">{pic(logo, "مازستا")}</a><p>{E(about)}</p></div>
     <nav aria-label="دسترسی سریع"><h4>دسترسی سریع</h4><a href="{SITE}/purchasing-steps-from-mazesta/">مراحل خرید سیستم</a><a href="{SITE}/online-payment/">فرم پرداخت آنلاین</a><a href="{SITE}/instalments/">فروش اقساطی</a><a href="{SITE}/pre-invoice-application-form/">درخواست پیش فاکتور</a><a href="{SITE}/contactus/">تماس با ما</a></nav>
     <div><h4>راه‌های ارتباطی</h4><p>{E(address)}</p><a class="num" href="tel:+982141139">021-41139</a><a class="num" href="mailto:info@dfmrendering.com">info@dfmrendering.com</a>{seal}</div>
-    <div class="h-social"><h4>همراه ما باشید</h4>{"".join(f'<a href="{u}" target="_blank" rel="noopener">{n}</a>' for n, u in [("اینستاگرام", "https://www.instagram.com/dfm.rendering/"), ("تلگرام", "https://t.me/DFMRendering"), ("واتساپ", "https://wa.me/989197588700"), ("یوتیوب", "https://www.youtube.com/channel/UCTNEAnPXK_FBlG9PUWYO7_g"), ("آپارات", "https://www.aparat.com/DFM"), ("روبیکا", "http://rubika.ir/mazzesta"), ("بله", "http://ble.ir/join/DjEi5p9iS5"), ("چت سایت", "http://goftino.com/c/URVG2q")])}</div>
+    <div class="h-social"><h4>همراه ما باشید</h4>{"".join(f'<a href="{u}" target="_blank" rel="noopener">{n}</a>' for n, u in [("اینستاگرام", "https://www.instagram.com/dfm.rendering/"), ("تلگرام", "https://t.me/DFMRendering"), ("واتساپ", "https://wa.me/989197588700"), ("یوتیوب", "https://www.youtube.com/channel/UCTNEAnPXK_FBlG9PUWYO7_g"), ("آپارات", "https://www.aparat.com/DFM"), ("روبیکا", "http://rubika.ir/mazzesta"), ("بله", "http://ble.ir/join/DjEi5p9iS5"), ("چت سایت", "http://goftino.com/c/URVG2q"), ("ترب", "https://torob.com/shop/22008")])}</div>
   </div>
 </footer>
 <dialog class="h-view" aria-label="نمایش تصویر"><button type="button" aria-label="بستن">✕</button><img alt=""><p></p></dialog>
