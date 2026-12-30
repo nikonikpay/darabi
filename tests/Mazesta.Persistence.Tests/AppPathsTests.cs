@@ -20,6 +20,12 @@ public class AppPathsTests : IDisposable
         var p = AppPaths.Create(app);
         Assert.Equal(AppPaths.InstalledDataRoot(), p.DataRoot); Assert.EndsWith(Path.Combine("Mazesta Test", "Data"), p.DataRoot); Assert.DoesNotContain(app, p.LogsDir);
     }
+    [Fact] public void The_portable_package_is_known_by_its_marker_and_keeps_its_data_beside_the_exe()
+    {
+        string app = Path.Combine(_dir, "stick"); Directory.CreateDirectory(app); Assert.False(AppPaths.Create(app).Portable);
+        File.WriteAllText(Path.Combine(app, AppPaths.PortableMarker), "");
+        var p = AppPaths.Create(app); Assert.True(p.Portable); Assert.Equal(Path.Combine(app, "Data"), p.DataRoot);
+    }
     [Fact] public void An_earlier_installed_versions_data_is_copied_in_once_and_left_in_place()
     {
         string legacy = Path.Combine(_dir, "legacy"); Directory.CreateDirectory(Path.Combine(legacy, "reports", "r1")); File.WriteAllText(Path.Combine(legacy, "reports", "r1", "report.json"), "{}");

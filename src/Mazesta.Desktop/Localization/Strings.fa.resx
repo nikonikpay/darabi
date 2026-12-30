@@ -1266,6 +1266,7 @@
   <data name="Web_Boot_Title" xml:space="preserve"><value>در حال آماده‌سازی مازستا</value></data>
   <data name="Web_Boot_Sensors" xml:space="preserve"><value>در حال شناسایی سخت‌افزار و خواندن سنسورها. روی سیستم‌های قدیمی ممکن است تا یک دقیقه طول بکشد؛ برنامه هنگ نکرده است.</value></data>
   <data name="Web_Boot_Elapsed" xml:space="preserve"><value>{0} ثانیه</value></data>
+  <data name="Web_Installing" xml:space="preserve"><value>در حال نصب پیش‌نیاز نمایش از داخل همین بسته؛ یکی دو دقیقه صبر کنید…</value></data>
   <data name="Web_Boot_Window" xml:space="preserve"><value>در حال باز کردن پنجره…</value></data>
   <data name="Nav_Group_Tests" xml:space="preserve"><value>تست و عیب‌یابی</value></data>
   <data name="Nav_Group_Hardware" xml:space="preserve"><value>سیستم من</value></data>

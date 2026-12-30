@@ -10,7 +10,7 @@ public sealed partial class WebBridge
     {
         // Explorer's right-click entries for these tools start the tray, with no UAC prompt (see ShellFiles); made at every start, so a moved copy or another language is put right
         string tray = Path.Combine(AppContext.BaseDirectory, "MazestaTray.exe");
-        if (File.Exists(tray))
+        if (File.Exists(tray) && !_paths.Portable)   // a portable copy would leave them behind, or take over an installed copy's
             try { FileShellMenu.Set(tray, tool => Loc.Get("Files_Menu_" + tool)); }
             catch (Exception e) when (e is UnauthorizedAccessException or System.Security.SecurityException or IOException) { _log.LogWarning(e, "The file tools' right-click entries were not added"); }
         // the tray has gathered a selection from Explorer: the window comes forward and the page takes the files (files.pending)

@@ -42,11 +42,11 @@ internal static class WallpaperControl
 
     public static void Next() { if (EventWaitHandle.TryOpenExisting(WallpaperSignals.Next, out var next)) using (next) next.Set(); }
 
-    // The user's own Run key (no rights needed to start it). A copy on a removable or flash drive is not registered: its path would not be there.
+    // The user's own Run key (no rights needed to start it). A portable copy, or one on a removable or flash drive, is not registered: its path would not be there.
     private static void RegisterAtLogon(AppPaths paths, bool on)
     {
         using var run = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run");
-        if (on && !paths.Flash && File.Exists(Exe) && new DriveInfo(Path.GetPathRoot(Exe)!).DriveType == DriveType.Fixed) run.SetValue(WallpaperSignals.RunValue, $"\"{Exe}\" {WallpaperSignals.Argument}");
+        if (on && !paths.Flash && !paths.Portable && File.Exists(Exe) && new DriveInfo(Path.GetPathRoot(Exe)!).DriveType == DriveType.Fixed) run.SetValue(WallpaperSignals.RunValue, $"\"{Exe}\" {WallpaperSignals.Argument}");
         else if (!on) run.DeleteValue(WallpaperSignals.RunValue, false);
     }
 

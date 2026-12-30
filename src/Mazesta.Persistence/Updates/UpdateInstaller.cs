@@ -49,7 +49,9 @@ public static class UpdateInstaller
     }
 
     private static IEnumerable<string> Entries(string dir) => Directory.EnumerateFileSystemEntries(dir).Where(p => !string.Equals(Path.GetFileName(p), AppPaths.DataFolderName, StringComparison.OrdinalIgnoreCase)
-        && !string.Equals(Path.GetFileName(p), AppPaths.InstalledMarker, StringComparison.OrdinalIgnoreCase));   // the setup's marker stays: without it the copy would look portable
+        && !string.Equals(Path.GetFileName(p), AppPaths.InstalledMarker, StringComparison.OrdinalIgnoreCase)      // the setup's marker stays: without it the copy would look portable
+        && !string.Equals(Path.GetFileName(p), AppPaths.PortableMarker, StringComparison.OrdinalIgnoreCase)     // and the portable package's, with the runtime installer beside it: no release carries them
+        && !string.Equals(Path.GetFileName(p), AppPaths.WebViewFolder, StringComparison.OrdinalIgnoreCase));
 
     private static void CopyTree(string from, string to)
     {

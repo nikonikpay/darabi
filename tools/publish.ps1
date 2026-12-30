@@ -3,6 +3,7 @@
 #   artifacts\Mazesta-Admin      Mazesta's own edition (the service number, the link to the site, the reference marks)
 #   artifacts\Mazesta-Client   the users' edition (none of those)
 #   artifacts\Mazesta-Setup    MazestaTestSetup.exe: the users' installer (carries the users' edition; Start menu, desktop, Installed apps)
+#   artifacts\Mazesta-Portable MazestaTest-Portable.zip: the users' edition to unpack and run anywhere, no setup (Data beside the exe, nothing registered in Windows)
 #   artifacts\Mazesta-Flash    the technician's flash-drive copy: Mazesta's edition alone (no tray), with the shop's key, working on the installed copy's Data
 #   artifacts\Mazesta-Desk     MazestaDesk.exe: the staff program (secretary, assembly, test, warehouse, service: own sign-in, customers, new computers, services, labels, receipts)
 # For each folder it
@@ -24,6 +25,7 @@ param(
     [string]$Output = "artifacts/Mazesta-Admin",
     [string]$ClientOutput = "artifacts/Mazesta-Client",
     [string]$SetupOutput = "artifacts/Mazesta-Setup",
+    [string]$PortableOutput = "artifacts/Mazesta-Portable",
     [string]$DeskOutput = "artifacts/Mazesta-Desk",
     [string]$FlashOutput = "artifacts/Mazesta-Flash",
     [string]$BackupRoot = (Join-Path (Split-Path $PSScriptRoot -Parent) "../Mazesta-Data-Backups"),
@@ -126,6 +128,25 @@ if ($Only -ne "Mazesta") {
     Get-ChildItem $setup -File | Where-Object { $_.Extension -in ".xml", ".json", ".pdb", ".config" } | Remove-Item -Force
     Remove-Item $zip -Force
     Write-Host "Ready (installer): $(Join-Path $setup 'MazestaTestSetup.exe')"
+
+    # The portable package: the same users' edition with portable.flag (AppPaths.Portable) in one folder. A zip, as Windows opens it by itself; no live folder is kept here, so no Data can be lost.
+    $stage = Join-Path ([IO.Path]::GetTempPath()) "mazesta-portable"
+    if (Test-Path $stage) { Remove-Item $stage -Recurse -Force -Confirm:$false }
+    $inner = New-Item -ItemType Directory -Force (Join-Path $stage "Mazesta Test Portable")
+    Get-ChildItem $client -Force | Where-Object Name -ne "Data" | Copy-Item -Destination $inner -Recurse -Force
+    New-Item -ItemType File (Join-Path $inner "portable.flag") | Out-Null
+    # Nothing is left to download: Microsoft's offline WebView2 installer (~295 MB) rides along for a PC without the runtime. Checked by its signature, like the bootstrapper above.
+    $offline = Join-Path (Split-Path $webview) "MicrosoftEdgeWebView2RuntimeInstallerX64.exe"
+    if (-not (& $signed $offline)) {
+        curl.exe -fL --retry 5 --retry-all-errors -o $offline "https://go.microsoft.com/fwlink/p/?LinkId=2124701"
+        if (-not (& $signed $offline)) { Remove-Item $offline -Force -ErrorAction SilentlyContinue; throw "The offline WebView2 installer could not be downloaded, or is not signed by Microsoft." }
+    }
+    Copy-Item $offline (New-Item -ItemType Directory (Join-Path $inner "WebView2"))
+    $portable = Join-Path (Clear-Output $PortableOutput) "MazestaTest-Portable.zip"
+    & $sevenZip a -tzip -mx=9 $portable $inner.FullName | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "zipping the portable package failed ($LASTEXITCODE)." }
+    Remove-Item $stage -Recurse -Force -Confirm:$false
+    Write-Host "Ready (portable): $portable"
 }
 
 # The flash-drive copy: Mazesta's edition just built, without the tray and without Data. flash.json beside the exe makes it use the installed copy's Data on the

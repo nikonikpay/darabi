@@ -26,12 +26,18 @@ public sealed class AppPaths
     public string ConfigFile => Path.Combine(ConfigDir, "appconfig.json");
     /// <summary>The file the setup puts beside the exe of an installed copy (Program Files, where the app may not write): Data then lives in the user's profile.</summary>
     public const string InstalledMarker = "installed.flag";
+    /// <summary>The file in the portable package (Mazesta-Portable zip): Data is beside the exe as in any copy that is not installed, and the app leaves nothing of itself in the
+    /// Windows it runs on unasked (no start with Windows, no right-click entries), since its folder may be on another PC tomorrow.</summary>
+    public const string PortableMarker = "portable.flag";
+    /// <summary>The portable package's folder with Microsoft's offline WebView2 installer, for a PC that lacks the runtime (MainWindow runs it).</summary>
+    public const string WebViewFolder = "WebView2";
+    public bool Portable { get; private init; }
     /// <summary>Where an installed copy keeps each user's settings, reports and history: %LocalAppData%\Mazesta Test\Data.</summary>
     public static string InstalledDataRoot() => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Mazesta Test", DataFolderName);
     public static AppPaths Create(string exeDirectory)
     {
         string data = File.Exists(Path.Combine(exeDirectory, InstalledMarker)) ? InstalledDataRoot() : Path.Combine(exeDirectory, DataFolderName);
-        return new() { DataRoot = data, LocalRoot = data };
+        return new() { DataRoot = data, LocalRoot = data, Portable = File.Exists(Path.Combine(exeDirectory, PortableMarker)) };
     }
     /// <summary>The flash-drive copy: settings, reports and history are the installed copy's <paramref name="installedData"/> (the drive's own Data folder when
     /// there is no installed copy); logs and caches stay on the drive, so the customer's disk only gets what the app itself is for.</summary>

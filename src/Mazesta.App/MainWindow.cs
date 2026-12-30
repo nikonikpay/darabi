@@ -58,6 +58,7 @@ public sealed class MainWindow : Form
         await Task.Yield();
         try
         {
+            if (!RuntimeReady() && BundledRuntime() is { } installer) await InstallRuntimeAsync(installer);
             runtime = CoreWebView2Environment.GetAvailableBrowserVersionString();   // throws WebView2RuntimeNotFoundException when there is none
             if (runtime is null) throw new WebView2RuntimeNotFoundException();
             if (CoreWebView2Environment.CompareBrowserVersions(runtime, MinRuntime) < 0) { _log.LogError("WebView2 {Version} is older than {Min}", runtime, MinRuntime); OfferRuntime(Desktop.Localization.Loc.Format("Web_OldRuntime", runtime)); return; }
@@ -111,6 +112,34 @@ public sealed class MainWindow : Form
             _log.LogError(e, "WebView2 could not start (runtime {Version})", runtime ?? "none");
             OfferRuntime((e is NotImplementedException && runtime is not null ? Desktop.Localization.Loc.Format("Web_OldRuntime", runtime) : Desktop.Localization.Loc.Get("Web_NoRuntime")) + "\n\n" + e.Message);
         }
+    }
+
+    private static bool RuntimeReady()
+    {
+        try { return CoreWebView2Environment.GetAvailableBrowserVersionString() is { } v && CoreWebView2Environment.CompareBrowserVersions(v, MinRuntime) >= 0; }
+        catch (WebView2RuntimeNotFoundException) { return false; }
+    }
+
+    /// <summary>Microsoft's offline installer the portable package carries, or null. The app runs it elevated from a folder anyone can write to, so only with Microsoft's own signature whole.</summary>
+    private string? BundledRuntime()
+    {
+        string file = Path.Combine(AppContext.BaseDirectory, Persistence.AppPaths.WebViewFolder, "MicrosoftEdgeWebView2RuntimeInstallerX64.exe");
+        if (!File.Exists(file)) return null;
+        if ((Diagnostics.Drivers.Authenticode.Verify(file) ?? (Diagnostics.Drivers.Authenticode.Signer(file) == "Microsoft Corporation" ? null : "not Microsoft's")) is { } why) { _log.LogError("The bundled WebView2 installer is not used: {Why}", why); return null; }
+        return file;
+    }
+
+    /// <summary>Installs the runtime from the package, with nothing downloaded. A failure is not the end: the caller looks for the runtime again and says when there is still none.</summary>
+    private async Task InstallRuntimeAsync(string installer)
+    {
+        _loading.Say(Desktop.Localization.Loc.Get("Web_Installing")); _log.LogInformation("No usable WebView2 on this PC; installing the bundled one");
+        try
+        {
+            using var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(installer, "/silent /install") { UseShellExecute = false, CreateNoWindow = true })!;
+            await p.WaitForExitAsync(); _log.LogInformation("The bundled WebView2 installer ended with 0x{Code:X8}", p.ExitCode);
+        }
+        catch (System.ComponentModel.Win32Exception ex) { _log.LogError(ex, "The bundled WebView2 installer could not be started"); }
+        _loading.Say(Desktop.Localization.Loc.Get("Web_Boot_Window"));
     }
 
     /// <summary>A machine without the runtime, or with one too old (seen on users' systems), is offered Microsoft's own installer instead of the same message at every start.</summary>

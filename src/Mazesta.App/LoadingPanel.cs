@@ -7,7 +7,7 @@ internal sealed class LoadingPanel : Control
 {
     private const int Ticks = 40;
     private readonly System.Windows.Forms.Timer _tick = new() { Interval = 30 };
-    private readonly Color _ink, _paper, _muted, _on, _off; private readonly string _text; private readonly Image? _logo; private float _phase;
+    private readonly Color _ink, _paper, _muted, _on, _off; private string _text; private readonly Image? _logo; private float _phase;
     public static Color Ink(bool light) => light ? Color.FromArgb(0xD8, 0xD6, 0xCC) : Color.FromArgb(0x14, 0x14, 0x13);
     public LoadingPanel(bool light, string text)
     {
@@ -20,6 +20,7 @@ internal sealed class LoadingPanel : Control
         _tick.Tick += (_, _) => { _phase = (_phase + 0.7f) % (Ticks * 1.4f); Invalidate(); }; _tick.Start();
     }
     public void Stop() => _tick.Stop();
+    public void Say(string text) { _text = text; Invalidate(); }
     protected override void OnPaint(PaintEventArgs e)
     {
         var g = e.Graphics; g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit; g.InterpolationMode = InterpolationMode.HighQualityBicubic;

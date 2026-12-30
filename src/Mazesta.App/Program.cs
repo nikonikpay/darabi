@@ -175,6 +175,7 @@ internal sealed class Program : ApplicationContext
         var load = store.Load(); var config = load.Value; if (paths.Flash && flashKey.Length > 0) config.SiteKey = flashKey; _config = config; _configCorrupt = load.Outcome == LoadOutcome.Corrupt; FirstRun = load.Outcome == LoadOutcome.Defaulted && !paths.Flash;
         if (load.Outcome == LoadOutcome.Migrated) WebBridge.SignalTray(Mazesta.Core.Tray.FileSearchSignals.Settings);   // the tray may have read its shortcuts before they were moved
         if (!paths.Flash && SetupChoice.Apply(config, AppContext.BaseDirectory)) store.Save(config);   // the language picked in the setup, once for each install
+        if (paths.Portable && FirstRun) config.TrayWithApp = false;   // the tray keeps a resting copy, which would hold the drive after the window is closed; the settings page turns it on
         Loc.SetLanguage(config.Language);
         Mazesta.Hardware.Lhm.LibreHardwareMonitorProvider.OpenSlowPartsLater = overlayOnly;
         _services = Bootstrapper.Build(paths, config, store, lf);
@@ -233,10 +234,10 @@ internal sealed class Program : ApplicationContext
     }
 
     /// <summary>The users' edition starts the tray with Windows from its first run (the owner's choice: on by default); the settings page turns it off, and
-    /// that is never undone here. A copy run from a removable drive or by the company's edition is not registered: its path would not outlive the drive.</summary>
+    /// that is never undone here. A portable copy, one run from a removable drive and the company's edition are not registered: its path would not outlive the drive.</summary>
     private void RegisterTrayAtLogon(ILogger log)
     {
-        if (WebBridge.Staff || _config!.TrayLogonDecided) return;
+        if (WebBridge.Staff || _paths!.Portable || _config!.TrayLogonDecided) return;
         try
         {
             if (new DriveInfo(Path.GetPathRoot(AppContext.BaseDirectory)!).DriveType != DriveType.Fixed) return;

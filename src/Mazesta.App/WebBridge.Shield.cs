@@ -17,15 +17,17 @@ public sealed partial class WebBridge
         // Both entries are there from the first start (the owner never found them behind a switch that began off); a switch turned off stays off, which the marker file remembers.
         string decided = Path.Combine(_paths.ConfigDir, "shield-menu-set.txt");
         // An entry made by another copy of the app, or in another language, is made again for this one: it always starts the program that is running.
+        // A portable or flash copy does neither: it would leave dead entries on this PC, or take over the installed copy's. Its switches still work when the user turns one.
+        bool guest = _paths.Portable || _paths.Flash;
         object Menu()
         {
-            if (!File.Exists(decided))
+            if (!guest && !File.Exists(decided))
             {
                 try { foreach (bool fw in new[] { true, false }) ShieldShellMenu.Set(fw, true, exe, Label(fw)); Directory.CreateDirectory(_paths.ConfigDir); File.WriteAllText(decided, "1"); }
                 catch (Exception e) when (e is UnauthorizedAccessException or System.Security.SecurityException or IOException) { _log.LogWarning(e, "The right-click entries were not added"); }
             }
             foreach (bool fw in new[] { true, false })
-                if (ShieldShellMenu.Registered(fw) is not null && !ShieldShellMenu.IsCurrent(fw, exe, Label(fw))) ShieldShellMenu.Set(fw, true, exe, Label(fw));
+                if (!guest && ShieldShellMenu.Registered(fw) is not null && !ShieldShellMenu.IsCurrent(fw, exe, Label(fw))) ShieldShellMenu.Set(fw, true, exe, Label(fw));
             return new { firewall = ShieldShellMenu.Registered(true) is not null, antivirus = ShieldShellMenu.Registered(false) is not null };
         }
         object Answer(ShieldResult r) => r.Ok ? (object)new { ok = true } : new
