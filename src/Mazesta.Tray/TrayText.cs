@@ -272,12 +272,14 @@ internal static class TrayText
     public static string WheelResize => T("کوچک کردن", "Shrink");
     public static string WheelRename => T("تغییر نام", "Rename");
     public static string WheelLock => T("چه چیزی باز نگهش داشته؟", "What holds it open?");
+    // GDI draws the popup and shows the isolate marks (U+2066-2069) as two boxes; the older embeddings it honours unseen.
+    private static string Run(string name) => $"{(name.FirstOrDefault(char.IsLetter) is >= '\u0600' and <= '\u06FF' ? '\u202B' : '\u202A')}{name}\u202C";
     public static string WheelAntivirus => T("استثنای آنتی‌ویروس", "Antivirus exclusion");
     public static string WheelAntivirusYes => T("استثنا کن", "Exclude it");
-    public static string AskAntivirus(string name) => T($"«\u2068{name}\u2069» از آنتی‌ویروس ویندوز استثنا شود؟ ویندوز دیگر آن را بررسی نمی‌کند؛ فقط برای چیزی که به آن اطمینان دارید.", $"Exclude “{name}” from the Windows antivirus? Windows will no longer check it; do this only for something you trust.");
+    public static string AskAntivirus(string name) => T($"«{Run(name)}» از آنتی‌ویروس ویندوز استثنا شود؟ ویندوز دیگر آن را بررسی نمی‌کند؛ فقط برای چیزی که به آن اطمینان دارید.", $"Exclude “{name}” from the Windows antivirus? Windows will no longer check it; do this only for something you trust.");
     public static string WheelFirewall => T("بستن در فایروال", "Block in firewall");
     public static string WheelFirewallYes => T("ببند", "Block it");
-    public static string AskFirewall(string name) => T($"دسترسی «\u2068{name}\u2069» به شبکه و اینترنت در فایروال بسته شود؟", $"Block “{name}” from the network and the internet in the firewall?");
+    public static string AskFirewall(string name) => T($"دسترسی «{Run(name)}» به شبکه و اینترنت در فایروال بسته شود؟", $"Block “{name}” from the network and the internet in the firewall?");
     public static string WheelTools => T("ابزارها", "Tools");
     public static string WheelRead(DateTimeOffset t) => T($"ساعت {Time(t)}", $"at {Time(t)}");
 
