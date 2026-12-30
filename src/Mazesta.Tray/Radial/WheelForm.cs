@@ -3,7 +3,7 @@ namespace Mazesta.Tray.Radial;
 
 /// <summary>One option of the round menu: its sign, its short name, and what it does; <paramref name="Menu"/> gives a tray submenu to open in place instead,
 /// <paramref name="Row"/> a second row of options outside it, and <paramref name="Next"/> another wheel in place of this one.</summary>
-internal sealed record WheelItem(string Glyph, string Title, Action? Run = null, Func<ToolStripDropDown>? Menu = null, IReadOnlyList<WheelItem>? Row = null, Func<IReadOnlyList<WheelItem>>? Next = null);
+internal sealed record WheelItem(string Glyph, string Title, Action? Run = null, Func<ToolStripDropDown>? Menu = null, IReadOnlyList<WheelItem>? Row = null, Func<IReadOnlyList<WheelItem>>? Next = null, bool Barred = false);
 
 /// <summary>
 /// The round menu around the pointer: hold the shortcut, move toward an option, let go. A tap leaves it open for a click, or the arrow keys and Enter; the middle, Esc or a
@@ -134,6 +134,10 @@ internal sealed class WheelForm : Form
                 Key(at, wide, near + 2, far - 2, 12, on ? lit : rim, 0); if (!on) Key(at, wide, near + 2, far - 2, 12, glass, 1);
                 double a = at * Math.PI / 180; float x = c + (float)Math.Cos(a) * label * _k, y = c + (float)Math.Sin(a) * label * _k, w = 96 * _k;
                 g.DrawString(item.Glyph, sign, on ? dark : ink, new RectangleF(x - w / 2, y - 32 * _k, w, 28 * _k), middle); g.DrawString(item.Title, name, on ? dark : ink, new RectangleF(x - w / 2, y, w, 38 * _k), words);
+                if (!item.Barred) return;
+                // A "no" sign over the glyph's corner, drawn: MDL2 has no such glyph. Red on a dark spot, so it reads on the lit key too.
+                var spot = new RectangleF(x + 2 * _k, y - 21 * _k, 17 * _k, 17 * _k); g.FillEllipse(dark, spot); spot.Inflate(-3 * _k, -3 * _k);
+                using var no = new Pen(Color.FromArgb(0xFF, 0x4D, 0x4D), 2 * _k); g.DrawEllipse(no, spot); var cut = spot.Width * 0.15f; g.DrawLine(no, spot.Left + cut, spot.Top + cut, spot.Right - cut, spot.Bottom - cut);
             }
             // A slice with round corners: drawn smaller by the corner and then around with a round pen of that width, its sides parallel to its neighbours'.
             void Key(float at, float wide, float near, float far, float round, Brush fill, float inset)

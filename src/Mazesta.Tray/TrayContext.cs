@@ -428,7 +428,7 @@ internal sealed class TrayContext : ApplicationContext
         {
             void Ask(string title, string text, string yes, string argument) { if (Popup.Ask(null, "\uE83D", title, text, yes, TrayText.PowerNo)) StartApp($"{argument} \"{(one.EndsWith('\\') ? one + '\\' : one)}\""); }
             items.Add(new("\uE83D", TrayText.WheelAntivirus, () => Ask(TrayText.WheelAntivirus, TrayText.AskAntivirus(name), TrayText.WheelAntivirusYes, "--av-exclude")));
-            if (Path.GetExtension(one).ToLowerInvariant() is ".exe" or ".lnk" && File.Exists(one)) items.Add(new("\uE8F8", TrayText.WheelFirewall, () => Ask(TrayText.WheelFirewall, TrayText.AskFirewall(name), TrayText.WheelFirewallYes, "--fw-block")));
+            if (Path.GetExtension(one).ToLowerInvariant() is ".exe" or ".lnk" && File.Exists(one)) items.Add(new("\uE774", TrayText.WheelFirewall, () => Ask(TrayText.WheelFirewall, TrayText.AskFirewall(name), TrayText.WheelFirewallYes, "--fw-block"), Barred: true));
         }
         items.Add(SearchItem(files)); items.Add(new("\uE713", TrayText.WheelTools, Next: ToolWheel));
         return items;
