@@ -28,9 +28,11 @@ export function mount(el) {
   const action = (cls, ico, key, onclick, extra) => h("button", { class: cls, type: "button", onclick }, h("span", { class: "ico" }, icon(ico)), h("span", { class: "nm" }, t(key)), extra || null);
   // Windows Update, on or off, from here: the same profiles as its own page (Windows' own behaviour, or everything off), read back from Windows.
   const wu = h("span", { class: "pill none" }, "—"); let wuState = null;
-  const showWu = (state) => { wuState = state; const off = state === "Disabled"; wu.className = `pill ${off ? "warn" : "pass"}`; wu.textContent = t(off ? "Web_Dash_Updates_Off" : "Web_Dash_Updates_On"); };
+  let wuPaused = false;
+  const showWu = (state, pausedUntil) => { wuState = state; wuPaused = !!pausedUntil; const off = state === "Disabled"; wu.className = `pill ${off || wuPaused ? "warn" : "pass"}`; wu.textContent = t(off ? "Web_Dash_Updates_Off" : wuPaused ? "Web_Dash_Updates_Paused" : "Web_Dash_Updates_On"); };
   const toggleWu = async () => {
     if (!wuState) return;
+    if (wuPaused) return go("updates");   // a pause is lifted, or changed, where its date is
     const to = wuState === "Disabled" ? "Default" : "Disabled";
     if (to === "Disabled" && !await ask(t("Updates_ConfirmDisable"))) return;
     try { const r = await call("tweaks.update", { profile: to }); showWu(r.update, r.pausedUntil); toast(r.error ? t("Tweaks_Failed", t("Nav_Updates"), r.error) : t("Updates_Done", t(`Updates_${to}`)), r.error ? "fail" : "ok"); }
