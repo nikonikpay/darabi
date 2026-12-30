@@ -57,6 +57,7 @@ foreach ($dll in "msvcp140.dll", "msvcp140_1.dll", "msvcp140_2.dll", "msvcp140_c
     $sig = Get-AuthenticodeSignature $from
     if ($sig.Status -ne "Valid" -or $sig.SignerCertificate.Subject -notlike "*O=Microsoft Corporation*") { throw "$from is not signed by Microsoft." }
     Copy-Item $from $rgb -Force
+    if ($dll -in "msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll") { Copy-Item $from (Join-Path $target "Redist") -Force }   # Embree and its threading library need these three
 }
 Get-ChildItem $target -File | Where-Object { $_.Extension -in ".xml", ".json", ".pdb" } | Remove-Item -Force
 Remove-Item $tray -Recurse -Force
