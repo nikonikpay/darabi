@@ -9,6 +9,7 @@ import { h } from "./ui.js";
 import { part, hueOf, sensorsUnder } from "./parts.js";
 import { RANGES } from "./chartcard.js";
 import { runPanel } from "./testrun.js";
+import { minSec } from "./hybrid.js";
 
 // [title key, [part, roles that name the sensor (the first one found is used), every = one line per device of that part (two processors, several drives)] ...]
 // Every main part is drawn whatever test runs, so the heat of the neighbours shows while one part is loaded.
@@ -71,7 +72,7 @@ export function liveView() {
   } }, t("Web_Minutes", s / 60))));
   const run = runPanel(null, "tests");
   // The clock stays on top while the charts scroll under it: the test running and the time it has left.
-  const clockName = h("b", {}), clockLeft = h("b", { class: "num lat" }), clock = h("div", { class: "live-clock" }, clockName, h("span", {}, t("Hy_Left")), clockLeft);
+  const clockName = h("b", {}), clockLeft = h("b", { class: "num lat" }), clockStage = h("small", {}), clock = h("div", { class: "live-clock" }, clockName, h("span", {}, t("Hy_Left")), clockLeft, clockStage);
   const el = h("section", { class: "hy-live" }, h("div", { class: "live-charts" }, h("header", { class: "live-head" }, clock, ranges), body), run.el);
 
   const redraw = () => { for (const c of cards) drawLines(c.canvas, c.lines.filter((l) => !off.has(l.id)), windowSec, c.lines.every((l) => value(l.id) === null)); };
@@ -112,9 +113,9 @@ export function liveView() {
     const key = String(hw.nodes.length);
     if (key !== built) { built = key; build(); }
     const now = s.rows.find((r) => r.outcome === "Running");
-    clockName.textContent = now ? now.name : "";
+    clockName.textContent = now ? now.name : ""; clockStage.textContent = now?.status ?? "";   // what it is doing now: a light phase shows next to nothing on the charts
     const left = now ? Math.max(0, (Number.parseInt(now.duration, 10) || 0) * (1 - now.percent)) : null;
-    clockLeft.textContent = left === null ? "" : `${Math.floor(left / 60)}:${String(Math.round(left % 60)).padStart(2, "0")}`;
+    clockLeft.textContent = left === null ? "" : minSec(left);
   }
   const offSub = subscribe(() => { if (!el.offsetParent) return; paint(); refresh(); });
   const ro = new ResizeObserver(() => requestAnimationFrame(redraw)); ro.observe(body);

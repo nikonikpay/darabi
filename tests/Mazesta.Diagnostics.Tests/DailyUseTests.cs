@@ -12,8 +12,10 @@ public class DailyUseTests
     [Fact] public async Task A_short_run_goes_through_every_phase_and_passes()
     {
         var options = new TestOptions(DailyUseExecutor.Definition, new Dictionary<string, string> { [DailyUseExecutor.CycleOption] = "1" });
-        var stages = new List<string>();
-        var r = await new DailyUseExecutor([]).RunAsync(new(12, new FakeClock(T0), p => { if (p.Stage is { } s) lock (stages) stages.Add(s); }, null, options), CancellationToken.None);
+        var stages = new List<string>(); var seen = new List<double>();
+        var r = await new DailyUseExecutor([]).RunAsync(new(12, new FakeClock(T0), p => { lock (stages) { if (p.Stage is { } s) stages.Add(s); seen.Add(p.PercentComplete); } }, null, options), CancellationToken.None);
+        // Told all through a phase, not only where one starts (the longest is a quarter of the run): the time left on the page is worked out from this.
+        Assert.All(seen.Zip(seen.Skip(1)), x => Assert.InRange(x.Second - x.First, 0, 0.2));
         Assert.Equal(TestOutcome.Passed, r.Outcome); Assert.Equal(0, r.ErrorCount);
         foreach (var p in Enum.GetValues<DailyUseExecutor.Phase>()) Assert.Contains($"Test_Daily_Phase_{p}", stages);
         Assert.Contains("1 whole cycle(s)", r.Detail); Assert.DoesNotContain(" 0 unit(s)", r.Detail); Assert.DoesNotContain("; 0 wake(s)", r.Detail);

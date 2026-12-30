@@ -107,9 +107,11 @@ export function popup(title, nodes, back) {
 // The queue in the side panel: one line per ticked row (its part's mark, its name, its length, and a button that unticks it).
 // While something runs the summary's ring is that run's progress (its percent in the middle, filled in the part's hue); nothing else shows it.
 // With `left` (seconds still to run) the ring is the time left and runs down; its middle says it as m:ss.
+// Whole seconds first, then split: rounding only the seconds showed 59:60.
+export const minSec = (seconds) => { const s = Math.ceil(seconds - 0.001); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
 export function progressGauge(kind, percent, left = null) {
   const p = Math.max(0, Math.min(100, Math.round(percent || 0))), fill = left === null ? p : 100 - p;
-  const mid = left === null ? `${fa(p)}%` : fa(`${Math.floor(left / 60)}:${String(Math.round(left % 60)).padStart(2, "0")}`);
+  const mid = left === null ? `${fa(p)}%` : fa(minSec(left));
   return h("div", { class: "hy-gauge", role: "progressbar", "aria-valuenow": String(p), style: { background: `conic-gradient(var(${part(kind).hue}) ${fill}%, #434c50 ${fill}%)` } }, h("b", { class: "num" }, mid), h("small", {}, t(left === null ? "Hy_Progress" : "Hy_Left")));
 }
 export function queueLine({ kind, name, length, state, remove }) {

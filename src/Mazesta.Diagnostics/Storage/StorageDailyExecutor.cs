@@ -33,7 +33,17 @@ public sealed class StorageDailyExecutor : StorageExecutor
         var latency = new LatencyHistogram(); long requests = 0, wrong = 0, shortReads = 0, stalls = 0, copied = 0, smallFiles = 0; int rounds = 0, wakes = 0; double wakeMax = 0;
         bool More() => clock.Elapsed.TotalSeconds < request.DurationSeconds && !ct.IsCancellationRequested;
         double Took(long since) { double ms = Stopwatch.GetElapsedTime(since).TotalMilliseconds; latency.Add(ms); if (ms > StallMs) stalls++; return ms; }
-        void Pause(int ms) { ct.WaitHandle.WaitOne(TimeSpan.FromMilliseconds(Math.Min(ms, Math.Max(0, (request.DurationSeconds - clock.Elapsed.TotalSeconds) * 1000)))); ct.ThrowIfCancellationRequested(); }
+        // In slices of a second, each told to the page: an idle pause is up to a minute, and the time left stood still through it.
+        void Pause(int ms)
+        {
+            double end = Math.Min(clock.Elapsed.TotalMilliseconds + ms, request.DurationSeconds * 1000.0);
+            for (double left = end - clock.Elapsed.TotalMilliseconds; left > 0; left = end - clock.Elapsed.TotalMilliseconds)
+            {
+                ct.WaitHandle.WaitOne(TimeSpan.FromMilliseconds(Math.Min(left, 1000))); ct.ThrowIfCancellationRequested();
+                if (left > 1000) Report(request, clock);
+            }
+            ct.ThrowIfCancellationRequested();
+        }
 
         while (More())
         {

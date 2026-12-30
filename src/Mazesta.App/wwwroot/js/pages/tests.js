@@ -179,7 +179,7 @@ export function mount(el) {
   }
   // The summary (the minutes a pass takes, by part) and the queue (the ticked tests, and how each is doing once they run) beside the list.
   function summarise(s) {
-    const key = JSON.stringify([s.rows.map((r) => [r.id, r.selected, r.duration, r.outcome, r.unavailable, r.outcome === "Running" ? Math.round(r.percent * 100) : 0]), s.running, s.together]);
+    const key = JSON.stringify([s.rows.map((r) => [r.id, r.selected, r.duration, r.outcome, r.unavailable, r.outcome === "Running" ? Math.ceil((Number.parseInt(r.duration, 10) || 0) * (1 - r.percent)) : 0]), s.running, s.together]);   // the second left, not the whole percent: 1 % of an hour is 36 s
     hy.slots.title.querySelector(".hy-total").textContent = t("Hy_Items", fa(s.rows.length));
     const sel = s.rows.filter((r) => r.selected && !r.unavailable), per = new Map();
     for (const r of s.rows) { const k = partOfId(r.id); cards.set(k, t("Hy_InQueue", fa(s.rows.filter((x) => partOfId(x.id) === k && x.selected && !x.unavailable).length), fa(s.rows.filter((x) => partOfId(x.id) === k).length))); }

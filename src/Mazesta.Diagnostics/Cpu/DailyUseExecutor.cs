@@ -75,7 +75,7 @@ public sealed class DailyUseExecutor : ITestExecutor
                         at += share;
                         var until = cycleStart + TimeSpan.FromSeconds(at * cycleSeconds);
                         if (until > _duration) until = _duration;
-                        request.Progress?.Invoke(new TestProgress(Percent, "Test_Status_Running", Key(phase)));
+                        _phase = phase; Report();
                         request.Note("Log_Daily_Phase", null, _cycles + 1, "@" + Key(phase), Math.Round(Math.Max(0, (until - _total.Elapsed).TotalSeconds)));
                         switch (phase)
                         {
@@ -101,13 +101,22 @@ public sealed class DailyUseExecutor : ITestExecutor
         private bool TimeUp => _total.Elapsed >= _duration || ct.IsCancellationRequested;
         private double Percent => Math.Clamp(_total.Elapsed / _duration, 0, 1);
 
+        private Phase _phase; private TimeSpan _told;
+
+        /// <summary>A phase lasts many minutes and the time left on the page is worked out from this, so it is said all through the phase, not only at its start.</summary>
+        private void Report() { _told = _total.Elapsed; request.Progress?.Invoke(new TestProgress(Percent, "Test_Status_Running", Key(_phase))); }
+
         /// <summary>Sleeps up to <paramref name="ms"/> but not past <paramref name="until"/>; false when the phase (or the run) is over.</summary>
         private bool Rest(int ms, TimeSpan until)
         {
-            var left = until - _total.Elapsed;
-            if (left <= TimeSpan.Zero) return false;
-            ct.WaitHandle.WaitOne(TimeSpan.FromMilliseconds(Math.Min(ms, left.TotalMilliseconds)));
-            ct.ThrowIfCancellationRequested();
+            if (_total.Elapsed >= until) return false;
+            var end = _total.Elapsed + TimeSpan.FromMilliseconds(ms); if (end > until) end = until;
+            for (var left = end - _total.Elapsed; left > TimeSpan.Zero; left = end - _total.Elapsed)
+            {
+                ct.WaitHandle.WaitOne(left < TimeSpan.FromSeconds(1) ? left : TimeSpan.FromSeconds(1));
+                ct.ThrowIfCancellationRequested();
+                if (_total.Elapsed - _told >= TimeSpan.FromSeconds(1)) Report();
+            }
             return _total.Elapsed < until;
         }
 
@@ -175,7 +184,7 @@ public sealed class DailyUseExecutor : ITestExecutor
                     if (CpuMatrixStressExecutor.Checksum(mc) != expected) Wrong(Phase.Light, 1, $"a 64×64 product on light-load thread {t}");
                 }
             }) { IsBackground = true, Name = "Mazesta light load" }).ToList();
-            workers.ForEach(w => w.Start()); workers.ForEach(w => w.Join());
+            workers.ForEach(w => w.Start()); foreach (var w in workers) while (!w.Join(1000)) Report();
             ct.ThrowIfCancellationRequested();
         }
 
