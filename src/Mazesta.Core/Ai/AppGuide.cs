@@ -144,6 +144,7 @@ public static class AppGuide
         P("drivers", "Nav_Drivers", "drivers: the graphics card's driver against NVIDIA's newest (Game Ready or Studio, suggested from the installed programs), the drivers Windows Update offers, and the devices without a working driver; download and install each with a button"),
         T("drivers", "backup", "Drivers_Backup_Title", "every driver of the computer saved into one file, and put back from that file after a new Windows, without internet", null),
         P("updates", "Nav_Updates", "Windows Update: default, recommended (deferred) or off"),
+        T("updates", "pause", "Updates_Pause_Title", "pause Windows Update until a chosen date (one week to a year), or resume it", null),
         P("reports", "Nav_Reports", "saved test and benchmark reports: summary (one A4 sheet: the highest temperatures in one row, one line a test with its main figures, the system, drive health, and a note that Mazesta Test is installed on the customer's system), PDF, HTML, before/after comparison; the company's copy needs a service number to send a report to the site, where both the summary and the whole report are kept"),
         T("reports", "compare", "Reports_Compare", "compare two ticked reports, before and after", null),
         P("apps", "Nav_Apps", "which professional programs (rendering, architecture, civil, animation, editing) run on this computer, and at what level"),

@@ -82,6 +82,27 @@ public class TweaksTests
         Assert.Equal("sc.exe config wuauserv start= demand", runner.Calls[^2]);
     }
 
+    [Fact] public async Task A_pause_ends_on_its_date_and_an_old_one_is_not_a_pause()
+    {
+        var reg = new FakeRegistry(); var now = new DateTimeOffset(2026, 12, 30, 20, 0, 0, TimeSpan.Zero);
+        var culture = System.Globalization.CultureInfo.CurrentCulture;
+        try
+        {
+            System.Globalization.CultureInfo.CurrentCulture = new("fa-IR");   // its calendar must not reach the registry
+            UpdatePause.Set(reg, now, now.AddDays(60));
+            Assert.Contains("2027-02-28T20:00:00Z", reg.Values.Values);
+            Assert.Equal(now.AddDays(60), UpdatePause.Until(reg, now));
+        }
+        finally { System.Globalization.CultureInfo.CurrentCulture = culture; }
+        Assert.Null(UpdatePause.Until(reg, now.AddDays(61)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => UpdatePause.Set(reg, now, now));
+        Assert.Throws<ArgumentOutOfRangeException>(() => UpdatePause.Set(reg, now, now.AddDays(400)));
+        await UpdateProfiles.ApplyAsync(UpdateProfile.Recommended, reg, new WindowsToolsTests.FakeRunner(), null, CancellationToken.None);
+        Assert.NotNull(UpdatePause.Until(reg, now));
+        await UpdateProfiles.ApplyAsync(UpdateProfile.Default, reg, new WindowsToolsTests.FakeRunner(), null, CancellationToken.None);
+        Assert.Empty(reg.Values);
+    }
+
     [Fact] public void A_policy_set_by_hand_is_Custom_not_a_profile()
     {
         var reg = new FakeRegistry(); reg.Set(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate", "DeferQualityUpdatesPeriodInDays", 10, RegistryValueKind.DWord);

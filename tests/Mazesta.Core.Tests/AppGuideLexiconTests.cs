@@ -21,6 +21,9 @@ public class AppGuideLexiconTests
      InlineData("کد رنگ یه نقطه از صفحه رو بگیرم", "tools"), InlineData("color picker", "tools"), InlineData("روی ریوجین عکس بذارم", "lights"), InlineData("ryujin lcd gif", "lights"), InlineData("منوی دایره‌ای", "tools"), InlineData("radial menu", "tools"), InlineData("یه pdf رو تبدیل به عکس کنم", "tools"), InlineData("تغییر فرمت عکس", "tools"), InlineData("psd to jpg", "tools"), InlineData("یه فایل رو پیدا کنم", "tools"), InlineData("سرچ فایل تو کل کامپیوتر", "tools"), InlineData("file search", "tools"), InlineData("جستجو در یک پوشه خاص", "tools"), InlineData("جستجو در درایو دی", "tools"), InlineData("search in a folder", "tools"), InlineData("صدای هر برنامه رو جدا تنظیم کنم", "tools"), InlineData("volume mixer", "tools")]
     public void An_everyday_request_shows_the_place_where_it_is_done(string text, string page) { var r = R(text); Assert.True(r.Intent == AiIntent.Navigate && r.Place?.Page == page, $"{text}: {r.Intent} {r.Place?.Page}"); }
 
+    [Theory, InlineData("توقف آپدیت ویندوز"), InlineData("pause windows update")]
+    public void Holding_updates_back_shows_the_pause_box(string text) { var r = R(text); Assert.True(r.Place is { Page: "updates", Target: "pause" }, $"{text}: {r.Intent} {r.Place?.Page}/{r.Place?.Target}"); }
+
     [Theory, InlineData("ویندوزم کنده چیکار کنم"), InlineData("کامپیوترم کند شده"), InlineData("سیستمم هنگ میکنه"), InlineData("چرا کامپیوترم خودش ری استارت میشه"), InlineData("چرا بازی ها لگ دارن"), InlineData("فن لپ تاپم خیلی سر و صدا میکنه")]
     public void A_complaint_is_answered_by_the_app_never_as_a_spec_or_a_page(string text) { var r = R(text); Assert.True(r.Intent == AiIntent.Complaint, $"{text}: {r.Intent} {r.Place?.Page}/{r.Part}"); }
 

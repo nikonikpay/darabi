@@ -236,8 +236,8 @@ const TWEAKS = [["restorePoint", "Essential", "RestorePoint", 1], ["tempFiles", 
   ["storageSense", "Advanced", "StorageSense"], ["visualFx", "Advanced", "VisualFx"], ["ipv4First", "Advanced", "Ipv4First"], ["teredo", "Advanced", "Teredo"], ["utcClock", "Advanced", "UtcClock"]];
 const PREFS = ["DarkTheme", "BingSearch", "FileExtensions", "HiddenFiles", "MouseAcceleration", "StickyKeys", "TaskbarCenter", "TaskbarSearch", "TaskView", "Snapping", "GameMode", "VerboseLogon", "BsodDetails", "LongPaths"];
 const tweakState = new Map([["telemetry", "Applied"], ["consumerFeatures", "Applied"], ["gameDvr", "Partial"], ["DarkTheme", "Applied"], ["FileExtensions", "Applied"], ["TaskbarCenter", "Applied"], ["Snapping", "Applied"], ["GameMode", "Applied"]]);
-let demoUpdate = "Default";
-const tweaks = () => ({ busy: false, update: demoUpdate, presets: { standard: ["restorePoint", "tempFiles", "activityHistory", "consumerFeatures", "telemetry", "location", "deliveryOptimization", "widgets", "gameDvr", "endTask", "wpbt"], minimal: ["restorePoint", "consumerFeatures", "telemetry", "wpbt"] },
+let demoUpdate = "Default", demoPause = null;
+const tweaks = () => ({ busy: false, update: demoUpdate, pausedUntil: demoPause,presets: { standard: ["restorePoint", "tempFiles", "activityHistory", "consumerFeatures", "telemetry", "location", "deliveryOptimization", "widgets", "gameDvr", "endTask", "wpbt"], minimal: ["restorePoint", "consumerFeatures", "telemetry", "wpbt"] },
   tweaks: [...TWEAKS.map(([id, group, k, action]) => ({ id, group, name: strings[`Tweak_${k}`], note: strings[`Tweak_${k}_Note`], state: action ? "Unknown" : id === "teredo" ? "Unknown" : tweakState.get(id) || "NotApplied", action: !!action, canUndo: !action, restart: ["widgets", "wpbt", "classicMenu", "copilot", "visualFx", "ipv4First", "utcClock"].includes(id) })),
     ...PREFS.map((k) => ({ id: k, group: "Preference", name: strings[`Pref_${k}`], note: strings[`Pref_${k}_Note`], state: tweakState.get(k) || "NotApplied", action: false, canUndo: true, restart: false }))],
   dns: { providers: [["cloudflare", "1.1.1.1", "1.0.0.1"], ["google", "8.8.8.8", "8.8.4.4"], ["quad9", "9.9.9.9", "149.112.112.112"], ["shecan", "178.22.122.100", "185.51.200.2"], ["electro", "78.157.42.100", "78.157.42.101"], ["403", "10.202.10.202", "10.202.10.102"]].map(([id, ...servers]) => ({ id, servers })),
@@ -406,7 +406,8 @@ export async function call(m, p, emit) {
     case "tweaks.run": await new Promise((r) => setTimeout(r, 900));
       return { results: p.ids.map((id) => { const x = TWEAKS.find((y) => y[0] === id); if (!x[3]) tweakState.set(id, p.undo ? "NotApplied" : "Applied");
         return { id, name: strings[`Tweak_${x[2]}`], error: id === "teredo" ? "netsh.exe interface teredo set state disabled: exit code 1" : null, done: id === "tempFiles" ? strings.Tweak_TempFiles_Done.replace("{0}", "1284").replace("{1}", "912").replace("{2}", "37") : null, state: x[3] ? "Unknown" : tweakState.get(id) }; }) };
-    case "tweaks.update": await new Promise((r) => setTimeout(r, 600)); demoUpdate = p.profile; return { error: null, update: demoUpdate };
+    case "tweaks.update": await new Promise((r) => setTimeout(r, 600)); demoUpdate = p.profile; if (p.profile !== "Recommended") demoPause = null; return { error: null, update: demoUpdate, pausedUntil: demoPause };
+    case "tweaks.pause": await new Promise((r) => setTimeout(r, 400)); demoPause = p.until || null; if (demoPause && demoUpdate === "Disabled") demoUpdate = "Default"; return { error: null, update: demoUpdate, pausedUntil: demoPause };
     case "tweaks.dns": await new Promise((r) => setTimeout(r, 600)); { const d = tweaks().dns; d.adapters[0].provider = p.provider; d.adapters[0].servers = p.provider === "auto" ? ["192.168.1.1"] : d.providers.find((x) => x.id === p.provider).servers; return { error: null, dns: d }; }
     case "tests.state": return tests();
     case "tests.log": return DEMO_LOG;

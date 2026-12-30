@@ -33,10 +33,10 @@ export function mount(el) {
     if (!wuState) return;
     const to = wuState === "Disabled" ? "Default" : "Disabled";
     if (to === "Disabled" && !await ask(t("Updates_ConfirmDisable"))) return;
-    try { const r = await call("tweaks.update", { profile: to }); showWu(r.update); toast(r.error ? t("Tweaks_Failed", t("Nav_Updates"), r.error) : t("Updates_Done", t(`Updates_${to}`)), r.error ? "fail" : "ok"); }
+    try { const r = await call("tweaks.update", { profile: to }); showWu(r.update, r.pausedUntil); toast(r.error ? t("Tweaks_Failed", t("Nav_Updates"), r.error) : t("Updates_Done", t(`Updates_${to}`)), r.error ? "fail" : "ok"); }
     catch (e) { toast(String(e.message || e), "fail"); }
   };
-  call("tweaks.state").then((x) => showWu(x.update)).catch(() => {});
+  call("tweaks.state").then((x) => showWu(x.update, x.pausedUntil)).catch(() => {});
   // The shop's messages: one button among the others, with the count of the unread ones (no new row, so the panels below stay where they are).
   const unread = h("span", { class: "pill warn", hidden: true });
   const showUnread = (n) => { unread.hidden = !n; unread.textContent = fa(n || 0); };

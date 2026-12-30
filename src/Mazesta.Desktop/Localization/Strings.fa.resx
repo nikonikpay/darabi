@@ -5482,4 +5482,24 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Help_Settings_Keys_Title" xml:space="preserve"><value>همهٔ میان‌برهایی که در کل ویندوز کار می‌کنند: منوی دایره‌ای، دو جستجو، رنگ‌بردار و کلیدهای نمایش‌گر روی صفحه. روی کادر هر کدام کلیک کنید و کلیدهای دلخواه را بزنید؛ تغییر همان لحظه اعمال می‌شود. دو کار نمی‌توانند یک میان‌بر داشته باشند و ترکیبی که برنامهٔ دیگری گرفته پذیرفته نمی‌شود. همین کادرها در بخش خود هر ابزار و در صفحهٔ نمایش‌گر هم هستند.</value></data>
   <data name="HelpHow_Settings_Keys_Title" xml:space="preserve"><value>روی کادر یک میان‌بر کلیک کنید و کلیدهای تازه را بزنید (Alt یا Ctrl یا Win همراه یک حرف، عدد، کلید F یا Space).|اگر آن ترکیب دست کار دیگری از مازستا یا برنامهٔ دیگری باشد، پیامی می‌گوید و میان‌بر قبلی می‌ماند.|«بازگشت به پیش‌فرض» میان‌برهای همان فهرست را برمی‌گرداند.</value></data>
   <data name="Keys_ColorFallback" xml:space="preserve"><value>اگر برنامهٔ دیگری این را داشته باشد: Ctrl+Alt+C</value></data>
+  <data name="Updates_Pause_Title" xml:space="preserve"><value>توقف موقت به‌روزرسانی</value></data>
+  <data name="Updates_Pause_Sub" xml:space="preserve"><value>تا تاریخی که خودتان بگویید</value></data>
+  <data name="Updates_Paused_Until" xml:space="preserve"><value>به‌روزرسانی ویندوز تا {0} متوقف است.</value></data>
+  <data name="Updates_Paused_None" xml:space="preserve"><value>الان متوقف نیست.</value></data>
+  <data name="Updates_Pause_Week" xml:space="preserve"><value>یک هفته</value></data>
+  <data name="Updates_Pause_1m" xml:space="preserve"><value>۱ ماه</value></data>
+  <data name="Updates_Pause_2m" xml:space="preserve"><value>۲ ماه</value></data>
+  <data name="Updates_Pause_3m" xml:space="preserve"><value>۳ ماه</value></data>
+  <data name="Updates_Pause_6m" xml:space="preserve"><value>۶ ماه</value></data>
+  <data name="Updates_Pause_Date" xml:space="preserve"><value>یا تا این تاریخ:</value></data>
+  <data name="Updates_Pause_Month" xml:space="preserve"><value>ماه</value></data>
+  <data name="Updates_Pause_Day" xml:space="preserve"><value>روز</value></data>
+  <data name="Updates_Pause_Go" xml:space="preserve"><value>توقف تا این تاریخ</value></data>
+  <data name="Updates_Pause_Resume" xml:space="preserve"><value>ادامهٔ به‌روزرسانی</value></data>
+  <data name="Updates_Resumed" xml:space="preserve"><value>به‌روزرسانی ویندوز از سر گرفته شد.</value></data>
+  <data name="Updates_Pause_Note" xml:space="preserve"><value>تا آن روز هیچ به‌روزرسانی‌ای نصب نمی‌شود، حتی امنیتی. سر همان تاریخ خود ویندوز ادامه می‌دهد، حتی اگر این برنامه دیگر نباشد.</value></data>
+  <data name="Updates_Pause_WasOff" xml:space="preserve"><value>به‌روزرسانی الان خاموش است. برای توقف تاریخ‌دار، اول به حالت پیش‌فرض ویندوز برمی‌گردد و بعد تا آن تاریخ متوقف می‌شود. ادامه بدهم؟</value></data>
+  <data name="Web_Dash_Updates_Paused" xml:space="preserve"><value>متوقف</value></data>
+  <data name="Help_Updates_Pause_Title" xml:space="preserve"><value>به‌روزرسانی ویندوز را تا تاریخی که بگویید نگه می‌دارد و ویندوز سر همان تاریخ خودش ادامه می‌دهد.</value></data>
+  <data name="HelpHow_Updates_Pause_Title" xml:space="preserve"><value>در صفحهٔ «به‌روزرسانی ویندوز» یکی از مدت‌های آماده را بزنید، یا ماه و روز را انتخاب کنید.|تاریخ پایان توقف در همان کادر نوشته می‌شود.|برای برگشتن زودتر «ادامهٔ به‌روزرسانی» را بزنید.</value></data>
 </root>

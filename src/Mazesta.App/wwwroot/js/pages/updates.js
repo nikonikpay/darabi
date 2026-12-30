@@ -13,9 +13,12 @@ const PROFILES = [
 export function mount(el) {
   const plates = h("div", { class: "upd-plates" }), custom = h("p", { class: "banner", hidden: true }, t("Updates_Custom"));
   el.append(h("header", { class: "page-head" }, h("div", {}, h("h1", { class: "page-title" }, t("Nav_Updates")), h("p", { class: "page-lede" }, t("Updates_Lede")))),
-    custom, plates, h("p", { class: "upd-foot" }, icon("refresh"), t("Updates_Note")));
+    custom, plates);
+  const pause = pauseBox(render);
+  el.append(pause.box, h("p", { class: "upd-foot" }, icon("refresh"), t("Updates_Note")));
 
-  function render(current) {
+  function render({ update: current, pausedUntil }) {
+    pause.show(current, pausedUntil);
     custom.hidden = current !== "Custom";
     plates.replaceChildren(...PROFILES.map((p, i) => {
       const on = current === p.id;
@@ -34,9 +37,9 @@ export function mount(el) {
     btn.disabled = true;
     try {
       const r = await call("tweaks.update", { profile: p.id });
-      render(r.update);
+      render(r);
       toast(r.error ? t("Tweaks_Failed", t(p.key), r.error) : t("Updates_Done", t(p.key)), r.error ? "fail" : "ok");
     } catch (e) { toast(String(e.message || e), "fail"); btn.disabled = false; }
   }
-  call("tweaks.state").then((s) => render(s.update));
+  call("tweaks.state").then(render);
 }

@@ -11,7 +11,7 @@ public sealed partial class WebBridge
         ["battery"] = ("battery.read", null), ["usb"] = ("usb.read", null), ["drive_age"] = ("drives.age", null), ["fans"] = ("fans.state", null), ["gpu_fan"] = ("gpufan.state", null),
         ["game_mode"] = ("gameboost.state", null), ["power_plan"] = ("gaming.state", null), ["driver_latency"] = ("latency.state", null), ["internet"] = ("netfix.check", null),
         ["hibernate_and_page_file"] = ("sys.state", null), ["wake"] = ("wake.state", null), ["startup"] = ("autorun.state", null), ["trend"] = ("trend.get", null),
-        ["windows_update"] = ("tweaks.state", "update"), ["app_update"] = ("upd.state", null), ["driver_backup"] = ("driverbackup.state", null), ["lights"] = ("rgb.look", null), ["windows_tweaks"] = ("tweaks.state", "tweaks"),
+        ["windows_update"] = ("tweaks.state", "windowsUpdate"), ["app_update"] = ("upd.state", null), ["driver_backup"] = ("driverbackup.state", null), ["lights"] = ("rgb.look", null), ["windows_tweaks"] = ("tweaks.state", "tweaks"),
     };
     private static readonly string FeatureSchema = new JsonObject
     {
@@ -36,6 +36,8 @@ public sealed partial class WebBridge
             lat.Remove("verdict"); lat.Remove("lost");   // the box's starting values, not a finding
             o["note"] = "not measured yet: say so; set_feature driver_latency start measures it";
         }
+        if (what == "windows_update" && Loc.IsRtl && state?["pausedUntil"]?.GetValue<string>() is { } held)   // told as a Persian date, not left to the model to convert
+            state["pausedUntil"] = DateTimeOffset.Parse(held, CultureInfo.InvariantCulture).LocalDateTime.ToString("d MMMM yyyy", CultureInfo.GetCultureInfo("fa-IR"));
         if (what == "trend")
         {
             // the verdict goes in words and an unjudged part without its months: the model made its own trend, and its own dates, out of the numbers

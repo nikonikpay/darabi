@@ -5482,4 +5482,24 @@ The Windows proxy is cleared (reconnect your VPN if you use one) and the DNS cac
   <data name="Help_Settings_Keys_Title" xml:space="preserve"><value>Every shortcut that works anywhere in Windows: the round menu, the two searches, the colour picker and the keys of the on-screen overlay. Click a box and press the keys you want; the change applies at once. Two features cannot share a shortcut, and keys another program holds are refused. The same boxes are in each tool's own box and on the Overlay page.</value></data>
   <data name="HelpHow_Settings_Keys_Title" xml:space="preserve"><value>Click a shortcut's box and press the new keys (Alt, Ctrl or Win with a letter, digit, F-key or Space).|If another Mazesta feature or another program has that combination, a message says so and the old shortcut stays.|“Back to the defaults” puts the shortcuts of that list back.</value></data>
   <data name="Keys_ColorFallback" xml:space="preserve"><value>If another program has it: Ctrl+Alt+C</value></data>
+  <data name="Updates_Pause_Title" xml:space="preserve"><value>Pause updates</value></data>
+  <data name="Updates_Pause_Sub" xml:space="preserve"><value>Until a date you choose</value></data>
+  <data name="Updates_Paused_Until" xml:space="preserve"><value>Windows Update is paused until {0}.</value></data>
+  <data name="Updates_Paused_None" xml:space="preserve"><value>Not paused now.</value></data>
+  <data name="Updates_Pause_Week" xml:space="preserve"><value>1 week</value></data>
+  <data name="Updates_Pause_1m" xml:space="preserve"><value>1 month</value></data>
+  <data name="Updates_Pause_2m" xml:space="preserve"><value>2 months</value></data>
+  <data name="Updates_Pause_3m" xml:space="preserve"><value>3 months</value></data>
+  <data name="Updates_Pause_6m" xml:space="preserve"><value>6 months</value></data>
+  <data name="Updates_Pause_Date" xml:space="preserve"><value>Or until this date:</value></data>
+  <data name="Updates_Pause_Month" xml:space="preserve"><value>Month</value></data>
+  <data name="Updates_Pause_Day" xml:space="preserve"><value>Day</value></data>
+  <data name="Updates_Pause_Go" xml:space="preserve"><value>Pause until then</value></data>
+  <data name="Updates_Pause_Resume" xml:space="preserve"><value>Resume updates</value></data>
+  <data name="Updates_Resumed" xml:space="preserve"><value>Windows Update resumed.</value></data>
+  <data name="Updates_Pause_Note" xml:space="preserve"><value>Nothing is installed until then, security updates included. On that date Windows carries on by itself, even without this app.</value></data>
+  <data name="Updates_Pause_WasOff" xml:space="preserve"><value>Updates are switched off now. To pause until a date they first go back to Windows' default, then wait until that date. Go on?</value></data>
+  <data name="Web_Dash_Updates_Paused" xml:space="preserve"><value>Paused</value></data>
+  <data name="Help_Updates_Pause_Title" xml:space="preserve"><value>Holds Windows Update back until a date you choose; on that date Windows carries on by itself.</value></data>
+  <data name="HelpHow_Updates_Pause_Title" xml:space="preserve"><value>On the Windows Update page press one of the lengths, or pick a month and a day.|The box says the date the pause ends.|To come back sooner press "Resume updates".</value></data>
 </root>

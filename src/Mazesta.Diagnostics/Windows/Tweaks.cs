@@ -1,4 +1,4 @@
-using System.Text; using Microsoft.Win32;
+using System.Globalization; using System.Text; using Microsoft.Win32;
 namespace Mazesta.Diagnostics.Windows;
 
 public enum TweakGroup { Essential, Advanced, Preference }
@@ -238,6 +238,7 @@ public static class UpdateProfiles
         var problems = new List<string>();
         void Try(Action a) { try { a(); } catch (Exception e) when (e is UnauthorizedAccessException or System.Security.SecurityException or IOException) { problems.Add(e.Message); } }
         foreach (var (path, name, _) in Recommended.Concat(Disable)) Try(() => r.Delete(RegistryHive.LocalMachine, path, name));
+        if (profile != UpdateProfile.Recommended) Try(() => UpdatePause.Clear(r));   // "Default" removes everything set here; "off" has no end date to keep
         var set = profile switch { UpdateProfile.Recommended => Recommended, UpdateProfile.Disabled => Disable, _ => [] };
         foreach (var (path, name, value) in set) Try(() => r.Set(RegistryHive.LocalMachine, path, name, value, RegistryValueKind.DWord));
         TweakCommand[] commands = profile == UpdateProfile.Disabled
@@ -251,6 +252,31 @@ public static class UpdateProfiles
         }
         return problems.Count == 0 ? null : string.Join(Environment.NewLine, problems);
     }
+}
+
+/// <summary>
+/// Windows Update's own pause (the Settings app's "Pause updates"), up to any date. Windows lifts it by itself on that date, whether or not this
+/// app is still there, which a switched-off service would not. Times are written and read with the invariant culture: a Persian one writes its
+/// own calendar's year.
+/// </summary>
+public static class UpdatePause
+{
+    private const string Ux = @"SOFTWARE\Microsoft\WindowsUpdate\UX\Settings", Stamp = "yyyy-MM-dd'T'HH:mm:ss'Z'";
+    private static readonly string[] Starts = ["PauseUpdatesStartTime", "PauseFeatureUpdatesStartTime", "PauseQualityUpdatesStartTime"],
+        Ends = ["PauseUpdatesExpiryTime", "PauseFeatureUpdatesEndTime", "PauseQualityUpdatesEndTime"];
+
+    /// <summary>When the pause ends; null when updates are not paused (values of a pause that is over stay in the registry).</summary>
+    public static DateTimeOffset? Until(IRegistryAccess r, DateTimeOffset now) =>
+        r.Get(RegistryHive.LocalMachine, Ux, Ends[0]) is string s && DateTimeOffset.TryParse(s, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var end) && end > now ? end : null;
+
+    public static void Set(IRegistryAccess r, DateTimeOffset now, DateTimeOffset until)
+    {
+        if (until <= now || until > now.AddDays(366)) throw new ArgumentOutOfRangeException(nameof(until), "a pause ends in the future, within a year");
+        void Write(string[] names, DateTimeOffset at) { foreach (var n in names) r.Set(RegistryHive.LocalMachine, Ux, n, at.UtcDateTime.ToString(Stamp, CultureInfo.InvariantCulture), RegistryValueKind.String); }
+        Write(Starts, now); Write(Ends, until);
+    }
+
+    public static void Clear(IRegistryAccess r) { foreach (var n in Starts.Concat(Ends)) r.Delete(RegistryHive.LocalMachine, Ux, n); }
 }
 
 /// <summary>The DNS servers the active physical adapters use, and switching them to a public resolver or back to what DHCP gives.</summary>

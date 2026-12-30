@@ -29,10 +29,12 @@ public sealed partial class WebBridge
             providers = DnsChoice.Providers.Select(p => new { id = p.Key, servers = p.Value }),
             adapters = DnsChoice.Current().Select(a => new { name = a.Name, servers = a.Servers, provider = DnsChoice.Identify(a.Servers) }),
         };
+        string? PausedUntil() => UpdatePause.Until(registry, DateTimeOffset.UtcNow)?.ToString("o", System.Globalization.CultureInfo.InvariantCulture);
         object State() => new
         {
             busy, tweaks = TweakCatalog.All.Select(TweakRow), presets = TweakCatalog.Presets,
-            update = UpdateProfiles.Read(registry).ToString(), dns = DnsState(),
+            update = UpdateProfiles.Read(registry).ToString(), pausedUntil = PausedUntil(), dns = DnsState(),
+            windowsUpdate = new { profile = UpdateProfiles.Read(registry).ToString(), pausedUntil = PausedUntil() },
         };
 
         Method("tweaks.state", _ => State());
@@ -82,7 +84,23 @@ public sealed partial class WebBridge
             var profile = Enum.TryParse<UpdateProfile>(Str(p, "profile"), out var v) && v != UpdateProfile.Custom ? v : throw new ArgumentException("unknown profile");
             string? error = await UpdateProfiles.ApplyAsync(profile, registry, runner, null, CancellationToken.None).ConfigureAwait(true);
             _log.LogInformation("Windows Update profile {Profile}: {Result}", profile, error ?? "ok");
-            return new { error, update = UpdateProfiles.Read(registry).ToString() };
+            return new { error, update = UpdateProfiles.Read(registry).ToString(), pausedUntil = PausedUntil() };
+        });
+
+        // Updates held until a date ("until" empty: resume now). With updates switched off altogether, Windows' own settings come back first,
+        // or nothing would return on that date.
+        MethodAsync("tweaks.pause", async p =>
+        {
+            string until = Str(p, "until"); string? error = null;
+            if (until.Length == 0) UpdatePause.Clear(registry);
+            else
+            {
+                var end = DateTimeOffset.Parse(until, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AssumeUniversal);
+                if (UpdateProfiles.Read(registry) == UpdateProfile.Disabled) error = await UpdateProfiles.ApplyAsync(UpdateProfile.Default, registry, runner, null, CancellationToken.None).ConfigureAwait(true);
+                UpdatePause.Set(registry, DateTimeOffset.UtcNow, end);
+            }
+            _log.LogInformation("Windows Update pause {Until}: {Result}", until.Length == 0 ? "lifted" : "until " + until, error ?? "ok");
+            return new { error, update = UpdateProfiles.Read(registry).ToString(), pausedUntil = PausedUntil() };
         });
 
         // DNS Jumper's test: every resolver on the list and the one in use now, timed on this connection. The page applies the winner only when asked.
