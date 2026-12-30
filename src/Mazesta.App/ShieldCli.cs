@@ -1,4 +1,4 @@
-using System.Windows.Forms; using Mazesta.Desktop.Localization; using Mazesta.Diagnostics.Windows;
+using System.Runtime.InteropServices; using System.Windows.Forms; using Mazesta.Desktop.Localization; using Mazesta.Diagnostics.Windows;
 namespace Mazesta.App;
 
 /// <summary>
@@ -19,12 +19,23 @@ internal static class ShieldCli
         catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException) { }
     }
 
-    /// <summary>The program a shortcut points to (empty when it points to nothing the shell can name, which the block then refuses as "not a program").</summary>
+    /// <summary>
+    /// The program a shortcut points to (empty when the shell can name none, which the block then refuses). Asked of the shell's own property: WScript.Shell gives nothing for
+    /// an installer's "advertised" shortcut (Photoshop) or a target with letters outside the system's code page. That property names Program Files by its known-folder id.
+    /// </summary>
     private static string ShortcutTarget(string lnk)
     {
-        try { dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell")!)!; return (string)shell.CreateShortcut(lnk).TargetPath; }
-        catch (Exception e) when (e is System.Runtime.InteropServices.COMException or NullReferenceException or Microsoft.CSharp.RuntimeBinder.RuntimeBinderException) { return ""; }
+        try
+        {
+            dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("Shell.Application")!)!;
+            string target = (string?)shell.NameSpace(Path.GetDirectoryName(lnk)).ParseName(Path.GetFileName(lnk)).ExtendedProperty("System.Link.TargetParsingPath") ?? "";
+            int end = target.IndexOf('}');
+            return target.StartsWith('{') && end > 0 && Guid.TryParse(target.AsSpan(0, end + 1), out var folder) ? SHGetKnownFolderPath(folder, 0, 0) + target[(end + 1)..] : target;
+        }
+        catch (Exception e) when (e is COMException or ArgumentException or NullReferenceException or Microsoft.CSharp.RuntimeBinder.RuntimeBinderException) { return ""; }
     }
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode, PreserveSig = false)] private static extern string SHGetKnownFolderPath([MarshalAs(UnmanagedType.LPStruct)] Guid id, uint flags, nint token);
 
     private static int Protection(string argument)
     {
