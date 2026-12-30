@@ -47,12 +47,14 @@ const changed = () => document.dispatchEvent(new Event("mz-checks"));
 function setVerdict(key, v) { const all = verdicts(); if (v) all[key] = v; else delete all[key]; keep(VERDICTS, all); changed(); }
 function verdictButtons(key, cleanup) {
   // A call also tells the card to keep what is on it now (the camera's picture, a recording still running).
-  const call_ = (v) => { document.dispatchEvent(new CustomEvent("mz-verdict", { detail: key })); setVerdict(key, verdicts()[key] === v ? "" : v); };
+  const call_ = (v) => { document.dispatchEvent(new CustomEvent("mz-verdict", { detail: key })); setVerdict(key, v); };
   const ok = h("button", { class: "btn quiet chk-ok", onclick: () => call_("ok") }, icon("check"), t("Checks_Ok"));
   const bad = h("button", { class: "btn quiet chk-bad", onclick: () => call_("bad") }, icon("alert"), t("Checks_Problem"));
-  const show = () => { const v = verdicts()[key]; ok.classList.toggle("on", v === "ok"); bad.classList.toggle("on", v === "bad"); };
+  // Taking a call back has its own button: a second press of OK used to do it, and calls are kept across restarts, so pressing OK on a check marked before looked like a dead button.
+  const undo = h("button", { class: "btn quiet", title: t("Checks_Reset"), "aria-label": t("Checks_Reset"), onclick: () => setVerdict(key, "") }, icon("x"));
+  const show = () => { const v = verdicts()[key]; ok.classList.toggle("on", v === "ok"); bad.classList.toggle("on", v === "bad"); undo.hidden = !v; };
   document.addEventListener("mz-checks", show); cleanup.push(() => document.removeEventListener("mz-checks", show)); show();
-  return [ok, bad];
+  return [ok, bad, undo];
 }
 const pageCleanup = [];
 function card(key, ico, body) {
