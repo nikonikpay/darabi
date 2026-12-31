@@ -878,6 +878,13 @@ a.c-card:hover{border-color:var(--yellow)}
 .gform_wrapper textarea{height:130px;min-height:90px}
 .gform_wrapper .gform_heading,.gform_wrapper .gform_required_legend{margin-bottom:14px}
 input::file-selector-button{margin-inline-end:12px;padding:8px 16px;border:1px solid var(--rule-2);border-radius:999px;background:var(--ink-3);color:var(--paper);font:600 13px/1.4 inherit;font-family:inherit;cursor:pointer}
+.m-hint{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-bottom:16px;padding:12px 18px;border:1px solid var(--rule-2);border-radius:18px;background:var(--ink-2);font-size:14px}
+.m-hint a{font-weight:700;color:var(--accent)}
+.m-proforma .m-card>p{margin-bottom:16px;line-height:2}
+@media print{.h-header,.h-footer,.h-dock,.no-print,#goftino_w{display:none!important}body{background:#fff!important;color:#000!important}.m-proforma .m-card{border:0;padding:0;background:none}.m-proforma *{color:#000!important}}
+.woocommerce-cart .woocommerce>.m-hint{grid-column:1/-1;margin-bottom:0}
+.m-proforma .h-acts{margin-top:18px}.wc-proceed-to-checkout .h-btn{width:100%;justify-content:center;margin-top:8px}
+@media(max-width:760px){.m-proforma tfoot tr{display:flex;justify-content:space-between;align-items:center}.m-proforma tfoot th,.m-proforma tfoot td{border:0;padding:10px 0}}
 
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}

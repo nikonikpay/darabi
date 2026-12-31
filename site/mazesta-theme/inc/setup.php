@@ -86,6 +86,19 @@ add_action(
 	1
 );
 
+/* What the previous theme's "header code" box held: the visitor statistics and Google's proof of ownership. */
+add_action(
+	'wp_head',
+	function (): void {
+		if ( mz_opt( 'gbp' ) ) {
+			printf( '<meta name="business-profile-verification" content="%s">' . "\n", esc_attr( mz_opt( 'gbp' ) ) );
+		}
+		if ( preg_match( '/^[A-Z]{1,3}-[A-Z0-9-]+$/', mz_opt( 'ga' ) ) ) {
+			printf( '<script async src="%s"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("js",new Date());gtag("config","%s")</script>' . "\n", esc_url( 'https://www.googletagmanager.com/gtag/js?id=' . mz_opt( 'ga' ) ), esc_js( mz_opt( 'ga' ) ) ); // phpcs:ignore WordPress.WP.EnqueuedResources.NonEnqueuedScript -- Google's own snippet.
+		}
+	}
+);
+
 /* Emoji detection script and its styles: every system this site is read on draws emoji by itself. */
 remove_action( 'wp_head', 'print_emoji_detection_script', 7 );
 remove_action( 'wp_print_styles', 'print_emoji_styles' );

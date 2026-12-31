@@ -23,6 +23,7 @@ function mz_views(): array {
 		'image-gallery'   => 'gallery',
 		'links'           => 'links',
 		'login'           => 'login',
+		'request-invoice' => 'proforma',
 	);
 }
 
@@ -65,6 +66,8 @@ add_filter(
 			$ours = 'woocommerce/archive-product.php';
 		} elseif ( mz_is_shop_page() ) {
 			$ours = 'page.php';
+		} elseif ( is_page() && ! str_starts_with( (string) get_page_template_slug(), 'elementor_' ) ) {
+			$ours = 'page.php'; // Elementor Pro has a "single" template for every ordinary page; it belongs to the previous look.
 		} elseif ( is_singular() && ! is_page() && ! is_attachment() ) {
 			$ours = 'single.php';
 		} elseif ( is_404() ) {
@@ -95,13 +98,28 @@ add_action(
 		}
 		foreach ( array( wp_styles(), wp_scripts() ) as $list ) {
 			foreach ( $list->queue as $handle ) {
-				if ( preg_match( '/^(elementor|e-|element-pack|ep-|bdt-|widget-|swiper$|pro-elements)/', $handle ) ) {
+				if ( preg_match( '/^(elementor|e-|element-pack|ep-|bdt-|widget-|swiper$|pro-elements|mzst-)/', $handle ) ) {
 					$list->dequeue( $handle );
 				}
 			}
 		}
 	},
 	9999
+);
+
+/* Elementor Pro's popups would print here without the styles that hide them; the one on the cart is a setting of this theme now. */
+add_action(
+	'wp_footer',
+	function (): void {
+		foreach ( mz_owns() ? $GLOBALS['wp_filter']['wp_footer']->callbacks : array() as $priority => $calls ) {
+			foreach ( $calls as $call ) {
+				if ( is_array( $call['function'] ) && 'print_popups' === $call['function'][1] ) {
+					remove_action( 'wp_footer', $call['function'], $priority );
+				}
+			}
+		}
+	},
+	0
 );
 add_filter( 'elementor/frontend/print_google_fonts', fn( bool $fonts ): bool => $fonts && ! mz_owns() );
 
@@ -117,9 +135,9 @@ add_filter(
 function mz_is_filtered(): bool {
 	return ! empty( array_intersect( array_keys( $_GET ), array( 'm_brand', 'm_stock', 'orderby', 'min_price', 'max_price' ) ) ) || (bool) preg_grep( '/^filter_/', array_map( 'strval', array_keys( $_GET ) ) ); // phpcs:ignore WordPress.Security.NonceVerification -- names only.
 }
-/** A filtered list, and the sign-in page: open to people, not entries of a search engine. */
+/** A filtered list, the sign-in page and a buyer's own proforma: open to people, not entries of a search engine. */
 function mz_not_for_search(): bool {
-	return mz_is_filtered() && ! is_singular() || 'login' === mz_view();
+	return mz_is_filtered() && ! is_singular() || in_array( mz_view(), array( 'login', 'proforma' ), true );
 }
 add_filter(
 	'rank_math/frontend/robots',

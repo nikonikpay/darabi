@@ -13,6 +13,7 @@ add_action(
 	'init',
 	function (): void {
 		$types = array(
+			'brand'      => array( 'label' => 'برند همکار', 'menu_icon' => 'dashicons-awards', 'has_archive' => true, 'rewrite' => array( 'slug' => 'partner' ) ),
 			'slider'     => array( 'label' => 'اسلاید', 'menu_icon' => 'dashicons-image-flip-horizontal' ),
 			'mweb_story' => array( 'label' => 'استوری', 'menu_icon' => 'dashicons-format-status', 'rewrite' => array( 'slug' => 'story' ) ),
 		);

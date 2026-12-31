@@ -9,11 +9,23 @@ defined( 'ABSPATH' ) || exit;
 
 /* ---------------------------------------------------------------- styles and scripts */
 
+/* Brand addresses are /brand/… on the site; without a saved setting WooCommerce makes them from a translated word. */
+add_filter(
+	'register_taxonomy_product_brand',
+	function ( array $args ): array {
+		if ( ! get_option( 'woocommerce_brand_permalink' ) ) {
+			$args['rewrite']['slug'] = 'brand';
+		}
+		return $args;
+	}
+);
+
 add_filter( 'woocommerce_enqueue_styles', '__return_empty_array' );
 add_action(
 	'wp_enqueue_scripts',
 	function (): void {
 		wp_dequeue_style( 'wc-blocks-style' );
+		wp_dequeue_style( 'brands-styles' );
 		if ( is_cart() || is_checkout() || is_account_page() ) {
 			return;
 		}
@@ -329,6 +341,16 @@ function mz_meta_lines( string $key ): array {
 /* Four, in one row. */
 add_filter( 'woocommerce_output_related_products_args', fn( array $args ): array => array_merge( $args, array( 'posts_per_page' => 5, 'columns' => 5 ) ) );
 add_filter( 'woocommerce_upsell_display_args', fn( array $args ): array => array_merge( $args, array( 'posts_per_page' => 5, 'columns' => 5 ) ) );
+/* The cart: a word about stock above it, and its printable proforma. */
+add_action(
+	'woocommerce_before_cart',
+	function (): void {
+		if ( mz_opt( 'cart_note' ) ) {
+			printf( '<div class="m-hint"><p>%s</p><a class="num" href="%s">%s</a></div>', esc_html( mz_opt( 'cart_note' ) ), esc_url( mz_tel( mz_opt( 'phone' ) ) ), esc_html( mz_opt( 'phone' ) ) );
+		}
+	}
+);
+add_action( 'woocommerce_proceed_to_checkout', fn() => printf( '<a class="h-btn" href="%s">پیش‌فاکتور قابل چاپ</a>', esc_url( mz_url( 'request-invoice' ) ) ), 30 );
 add_filter( 'woocommerce_cross_sells_total', fn(): int => 4 );
 
 /* The page titles are the templates' own. */
