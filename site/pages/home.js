@@ -5,10 +5,13 @@
   var all = function (s, el) { return Array.prototype.slice.call((el || root).querySelectorAll(s)); };
   var one = function (s, el) { return (el || root).querySelector(s); };
   var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  /* a change on the page, morphing where the browser can */
-  function swap(change) {
+  /* a change on the page, morphing where the browser can. The box that changes is named only while it does, so it
+     is never lifted over the header or the dock by some other transition. */
+  function swap(change, box, name) {
     if (still || !document.startViewTransition) { change(); return; }
-    document.startViewTransition(change);
+    if (box) box.style.viewTransitionName = name;
+    var t = document.startViewTransition(change);
+    if (box) t.finished.then(function () { box.style.viewTransitionName = ''; });
   }
 
   /* theme: the system's until the visitor chooses */
@@ -48,13 +51,15 @@
     var tabs = all('button', group);
     tabs.forEach(function (t) {
       t.addEventListener('click', function () {
-        swap(function () {
+        var change = function () {
           tabs.forEach(function (o) {
             o.setAttribute('aria-selected', String(o === t));
             all('[data-pane="' + o.getAttribute('data-tab') + '"]').forEach(function (p) { p.hidden = o !== t; });
           });
           fitPager();
-        });
+        };
+        /* a transition would paint the page over an open dialog */
+        if (group.closest('dialog')) change(); else swap(change);
       });
     });
   });
@@ -62,7 +67,13 @@
   /* the finder: kind of work, then software, then one of its systems */
   var stage = one('.stage'), host = one('.h-model'), quote = one('#h-quote'), line = one('.h-pickline');
   var tags = { cpu: one('.h-tag.cpu'), gpu: one('.h-tag.gpu'), ram: one('.h-tag.ram') };
-  var app = 'revit', hot = 'cpu';
+  var app = 'revit', hot = 'cpu', cfgbox = one('.h-cfgbox');
+  /* where those parts are in img3d/pc.webp (640x720), for the names to stand on the picture before the model does */
+  var REST = { cpu: [0.308, 0.324], gpu: [0.353, 0.636], ram: [0.477, 0.321] };
+  function placeStill() {
+    var w = host.clientWidth, h = host.clientHeight, k = Math.min(w / 640, h / 720);
+    place(function (part) { return [(w / 2 + (REST[part][0] - 0.5) * 640 * k) / w, (h / 2 + (REST[part][1] - 0.5) * 720 * k) / h]; });
+  }
   function chosen() { return one('.h-cfgs[data-app="' + app + '"] .h-cfg.on'); }
   function show() {
     var c = chosen();
@@ -74,7 +85,7 @@
       tags[k].hidden = !words;
       tags[k].classList.toggle('on', k === hot);
     });
-    if (model) { model.light(hot); model.redraw(); }
+    if (model) { model.light(hot); model.redraw(); } else placeStill();
   }
   function panes() { all('.h-cfgs').forEach(function (p) { p.hidden = p.getAttribute('data-app') !== app; }); }
   function pickApp(button) {
@@ -84,7 +95,7 @@
     panes();
     show();
   }
-  all('.h-apps button').forEach(function (b) { b.addEventListener('click', function () { swap(function () { pickApp(b); }); }); });
+  all('.h-apps button').forEach(function (b) { b.addEventListener('click', function () { swap(function () { pickApp(b); }, cfgbox, 'mzh-cfgs'); }); });
   all('.h-seg.fam button').forEach(function (t) {
     t.addEventListener('click', function () {
       var fam = t.getAttribute('data-fam');
@@ -97,7 +108,7 @@
         hot = 'gpu';
         panes();
         show();
-      });
+      }, cfgbox, 'mzh-cfgs');
     });
   });
   all('.h-cfg .pick').forEach(function (b) {
@@ -186,7 +197,8 @@
     });
   });
   fitPager();
-  window.addEventListener('resize', fitPager);
+  window.addEventListener('resize', function () { fitPager(); if (!model) placeStill(); });
+  window.addEventListener('load', function () { if (!model) placeStill(); });
 
   /* the work stage */
   var big = one('#h-big'), cap = one('.h-screen figcaption');
@@ -200,7 +212,7 @@
         big.alt = b.getAttribute('data-title');
         one('b', cap).textContent = b.getAttribute('data-title');
         one('span', cap).textContent = b.getAttribute('data-badge');
-      });
+      }, one('.h-screen'), 'mzh-screen');
     });
   });
 
