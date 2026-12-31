@@ -167,7 +167,7 @@ export function mount(el) {
 
   const running = h("div", { hidden: true, style: { marginTop: "18px" } });
   const result = h("p", { class: "h3", style: { whiteSpace: "pre-line", marginTop: "16px" } });
-  const log = h("div", {}), profiles = h("div", {}), memory = h("dl", { class: "kv" });
+  const log = h("div", {}), profiles = h("div", {});
   // One framed card per automatic search: its mark, what it does, and the button that starts it.
   const autoCard = (ic, k, btn, nv = false) => h("div", { class: "auto-card", ...(nv ? { "data-nv": "" } : {}) }, h("span", { class: "auto-ico" }, icon(ic)), h("div", { class: "h3" }, t(`${k}_Title`)), h("p", { class: "note" }, t(`${k}_Desc`)), btn);
   const autoU = h("button", { class: "btn primary", "data-a": "autoundervolt", onclick: () => risky("auto", "autoUndervolt") }, t("Tuning_AutoUndervolt"));
@@ -261,15 +261,11 @@ export function mount(el) {
           h("div", { class: "h3", style: { marginTop: "14px" } }, t("Tuning_Rules_Apps")), rulesList,
           h("div", { class: "toolbar", style: { marginTop: "10px", flexWrap: "wrap" } }, loadPrograms, programFind, programSel, addPicked),
           h("div", { class: "toolbar", style: { flexWrap: "wrap" } }, h("span", { class: "caption" }, t("Tuning_Rules_Exe")), exeBox, addTyped)] }),
-      box({ kind: "System", ico: "doc", title: t("Tuning_Profiles"), sub: t("Tuning_Profiles_Note"), i: 3, a: "profiles", body: [h("p", { class: "caption", style: { maxWidth: "90ch" } }, t("Tuning_Legend")), profiles] })),
-    h("div", { class: "panels", style: { gridTemplateColumns: "1fr" } },
-      box({ kind: "Memory", title: t("Tuning_Memory"), sub: t("Tuning_Memory_Sub"), i: 4, a: "memory",
-        actions: h("button", { class: "btn stop", onclick: () => exec("firmware") }, t("Tuning_RestartToFirmware")),
-        body: [memory, h("p", { class: "note" }, t("Tuning_Memory_Note"))] })));
+      box({ kind: "System", ico: "doc", title: t("Tuning_Profiles"), sub: t("Tuning_Profiles_Note"), i: 3, a: "profiles", body: [h("p", { class: "caption", style: { maxWidth: "90ch" } }, t("Tuning_Legend")), profiles] })));
 
-  // The design's sub-tabs: the card's own strip stays on top and one of the seven sections shows at a time (all of them are still built, so nothing they do changes).
-  const secs = [...el.querySelectorAll(".has-device > .panel")].slice(1).concat(el.querySelector(".panels:not(.has-device) > .panel"));
-  const TABS = [["chart", "Tuning_Tab_Curve"], ["fan", "Tuning_Tab_Fan"], ["bolt", "Tuning_Tab_Auto"], ["gamepad", "Tuning_Tab_Scene"], ["apps", "Tuning_Tab_Rules"], ["layers", "Tuning_Tab_Profiles"], ["ram", "Tuning_Tab_Memory"]];
+  // The design's sub-tabs: the card's own strip stays on top and one of the six sections shows at a time (all of them are still built, so nothing they do changes).
+  const secs = [...el.querySelectorAll(".has-device > .panel")].slice(1);
+  const TABS = [["chart", "Tuning_Tab_Curve"], ["fan", "Tuning_Tab_Fan"], ["bolt", "Tuning_Tab_Auto"], ["gamepad", "Tuning_Tab_Scene"], ["apps", "Tuning_Tab_Rules"], ["layers", "Tuning_Tab_Profiles"]];
   let tabAt = 0;
   const tabBar = h("div", { class: "tune-seg", role: "group", "aria-label": t("Nav_Tuning") }, TABS.map(([ic, k], i) => h("button", { type: "button", "aria-pressed": "false", onclick: () => pick(i) }, icon(ic), t(k))));
   const pick = (i) => { tabAt = i; secs.forEach((x, j) => { x.hidden = j !== i; }); [...tabBar.children].forEach((b, j) => b.setAttribute("aria-pressed", String(j === i))); };
@@ -282,7 +278,7 @@ export function mount(el) {
   function update(x) {
     unavailable.hidden = !x.unavailable; unavailable.textContent = x.unavailable || "";
     el.querySelector(".has-device").hidden = !x.hasDevice;
-    if (x.hasDevice) pick(tabAt); else secs[6].hidden = false;   // a card the driver cannot tune still has its memory section
+    if (x.hasDevice) pick(tabAt);
     name.textContent = x.name || ""; ranges.textContent = x.ranges || ""; others.textContent = x.otherGpus || "";
     device.hidden = x.devices.length < 2;
     if (device.options.length !== x.devices.length) device.replaceChildren(...x.devices.map((d, i) => h("option", { value: i }, d)));
@@ -354,7 +350,6 @@ export function mount(el) {
           h("button", { class: "btn stop", onclick: () => exec("deleteProfile", { index: String(p.index) }) }, t("Tuning_Delete")))))
         : [h("p", { class: "caption" }, t("Tuning_Profiles_Empty"))]));
     }
-    memory.replaceChildren(...x.memory.flatMap((m) => [h("dt", { class: "lat" }, m.label), h("dd", {}, m.value)]));
   }
   call("tuning.visible", { value: true });
   call("tuning.state").then(update);

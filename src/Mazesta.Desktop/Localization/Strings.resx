@@ -1588,7 +1588,6 @@ The update services stopped and disabled</value></data>
   <data name="Tuning_Tab_Scene" xml:space="preserve"><value>Scene test</value></data>
   <data name="Tuning_Tab_Rules" xml:space="preserve"><value>App rules</value></data>
   <data name="Tuning_Tab_Profiles" xml:space="preserve"><value>Profiles</value></data>
-  <data name="Tuning_Tab_Memory" xml:space="preserve"><value>RAM and BIOS</value></data>
   <data name="Hy_Done" xml:space="preserve"><value>Done</value></data>
   <data name="Hy_Left" xml:space="preserve"><value>left</value></data>
   <data name="Live_Title" xml:space="preserve"><value>Changes during the run</value></data>
@@ -4236,7 +4235,7 @@ Cancel: stop.</value></data>
   <data name="HelpHow_Nav_SystemInfo" xml:space="preserve"><value>Open System info.|Read each section: processor, motherboard, BIOS, memory, drives, graphics and Windows.|Use it when you buy, sell or service a PC to see exactly what is inside.</value></data>
   <data name="HelpHow_Nav_Cpu" xml:space="preserve"><value>Open the processor page.|Check the temperature and per-core clocks at idle.|Run a heavy task or a test and watch the temperature and power climb.</value></data>
   <data name="HelpHow_Nav_Gpu" xml:space="preserve"><value>Open the graphics card page.|Compare the temperature with the hotspot: a large gap points to the cooler or paste.|Play or run a GPU test and watch clocks, power and fan speed.</value></data>
-  <data name="HelpHow_Dashboard_Ram" xml:space="preserve"><value>Open the memory page.|Check every module shows the expected size and speed.|If the speed is lower than the module's rating, turn on XMP/EXPO in the BIOS (see Tuning, memory).</value></data>
+  <data name="HelpHow_Dashboard_Ram" xml:space="preserve"><value>Open the memory page.|Check every module shows the expected size and speed.|If the speed is lower than the module's rating, turn on XMP/EXPO in the BIOS (the memory profile box on that page).</value></data>
   <data name="HelpHow_Nav_Storage" xml:space="preserve"><value>Open Storage.|Check each drive's health and temperature.|A drive with warnings should be backed up first, then tested or replaced.|After changing a SATA cable, choose “I replaced the disk cable” in the menu by the clock.</value></data>
   <data name="HelpHow_Nav_Network" xml:space="preserve"><value>Open Network.|Find the adapter in use and watch its live traffic.|For connection problems use the internet troubleshooter in Windows tools.</value></data>
   <data name="HelpHow_Nav_Tests" xml:space="preserve"><value>Close other programs.|Tick the tests you want and set how long each runs.|Press Start; the tests run one after another while temperatures are watched.|Read the result and open the saved report.</value></data>

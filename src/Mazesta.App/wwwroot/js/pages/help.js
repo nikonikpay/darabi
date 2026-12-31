@@ -16,7 +16,7 @@ const TOPICS = [
   ["apps", null, "Nav_Apps"], ["ai", null, "Nav_Ai"],
   ["play", "power", "Gaming_PowerPlan"], ["play", "gamemode", "Gaming_GameMode"], ["play", "gameboost", "GameBoost_Title"], ["games", null, "Nav_Games"], ["overlay", null, "Nav_Overlay"],
   ["tuning", null, "Nav_Tuning"], ["tuning", "curve", "Tuning_Curve_Title"], ["tuning", "fancurve", "Tuning_FanCurve_Title"], ["tuning", "profiles", "Tuning_Profiles"], ["tuning", "rules", "Tuning_Rules_Title"],
-  ["tuning", "scene", "Tuning_SceneTest_Title"], ["tuning", "memory", "Tuning_Memory"],
+  ["tuning", "scene", "Tuning_SceneTest_Title"], ["ram", "memory", "Tuning_Memory"],
   ["lights", null, "Nav_Lights"], ["lights", "cooler", "Cooler_Test_Title"], ["fans", null, "Nav_Fans"],
   ["tools", "dns", "Dns_Title"], ["tools", "netfix", "NetFix_Title"], ["tools", "crashes", "Bsod_Title"], ["tools", "repair", "Tools_Repair"], ["tools", "cleanup", "Tools_Windows"],
   ["tools", "latency", "Lat_Title"], ["tools", "hibernate", "Tools_Hib_Title"], ["tools", "vm", "Tools_Vm_Title"], ["tools", "hosts", "Tools_Hosts_Title"], ["tools", "search", "Files_Search_Title"], ["tools", "space", "Files_Space_Title"], ["tools", "duplicates", "Files_Dup_Title"], ["tools", "locks", "Files_Lock_Title"], ["tools", "images", "Files_Img_Title"], ["tools", "rename", "Files_Ren_Title"], ["tools", "color", "Files_Color_Title"], ["tools", "mixer", "Files_Mixer_Title"], ["tools", "wheel", "Files_Wheel_Title"], ["tools", "convert", "Files_Convert_Title"],
@@ -37,8 +37,8 @@ export function mount(el) {
   const none = h("p", { class: "caption", hidden: true }, t("Nav_Search_None"));
   const helpFamily = FAMILIES.find((f) => f.pages.includes("help"));
   const sections = FAMILIES.map((f) => {
-    const topics = TOPICS.filter(([page, target]) => (page ? f.pages.includes(page) : f === helpFamily) && (target !== "send" || boot.staff)).map(([page, target, key]) => {
-      const steps = t(`HelpHow_${key}`).split("|");
+    const topics = TOPICS.filter(([page, target]) => (page ? f.pages.includes(page) : f === helpFamily) && (target !== "send" || boot.staff) && (target !== "memory" || !boot.laptop)).map(([page, target, key]) => {
+      const steps = t(`HelpHow_${key}`).split("|").filter((s) => !boot.laptop || !/XMP|EXPO/.test(s));   // a laptop's firmware has no such switch
       const node = h("details", { class: "help-topic" },
         h("summary", {}, h("span", { class: "help-ti" }, icon((target && BOX_ICON[target]) || LOOSE_ICON[key] || TAB_ICON[page] || f.icon)),
           h("span", { class: "help-tt" }, h("b", {}, t(key)), h("small", {}, t(`Help_${key}`))), icon("chevron")),

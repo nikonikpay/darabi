@@ -12,6 +12,17 @@ import { lanPanel } from "../lanpeer.js";
 import { bitlockerPanel } from "../bitlocker.js";
 import { driveAgePanel } from "../driveage.js";
 import { chartCard } from "../chartcard.js";
+import { box } from "../groups.js";
+import { boot } from "../app.js";
+
+// XMP / DOCP / EXPO is set in the firmware, so the box only shows the modules' speeds and restarts into it. A laptop's firmware has no such switch.
+function biosBox() {
+  const speeds = h("dl", { class: "kv" });
+  call("tuning.state").then((s) => speeds.replaceChildren(...s.memory.flatMap((m) => [h("dt", { class: "lat" }, m.label), h("dd", {}, m.value)]))).catch(() => {});
+  return h("div", { class: "panels", style: { gridTemplateColumns: "1fr" } }, box({ kind: "Memory", title: t("Tuning_Memory"), sub: t("Tuning_Memory_Sub"), a: "memory",
+    actions: h("button", { class: "btn stop", type: "button", onclick: () => call("tuning.exec", { cmd: "firmware" }) }, t("Tuning_RestartToFirmware")),
+    body: [speeds, h("p", { class: "note" }, t("Tuning_Memory_Note"))] }));
+}
 
 const FIGURES = {
   Cpu: [["Overlay_Temp", ["CpuPackageTemp", "CpuTctlTdie"]], ["Overlay_Load", ["CpuTotalLoad"]], ["Overlay_Clock", ["CpuEffectiveClockAverage", "CpuCoreClockAverage", "CpuCoreClock"]], ["Overlay_Power", ["CpuPackagePower"]]],
@@ -52,7 +63,7 @@ export function mount(el, kind) {
   const loadIo = () => call("drives.ioFaults").then((l) => { ioBox.hidden = !l.length; ioBox.replaceChildren(...l.map((f) => h("p", {}, t("Web_Storage_IoFault", f.drive, f.count, new Date(f.last).toLocaleDateString())))); });
   if (kind === "Storage") loadIo();
   const fixed = kind === "Storage" ? h("div", { class: "section", "data-a": "cable" }, ioBox, h("button", { class: "btn quiet", type: "button", title: t("Web_Storage_CableFixed_Hint"), onclick: () => call("drives.cableFixed").then(() => { load(); loadIo(); }) }, t("Web_Storage_CableFixed")), h("p", { class: "caption" }, t("Web_Storage_CableFixed_Hint"))) : null;
-  el.append(runSlot, band, charts.length ? h("div", { class: "part-charts" }, charts.map((c) => c.el)) : "", lan?.el ?? "", ...(kind === "Storage" ? [driveAgePanel(), bitlockerPanel(), fixed] : []),
+  el.append(runSlot, band, charts.length ? h("div", { class: "part-charts" }, charts.map((c) => c.el)) : "", lan?.el ?? "", kind === "Memory" && !boot.laptop ? biosBox() : "", ...(kind === "Storage" ? [driveAgePanel(), bitlockerPanel(), fixed] : []),
     h("div", { class: "section" }, h("div", { class: "section-head" }, h("h2", { class: "h2" }, t("Web_Spec"))), specs),
     h("div", { class: "section" }, h("div", { class: "section-head" }, h("h2", { class: "h2" }, t("Nav_Monitoring"))), sensorBox));
   const offSensors = sensors(sensorBox, null, { kinds: [kind], page: PAGE[kind], runSlot });

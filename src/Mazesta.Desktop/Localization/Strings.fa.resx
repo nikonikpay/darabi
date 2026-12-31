@@ -1588,7 +1588,6 @@
   <data name="Tuning_Tab_Scene" xml:space="preserve"><value>تست صحنه</value></data>
   <data name="Tuning_Tab_Rules" xml:space="preserve"><value>قوانین برنامه‌ها</value></data>
   <data name="Tuning_Tab_Profiles" xml:space="preserve"><value>پروفایل‌ها</value></data>
-  <data name="Tuning_Tab_Memory" xml:space="preserve"><value>رم و بایوس</value></data>
   <data name="Hy_Done" xml:space="preserve"><value>تمام</value></data>
   <data name="Hy_Left" xml:space="preserve"><value>باقی‌مانده</value></data>
   <data name="Live_Title" xml:space="preserve"><value>تغییرات حین اجرا</value></data>
@@ -4236,7 +4235,7 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="HelpHow_Nav_SystemInfo" xml:space="preserve"><value>مشخصات سیستم را باز کنید.|هر بخش را بخوانید: پردازنده، مادربرد، بایوس، رم، درایوها، گرافیک و ویندوز.|موقع خرید، فروش یا سرویس کامپیوتر از آن استفاده کنید تا دقیقاً ببینید داخلش چیست.</value></data>
   <data name="HelpHow_Nav_Cpu" xml:space="preserve"><value>صفحه‌ی پردازنده را باز کنید.|دما و فرکانس هر هسته را در حالت بیکار ببینید.|یک کار سنگین یا تست اجرا کنید و بالا رفتن دما و توان را ببینید.</value></data>
   <data name="HelpHow_Nav_Gpu" xml:space="preserve"><value>صفحه‌ی کارت گرافیک را باز کنید.|دما را با هات‌اسپات مقایسه کنید: فاصله‌ی زیاد یعنی خنک‌کننده یا خمیر را بررسی کنید.|بازی یا تست کارت را اجرا کنید و فرکانس، توان و سرعت فن را ببینید.</value></data>
-  <data name="HelpHow_Dashboard_Ram" xml:space="preserve"><value>صفحه‌ی رم را باز کنید.|ببینید هر ماژول ظرفیت و سرعت درست را نشان می‌دهد.|اگر سرعت کمتر از سرعت اسمی ماژول است، XMP/EXPO را در بایوس روشن کنید (تنظیم کارت، بخش رم).</value></data>
+  <data name="HelpHow_Dashboard_Ram" xml:space="preserve"><value>صفحه‌ی رم را باز کنید.|ببینید هر ماژول ظرفیت و سرعت درست را نشان می‌دهد.|اگر سرعت کمتر از سرعت اسمی ماژول است، XMP/EXPO را در بایوس روشن کنید (کادر «پروفایل رم» در همان صفحه).</value></data>
   <data name="HelpHow_Nav_Storage" xml:space="preserve"><value>درایوها را باز کنید.|سلامت و دمای هر درایو را ببینید.|از درایوی که هشدار دارد اول پشتیبان بگیرید، بعد تستش کنید یا عوضش کنید.|بعد از عوض کردن کابل SATA، از منوی کنار ساعت «کابل دیسک را عوض کردم» را بزنید.</value></data>
   <data name="HelpHow_Nav_Network" xml:space="preserve"><value>شبکه را باز کنید.|کارت شبکه‌ی در حال استفاده را پیدا کنید و ترافیک زنده‌اش را ببینید.|برای مشکل اتصال از عیب‌یاب اینترنت در ابزارهای ویندوز استفاده کنید.</value></data>
   <data name="HelpHow_Nav_Tests" xml:space="preserve"><value>برنامه‌های دیگر را ببندید.|تست‌های مورد نظر را تیک بزنید و مدت هر کدام را تعیین کنید.|شروع را بزنید؛ تست‌ها پشت‌سرهم اجرا می‌شوند و دماها زیر نظرند.|نتیجه را بخوانید و گزارش ذخیره‌شده را باز کنید.</value></data>
