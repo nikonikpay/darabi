@@ -316,7 +316,7 @@ public sealed class CheckupService
         found.AddRange(PlatformCheck.Power(power));
         try { found.AddRange(PlatformCheck.Screen(DisplayAdapters.Read(), inv.Computer?.IsPortable ?? power.HasBattery ?? true)); }
         catch (Exception e) { _log.LogWarning(e, "Checkup: reading the display adapters failed"); }
-        found.AddRange(MemoryCheck.Evaluate(inv.MemoryModules, details.Spd));
+        found.AddRange(MemoryCheck.Evaluate(inv.MemoryModules, details.Spd, inv.Computer?.IsPortable ?? power.HasBattery ?? false));
         found.AddRange(PlatformCheck.Drives(details.Drives.Where(d => d.Slot is not null).Select(d => PlatformCheck.Of(d.Name, d.Slot!))));
         foreach (var (name, errors) in CheckupTraces.PcieErrors(_engine)) found.AddRange(GpuCheck.PcieErrors(errors, name));
         try { found.AddRange(DriveCheck.Evaluate(await Task.Run(_drives.Read).ConfigureAwait(false))); }

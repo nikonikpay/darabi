@@ -114,6 +114,12 @@ public class MemoryCheckTests
         Assert.Equal(3600, x.Measures.Single(m => m.Key == "Check_M_RamXmp").Value);
     }
     [Fact] public void Xmp_on_is_good() => Assert.Contains(MemoryCheck.Evaluate([Dimm("DIMM_A2", 3600), Dimm("DIMM_B2", 3600)], [Spd(1, 3600), Spd(3, 3600)]), f => f.Code == FindingCode.RamXmpOn);
+    [Fact] public void A_laptop_is_not_told_to_turn_xmp_on()
+    {
+        var found = MemoryCheck.Evaluate([Dimm("DIMM_A2", 2666), Dimm("DIMM_B2", 2666)], [Spd(1, 3600), Spd(3, 3600)], laptop: true);
+        Assert.DoesNotContain(found, f => f.Code is FindingCode.RamXmpOff or FindingCode.RamXmpOn);
+        Assert.DoesNotContain(MemoryCheck.Evaluate([Dimm("DIMM_A2", 4800, type: 34)], [], laptop: true), f => f.Code == FindingCode.RamProfileUnread);
+    }
     [Fact] public void Ddr5_rating_is_said_to_be_unread() => Assert.Contains(MemoryCheck.Evaluate([Dimm("DIMM_A2", 4800, type: 34)], []), f => f.Code == FindingCode.RamProfileUnread);
     [Fact] public void One_module_runs_in_one_channel() => Assert.Contains(MemoryCheck.Evaluate([Dimm("DIMM_A2", 3200)], []), f => f.Code == FindingCode.RamSingleChannel);
     [Fact] public void Two_modules_in_one_channel_need_attention()

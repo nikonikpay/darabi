@@ -2987,7 +2987,7 @@ Vantage روی سیستمم اجرا می‌شه؟
   <data name="Check_RamBelowJedec" xml:space="preserve"><value>رم زیر سرعت استاندارد خودش کار می‌کند</value></data>
   <data name="Check_RamBelowJedec_Text" xml:space="preserve"><value>رم کندتر از سرعت استاندارد (JEDEC) خود ماژول‌ها کار می‌کند. ممکن است برد یا پردازنده آن سرعت را پشتیبانی نکند یا با چهار ماژول، برد سرعت را پایین آورده باشد؛ در غیر این صورت آن را در بایوس تنظیم کنید.</value></data>
   <data name="Check_RamAtJedec" xml:space="preserve"><value>رم با سرعت استاندارد کار می‌کند</value></data>
-  <data name="Check_RamAtJedec_Text" xml:space="preserve"><value>رم با سریع‌ترین سرعت استاندارد (JEDEC) ماژول‌ها کار می‌کند؛ ماژول‌ها پروفایل سریع‌تری ندارند.</value></data>
+  <data name="Check_RamAtJedec_Text" xml:space="preserve"><value>رم با سریع‌ترین سرعت استاندارد (JEDEC) ماژول‌ها کار می‌کند.</value></data>
   <data name="Check_RamProfileUnread" xml:space="preserve"><value>سرعت اسمی رم خوانده نشد</value></data>
   <data name="Check_RamProfileUnread_Text" xml:space="preserve"><value>برنامه سرعت اسمی ماژول‌های DDR5 را نمی‌خواند، پس روشن بودن XMP یا EXPO قضاوت نشد. سرعت داخل بایوس را با سرعتی که روی برچسب ماژول‌ها نوشته شده مقایسه کنید.</value></data>
   <data name="Check_RamSingleChannel" xml:space="preserve"><value>یک ماژول رم: تک‌کاناله</value></data>

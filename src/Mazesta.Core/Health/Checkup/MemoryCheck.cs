@@ -17,7 +17,8 @@ public static partial class MemoryCheck
     public static Finding? Heat(double? peakC) => peakC >= HotC
         ? new(FindingCode.RamHot, peakC >= VeryHotC ? FindingLevel.Problem : FindingLevel.Attention, HardwareKind.Memory, [M("Check_M_TempMax", peakC.Value, Celsius)]) : null;
 
-    public static IReadOnlyList<Finding> Evaluate(IReadOnlyList<MemoryModuleInfo> modules, IReadOnlyList<SpdModule> spd)
+    /// <param name="laptop">A laptop's firmware offers no XMP/EXPO switch, so it is never told that one is off, or left to be checked.</param>
+    public static IReadOnlyList<Finding> Evaluate(IReadOnlyList<MemoryModuleInfo> modules, IReadOnlyList<SpdModule> spd, bool laptop = false)
     {
         var found = new List<Finding>();
         if (modules.Count == 0) return found;
@@ -31,12 +32,13 @@ public static partial class MemoryCheck
             // A kit runs together, so the rating that counts is the slowest module's best.
             int? xmp = ddr4.All(s => s.Xmp.Count > 0) ? ddr4.Min(s => s.Xmp.Max(p => p.SpeedMts)) : null;
             int jedec = ddr4.Min(s => s.Jedec.Max(p => p.SpeedMts));
-            if (xmp is { } x && now < x - 2) Add(FindingCode.RamXmpOff, FindingLevel.Attention, [M("Check_M_RamNow", now, MTs), M("Check_M_RamXmp", x, MTs)]);
+            if (laptop && now < xmp - 2) xmp = null;   // judged against the standard speed instead
+            if(xmp is { } x && now < x - 2) Add(FindingCode.RamXmpOff, FindingLevel.Attention, [M("Check_M_RamNow", now, MTs), M("Check_M_RamXmp", x, MTs)]);
             else if (xmp is { } y) Add(FindingCode.RamXmpOn, FindingLevel.Good, [M("Check_M_RamNow", now, MTs), M("Check_M_RamXmp", y, MTs)]);
             else if (now < jedec - 2) Add(FindingCode.RamBelowJedec, FindingLevel.Note, [M("Check_M_RamNow", now, MTs), M("Check_M_RamJedec", jedec, MTs)]);
             else Add(FindingCode.RamAtJedec, FindingLevel.Good, [M("Check_M_RamNow", now, MTs), M("Check_M_RamJedec", jedec, MTs)]);
         }
-        else if (running is { } r2 && modules.Any(m => m.SmbiosType == 34)) Add(FindingCode.RamProfileUnread, FindingLevel.Note, [M("Check_M_RamNow", r2, MTs)]);
+        else if (!laptop && running is { } r2 &&modules.Any(m => m.SmbiosType == 34)) Add(FindingCode.RamProfileUnread, FindingLevel.Note, [M("Check_M_RamNow", r2, MTs)]);
 
         // Soldered LPDDR is wired by the maker and reports its own way; channels are judged for socketed DDR3/4/5 only.
         var socketed = modules.Where(m => m.SmbiosType is 24 or 26 or 34).ToList();

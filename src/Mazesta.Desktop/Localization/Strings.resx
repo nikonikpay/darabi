@@ -2987,7 +2987,7 @@ Next: repeat with another cable and port; connect the two computers directly; up
   <data name="Check_RamBelowJedec" xml:space="preserve"><value>Memory runs below its standard speed</value></data>
   <data name="Check_RamBelowJedec_Text" xml:space="preserve"><value>The memory runs slower than the modules' own standard (JEDEC) speed. The board or the processor may not support that speed, or with four modules the board lowered it; otherwise set it in the BIOS.</value></data>
   <data name="Check_RamAtJedec" xml:space="preserve"><value>Memory runs at its standard speed</value></data>
-  <data name="Check_RamAtJedec_Text" xml:space="preserve"><value>The memory runs at the modules' fastest standard (JEDEC) speed; they carry no faster profile.</value></data>
+  <data name="Check_RamAtJedec_Text" xml:space="preserve"><value>The memory runs at the modules' fastest standard (JEDEC) speed.</value></data>
   <data name="Check_RamProfileUnread" xml:space="preserve"><value>The memory's rated speed was not read</value></data>
   <data name="Check_RamProfileUnread_Text" xml:space="preserve"><value>The app cannot read the rated speed of DDR5 modules, so whether XMP or EXPO is on was not judged. Compare the speed in the BIOS with the one on the modules' label.</value></data>
   <data name="Check_RamSingleChannel" xml:space="preserve"><value>One memory module: single channel</value></data>
