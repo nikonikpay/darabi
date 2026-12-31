@@ -117,10 +117,14 @@ add_filter(
 function mz_is_filtered(): bool {
 	return ! empty( array_intersect( array_keys( $_GET ), array( 'm_brand', 'm_stock', 'orderby', 'min_price', 'max_price' ) ) ) || (bool) preg_grep( '/^filter_/', array_map( 'strval', array_keys( $_GET ) ) ); // phpcs:ignore WordPress.Security.NonceVerification -- names only.
 }
+/** A filtered list, and the sign-in page: open to people, not entries of a search engine. */
+function mz_not_for_search(): bool {
+	return mz_is_filtered() && ! is_singular() || 'login' === mz_view();
+}
 add_filter(
 	'rank_math/frontend/robots',
 	function ( $robots ) {
-		if ( mz_is_filtered() && ! is_singular() ) {
+		if ( mz_not_for_search() ) {
 			$robots['index']  = 'noindex';
 			$robots['follow'] = 'follow';
 		}
@@ -130,7 +134,7 @@ add_filter(
 add_filter(
 	'wp_robots',
 	function ( array $robots ): array {
-		if ( mz_is_filtered() && ! is_singular() ) {
+		if ( mz_not_for_search() ) {
 			unset( $robots['index'], $robots['nofollow'] );
 			$robots['noindex'] = true;
 			$robots['follow']  = true;

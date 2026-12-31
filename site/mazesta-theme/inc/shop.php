@@ -127,6 +127,8 @@ add_action(
 		// phpcs:enable
 	}
 );
+/* On a change of theme WooCommerce queues every picture of the site to be cut again, tens of thousands here, on the very day the site must be quick. A size that is missing is still made when first asked for. */
+add_filter( 'woocommerce_background_image_regeneration', '__return_false' );
 /* As many as before: with more on a page, the last numbers of /page/N, which search engines know, would be gone. */
 add_filter( 'loop_shop_per_page', fn(): int => 12, 99 );
 

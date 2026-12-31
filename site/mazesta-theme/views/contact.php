@@ -12,7 +12,7 @@ $mz_phones = array( array( 'تلفن شرکت', 'phone' ), array( 'فروش', 's
 ?>
 <div class="h-wrap m-page">
 	<?php mz_crumbs(); ?>
-	<header class="m-title"><h1>تماس با مازستا</h1><p>برای مشاوره‌ی خرید، پیگیری سفارش و سرویس سیستم. سریع‌ترین راه تلفن است.</p></header>
+	<header class="m-title"><h1>تماس با مازستا</h1><p>برای مشاوره‌ی خرید، پیگیری سفارش و سرویس سیستم. سریع‌ترین راه تلفن است. برای آمدن به مازستا هم وقت قبلی لازم نیست؛ در ساعت کاری هر وقت خواستید تشریف بیاورید.</p></header>
 	<div class="m-two">
 		<div class="m-card">
 			<?php foreach ( $mz_phones as $mz_row ) : ?>

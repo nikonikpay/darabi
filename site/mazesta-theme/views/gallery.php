@@ -33,7 +33,7 @@ get_header();
 <div class="h-wrap m-page">
 	<?php mz_crumbs(); ?>
 	<header class="m-title g-top">
-		<div><h1>گالری ساخته‌های مازستا</h1><p>کیس‌های سفارشی، سیستم‌های تحویل‌شده و کارهای کارگاه؛ <span class="num"><?php echo esc_html( number_format( $mz_all ) ); ?></span> عکس<?php echo $mz_ask ? ' با نام «' . esc_html( $mz_ask ) . '»' : ''; ?></p></div>
+		<div><h1>گالری ساخته‌های مازستا</h1><p>سیستم‌های رندرینگ، ورک‌استیشن، تدوین و گیمینگ مازستا (DFM Rendering) از نمای کلی تا جزئیات: طراحی داخلی، خنک‌سازی، مدیریت کابل و نورپردازی RGB؛ <span class="num"><?php echo esc_html( number_format( $mz_all ) ); ?></span> عکس<?php echo $mz_ask ? ' با نام «' . esc_html( $mz_ask ) . '»' : ''; ?></p></div>
 		<form role="search" method="get" action="<?php echo esc_url( $mz_self ); ?>"><label class="screen-reader-text" for="g-q">جستجو در عکس‌ها</label><input id="g-q" type="search" name="g_q" value="<?php echo esc_attr( $mz_ask ); ?>" placeholder="نام طرح یا سیستم"><button class="h-btn key" type="submit">بگرد</button></form>
 	</header>
 	<?php if ( count( $mz_sets ) > 1 ) : ?>
