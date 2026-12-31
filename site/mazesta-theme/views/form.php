@@ -39,7 +39,7 @@ get_header();
 		<aside class="a-side">
 			<h2>چطور پیش می‌رود</h2>
 			<ol class="m-steps"><?php foreach ( $mz_steps as $mz_step ) : ?><li><?php echo esc_html( $mz_step ); ?></li><?php endforeach; ?></ol>
-			<a class="h-btn" href="<?php echo esc_url( mz_tel( mz_opt( 'phone' ) ) ); ?>">سؤال دارید؟ <span class="num">&nbsp;<?php echo esc_html( mz_opt( 'phone' ) ); ?></span></a>
+			<a class="h-btn" href="<?php echo esc_url( mz_tel( mz_opt( 'phone' ) ) ); ?>"><span>سؤال دارید؟</span> <span class="num"><?php echo esc_html( mz_opt( 'phone' ) ); ?></span></a>
 		</aside>
 	</div>
 </div>

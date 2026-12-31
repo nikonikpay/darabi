@@ -695,10 +695,26 @@ a.c-card:hover{border-color:var(--yellow)}
 .m-steps li{counter-increment:s;display:flex;gap:14px;color:var(--paper-2)}
 .m-steps li::before{content:counter(s);flex:none;display:flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;background:var(--yellow);color:#17160f;font:800 15px/1 var(--lat)}
 .gform_wrapper .gform_fields{display:grid;grid-template-columns:repeat(12,1fr);gap:14px}
-.gform_wrapper .gfield{grid-column:1/-1;min-width:0;margin:0}
+.gform_wrapper .gfield{grid-column:1/-1;min-width:0;margin:0;padding:0;border:0}
+.gform_wrapper :is(.gfield_label,legend){display:block;margin:0 0 7px;padding:0;font-size:14px;font-weight:700}
+.gform_wrapper .gfield_required{margin-inline-start:5px;font-size:12px;font-weight:400;color:var(--paper-3)}
+.gform_wrapper .gfield_required .gfield_required{margin:0}
+.gform_wrapper .ginput_complex{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px}
+.gform_wrapper .gform-field-label--type-sub{display:block;margin-top:5px;font-size:12.5px;color:var(--paper-3)}
+.gform_wrapper :is(.gfield_description,.gform_fileupload_rules,.gform_required_legend){display:block;margin-top:5px;font-size:12.5px;line-height:1.8;color:var(--paper-3)}
+.gform_wrapper input:is([type=tel],[type=email],.ginput_amount,.ir_national_id){direction:ltr;text-align:right}
+.gform_wrapper input[type=file]{width:100%;padding:12px;border-radius:16px;border:1px dashed var(--rule-2);color:var(--paper-2)}
+.gform_wrapper :is(.gfield_checkbox,.gfield_radio){display:flex;flex-wrap:wrap;gap:8px 20px}
+.gform_wrapper .gchoice{display:flex;align-items:center;gap:8px}
+.gform_wrapper .ginput_total{border:0!important;background:none!important;padding:0!important;font-size:22px!important;font-weight:800;color:var(--accent)!important}
+.gform_wrapper .gfield_error :is(input,select,textarea){border-color:#e0563f}
+.gform_wrapper :is(.gform_submission_error,.gform_validation_errors h2){margin:0 0 14px;font-size:15px;line-height:1.8;color:#e0563f}
+.gform_wrapper :is(.gform_hidden,.hidden_label .gfield_label,.validation_message--hidden-on-empty:empty){display:none}
+.gform_wrapper .gform_ajax_spinner{width:22px;margin-inline-start:10px}
+.gform_confirmation_message{font-size:16px;line-height:2}
 .gform_wrapper .gfield--width-half{grid-column:span 6}
 .gform_wrapper .gfield--width-third{grid-column:span 4}
-.gform_wrapper .gfield_visibility_hidden,.gform_wrapper .gform_validation_container{position:absolute;left:-9000px}
+.gform_wrapper .gfield_visibility_hidden,.gform_wrapper .gform_validation_container{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .gform_wrapper .gfield_validation_message{color:#e0563f;font-size:13px;background:none;border:0;padding:4px 0}
 .gform_wrapper .gform_footer{margin-top:18px}
 
@@ -855,6 +871,13 @@ a.c-card:hover{border-color:var(--yellow)}
 @media(max-width:900px){.c-proof{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:560px){.c-box{padding:16px}.c-box dl div{grid-template-columns:96px minmax(0,1fr)}}
 @media(max-width:640px){.c-cards .c-card:last-child:nth-child(odd){grid-column:1/-1}.c-part>.h-seg{flex-wrap:nowrap}.c-part>.h-seg button{white-space:nowrap}}
+.num{white-space:nowrap}
+.m-line:not(:has(+.m-line)){border-bottom:0}
+@media(max-width:760px){.a-list .h-post:first-child:nth-last-child(n+4){align-items:stretch}}
+.a-side .h-btn{gap:7px}
+.gform_wrapper textarea{height:130px;min-height:90px}
+.gform_wrapper .gform_heading,.gform_wrapper .gform_required_legend{margin-bottom:14px}
+input::file-selector-button{margin-inline-end:12px;padding:8px 16px;border:1px solid var(--rule-2);border-radius:999px;background:var(--ink-3);color:var(--paper);font:600 13px/1.4 inherit;font-family:inherit;cursor:pointer}
 
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}

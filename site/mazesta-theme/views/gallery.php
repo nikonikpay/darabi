@@ -12,7 +12,7 @@ global $wpdb;
 $mz_ask  = isset( $_GET['g_q'] ) && is_string( $_GET['g_q'] ) ? mb_substr( sanitize_text_field( wp_unslash( $_GET['g_q'] ) ), 0, 60 ) : '';
 $mz_page = max( 1, absint( $_GET['g_page'] ?? 1 ) );
 // phpcs:enable
-$mz_per  = 28;
+$mz_per  = 24; // With the four large ones below: 36 places, whole rows of 6, 4 and 2.
 $mz_rows = array();
 $mz_all  = 0;
 $mz_sets = array();
@@ -47,7 +47,7 @@ get_header();
 		<div class="g-wall">
 			<?php
 			foreach ( $mz_rows as $mz_n => $mz_row ) :
-				$mz_big  = in_array( $mz_n % 14, array( 0, 8 ), true );
+				$mz_big  = in_array( $mz_n, array( 0, 5, 12, 19 ), true );
 				$mz_name = str_starts_with( $mz_row->title, 'http' ) ? '' : $mz_row->title;
 				$mz_src  = $mz_big || ! $mz_row->thumb_url ? $mz_row->image_url : $mz_row->thumb_url;
 				?>

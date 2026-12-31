@@ -156,3 +156,42 @@ function mz_toc( string $html ): array {
 	);
 	return array( $html, $list );
 }
+
+/** A Gregorian day as the shop's readers know it: "10 آذر 1405". */
+function mz_jalali( int $year, int $month, int $day ): string {
+	$names = array( 'فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور', 'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند' );
+	$leap  = $month > 2 ? $year + 1 : $year;
+	$days  = 355666 + 365 * $year + intdiv( $leap + 3, 4 ) - intdiv( $leap + 99, 100 ) + intdiv( $leap + 399, 400 ) + $day + array( 0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334 )[ $month - 1 ];
+	$to    = -1595 + 33 * intdiv( $days, 12053 );
+	$days %= 12053;
+	$to   += 4 * intdiv( $days, 1461 );
+	$days %= 1461;
+	if ( $days > 365 ) {
+		$to  += intdiv( $days - 1, 365 );
+		$days = ( $days - 1 ) % 365;
+	}
+	$first = $days < 186;
+	return ( 1 + ( $first ? $days % 31 : ( $days - 186 ) % 30 ) ) . ' ' . $names[ $first ? intdiv( $days, 31 ) : 6 + intdiv( $days - 186, 30 ) ] . ' ' . $to;
+}
+
+// What a reader sees is Persian, as on the previous theme; the machine's own date (a named format) stays as it is.
+add_filter( 'get_the_date', fn( $text, $format, $post ) => '' === $format && $post ? mz_jalali( ...array_map( 'intval', explode( '-', substr( $post->post_date, 0, 10 ) ) ) ) : $text, 20, 3 );
+add_filter( 'get_comment_date', fn( $text, $format, $comment ) => '' === $format && $comment ? mz_jalali( ...array_map( 'intval', explode( '-', substr( $comment->comment_date, 0, 10 ) ) ) ) : $text, 20, 3 );
+
+// The words on the page only: the path in Rank Math's schema stays as search engines already know it.
+add_filter( 'rank_math/frontend/breadcrumb/html', fn( $html ) => str_replace( array( '>Home<', '>Shop<', '>Results for ', '>404 Error: page not found<' ), array( '>خانه<', '>فروشگاه<', '>جستجوی ', '>صفحه پیدا نشد<' ), $html ) );
+
+// Forms wear the theme's own clothes: neither Gravity Forms' stylesheet nor the old theme's form style on top of it.
+add_filter( 'gform_disable_css', '__return_true' );
+add_filter( 'gform_disable_form_theme_css', '__return_true' );
+add_action(
+	'wp_print_styles',
+	function (): void {
+		foreach ( wp_styles()->queue as $handle ) {
+			if ( str_contains( (string) ( wp_styles()->registered[ $handle ]->src ?? '' ), '/mazesta-form-style/' ) ) {
+				wp_dequeue_style( $handle );
+			}
+		}
+	},
+	100
+);
