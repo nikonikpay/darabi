@@ -44,6 +44,7 @@ echo '<div class="mzc-panel"><header><h3>پیامک (ورود مشتری به پ
     . '<label>الگو: کاوه‌نگار template / ملی‌پیامک bodyId (اختیاری)<input type="text" name="template" dir="ltr" value="' . esc_attr($sms['template']) . '"><small>اگر پر شود کد از راه الگو (سرویس اشتراکی) فرستاده می‌شود؛ وگرنه پیامک ساده با متن زیر.</small></label>'
     . '<label>شمارهٔ خط ارسال‌کننده (اختیاری)<input type="text" name="sender" dir="ltr" value="' . esc_attr($sms['sender']) . '"></label>'
     . '<label class="wide">متن پیامک<input type="text" name="text" value="' . esc_attr($sms['text']) . '" maxlength="300"><small>{code} با کد جایگزین می‌شود.</small></label>'
+    . '<label class="wide"><span><input type="checkbox" name="login" value="1"' . checked(empty($sms['no_login']), true, false) . '> ورود به حساب سایت با کد پیامکی (در قالب مازستا؛ مدیران و کارکنان همیشه فقط با رمز)</span></label>'
     . '<label class="wide">نشانی درگاه (حالت «نشانی وب»)<input type="url" name="url" dir="ltr" value="' . esc_attr($sms['url']) . '" placeholder="https://…?to={mobile}&text={message}"><small>جانگهدارها: {mobile} {message} {code}. باید https باشد.</small></label>'
     . '<label>روش<select name="method"><option value="GET"' . selected($sms['method'], 'GET', false) . '>GET</option><option value="POST"' . selected($sms['method'], 'POST', false) . '>POST</option></select></label>'
     . '<label class="wide">بدنهٔ درخواست (فقط POST؛ اگر با { شروع شود JSON است)<textarea name="body" dir="ltr" rows="2">' . esc_textarea($sms['body']) . '</textarea></label></div>'

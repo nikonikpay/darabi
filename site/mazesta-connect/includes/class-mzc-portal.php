@@ -121,23 +121,37 @@ final class MZC_Portal
         $cid = self::customer_of((string) $req->get_header('x_mzc_token'));
         if (!$cid) { return self::fail('نشست شما تمام شده؛ دوباره وارد شوید.', 401); }
         $p = $req->get_json_params(); $p = is_array($p) ? $p : array();
-        $kind = isset($p['kind']) && $p['kind'] === 'build' ? 'build' : 'job'; $no = isset($p['number']) && is_scalar($p['number']) ? trim(MZC_Crm::digits((string) $p['number'])) : '';
-        $db = MZC_Crm_Db::db(); if (!$db || $no === '') { return self::fail('شماره را بنویسید.'); }
+        $names = array_filter(isset($p['items']) && is_array($p['items']) ? $p['items'] : array(), 'is_string');
+        $r = self::soft_save($cid, isset($p['kind']) && is_string($p['kind']) ? $p['kind'] : '', isset($p['number']) && is_scalar($p['number']) ? (string) $p['number'] : '', $names, isset($p['note']) && is_string($p['note']) ? $p['note'] : '', $st);
+        return is_string($r) ? self::fail($r, $st) : self::ok(array('ok' => true, 'software' => $r));
+    }
+
+    /** Writes the programs on one of the customer's own open records; what is kept now, or what is wrong ($st: its HTTP status). Shared by the portal and the site's account page. */
+    public static function soft_save($cid, $kind, $no, $names, $note, &$st = 400)
+    {
+        $st = 400; $kind = $kind === 'build' ? 'build' : 'job'; $no = trim(MZC_Crm::digits($no));
+        $db = MZC_Crm_Db::db(); if (!$db || !$cid || $no === '') { return 'شماره را بنویسید.'; }
         $tb = MZC_Crm_Db::t($kind === 'build' ? 'builds' : 'jobs');
         // only among this customer's own records: a number of somebody else's is "not found", the same as a wrong number
         $rec = $db->get_row($db->prepare("SELECT id, status, soft FROM `$tb` WHERE customer_id = %d AND (invoice_no = %s OR service_no = %s OR service_no = %s) ORDER BY id DESC LIMIT 1", $cid, $no, $no, ctype_digit($no) ? 'R-' . $no : $no), ARRAY_A);
-        if (!$rec) { return self::fail('پرونده‌ای با این شماره برای شما پیدا نشد.', 404); }
-        if (!self::soft_open($kind, $rec['status'])) { return self::fail('این پرونده بسته شده است؛ برای تغییر با فروشگاه تماس بگیرید.', 409); }
+        if (!$rec) { $st = 404; return 'پرونده‌ای با این شماره برای شما پیدا نشد.'; }
+        if (!self::soft_open($kind, $rec['status'])) { $st = 409; return 'این پرونده بسته شده است؛ برای تغییر با فروشگاه تماس بگیرید.'; }
         $done = array(); foreach (MZC_Crm::soft_out($rec['soft'])['items'] as $x) { $done[mb_strtolower($x['name'])] = $x['done']; }
-        $rows = array(); foreach (isset($p['items']) && is_array($p['items']) ? $p['items'] : array() as $n) { if (is_string($n)) { $rows[] = array('name' => $n, 'done' => !empty($done[mb_strtolower(trim($n))])); } }
-        $db->update($tb, array('soft' => MZC_Crm::soft_in($rows, isset($p['note']) && is_string($p['note']) ? $p['note'] : '', $rec['soft'], gmdate('Y-m-d H:i:s')), 'updated' => self::now()), array('id' => (int) $rec['id']));
-        return self::ok(array('ok' => true, 'software' => MZC_Crm::soft_out($db->get_var($db->prepare("SELECT soft FROM `$tb` WHERE id = %d", (int) $rec['id'])))));
+        $rows = array(); foreach ($names as $n) { $rows[] = array('name' => $n, 'done' => !empty($done[mb_strtolower(trim($n))])); }
+        $db->update($tb, array('soft' => MZC_Crm::soft_in($rows, $note, $rec['soft'], gmdate('Y-m-d H:i:s')), 'updated' => self::now()), array('id' => (int) $rec['id']));
+        return MZC_Crm::soft_out($db->get_var($db->prepare("SELECT soft FROM `$tb` WHERE id = %d", (int) $rec['id'])));
     }
 
     public static function rest_me($req)
     {
         $cid = self::customer_of((string) $req->get_header('x_mzc_token'));
         if (!$cid) { return self::fail('نشست شما تمام شده؛ دوباره وارد شوید.', 401); }
+        return self::ok(self::data($cid));
+    }
+
+    /** Everything the customer may see of their own records: no buy prices, no internal notes. The portal's answer and the site's account page. */
+    public static function data($cid)
+    {
         $c = MZC_Crm::customer($cid);
         list($builds, $jobs) = MZC_Crm::history($cid);
         $public = !empty(Mazesta_Connect::config()['publicLinks']);
@@ -165,7 +179,7 @@ final class MZC_Portal
                 'diagnosis' => isset($j['diagnosis']) ? (string) $j['diagnosis'] : '', 'hands' => self::hands($j['hands_out']),
                 'report_pre' => $link(isset($j['report_pre']) ? $j['report_pre'] : ''), 'compare' => !empty($j['report_pre']) && $j['report_id'] ? MZC_Crm::compare($j['report_pre'], $j['report_id']) : array());
         }
-        return self::ok(array('name' => $c['name'], 'mobile' => (string) $c['mobile'], 'statuses' => MZC_Crm::$statuses, 'builds' => $outB, 'jobs' => $outJ, 'invoices' => MZC_Acc::portal_invoices($cid), 'payments' => ($pay = MZC_Acc::portal_payments($cid))['rows'], 'balance' => $pay['balance'], 'catalog' => MZC_Crm::software_catalog()));
+        return array('name' => $c['name'], 'mobile' => (string) $c['mobile'], 'statuses' => MZC_Crm::$statuses, 'builds' => $outB, 'jobs' => $outJ, 'invoices' => MZC_Acc::portal_invoices($cid), 'payments' => ($pay = MZC_Acc::portal_payments($cid))['rows'], 'balance' => $pay['balance'], 'catalog' => MZC_Crm::software_catalog());
     }
 
     /** The hands-on checks for the customer: each part with its verdict before and after the service ('' where it was not checked). */
@@ -180,12 +194,12 @@ final class MZC_Portal
     public static function photo()
     {
         if (empty($_GET['mzc_portal_photo'])) { return; }
-        $cid = self::customer_of(isset($_SERVER['HTTP_X_MZC_TOKEN']) ? (string) $_SERVER['HTTP_X_MZC_TOKEN'] : '');
+        $cid = isset($_SERVER['HTTP_X_MZC_TOKEN']) ? self::customer_of((string) $_SERVER['HTTP_X_MZC_TOKEN']) : MZC_Login::customer_id();   // the portal's token, or the site's own sign-in
         $p = $cid ? MZC_Crm::photo_row((int) $_GET['mzc_portal_photo']) : null;
         if ($p) {
             $db = MZC_Crm_Db::db();
             $owner = (int) $db->get_var($db->prepare('SELECT customer_id FROM `' . MZC_Crm_Db::t($p['entity'] === 'job' ? 'jobs' : 'builds') . '` WHERE id = %d', (int) $p['entity_id']));
-            if ($owner === $cid) { MZC_Crm::send_photo($p); }
+            if ($owner === $cid) { header('Cross-Origin-Resource-Policy: same-origin'); MZC_Crm::send_photo($p); }
         }
         status_header(404); exit;
     }

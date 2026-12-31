@@ -77,7 +77,7 @@ final class MZC_Sms
             $driver = in_array($p('driver', 12), array('kavenegar', 'melipayamak', 'url'), true) ? $p('driver', 12) : '';
             $text = isset($_POST['text']) ? mb_substr(trim(sanitize_textarea_field(wp_unslash($_POST['text']))), 0, 300) : '';
             $c['sms'] = array('driver' => $driver, 'key' => $key !== '' ? MZC_Crm_Db::seal($key) : (isset($old['key']) ? $old['key'] : ''), 'user' => $p('user', 60), 'sender' => $p('sender', 30), 'template' => $p('template', 60),
-                'url' => esc_url_raw($p('url', 500)), 'method' => $p('method', 4) === 'POST' ? 'POST' : 'GET', 'body' => isset($_POST['body']) ? mb_substr(trim((string) wp_unslash($_POST['body'])), 0, 1000) : '', 'text' => $text !== '' ? $text : 'کد ورود شما: {code}');
+                'url' => esc_url_raw($p('url', 500)), 'method' => $p('method', 4) === 'POST' ? 'POST' : 'GET', 'body' => isset($_POST['body']) ? mb_substr(trim((string) wp_unslash($_POST['body'])), 0, 1000) : '', 'text' => $text !== '' ? $text : 'کد ورود شما: {code}', 'no_login' => empty($_POST['login']));
             Mazesta_Connect::write('config', $c);
         });
         MZC_Admin::back('mzc-settings', 'ok:تنظیمات پیامک ذخیره شد.');

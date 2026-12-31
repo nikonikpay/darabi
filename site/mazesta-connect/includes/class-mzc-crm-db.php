@@ -8,7 +8,7 @@ if (!defined('ABSPATH')) { exit; }
  */
 final class MZC_Crm_Db
 {
-    const SCHEMA = 28;
+    const SCHEMA = 29;
     private static $db = false;     // false: not tried yet; null: no connection
     private static $error = '';
     private static $cfg = null;
@@ -178,6 +178,8 @@ final class MZC_Crm_Db
         $sql[] = "CREATE TABLE IF NOT EXISTS `{$t('app_codes')}` (id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, mobile VARCHAR(11) NOT NULL, code_hash CHAR(64) NOT NULL, expires DATETIME NOT NULL, attempts TINYINT NOT NULL DEFAULT 0, created DATETIME NOT NULL, KEY mobile (mobile)) $engine";
         $sql[] = "CREATE TABLE IF NOT EXISTS `{$t('app_sessions')}` (token_hash CHAR(64) NOT NULL PRIMARY KEY, account_id BIGINT UNSIGNED NOT NULL, install CHAR(32) NOT NULL DEFAULT '', expires DATETIME NOT NULL, created DATETIME NOT NULL, KEY account_id (account_id)) $engine";
         $sql[] = "CREATE TABLE IF NOT EXISTS `{$t('account_installs')}` (install CHAR(32) NOT NULL PRIMARY KEY, account_id BIGINT UNSIGNED NOT NULL, linked DATETIME NOT NULL, KEY account_id (account_id)) $engine";
+        // schema 29: the codes of signing in to the site (MZC_Login): the challenge is the browser's, attempts 99 means used
+        $sql[] = "CREATE TABLE IF NOT EXISTS `{$t('login_codes')}` (challenge CHAR(32) NOT NULL PRIMARY KEY, mobile VARCHAR(11) NOT NULL, code_hash CHAR(64) NOT NULL, expires DATETIME NOT NULL, attempts TINYINT NOT NULL DEFAULT 0, created DATETIME NOT NULL, KEY mobile (mobile, created)) $engine";
         // schema 17: each call to the customer about a service (why, what came of it, who called)
         $sql[] = "CREATE TABLE IF NOT EXISTS `{$t('job_calls')}` (id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, job_id BIGINT UNSIGNED NOT NULL, at DATETIME NOT NULL, reason VARCHAR(20) NOT NULL, result VARCHAR(20) NOT NULL,
             note VARCHAR(500) NULL, user_id BIGINT UNSIGNED NULL, who VARCHAR(120) NULL, KEY job_id (job_id)) $engine";
