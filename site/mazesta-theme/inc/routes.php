@@ -161,6 +161,9 @@ add_filter(
 	}
 );
 
+/* /shop-2/ was an empty page; it shows the shop, so search engines are told which address is the real one. */
+add_filter( 'rank_math/frontend/canonical', fn( $url ) => is_page( 'shop-2' ) ? mz_url( 'online-shopping' ) : $url );
+
 /* The review form of /add-review/ came with the old theme. Without it the page would show the bare shortcode. */
 add_action(
 	'init',
