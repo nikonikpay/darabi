@@ -90,7 +90,7 @@ function mz_ink_css( string $css ): string {
 
 /** The same over a text: its style attributes and its own style blocks. */
 function mz_ink( string $html ): string {
-	if ( is_feed() || is_admin() || defined( 'REST_REQUEST' ) || ! str_contains( $html, 'style' ) || mz_built( (int) get_the_ID() ) ) {
+	if ( is_feed() || is_admin() || defined( 'REST_REQUEST' ) || ! str_contains( $html, 'style' ) || mz_sheet() ) {
 		return $html;
 	}
 	$html = preg_replace_callback( '/(\sstyle=)(["\'])(.*?)\2/is', fn( array $m ): string => $m[1] . $m[2] . mz_ink_css( $m[3] ) . $m[2], $html ) ?? $html;

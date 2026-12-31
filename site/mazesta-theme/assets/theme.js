@@ -51,6 +51,28 @@
       b.setAttribute('aria-expanded', String(!open));
     });
   });
+  /* a table wider than the text scrolls in its own box */
+  all('.m-prose table').forEach(function (t) {
+    if (t.closest('.table-scroll,.wp-block-table')) return;
+    var box = document.createElement('div');
+    box.className = 'table-scroll';
+    box.tabIndex = 0;
+    t.replaceWith(box);
+    box.append(t);
+  });
+  /* items that did not fit leave the tab order; a list near the edge moves in */
+  var nav = one('.h-nav ul');
+  if (nav) {
+    new ResizeObserver(function () {
+      var items = [].slice.call(nav.children);
+      items.forEach(function (li) { li.inert = li.offsetTop > items[0].offsetTop; });
+      all('.h-drop', nav).forEach(function (d) {
+        d.style.removeProperty('--shift');
+        var over = 12 - d.getBoundingClientRect().left;
+        if (over > 0) d.style.setProperty('--shift', -over + 'px');
+      });
+    }).observe(nav);
+  }
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') tops.forEach(function (o) { o.setAttribute('aria-expanded', 'false'); }); });
   document.addEventListener('click', function (e) { if (!e.target.closest('.h-nav')) tops.forEach(function (o) { o.setAttribute('aria-expanded', 'false'); }); });
 

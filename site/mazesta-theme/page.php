@@ -1,12 +1,11 @@
 <?php
 /**
- * Any page. One that is still built with a page builder is shown as it was made, on a light plate, with its own styles.
+ * Any page. One that was made with a page builder is drawn from the plain text WordPress keeps of it (see mz_plain()).
  *
  * @package mazesta
  */
 
 defined( 'ABSPATH' ) || exit;
-$mz_built = ! mz_owns();
 $mz_class = 'h-wrap m-page';
 if ( function_exists( 'is_cart' ) ) {
 	$mz_class .= is_cart() ? ' m-cart' : '';
@@ -33,9 +32,7 @@ while ( have_posts() ) :
 		} elseif ( ! str_contains( $mz_body, '<h1' ) ) {
 			echo '<header class="m-title"><h1>' . esc_html( $mz_step ? $mz_step : get_the_title() ) . '</h1></header>';
 		}
-		if ( $mz_built ) {
-			echo '<div class="m-legacy" data-theme="light">' . $mz_body . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the_content().
-		} elseif ( mz_is_shop_page() ) {
+		if ( mz_is_shop_page() ) {
 			echo $mz_body; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the_content().
 		} else {
 			echo '<div class="m-prose">' . $mz_body . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the_content().

@@ -327,12 +327,13 @@ body.admin-bar .h-header{top:32px}
 a.on,.here{color:var(--paper)}
 
 /* the header's lists */
-.h-nav ul{display:flex;align-items:center}
-.h-nav li{position:relative}
+/* what does not fit goes to a second row nobody sees (theme.js takes it out of the tab order); all of it is in the menu button's list */
+.h-nav ul{display:flex;flex-wrap:wrap;height:64px;overflow:clip}
 .h-nav li>a,.h-nav li>button{display:block;padding:21px 11px;font-size:13.5px;line-height:22px;font-weight:600;color:var(--paper-2);white-space:nowrap;transition:color .2s}
+.h-nav li>:first-child:focus-visible{outline-offset:-5px}
 .h-nav li>a:hover,.h-nav li:hover>button,.h-nav button[aria-expanded="true"]{color:var(--paper)}
 .h-nav li.has>:first-child::after{content:"";display:inline-block;width:6px;height:6px;margin-inline-start:7px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:translateY(-3px) rotate(45deg)}
-.h-drop{position:absolute;top:calc(100% - 6px);inset-inline-start:0;display:grid;grid-auto-flow:column;grid-template-rows:repeat(12,auto);min-width:220px;padding:12px;border-radius:20px;background:var(--ink-2);border:1px solid var(--rule-2);box-shadow:var(--lift);opacity:0;visibility:hidden;transform:translateY(6px);transition:opacity .18s,transform .25s var(--ease),visibility .18s}
+.h-drop{position:absolute;top:calc(100% - 6px);margin-inline-start:var(--shift,0);display:grid;grid-auto-flow:column;grid-template-rows:repeat(12,auto);min-width:220px;padding:12px;border-radius:20px;background:var(--ink-2);border:1px solid var(--rule-2);box-shadow:var(--lift);opacity:0;visibility:hidden;transform:translateY(6px);transition:opacity .18s,transform .25s var(--ease),visibility .18s}
 .h-nav li:hover .h-drop,.h-nav button[aria-expanded="true"]+.h-drop{opacity:1;visibility:visible;transform:none}
 .h-drop a{padding:6px 12px;border-radius:12px;font-size:13px;font-weight:600;line-height:1.8;white-space:nowrap}
 .h-drop a.deep{font-weight:400;color:var(--paper-2);padding-inline-start:22px}
@@ -385,7 +386,7 @@ a.on,.here{color:var(--paper)}
 .m-search select{flex:none!important;width:auto!important}
 
 /* fields: one look, for the theme's, WooCommerce's and Gravity Forms' */
-:where(.m-page,.h-dlg,.m-legacy .gform_wrapper) :is(input:not([type=checkbox],[type=radio],[type=submit],[type=button],[type=hidden],[type=file],[type=image]),select,textarea){width:100%;min-height:48px;padding:10px 18px;border-radius:16px;border:1px solid var(--rule-2);background:var(--ink-2);color:var(--paper);font:400 15px/1.7 var(--fa);transition:border-color .16s}
+:where(.m-page,.h-dlg) :is(input:not([type=checkbox],[type=radio],[type=submit],[type=button],[type=hidden],[type=file],[type=image]),select,textarea){width:100%;min-height:48px;padding:10px 18px;border-radius:16px;border:1px solid var(--rule-2);background:var(--ink-2);color:var(--paper);font:400 15px/1.7 var(--fa);transition:border-color .16s}
 .m-page textarea{min-height:130px}
 .m-page select{appearance:none;padding-inline-end:38px;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-size:5.5px 5.5px;background-position:left 15px center,left 20px center;background-repeat:no-repeat}
 .m-page :is(input,select,textarea):focus{border-color:var(--accent);outline:2px solid var(--accent);outline-offset:-1px}
@@ -422,10 +423,17 @@ a.on,.here{color:var(--paper)}
 .m-prose pre{overflow:auto;direction:ltr;text-align:left;padding:16px;border-radius:16px;background:var(--ink-2)}
 .m-prose table,.shop_table{width:100%;border-collapse:collapse;font-size:14px}
 .m-prose :is(td,th),.shop_table :is(td,th){padding:11px 12px;border-bottom:1px solid var(--rule);text-align:start;vertical-align:middle}
-.m-prose .table-scroll{overflow-x:auto}
+.m-prose :is(.table-scroll,.wp-block-table){overflow-x:auto}
 .m-prose .aligncenter{margin-inline:auto}
-/* a page still built with a page builder: its texts were coloured for a white page, so it stands on one */
-.m-legacy{margin-top:14px;padding:clamp(0px,1.6vw,20px);border-radius:26px;background:var(--ink-2);color:var(--paper);overflow:clip}
+/* text coloured for the old white page by WordPress's own colour classes */
+.m-prose :is(.has-black-color,.has-white-color):is(:not(.has-background),[style*="--ink"]){color:inherit!important}
+.m-prose svg:not([width]){width:1.3em;height:1.3em}
+/* pictures that stood side by side in a page builder */
+.m-prose .m-shots{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.m-prose .m-shots img{height:auto;max-width:min(100%,560px)}
+.m-prose a.h-btn{margin-block:4px}
+/* buttons the old pages coloured by hand */
+.m-prose a[style*="background"]{background:var(--yellow)!important;color:#17160f!important;border-radius:999px!important;text-decoration:none!important}
 
 /* articles */
 .a-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:34px;align-items:center;margin-bottom:34px}
@@ -741,15 +749,21 @@ a.c-card:hover{border-color:var(--yellow)}
 .m-view img{grid-column:2}
 .m-view .next{grid-column:3}
 
+/* how buying goes */
+.m-buy{counter-reset:s;display:grid;gap:12px}
+.m-buy li{counter-increment:s;display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:30px;align-items:center;padding:20px 26px;border-radius:26px;background:var(--ink-2);border:1px solid var(--rule)}
+.m-buy img{width:100%;height:auto}
+.m-buy h2{display:flex;align-items:baseline;gap:12px;font-size:20px;font-weight:900;line-height:1.6}
+.m-buy h2::before{content:counter(s);flex:none;font:800 30px/1 var(--lat);color:var(--accent)}
+.m-buy p{color:var(--paper-2);max-width:68ch;margin-top:4px}
+.m-card h2{font-size:19px;font-weight:900;margin-bottom:6px}
+@media (max-width:640px){.m-buy li{grid-template-columns:minmax(0,1fr);gap:10px;padding:18px}.m-buy img{max-width:240px}}
+
 /* links */
 .k-list{max-width:520px;margin-inline:auto;display:flex;flex-direction:column;gap:10px;text-align:center}
 .k-list .h-btn{min-height:56px;font-size:15px}
 
-@media (max-width:1440px){
-  .h-nav>ul>li:nth-child(n+7){display:none} /* the rest is in the menu button's list */
-}
 @media (max-width:1240px){
-  .h-nav>ul>li:nth-child(n+6){display:none}
   .h-nav li>a,.h-nav li>button{padding-inline:8px;font-size:13px}
 }
 @media (max-width:1080px){
@@ -885,6 +899,21 @@ input::file-selector-button{margin-inline-end:12px;padding:8px 16px;border:1px s
 .woocommerce-cart .woocommerce>.m-hint{grid-column:1/-1;margin-bottom:0}
 .m-proforma .h-acts{margin-top:18px}.wc-proceed-to-checkout .h-btn{width:100%;justify-content:center;margin-top:8px}
 @media(max-width:760px){.m-proforma tfoot tr{display:flex;justify-content:space-between;align-items:center}.m-proforma tfoot th,.m-proforma tfoot td{border:0;padding:10px 0}}
+
+/* six pictures: two full rows, or one */
+@media (min-width:901px) and (max-width:1240px){.h-thumbs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (min-width:641px) and (max-width:900px){.h-thumbs{grid-template-columns:repeat(6,minmax(0,1fr))}}
+/* the narrowest phones: the bar at the bottom already has the account */
+@media (max-width:380px){
+  .h-header .bar{gap:8px}
+  .h-header .tools{gap:5px}
+  .h-header .account{display:none}
+  .h-logo{padding-inline:12px}
+  .h-prod .cost{padding-inline-end:4px}
+  .h-prod .cost:has(~.add),.h-prod:has(.add) .cost{padding-bottom:46px}
+}
+/* the test program page widens itself by the viewport, scroll bar included; here it is full width already */
+body #mzt{width:100%;margin-inline-start:0}
 
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}

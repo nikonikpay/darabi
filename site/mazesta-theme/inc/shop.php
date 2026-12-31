@@ -326,8 +326,7 @@ function mz_product_sections(): void {
 	}
 	echo '</nav>';
 	foreach ( $html as $key => $part ) {
-		$plate = 'description' === $key && mz_built( $product->get_id() );
-		printf( '<section class="p-part %s" id="tab-%s"%s>%s</section>', $plate ? 'm-legacy' : 'm-prose', esc_attr( $key ), $plate ? ' data-theme="light"' : '', $part[1] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- WooCommerce's and the plugins' own panels.
+		printf( '<section class="p-part m-prose" id="tab-%s">%s</section>', esc_attr( $key ), $part[1] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- WooCommerce's and the plugins' own panels.
 	}
 	echo '</div>';
 }

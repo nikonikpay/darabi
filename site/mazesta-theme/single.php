@@ -32,7 +32,7 @@ while ( have_posts() ) :
 		</header>
 		<div class="a-body<?php echo count( $mz_toc ) > 2 ? '' : ' solo'; ?>">
 			<div>
-				<div <?php echo mz_owns() ? 'class="m-prose"' : 'class="m-legacy" data-theme="light"'; ?>><?php echo $mz_body; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the_content. ?></div>
+				<div class="m-prose"><?php echo $mz_body; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the_content. ?></div>
 				<?php
 				wp_link_pages();
 				the_tags( '<div class="a-tags">', '', '</div>' );
