@@ -70,7 +70,7 @@ def bundle():
 
 
 # name of the still: (model kind, width, height)
-STILLS = {k: (k, 240, 240) for k in ("cpu", "gpu", "board", "drive", "fan", "monitor", "psu", "tablet", "chassis", "cable", "ram")}
+STILLS = {k: (k, 240, 240) for k in ("laptop", "cpu", "gpu", "board", "drive", "fan", "monitor", "psu", "tablet", "chassis", "cable", "ram")}
 STILLS["pc"] = ("pc", 640, 720)
 STILLS["tower"] = ("pc", 240, 240)
 
