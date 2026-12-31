@@ -1,423 +1,426 @@
 <!doctype html>
-<html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>مازستا · پیش‌نمایش صفحه‌ی اول</title></head><body style="margin:0">
+<html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>مازستا · پیش‌نمایش صفحه‌ی اول</title><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Vazirmatn:wght@300..900&display=swap"></head><body style="margin:0">
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Vazirmatn:wght@300..900&display=swap');
-
 /* the app's look (src/Mazesta.App/wwwroot/css/skin.css): warm ink or warm cream, soft panels, one yellow mark */
-#mzh{--ink:#141413;--ink-2:#1d1d1b;--ink-3:#282825;--ink-4:#373733;--well:#10100f;--rule:#2e2e2a;--rule-2:#45453f;--paper:#f2f0e9;--paper-2:#c0bdb3;--paper-3:#969388;
-  --yellow:#ffd400;--accent:#ffd400;--key:#f2f0e9;--key-ink:#171715;--tick:rgb(255 255 255/.2);--glass:rgb(29 29 27/.78);--lift:0 24px 60px -28px rgb(0 0 0/.9);
-  --c-cpu:#5ba8ff;--c-gpu:#b79bff;--c-ram:#35d0e0;--c-storage:#ffb84d;--c-net:#ff78b9;--c-fps:#ffd400;--stage-a:#2a2925;--stage-b:#1a1a18;
+#mzh{--ink:#141413;--ink-2:#1d1d1b;--ink-3:#282825;--ink-4:#373733;--rule:#2e2e2a;--rule-2:#45453f;--paper:#f2f0e9;--paper-2:#c0bdb3;--paper-3:#969388;
+  --yellow:#ffd400;--accent:#ffd400;--key:#f2f0e9;--key-ink:#171715;--tick:rgb(255 255 255/.2);--glass:rgb(29 29 27/.8);--lift:0 24px 60px -28px rgb(0 0 0/.9);
+  --stage-a:#33322c;--stage-b:#141413;--plate:#f6f4ee;
   --fa:"Vazirmatn","IRANSans","Segoe UI",Tahoma,sans-serif;--lat:"Archivo","Segoe UI",Arial,sans-serif;--ease:cubic-bezier(.16,1,.3,1);
   direction:rtl;text-align:start;background:var(--ink);color:var(--paper);font:400 15px/1.8 var(--fa);-webkit-font-smoothing:antialiased;color-scheme:dark;overflow-x:clip}
-#mzh[data-theme="light"]{--ink:#eae7df;--ink-2:#fcfaf4;--ink-3:#f1eee5;--ink-4:#dcd9cf;--well:#fffdf7;--rule:#d6d3ca;--rule-2:#c3bfb4;--paper:#202625;--paper-2:#454845;--paper-3:#5e625f;
-  --yellow:#ffd533;--accent:#805500;--key:#262522;--key-ink:#fbf8ef;--tick:rgb(60 50 24/.24);--glass:rgb(252 249 240/.82);--lift:0 24px 60px -30px rgb(74 60 28/.55);
-  --c-cpu:#1f64c4;--c-gpu:#6d3fc4;--c-ram:#0a7f8c;--c-storage:#b85410;--c-net:#c0307d;--c-fps:#a67800;--stage-a:#f3eee1;--stage-b:#ddd6c5;color-scheme:light}
+#mzh[data-theme="light"]{--ink:#eae7df;--ink-2:#fcfaf4;--ink-3:#f1eee5;--ink-4:#dcd9cf;--rule:#d6d3ca;--rule-2:#c3bfb4;--paper:#202625;--paper-2:#454845;--paper-3:#5e625f;
+  --yellow:#ffd533;--accent:#805500;--key:#262522;--key-ink:#fbf8ef;--tick:rgb(60 50 24/.24);--glass:rgb(252 249 240/.84);--lift:0 24px 60px -30px rgb(74 60 28/.5);
+  --stage-a:#fffdf6;--stage-b:#dcd6c6;--plate:#fff;color-scheme:light}
+html{scroll-behavior:smooth}
 #mzh *,#mzh *::before,#mzh *::after{box-sizing:border-box}
-#mzh :where(h1,h2,h3,h4,p,ul,ol,figure,form){margin:0;padding:0;font-family:var(--fa);color:inherit;letter-spacing:0}
+#mzh :where(h1,h2,h3,h4,p,ul,ol,figure,form){margin:0;padding:0;font-family:var(--fa);color:inherit;letter-spacing:0;text-transform:none}
 #mzh :where(ul,ol){list-style:none}
 #mzh :where(a){color:inherit;text-decoration:none;box-shadow:none}
 #mzh img{display:block;max-width:100%;height:auto;margin:0}
-#mzh button,#mzh input{font:inherit;color:inherit;margin:0;letter-spacing:0;text-transform:none;box-shadow:none;width:auto;height:auto;min-height:0}
+#mzh button,#mzh input{font:inherit;color:inherit;margin:0;letter-spacing:0;text-transform:none;box-shadow:none;width:auto;height:auto;min-height:0;line-height:inherit}
 #mzh button{cursor:pointer;background:none;border:0;padding:0}
 #mzh :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 #mzh [hidden]{display:none!important}
-#mzh .num{font-family:var(--lat);font-variant-numeric:tabular-nums;font-stretch:82%;direction:ltr;unicode-bidi:isolate}
-#mzh .h-wrap{width:min(1200px,100% - 32px);margin-inline:auto}
-#mzh main>section{margin-top:22px}
-#mzh main>section.h-sec{margin-top:64px}
+#mzh .num{font-family:var(--lat);font-variant-numeric:tabular-nums;font-stretch:85%;direction:ltr;unicode-bidi:isolate}
+#mzh .h-wrap{width:min(1240px,100% - 40px);margin-inline:auto}
+#mzh section[id],#mzh footer[id]{scroll-margin-top:72px}
 
 /* keys */
-#mzh .h-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border-radius:999px;border:1px solid var(--rule-2);background:var(--ink-2);font-weight:700;font-size:14px;line-height:1.3;transition:transform .16s var(--ease),background-color .16s}
+#mzh .h-btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 22px;border-radius:999px;border:1px solid var(--rule-2);background:var(--ink-2);color:var(--paper);font-weight:700;font-size:14px;line-height:1.3;white-space:nowrap;transition:transform .16s var(--ease),background-color .16s}
 #mzh .h-btn:hover{background:var(--ink-3)}
-#mzh .h-btn:active{transform:scale(.97)}
+#mzh .h-btn:active,#mzh .h-ico:active{transform:scale(.96)}
 #mzh .h-btn.key{background:var(--key);border-color:var(--key);color:var(--key-ink)}
-#mzh .h-btn.primary{background:var(--yellow);border-color:#b39000;color:#17160f;box-shadow:inset 0 1.5px 0 rgb(255 255 255/.6),inset 0 -2px 0 rgb(120 84 0/.24),0 2px 5px -2px rgb(60 44 0/.45)}
+#mzh .h-btn.primary{background:var(--yellow);border-color:#b39000;color:#17160f;box-shadow:inset 0 1.5px 0 rgb(255 255 255/.6),inset 0 -2px 0 rgb(120 84 0/.24)}
 #mzh .h-btn.primary:hover{background:#ffe14d}
+#mzh .h-ico{display:inline-flex;align-items:center;justify-content:center;flex:none;width:40px;height:40px;border-radius:999px;border:1px solid var(--rule);background:var(--ink-2);color:var(--paper);font-size:17px;line-height:1;transition:transform .16s var(--ease),background-color .16s}
+#mzh .h-ico:hover{background:var(--ink-3)}
+#mzh svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#mzh #h-theme span{width:17px;height:17px;border-radius:50%;border:2px solid currentColor;background:linear-gradient(90deg,currentColor 50%,transparent 0)}
 
-/* header: the only glass, because it floats */
+/* segmented switch */
+#mzh .h-seg{display:inline-flex;flex-wrap:wrap;gap:3px;padding:4px;border-radius:22px;background:var(--ink-3)}
+#mzh .h-seg button{min-height:36px;padding:0 15px;border-radius:999px;font-size:13px;font-weight:600;color:var(--paper-2);white-space:nowrap}
+#mzh .h-seg button[aria-selected="true"]{background:var(--key);color:var(--key-ink)}
+
+/* header: glass, because it floats */
 #mzh .h-header{position:sticky;top:0;z-index:40;background:var(--glass);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3);border-bottom:1px solid var(--rule)}
 body.admin-bar #mzh .h-header{top:32px}
-#mzh .h-bar1{display:flex;align-items:center;gap:14px;min-height:68px;width:min(1360px,100% - 32px)}#mzh .h-logo{display:inline-flex;align-items:center;flex:none;background:var(--yellow);border-radius:999px;padding:7px 16px;min-height:0}
-#mzh .h-logo img{width:74px}
-#mzh .h-nav{display:flex;align-items:center;gap:2px;flex:1;min-width:0}
-#mzh .h-nav>a,#mzh .h-dd>button{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border-radius:999px;font-size:13px;font-weight:600;color:var(--paper-2);white-space:nowrap}
-#mzh .h-nav>a:hover,#mzh .h-dd:hover>button,#mzh .h-dd.open>button{background:var(--ink-3);color:var(--paper)}
-#mzh .h-dd{position:relative}
-#mzh .h-dd i{width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin-top:-3px}
-#mzh .h-drop{position:absolute;inset-inline-start:0;top:100%;min-width:270px;max-height:70vh;overflow:auto;padding:8px;border-radius:20px;background:var(--ink-2);border:1px solid var(--rule-2);box-shadow:var(--lift);opacity:0;visibility:hidden;transform:translateY(6px);transition:opacity .16s,transform .2s var(--ease),visibility .16s}
-#mzh .h-dd:hover .h-drop,#mzh .h-dd:focus-within .h-drop,#mzh .h-dd.open .h-drop{opacity:1;visibility:visible;transform:none}
-#mzh .h-drop a{display:block;padding:8px 12px;border-radius:12px;font-size:13px;line-height:1.6}
-#mzh .h-drop a:hover{background:var(--ink-3)}
-#mzh .h-tools{display:flex;align-items:center;gap:8px;margin-inline-start:auto;flex:none}
-#mzh .h-phone{display:flex;flex-direction:column;line-height:1.3;text-align:end;margin-inline-end:6px}
-#mzh .h-phone small{font-size:11px;color:var(--paper-3)}
-#mzh .h-phone b{font-size:16px}
-#mzh .h-ico{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--ink-3);border:1px solid var(--rule)}
-#mzh .h-ico svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#mzh #h-theme span{width:16px;height:16px;border-radius:50%;border:2px solid currentColor;background:linear-gradient(90deg,currentColor 50%,transparent 50%)}
-#mzh .h-burger{display:none}
+#mzh .h-header .bar{display:flex;align-items:center;gap:18px;height:64px}
+#mzh .h-logo{display:inline-flex;align-items:center;flex:none;background:var(--yellow);border-radius:999px;padding:7px 16px;min-height:0}
+#mzh .h-logo img{width:70px;min-height:0;margin:0}
+#mzh .h-nav{position:relative;display:flex;flex:1;min-width:0}
+#mzh .h-nav a{padding:8px 13px;font-size:13.5px;font-weight:600;color:var(--paper-2);white-space:nowrap;transition:color .2s}
+#mzh .h-nav a.here{color:var(--paper)}
+#mzh .h-nav .mark{position:absolute;bottom:0;left:0;height:3px;width:0;border-radius:3px;background:var(--yellow);transition:transform .4s var(--ease),width .4s var(--ease)}
+#mzh .h-header .tools{display:flex;align-items:center;gap:7px;margin-inline-start:auto}
+#mzh .h-header .quote{min-height:40px}
 
-/* opening: the words, then the two counters as readouts */
-#mzh .h-intro{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:32px;align-items:end;padding-top:34px}
-#mzh .h-kicker{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--paper-3)}
-#mzh .h-kicker::before{content:"";width:18px;height:3px;background:var(--yellow);border-radius:2px}
-#mzh h1{font-size:clamp(26px,3.6vw,44px);font-weight:800;line-height:1.45;margin:8px 0 10px}
-#mzh .h-intro p{color:var(--paper-2);font-size:16px}
-#mzh .h-cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
-#mzh .h-search{display:flex;gap:6px;margin-top:18px;max-width:520px;background:var(--well);border:1px solid var(--rule-2);border-radius:999px;padding:4px}
-#mzh .h-search input{flex:1;min-width:0;background:none;border:0;padding:6px 16px;outline:0}
-#mzh .h-search:focus-within{border-color:var(--accent)}
-#mzh .h-search button{padding:6px 18px;border-radius:999px;background:var(--ink-4);font-weight:600;font-size:13px}
-#mzh .h-counts{display:grid;gap:10px}
-#mzh .h-count{background:var(--ink-2);border:1px solid var(--rule);border-radius:22px;padding:14px 20px;display:grid;grid-template-columns:auto 1fr;align-items:baseline;column-gap:10px}
-#mzh .h-count small{color:var(--paper-3);font-size:12px;grid-column:1/-1}
-#mzh .h-count b{font-size:46px;font-weight:400;line-height:1.1}
-#mzh .h-count span{color:var(--paper-2);font-size:13px}
+/* ---- the finder: the first screen ---- */
+#mzh .h-finder{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.92fr);grid-template-areas:"panel stage" "trust trust";column-gap:28px;row-gap:14px;padding-top:22px}
+#mzh .h-finder .panel{grid-area:panel;display:flex;flex-direction:column;align-items:flex-start;gap:12px;min-width:0}
+#mzh .h-finder h1{font-size:clamp(25px,2.7vw,37px);font-weight:900;line-height:1.35;text-wrap:balance}
+#mzh .h-finder .lead{color:var(--paper-2);max-width:60ch;font-size:14px}
+#mzh .h-apps{display:flex;flex-wrap:wrap;gap:6px}
+#mzh .h-apps button{direction:ltr;unicode-bidi:isolate;min-height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--rule-2);font:600 13px/1 var(--lat);white-space:nowrap;transition:background-color .16s,border-color .16s}
+#mzh .h-apps button[aria-pressed="true"]{background:var(--yellow);border-color:var(--yellow);color:#17160f}
+#mzh .h-cfgbox{width:100%;min-height:262px;view-transition-name:mzh-cfgs}
+#mzh .h-cfgs{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+#mzh .h-cfg{display:flex;align-items:stretch;width:100%;border-radius:18px;border:1px solid var(--rule);background:var(--ink-2);transition:border-color .2s,background-color .2s}
+#mzh .h-cfg.on{border-color:var(--yellow);background:var(--ink-3)}
+#mzh .h-cfg .pick{display:grid;grid-template-columns:72px minmax(84px,auto) minmax(0,1fr);align-items:center;gap:10px;flex:1;min-width:0;min-height:64px;padding:8px 16px;text-align:start}
+#mzh .h-cfg .lvl{font-size:12.5px;font-weight:700;color:var(--paper-3)}
+#mzh .h-cfg.on .lvl{color:var(--accent)}
+#mzh .h-cfg b{font-size:15.5px;font-weight:800;text-align:right}
+#mzh .h-cfg .spec{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;direction:ltr}
+#mzh .h-cfg .spec i{font-style:normal;font-size:11.5px;line-height:1.5;padding:2px 8px;border-radius:999px;background:var(--ink-4);white-space:nowrap}
+#mzh .h-cfg .more{display:flex;align-items:center;padding:0 14px;font-size:12px;font-weight:700;color:var(--paper-2);border-inline-start:1px solid var(--rule)}
+#mzh .h-cfg .more:hover{color:var(--accent)}
+#mzh .h-custom{font-size:13px;font-weight:700;color:var(--paper-2);padding:4px 2px;border-bottom:1px dashed var(--rule-2)}
+#mzh .h-gametext{color:var(--paper-2);margin-bottom:6px}
+#mzh .h-acts{display:flex;flex-wrap:wrap;gap:9px}
+#mzh .stage{grid-area:stage;position:relative;min-width:0;min-height:520px;border-radius:28px;overflow:hidden;background:radial-gradient(90% 70% at 50% 38%,var(--stage-a),var(--stage-b));border:1px solid var(--rule)}
+#mzh .stage::after{content:"";position:absolute;inset:auto 24px 12px;height:9px;background:repeating-linear-gradient(90deg,var(--tick) 0 1px,transparent 1px 9px);pointer-events:none}
+#mzh .h-model{position:absolute;inset:10px 10px 56px}
+#mzh .h-model>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#mzh .h-model .live{position:absolute;inset:0}
+#mzh .h-model>img{animation:h-land .9s var(--ease) both}
+@keyframes h-land{from{transform:translateY(16px) scale(.95)}}
+#mzh .h-pickline .h-3d{min-height:34px;padding:0 18px;border-radius:999px;background:var(--key);color:var(--key-ink);font-size:12.5px;font-weight:700}
+#mzh .h-tag{position:absolute;left:0;top:0;padding:3px 10px;border-radius:999px;background:var(--glass);border:1px solid var(--rule-2);font-size:11.5px;font-weight:600;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .4s,background-color .2s,color .2s}
+#mzh .stage.live .h-tag{opacity:1}
+#mzh .h-tag.on{background:var(--yellow);border-color:var(--yellow);color:#17160f}
+#mzh .h-pickline{position:absolute;inset:auto 16px 26px;text-align:center;font-size:12px;color:var(--paper-3)}
+#mzh .h-pickline a{display:inline-block;padding:2px 14px;border-radius:999px;background:var(--key);color:var(--key-ink);font-weight:700}
+#mzh .h-trust{grid-area:trust;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-block:1px solid var(--rule)}
+#mzh .h-trust li{display:flex;align-items:baseline;justify-content:center;flex-wrap:wrap;column-gap:9px;padding:12px 8px;text-align:center}
+#mzh .h-trust li+li{border-inline-start:1px solid var(--rule)}
+#mzh .h-trust b{font-size:19px;font-weight:900;color:var(--accent)}
+#mzh .h-trust span{font-size:12.5px;color:var(--paper-2)}
 
-/* slider and rails */
-#mzh .h-hero,#mzh .h-railwrap{position:relative;min-width:0}
-#mzh .h-slides,#mzh .h-rail{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;scroll-behavior:smooth}
-#mzh .h-slides::-webkit-scrollbar,#mzh .h-rail::-webkit-scrollbar{display:none}
-#mzh .h-slides{border-radius:28px;border:1px solid var(--rule);background:var(--well);box-shadow:var(--lift)}
-#mzh .h-slides .slide{flex:0 0 100%;scroll-snap-align:start;aspect-ratio:2.143/1;background:#141413}
-#mzh .h-slides img{width:100%;height:100%;object-fit:contain}
-#mzh .h-arrow{position:absolute;top:50%;z-index:3;width:40px;height:40px;margin-top:-20px;border-radius:50%;background:var(--glass);border:1px solid var(--rule-2);backdrop-filter:blur(10px);font:400 24px/1 var(--lat);display:grid;place-items:center;opacity:0;transition:opacity .2s}
-#mzh .h-arrow.prev{right:8px}
-#mzh .h-arrow.next{left:8px}
-#mzh .h-hero:hover .h-arrow,#mzh .h-railwrap:hover .h-arrow,#mzh .h-arrow:focus-visible{opacity:1}
-#mzh .h-dots{display:flex;justify-content:center;align-items:center;gap:6px;margin-top:12px}
-#mzh .h-dots button{width:8px;height:8px;border-radius:99px;background:var(--paper-3);transition:width .3s var(--ease),background-color .2s}
-#mzh .h-dots button[aria-current="true"]{width:28px;background:var(--yellow)}
-#mzh .h-dots .h-pause{width:26px;height:26px;background:var(--ink-3);font-size:9px;margin-inline-start:8px}
-#mzh .h-dots .h-pause[aria-pressed="true"]{background:var(--key);color:var(--key-ink)}
-#mzh .h-rail{gap:14px;scroll-snap-type:x proximity;padding:4px 2px 8px}
-#mzh .h-rail>*{flex:none;scroll-snap-align:start}
+/* ---- sections ---- */
+#mzh .h-sec{padding-top:56px}
+/* what is below the fold is laid out when it is near */
+#mzh .h-sec:not(#shop),#mzh .h-footer{content-visibility:auto;contain-intrinsic-size:auto 800px}
+#mzh .h-head{position:relative;display:flex;align-items:center;gap:14px;margin-bottom:22px;padding-bottom:12px;border-bottom:1px solid var(--rule)}
+#mzh .h-head::after{content:"";position:absolute;inset:100% 0 auto;height:8px;background:repeating-linear-gradient(270deg,var(--yellow) 0 1.5px,transparent 1.5px 9px);clip-path:inset(0 0 0 80%)}
+@keyframes h-rule{from{clip-path:inset(0 0 0 100%)}to{clip-path:inset(0 0 0 55%)}}
+@supports (animation-timeline:view()){
+  /* the ruler under a title is drawn as the title is scrolled in */
+  #mzh .h-head::after{animation:h-rule linear both;animation-timeline:view();animation-range:entry 0% cover 45%}
+}
+#mzh .h-head h2{font-size:clamp(21px,2.2vw,28px);font-weight:900;line-height:1.3}
+#mzh .h-head .h-more{margin-inline-start:auto;font-size:13px;font-weight:700;color:var(--paper-2);padding:6px 14px;border:1px solid var(--rule-2);border-radius:999px;white-space:nowrap}
+#mzh .h-head .h-more:hover{background:var(--ink-3)}
+#mzh .h-mini{font-size:16px;font-weight:800;margin:26px 0 12px}
 
-#mzh .stories .h-rail{gap:18px}
-#mzh .stories .h-rail>:first-child{margin-inline-start:auto}
-#mzh .stories .h-rail>:last-child{margin-inline-end:auto}
-#mzh .h-story{width:108px;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;line-height:1.5}
-#mzh .h-story .ring{width:92px;height:92px;border-radius:50%;padding:3px;border:2px solid var(--rule-2);transition:border-color .2s,transform .2s var(--ease)}
-#mzh .h-story:hover .ring{border-color:var(--yellow);transform:translateY(-3px)}
-#mzh .h-story img{width:100%;height:100%;border-radius:50%;object-fit:cover;background:#fff}
-#mzh .h-story b{font-size:11px;font-weight:700;color:var(--paper-3);margin-top:4px}
-#mzh .h-story small{font-size:12px;font-weight:600}
-
-/* headings carry the app's ruler */
-#mzh .h-head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:18px;padding-bottom:14px;position:relative}
-#mzh .h-head::after{content:"";position:absolute;inset-inline:0;bottom:0;height:7px;background:repeating-linear-gradient(to left,var(--tick) 0 2px,transparent 2px 8px)}
-#mzh .h-head::before{content:"";position:absolute;z-index:1;inset-inline-start:0;bottom:0;width:56px;height:7px;background:repeating-linear-gradient(to left,var(--yellow) 0 2px,transparent 2px 8px)}
-#mzh .h-head h2{font-size:clamp(20px,2.3vw,28px);font-weight:800;line-height:1.6}
-#mzh .h-head p{color:var(--paper-3);font-size:14px}
-#mzh .h-more{flex:none;font-size:13px;font-weight:600;padding:6px 14px;border-radius:999px;border:1px solid var(--rule-2);background:var(--ink-2)}
-#mzh .h-more:hover{background:var(--ink-3)}
-
-/* price tiers */
-#mzh .h-seg{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:var(--ink-4);margin-bottom:18px}
-#mzh .h-seg button{padding:7px 22px;border-radius:999px;font-size:13.5px;font-weight:600;color:var(--paper-2)}
-#mzh .h-seg button[aria-selected="true"]{background:var(--key);color:var(--key-ink)}
-#mzh .h-tiers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-#mzh .h-tier{position:relative;display:flex;flex-direction:column;background:var(--ink-2);border:1px solid var(--rule);border-radius:26px;padding:24px}
-#mzh .h-tier.hot{border-color:var(--yellow);box-shadow:0 0 0 1px var(--yellow)}
-#mzh .h-tier em{position:absolute;top:-13px;inset-inline-start:24px;background:var(--yellow);color:#17160f;font:700 12px/1 var(--fa);font-style:normal;padding:7px 12px;border-radius:999px}
-#mzh .h-tier h3{font-size:17px;font-weight:750}
-#mzh .h-tier .sub{color:var(--paper-3);font-size:13px}
-#mzh .h-tier .well{margin-top:16px;padding:12px 16px}
-#mzh .h-tier .well small{color:var(--paper-3);font-size:12px}
-#mzh .h-tier .well div{display:flex;align-items:baseline;gap:8px}
-#mzh .h-tier .well b{font-size:54px;font-weight:450;line-height:1.15}
-#mzh .h-tier .well span{font-size:13px;color:var(--paper-2)}
-#mzh .well{background:var(--well);border:1px solid var(--rule);border-radius:14px;box-shadow:inset 0 1px 2px rgb(0 0 0/.18)}
-#mzh .h-scale{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:12px}
-#mzh .h-scale i{height:10px;background:repeating-linear-gradient(to left,var(--tick) 0 2px,transparent 2px 6px)}
-#mzh .h-scale i.on{background:repeating-linear-gradient(to left,var(--c-fps) 0 2px,transparent 2px 6px)}
-#mzh .h-tier ul{margin:14px 0 20px;flex:1}
-#mzh .h-tier li{padding:9px 0;border-bottom:1px solid var(--rule);font-size:13.5px;line-height:1.7}
-#mzh .h-tier .after{text-align:center;color:var(--paper-3);font-size:12px;margin-top:8px}
-
-/* the app */
-#mzh .h-soft{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:28px;align-items:center;background:linear-gradient(180deg,var(--stage-a),var(--stage-b));border:1px solid var(--rule-2);border-radius:28px;padding:clamp(20px,3vw,38px)}
-#mzh .h-soft h2{font-size:clamp(20px,2.4vw,28px);font-weight:800;line-height:1.6;margin:8px 0 10px}
-#mzh .h-soft .text p{color:var(--paper-2);font-size:14px;line-height:2;margin-bottom:18px}
-#mzh .h-soft .plate{min-width:0;background:var(--ink-2);border:1px solid var(--rule);border-radius:22px;padding:16px;box-shadow:var(--lift)}
-#mzh .h-soft .ph{display:flex;justify-content:space-between;gap:10px;font-size:13px;margin-bottom:12px}
-#mzh .h-soft .ph span{color:var(--paper-3)}
-#mzh .h-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-#mzh .h-tile{--hue:var(--c-cpu);min-width:0;background:var(--ink-3);border-radius:16px;padding:10px 12px}
-#mzh .h-tile.c-gpu{--hue:var(--c-gpu)}#mzh .h-tile.c-ram{--hue:var(--c-ram)}#mzh .h-tile.c-storage{--hue:var(--c-storage)}#mzh .h-tile.c-net{--hue:var(--c-net)}#mzh .h-tile.c-fps{--hue:var(--c-fps)}
-#mzh .h-tile p{display:flex;justify-content:space-between;gap:6px;font-size:12.5px;font-weight:600;white-space:nowrap}
-#mzh .h-tile p .num{color:var(--hue);font-size:11.5px}
-#mzh .h-tile .well{direction:ltr;display:flex;align-items:baseline;gap:4px;padding:6px 10px;margin-top:8px;color:var(--hue)}
-#mzh .h-tile .well b{font-size:30px;font-weight:600;font-stretch:70%;line-height:1.25}
-#mzh .h-tile .well i{font:600 11px var(--lat);color:var(--paper-3)}
-#mzh .h-bar{height:10px;margin-top:8px;background:repeating-linear-gradient(to left,var(--tick) 0 2px,transparent 2px 6px);position:relative}
-#mzh .h-bar i{position:absolute;inset:0;background:var(--hue);-webkit-mask:repeating-linear-gradient(to left,#000 0 2px,transparent 2px 6px);mask:repeating-linear-gradient(to left,#000 0 2px,transparent 2px 6px);clip-path:inset(0 0 0 calc((1 - var(--p))*100%))}
-#mzh .h-tile small{display:block;margin-top:6px;font-size:11.5px;color:var(--paper-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-
-/* banners: the photos carry their own words */
-#mzh .h-banner{display:block;position:relative;border-radius:26px;overflow:hidden;border:1px solid var(--rule);background:var(--ink-2)}
-#mzh .h-banner img{width:100%;transition:transform .6s var(--ease)}
-#mzh a.h-banner:hover img{transform:scale(1.025)}
-#mzh .h-grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:14px}
-#mzh .h-grid3 .h-banner img{height:100%;object-fit:cover}
-#mzh .h-split{display:grid;grid-template-columns:minmax(0,.832fr) minmax(0,1.592fr);gap:14px}  /* the two pictures' own ratios: nothing is cropped */
-#mzh .h-split .h-banner img{height:100%;object-fit:cover}
-#mzh .h-withside{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;align-items:start}
-#mzh .h-side{display:block;align-self:center}
-#mzh .h-side img{margin-inline:auto;max-height:360px;width:auto}
-#mzh .h-gallery .h-btn{position:absolute;bottom:22px;inset-inline-start:22px}
-
-/* lab */
-#mzh .h-lab{background:var(--ink-2);border:1px solid var(--rule);border-radius:28px;padding:clamp(20px,3vw,34px)}
-#mzh .h-lab .h-kicker{direction:ltr;letter-spacing:.06em}
-#mzh .h-lab h2{font-size:clamp(20px,2.4vw,28px);font-weight:800;margin:4px 0}
-#mzh .h-lab>p{color:var(--paper-3);font-size:14px}
-#mzh .h-lab ol{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0 14px;counter-reset:s}
-#mzh .h-lab li{counter-increment:s;background:var(--ink-3);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:8px}
-#mzh .h-lab li::before{content:"مرحله " counter(s);font-size:11.5px;font-weight:700;color:var(--accent)}
-#mzh .h-lab li b{font-size:15px}
-#mzh .h-lab li span{font-size:13px;color:var(--paper-2)}
-#mzh .h-lab .chips{display:flex;flex-wrap:wrap;gap:6px}
-#mzh .h-lab .chips i{direction:ltr;unicode-bidi:isolate;font:600 12px var(--lat);font-style:normal;background:var(--well);border:1px solid var(--rule);border-radius:999px;padding:3px 10px}
-#mzh .h-lab .note a{color:var(--accent);font-weight:700}
-
-/* products, posts, videos */
-#mzh .h-prod{width:232px;display:flex;flex-direction:column;background:var(--ink-2);border:1px solid var(--rule);border-radius:22px;padding:8px;transition:border-color .2s}
-#mzh .h-prod:hover{border-color:var(--paper-3)}
-#mzh .h-prod .shot{display:grid;place-items:center;aspect-ratio:1;background:#fff;border-radius:16px;overflow:hidden}
-#mzh .h-prod .shot img{width:100%;height:100%;object-fit:contain;transition:transform .5s var(--ease)}
+/* shop */
+#mzh .h-cats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+#mzh .h-cat{display:flex;flex-direction:column;align-items:center;padding:6px 6px 10px;border-radius:22px;background:var(--ink-2);border:1px solid var(--rule);text-align:center;perspective:500px;transition:border-color .2s,transform .3s var(--ease)}
+#mzh .h-cat:hover{border-color:var(--yellow);transform:translateY(-3px)}
+#mzh .h-cat img{width:min(112px,100%);aspect-ratio:1;object-fit:contain;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .25s var(--ease)}
+#mzh .h-cat:hover img{transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) scale(1.12)}
+#mzh .h-cat span{font-size:13px;font-weight:700;line-height:1.5}
+#mzh .h-shelfbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:22px 0 12px}
+#mzh .h-pager{display:flex;gap:7px}
+#mzh .h-shelf{--n:5;display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - (var(--n) - 1) * 12px) / var(--n));gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;scrollbar-width:none;overscroll-behavior-x:contain}
+#mzh .h-shelf::-webkit-scrollbar{display:none}
+#mzh .h-shelf>*{scroll-snap-align:start;min-width:0}
+#mzh .h-prod{display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:20px;background:var(--ink-2);border:1px solid var(--rule);transition:border-color .2s}
+#mzh .h-prod:hover{border-color:var(--rule-2)}
+/* every photo sits on the same plate: a white background melts into it, so no picture reads as a patch */
+#mzh .h-prod .shot{display:block;aspect-ratio:1;border-radius:14px;overflow:hidden;background:var(--plate)}
+#mzh .h-prod .shot img{width:100%;height:100%;object-fit:contain;padding:8px;mix-blend-mode:multiply;transition:transform .5s var(--ease)}
+#mzh .h-prod.system .shot{background:#141413}
+#mzh .h-prod.system .shot img{padding:0;mix-blend-mode:normal;object-fit:cover}
 #mzh .h-prod:hover .shot img{transform:scale(1.05)}
-#mzh .h-prod h3{font-size:13px;font-weight:600;line-height:1.8;height:3.6em;overflow:hidden;margin:8px 6px 4px}
-#mzh .h-prod p{margin:0 6px 4px;font-size:12px;color:var(--paper-3)}
-#mzh .h-prod p b{font-size:18px;color:var(--paper)}
-#mzh .h-prod p .call{font-weight:700;color:var(--accent)}
-#mzh .h-mini{font-size:15px;font-weight:750;margin:26px 0 12px}
-#mzh .h-cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:10px}
-#mzh .h-cat{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 6px;background:var(--ink-2);border:1px solid var(--rule);border-radius:20px;text-align:center;font-size:12px;font-weight:600;line-height:1.5;transition:transform .2s var(--ease),border-color .2s}
-#mzh .h-cat:hover{transform:translateY(-3px);border-color:var(--yellow)}
-#mzh .h-cat img{width:56px;height:56px;object-fit:contain;background:#f6f4ee;border-radius:50%;padding:8px}
-#mzh .h-post{width:288px;display:flex;flex-direction:column;background:var(--ink-2);border:1px solid var(--rule);border-radius:22px;padding:8px}
-#mzh .h-post .shot{display:block;border-radius:16px;overflow:hidden;aspect-ratio:405/236}
-#mzh .h-post .shot img{width:100%;height:100%;object-fit:cover;transition:transform .5s var(--ease)}
-#mzh .h-post:hover .shot img{transform:scale(1.04)}
-#mzh .h-post small{margin:10px 8px 0;font-size:11.5px;font-weight:700;color:var(--accent)}
-#mzh .h-post h3{margin:2px 8px;font-size:13.5px;font-weight:650;line-height:1.9;height:3.8em;overflow:hidden}
-#mzh .h-post time{margin:6px 8px 4px;font-size:12px;color:var(--paper-3)}
-#mzh .h-video{position:relative;width:390px;aspect-ratio:16/9;border-radius:22px;overflow:hidden;border:1px solid var(--rule)}
-#mzh .h-video img{width:100%;height:100%;object-fit:cover}
-#mzh .h-video i{position:absolute;inset:auto auto 12px 12px;width:42px;height:42px;border-radius:50%;background:var(--yellow)}
-#mzh .h-video i::after{content:"";position:absolute;top:13px;left:16px;border:solid transparent;border-width:8px 0 8px 13px;border-left-color:#17160f}
-#mzh .h-slidecard{width:min(760px,86%);border-radius:26px;overflow:hidden;border:1px solid var(--rule)}
-#mzh .h-slidecard img{width:100%}
+#mzh .h-prod h3{font-size:12.5px;font-weight:600;line-height:1.8;height:3.6em;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;padding-inline:4px}
+#mzh .h-prod p{padding:0 4px 2px;font-size:12px;color:var(--paper-3)}
+#mzh .h-prod p b{font-size:15px;color:var(--paper)}
+#mzh .h-prod .call{color:var(--accent);font-weight:700}
 
-/* why */
-#mzh .h-firsts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;counter-reset:f}
-#mzh .h-firsts li{counter-increment:f;display:grid;grid-template-columns:auto 1fr;column-gap:14px;background:var(--ink-2);border:1px solid var(--rule);border-radius:20px;padding:16px 18px}
-#mzh .h-firsts li::before{content:counter(f,decimal-leading-zero);grid-row:span 2;font:400 26px/1.2 var(--lat);color:var(--accent)}
-#mzh .h-firsts b{font-size:14px;line-height:1.7}
-#mzh .h-firsts span{font-size:13px;color:var(--paper-3);line-height:1.8}
-#mzh .h-firsts li:last-child:nth-child(odd){grid-column:1/-1}
+/* work */
+#mzh .h-work{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:stretch}
+#mzh .h-screen{position:relative;border-radius:28px;overflow:hidden;background:var(--plate);aspect-ratio:4/3;view-transition-name:mzh-screen}
+#mzh .h-screen img{width:100%;height:100%;object-fit:contain;padding:14px;mix-blend-mode:multiply}
+#mzh .h-screen figcaption{position:absolute;inset:auto 12px 12px;display:flex;justify-content:space-between;gap:10px;padding:8px 16px;border-radius:999px;background:rgb(20 20 19/.74);color:#f2f0e9;backdrop-filter:blur(10px);font-size:13px}
+#mzh .h-screen figcaption span{color:#ffd400;font-weight:700}
+#mzh .h-work .side{display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;gap:14px;min-width:0}
+#mzh .h-work .side p{color:var(--paper-2)}
+#mzh .h-thumbs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:100%}
+#mzh .h-thumb{aspect-ratio:1;border-radius:16px;overflow:hidden;border:2px solid transparent;background:var(--plate);transition:border-color .2s,transform .2s var(--ease)}
+#mzh .h-thumb:hover{transform:translateY(-3px)}
+#mzh .h-thumb[aria-pressed="true"]{border-color:var(--yellow)}
+#mzh .h-thumb img{width:100%;height:100%;object-fit:cover;mix-blend-mode:multiply}
+#mzh .h-shelf.videos{--n:4}
+#mzh .h-video{position:relative;display:block;aspect-ratio:16/9;border-radius:18px;overflow:hidden;background:var(--ink-3)}
+#mzh .h-video img{width:100%;height:100%;object-fit:cover}
+#mzh .h-video i{position:absolute;inset-inline-start:10px;bottom:10px;width:36px;height:36px;border-radius:50%;background:var(--yellow);transition:transform .3s var(--ease)}
+#mzh .h-video i::after{content:"";position:absolute;left:14px;top:11px;border-block:7px solid transparent;border-left:11px solid #17160f}
+#mzh .h-video:hover i{transform:scale(1.15)}
+
+/* services: two wide panels and four narrow ones, every picture from the same model */
+#mzh .h-svcs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+#mzh .h-svc{display:flex;flex-direction:column;gap:6px;min-width:0;padding:16px;border-radius:24px;background:var(--ink-2);border:1px solid var(--rule);overflow:hidden}
+#mzh .h-svc .art{display:flex;justify-content:center;min-width:0}
+#mzh .h-svc .art img{width:auto;height:136px;object-fit:contain;transition:transform .6s var(--ease)}
+#mzh .h-svc:hover .art img{transform:scale(1.08) translateY(-4px)}
+#mzh .h-svc .txt{display:flex;flex-direction:column;align-items:flex-start;gap:5px;flex:1;min-width:0}
+#mzh .h-svc h3{font-size:15.5px;font-weight:800;line-height:1.6}
+#mzh .h-svc p{font-size:13px;color:var(--paper-2);line-height:1.8}
+#mzh .h-svc.farm .art img{margin-inline:-22px}
+#mzh .h-svc.farm .art img:not(:nth-child(2)){height:100px;align-self:flex-end;opacity:.75}
+#mzh .h-svc.farm .art img:nth-child(2){position:relative;z-index:1}
+#mzh .h-go{margin-top:auto;font-size:13px;font-weight:800;color:var(--accent);padding-top:6px}
+#mzh .h-go:hover{text-decoration:underline}
+#mzh .h-svc.repair,#mzh .h-svc.test{grid-column:span 2;flex-direction:row;align-items:center;gap:14px;background:radial-gradient(70% 100% at 100% 50%,var(--stage-a),var(--ink-2))}
+#mzh .h-svc.repair .art,#mzh .h-svc.test .art{flex:0 0 38%}
+#mzh .h-svc.repair .art img,#mzh .h-svc.test .art img{height:196px;max-width:100%}
+#mzh .h-svc.repair h3,#mzh .h-svc.test h3{font-size:19px}
+#mzh .h-why{margin-top:12px;border-radius:24px;border:1px solid var(--rule);background:var(--ink-2)}
+#mzh .h-why summary{cursor:pointer;padding:14px 20px;font-weight:800;list-style:none;display:flex;justify-content:space-between}
+#mzh .h-why summary::-webkit-details-marker{display:none}
+#mzh .h-why summary::after{content:"+";font:700 20px/1.3 var(--lat);color:var(--accent);transition:transform .3s var(--ease)}
+#mzh .h-why[open] summary::after{transform:rotate(45deg)}
+#mzh .h-why ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 26px;padding:0 20px 18px}
+#mzh .h-why li{padding:8px 0;border-top:1px solid var(--rule)}
+#mzh .h-why li b{display:block;font-size:13.5px}
+#mzh .h-why li span{display:block;font-size:12.5px;color:var(--paper-3)}
+
+/* magazine */
+#mzh .h-posts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+#mzh .h-post{display:flex;flex-direction:column;gap:6px;min-width:0}
+#mzh .h-post .shot{display:block;aspect-ratio:16/10;border-radius:18px;overflow:hidden;background:var(--ink-3)}
+#mzh .h-post .shot img{width:100%;height:100%;object-fit:cover;transition:transform .5s var(--ease)}
+#mzh .h-post:hover .shot img{transform:scale(1.05)}
+#mzh .h-post h3{font-size:13.5px;font-weight:700;line-height:1.8;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#mzh .h-post p{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--paper-3)}
+#mzh .h-lab{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-top:18px;padding:18px 22px;border-radius:24px;border:1px dashed var(--rule-2)}
+#mzh .h-lab h3{font:800 18px/1.4 var(--lat);direction:ltr;text-align:right}
+#mzh .h-lab p{font-size:13px;color:var(--paper-2)}
 
 /* footer */
-#mzh .h-footer{margin-top:72px;border-top:1px solid var(--rule);background:var(--ink-2);padding:40px 0 28px}
-#mzh .h-fgrid{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:28px}
-#mzh .h-footer h4{font-size:14px;font-weight:800;margin-bottom:10px}
-#mzh .h-footer p{font-size:13px;color:var(--paper-2);line-height:2;margin-top:12px}
-#mzh .h-footer h4+p{margin-top:0}
-#mzh .h-footer nav a,#mzh .h-footer a.num{display:block;font-size:13px;color:var(--paper-2);padding:3px 0;text-align:right}
-#mzh .h-footer a:hover{color:var(--paper)}
-#mzh .seal{display:inline-block;background:#fff;border-radius:14px;padding:6px;margin-top:12px}
-#mzh .seal img{width:80px}
-#mzh .h-social a{display:inline-block;font-size:12.5px;border:1px solid var(--rule-2);border-radius:999px;padding:4px 12px;margin:0 0 6px 4px}
+#mzh .h-footer{margin-top:64px;padding:34px 0 30px;border-top:1px solid var(--rule);background:var(--ink-2)}
+#mzh .h-footer .grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,.8fr) minmax(0,1fr);gap:30px}
+#mzh .h-footer .grid>div,#mzh .h-footer nav{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0}
+#mzh .h-footer p{font-size:13px;color:var(--paper-2);max-width:60ch}
+#mzh .h-footer h4{font-size:14px;font-weight:800;margin-bottom:4px}
+#mzh .h-footer a:not(.h-logo){font-size:13px;color:var(--paper-2)}
+#mzh .h-footer a.big{font-size:26px;font-weight:800;color:var(--paper)}
+#mzh .h-footer .seal img{width:84px;border-radius:12px;background:#fff}
+#mzh .h-social{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#mzh .h-social a{padding:4px 12px;border:1px solid var(--rule);border-radius:999px}
 
-#mzh .h-view{border:1px solid var(--rule-2);border-radius:24px;background:var(--ink-2);color:var(--paper);padding:14px;max-width:min(560px,92vw);box-shadow:var(--lift)}
-#mzh .h-view::backdrop{background:rgb(0 0 0/.72)}
-#mzh .h-view img{max-height:70vh;margin-inline:auto;border-radius:16px}
-#mzh .h-view p{text-align:center;font-weight:700;padding-top:8px}
-#mzh .h-view button{display:block;margin-inline-start:auto;width:32px;height:32px;border-radius:50%;background:var(--ink-3);margin-bottom:8px}
+/* dialogs */
+#mzh .h-dlg{width:min(940px,100% - 24px);max-width:none;max-height:min(86vh,820px);margin:auto;padding:18px 20px 22px;border:1px solid var(--rule-2);border-radius:28px;background:var(--ink);color:var(--paper);box-shadow:var(--lift);overflow:auto;overscroll-behavior:contain}
+#mzh .h-dlg::backdrop{background:rgb(0 0 0/.58);backdrop-filter:blur(4px)}
+#mzh .h-dlg[open]{animation:h-pop .35s var(--ease)}
+@keyframes h-pop{from{opacity:0;transform:translateY(22px) scale(.98)}}
+#mzh .h-dlg .top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+#mzh .h-dlg h2{font-size:19px;font-weight:900}
+#mzh .h-dlg .note{font-size:13px;color:var(--paper-2);margin-bottom:10px}
+#mzh .h-prices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
+#mzh .h-price{display:flex;flex-direction:column;gap:8px;padding:16px;border-radius:20px;background:var(--ink-2);border:1px solid var(--rule)}
+#mzh .h-price h3{font-size:14px;font-weight:800;line-height:1.6}
+#mzh .h-price .from{font-size:12px;color:var(--paper-3)}
+#mzh .h-price .from b{display:block;font-size:24px;color:var(--accent);text-align:right}
+#mzh .h-price ul{flex:1;font-size:12.5px;color:var(--paper-2)}
+#mzh .h-price li{padding:5px 0;border-top:1px solid var(--rule)}
+#mzh .h-price small{font-size:11px;color:var(--paper-3);text-align:center}
+#mzh .h-dlg.search,#mzh .h-dlg.menu{width:min(620px,100% - 24px)}
+#mzh .h-dlg form{display:flex;gap:8px;margin-bottom:14px}
+#mzh .h-dlg input{flex:1;width:100%;min-width:0;min-height:46px;padding:0 18px;border-radius:999px;border:1px solid var(--rule-2);background:var(--ink-2);font-size:16px}
+#mzh .h-quick{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+#mzh .h-quick a{padding:7px 13px;border-radius:999px;background:var(--ink-2);border:1px solid var(--rule);font-size:12.5px;font-weight:600}
+#mzh .h-menu details,#mzh .h-menu .solo{display:block;border-bottom:1px solid var(--rule)}
+#mzh .h-menu summary,#mzh .h-menu .solo{padding:11px 4px;font-weight:700;font-size:14px;cursor:pointer}
+#mzh .h-menu details div{display:flex;flex-wrap:wrap;gap:6px;padding:0 0 12px}
+#mzh .h-menu details a{padding:5px 11px;border-radius:999px;background:var(--ink-3);font-size:12.5px}
 
-/* motion: opacity and transform, once, and only when the script is there to finish it */
-#mzh.js [data-rv]{opacity:0;transform:translateY(20px);transition:opacity .7s var(--ease),transform .7s var(--ease)}
-#mzh.js [data-rv].in{opacity:1;transform:none}
+/* the phone's own bar */
+#mzh .h-dock{display:none}
 
-@media (max-width:1380px){#mzh .h-phone{display:none}}
+::view-transition-old(mzh-cfgs){animation:h-out .18s ease both}
+::view-transition-new(mzh-cfgs){animation:h-in .34s cubic-bezier(.16,1,.3,1) both}
+@keyframes h-out{to{opacity:0;transform:translateX(18px)}}
+@keyframes h-in{from{opacity:0;transform:translateX(-18px)}}
+
 @media (max-width:1240px){
-  #mzh .h-burger{display:grid}
-  #mzh .h-nav{display:none;position:absolute;top:100%;inset-inline:0;flex-direction:column;align-items:stretch;padding:12px 16px 18px;background:var(--ink-2);border-bottom:1px solid var(--rule-2);max-height:calc(100vh - 80px);overflow:auto}
-  #mzh .h-nav.open{display:flex}
-  #mzh .h-nav>a,#mzh .h-dd>button{width:100%;justify-content:space-between;padding:10px 12px;font-size:14px}
-  #mzh .h-drop{position:static;display:none;opacity:1;visibility:visible;transform:none;box-shadow:none;min-width:0;max-height:none}
-  #mzh .h-dd:hover .h-drop,#mzh .h-dd:focus-within .h-drop{display:none}
-  #mzh .h-dd.open .h-drop{display:block}
+  #mzh .h-header .quote{display:none}
+  #mzh .h-shelf{--n:4}
 }
-@media (max-width:900px){
-  #mzh .h-intro,#mzh .h-soft,#mzh .h-withside,#mzh .h-split{grid-template-columns:minmax(0,1fr)}
-  #mzh .h-counts{grid-template-columns:1fr 1fr}
-  #mzh .h-tiers,#mzh .h-lab ol{grid-template-columns:minmax(0,1fr)}
-  #mzh .h-fgrid{grid-template-columns:1fr 1fr}
+@media (max-width:1180px){
+  #mzh .h-cfg .pick{grid-template-columns:auto 1fr;row-gap:2px}
+  #mzh .h-cfg .spec{grid-column:1/-1;justify-content:flex-start}
+  #mzh .h-cfgbox{min-height:330px}
 }
-@media (max-width:600px){
-  #mzh main>section.h-sec{margin-top:44px}
-  #mzh .h-bar1{gap:8px;min-height:60px}
-  #mzh .h-logo{padding:5px 12px}
-  #mzh .h-logo img{width:60px}
-  #mzh .h-tools{gap:6px}
-  #mzh .h-ico{width:36px;height:36px}
-  #mzh .h-slides,#mzh .h-banner,#mzh .h-slidecard{border-radius:18px}
-  #mzh .h-arrow{display:none}
-  #mzh .h-side{display:none}
-  #mzh .h-grid3,#mzh .h-firsts,#mzh .h-fgrid{grid-template-columns:minmax(0,1fr)}
-  #mzh .h-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
-  #mzh .h-prod{width:190px}
-  #mzh .h-post{width:250px}
-  #mzh .h-video{width:280px}
-  #mzh h1 br{display:none}
-  #mzh .h-count{grid-template-columns:minmax(0,1fr);align-content:start;padding:12px 14px}
-  #mzh .h-count b{font-size:36px;justify-self:start}
-  #mzh .h-head{align-items:center}
-  #mzh .h-gallery .h-btn{position:static;margin:10px;display:flex}
+@media (max-width:1080px){
+  #mzh .h-nav{display:none}
+  #mzh .h-cats{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #mzh .h-finder{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);column-gap:16px}
+  #mzh .h-svcs{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #mzh .h-posts{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #mzh .h-shelf,#mzh .h-shelf.videos{--n:3}
+}
+@media (max-width:820px){
+  #mzh .h-finder{grid-template-columns:minmax(0,1fr);grid-template-areas:"stage" "panel" "trust";padding-top:12px}
+  #mzh .stage{min-height:0;height:min(52vh,430px)}
+  #mzh .h-cfgbox{min-height:0}
+  #mzh .h-work{grid-template-columns:minmax(0,1fr)}
+  #mzh .h-prices,#mzh .h-why ul{grid-template-columns:minmax(0,1fr)}
+  #mzh .h-footer .grid{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:640px){
+  #mzh{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+  #mzh .h-wrap{width:calc(100% - 24px)}
+  #mzh .h-header .bar{height:56px;gap:8px}
+  #mzh .h-header .account{display:none}
+  #mzh .h-finder{row-gap:10px}
+  /* the kinds of work and the software scroll under the thumb in one row each */
+  #mzh .h-seg.fam,#mzh .h-apps{flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none}
+  #mzh .h-seg button,#mzh .h-apps button{flex:none}
+  #mzh .h-finder h1{font-size:21px}
+  #mzh .h-finder .lead{display:none}
+  #mzh .stage{height:min(42vh,350px)}
+  #mzh .h-tag{font-size:10px;padding:1px 7px}
+  #mzh .h-acts{width:100%}
+  #mzh .h-acts .h-btn{flex:1;padding:0 12px}
+  #mzh .h-trust{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #mzh .h-trust li{flex-direction:column;align-items:center;gap:0}
+  #mzh .h-trust li+li{border-inline-start:0}
+  #mzh .h-trust li:nth-child(even){border-inline-start:1px solid var(--rule)}
+  #mzh .h-trust li:nth-child(n+3){border-top:1px solid var(--rule)}
+  #mzh .h-trust b{font-size:16px}
+  #mzh .h-sec{padding-top:38px}
+  #mzh .h-head{flex-wrap:wrap;gap:8px}
+  #mzh .h-cats{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+  #mzh .h-cat{border-radius:18px}
+  #mzh .h-cat span{font-size:11.5px}
+  #mzh .h-pager{display:none}
+  #mzh .h-shelf{--n:2;gap:8px;grid-auto-columns:calc((100% - 8px) / 2)}
+  #mzh .h-shelf.videos{--n:1;grid-auto-columns:82%}
+  #mzh .h-screen{aspect-ratio:1;border-radius:22px}
+  #mzh .h-thumbs{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+  #mzh .h-thumb{flex:0 0 72px;scroll-snap-align:start}
+  #mzh .h-work .side p{display:none}
+  #mzh .h-svcs{gap:8px}
+  #mzh .h-svc{padding:12px;border-radius:20px}
+  #mzh .h-svc.repair,#mzh .h-svc.test{grid-column:span 2;gap:8px}
+  #mzh .h-svc .art img{height:96px}
+  #mzh .h-svc.farm .art img{margin-inline:-24px}
+  #mzh .h-svc.farm .art img:not(:nth-child(2)){height:70px}
+  #mzh .h-svc.repair .art,#mzh .h-svc.test .art{flex-basis:34%}
+  #mzh .h-svc.repair .art img,#mzh .h-svc.test .art img{height:130px}
+  #mzh .h-svc h3,#mzh .h-svc.repair h3,#mzh .h-svc.test h3{font-size:14px}
+  #mzh .h-svc:not(.repair):not(.test) p{display:none}
+  /* news as a list: picture beside its title, so four take one screen */
+  #mzh .h-posts{grid-template-columns:minmax(0,1fr);gap:8px}
+  #mzh .h-post{display:grid;grid-template-columns:128px minmax(0,1fr);column-gap:10px;align-content:center;align-items:center}
+  #mzh .h-post .shot{grid-row:1/3;aspect-ratio:4/3;border-radius:14px}
+  #mzh .h-lab{flex-direction:column;align-items:stretch}
+  #mzh .h-footer{margin-top:40px}
+  #mzh .h-footer nav a,#mzh .h-footer .grid>div>a.num:not(.big){padding:4px 0}
+  #mzh .h-cfg .spec i{font-size:10.5px;padding:1px 6px}
+  /* dialogs rise from the bottom like a sheet */
+  #mzh .h-dlg,#mzh .h-dlg.search,#mzh .h-dlg.menu{width:100%;margin:auto 0 0;max-height:88vh;border-radius:24px 24px 0 0;border-bottom:0}
+  #mzh .h-dock{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;z-index:39;inset:auto 8px calc(8px + env(safe-area-inset-bottom));padding:5px;border-radius:24px;background:var(--glass);border:1px solid var(--rule-2);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);box-shadow:var(--lift)}
+  #mzh .h-dock>*{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 0 4px;border-radius:19px;font-size:10.5px;font-weight:700;color:var(--paper-2);transition:background-color .2s,color .2s}
+  #mzh .h-dock .here{background:var(--key);color:var(--key-ink)}
 }
 @media (prefers-reduced-motion:reduce){
-  #mzh *{transition:none!important;animation:none!important;scroll-behavior:auto!important}
-  #mzh.js [data-rv]{opacity:1;transform:none}
+  html{scroll-behavior:auto}
+  #mzh *,#mzh *::before,#mzh *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
 </style>
 <div id="mzh">
 <header class="h-header">
-  <div class="h-wrap h-bar1">
-    <a class="h-logo" href="https://www.dfmrendering.com/" aria-label="مازستا"><img src="https://www.dfmrendering.com/wp-content/uploads/2020/03/mazesta-logo-fill.svg" alt="مازستا" loading="eager" decoding="async"></a>
-    <nav class="h-nav" aria-label="منوی اصلی"><div class="h-dd"><button type="button" aria-expanded="false">مازستا<i></i></button><div class="h-drop"><a href="https://www.dfmrendering.com/mazesta-rendering-workstation-systems-dfm-rendering/">دانش و فناوری مازستا</a><a href="https://www.dfmrendering.com/purchasing-steps-from-mazesta/">مراحل خرید از مازستا</a><a href="https://www.dfmrendering.com/%da%86%d8%b1%d8%a7-%d8%a7%d9%86%d8%aa%d8%ae%d8%a7%d8%a8-%d8%ae%d8%af%d9%85%d8%a7%d8%aa-%d9%85%d8%a7%d8%b2%d8%b3%d8%aa%d8%a7-%d8%af%d8%b1-%d8%ae%d8%b1%db%8c%d8%af-%d8%b3%db%8c%d8%b3%d8%aa%d9%85/">چرا انتخاب خدمات مازستا در خرید سیستم‌های تخصصی اهمیت دارد؟</a><a href="https://www.dfmrendering.com/dfm-vip/professional-service-maintenance-pc/">سرویس و تعمیرات تخصصی و حرفه‌ای در مازستا</a><a href="https://www.dfmrendering.com/dfmrendering-desktop-wrokstation-renderbox-render-farm-pc-system-mazesta/">طبقه بندی محصولات مازستا</a><a href="https://www.dfmrendering.com/dfm-news/hardware-news/%d9%81%d8%b1%d9%88%d8%b4-%d8%b3%db%8c%d8%b3%d8%aa%d9%85-%d8%b1%d9%86%d8%af%d8%b1%db%8c%d9%86%da%af/">فروش سیستم رندرینگ</a><a href="https://www.dfmrendering.com/image-gallery/">گالری تصاویر</a><a href="https://www.dfmrendering.com/gallery-video-systems-mazesta/">گالری ویدیو های سیستم های مازستا</a></div></div><div class="h-dd"><button type="button" aria-expanded="false">محصولات و خدمات<i></i></button><div class="h-drop"><a href="https://www.dfmrendering.com/category/dfm-rendering-workstations/">ورک استیشن رندرینگ و پردازشی</a><a href="https://www.dfmrendering.com/renderbox-pro-rendering-system-render-box-processing-cpu-and-gpu-based/">رندرباکس ها (RenderBox)</a><a href="https://www.dfmrendering.com/renderfarm-cluster-rendering-render-farm-solution/">رندرفارم (Render Farm)</a><a href="https://www.dfmrendering.com/%d8%b3%db%8c%d8%b3%d8%aa%d9%85-%da%af%db%8c%d9%85%db%8c%d9%86%da%af-%d8%ad%d8%b1%d9%81%d9%87-%d8%a7%db%8c-gaming-pc/">سیستم گیمینگ حرفه ای (Gaming PC)</a><a href="https://www.dfmrendering.com/best-gaming-pc-and-how-to-setup-gaming-system/">خرید سیستم گیمینگ: سرعت و کارایی همزمان…</a><a href="https://www.dfmrendering.com/system-architecture-civil-engineering-and-construction-3d-rendering/">سیستم های تخصصی مهندسی عمران، معماری و ساخت و ساز</a><a href="https://www.dfmrendering.com/dfm-news/cg-news/utocad-recommended-systemcpu-vga-graphic-card-ssd-hdd-ram-pc-workstation-mazesta/">Autodesk AutoCAD</a><a href="https://www.dfmrendering.com/dfm-news/revit-recommended-pc-system/">Autodesk Revit</a><a href="https://www.dfmrendering.com/dfm-news/cg-news/sketchup-recommended-system-graphic-card-cpu-ram-ssd-pc/">Trimble SketchUp</a><a href="https://www.dfmrendering.com/dfm-news/cg-news/unreal-engine-recommended-system-cpu-graphci-card-ue-vga-rtx-ram/">Epic Unreal Engine</a><a href="https://www.dfmrendering.com/modeling-animation-rendering-workstation/">سیستم های تخصصی مدلینگ، انیمیشن و رندرینگ</a><a href="https://www.dfmrendering.com/dfm-news/cg-news/%d8%ae%d8%b1%db%8c%d8%af-%d8%b3%db%8c%d8%b3%d8%aa%d9%85-%d9%85%d9%88%d8%b1%d8%af-%d9%86%db%8c%d8%a7%d8%b2-%d9%85%d8%a7%db%8c%d8%a7/">Autodesk Maya</a><a href="https://www.dfmrendering.com/dfm-news/cg-news/3ds-max-recommended-system-pc-vga-graphic-card-cpu-ram-dfmrendering/">Autodesk 3ds Max</a><a href="https://www.dfmrendering.com/dfm-news/cg-news/cinema-4d-recommended-system-cpu-gpu-redshift-3d-workstation/">Maxon Cinema 4D</a><a href="https://www.dfmrendering.com/video-editing-and-visual-effects-vfx-workstation-pc-desktop-solution/">راه کار سیستم های مونتاژ و تدوین، رندر و جلوه های ویژه</a><a href="https://www.dfmrendering.com/dfm-news/cg-news/adobe-premiere-pro-recommended-system-cpu-gpu-video-encode-rendering/">Adobe Premiere Pro</a><a href="https://www.dfmrendering.com/dfm-rendering-workstations/adobe-after-effects-pc-recommended-system-cpu-gpu-rendering-workstation/">Adobe After Effects</a><a href="https://www.dfmrendering.com/dfm-news/cg-news/blackmagic-davinci-resolve-recommended-system-workstaion-cpu-gpu/">DaVinci Resolve</a><a href="https://www.dfmrendering.com/simulation-fluid-manufacturing-engineering-product-design-education-and-training-system/">مهندسی مکانیک ، تولید و شبیه سازی علمی</a><a href="https://www.dfmrendering.com/virtual-reality-simulation-vr-augmented-reality-ar-oculus-rift-htc-vive/">واقعیت مجازی و واقعیت افزوده</a><a href="https://www.dfmrendering.com/product-category/systems/">سیستم‌های تخصصی مازستا</a></div></div><a class="h-top" href="https://www.dfmrendering.com/mazesta-test/">نرم افزار تست مازستا</a><div class="h-dd"><button type="button" aria-expanded="false">مقالات و آخرین اخبار و رویدادها<i></i></button><div class="h-drop"><a href="https://www.dfmrendering.com/category/dfm-news/cg-news/">نرم افزارهای گرافیکی</a><a href="https://www.dfmrendering.com/category/dfm-news/ai/">هوش مصنوعی</a><a href="https://www.dfmrendering.com/category/dfm-news/gaming-news/">دنیای بازی ها</a><a href="https://www.dfmrendering.com/glossary/">فرهنگ لغات گرافیک کامپیوتری</a><a href="https://www.dfmrendering.com/category/dfm-news/hardware-news/">اخبار و دانش سخت افزارهای تخصصی</a><a href="https://www.dfmrendering.com/category/dfm-news/archeworld/">دنیای معماری</a><a href="https://www.dfmrendering.com/category/dfm-news/multimedia/">صوت، تصویر و دوربین</a></div></div><div class="h-dd"><button type="button" aria-expanded="false">فروشگاه آنلاین<i></i></button><div class="h-drop"><a href="https://www.dfmrendering.com/product-category/systems/">سیستم های آماده</a><a href="https://www.dfmrendering.com/product-category/cpu/">پردازنده</a><a href="https://www.dfmrendering.com/product-category/motherboard/">مادربرد</a><a href="https://www.dfmrendering.com/product-category/ram-memory/">حافظه اصلی</a><a href="https://www.dfmrendering.com/product-category/graphic-card/">کارت گرافیک</a><a href="https://www.dfmrendering.com/product-category/cooling-systems/">خنک کننده ها</a><a href="https://www.dfmrendering.com/product-category/ssd-drive/">حافظه اس اس دی</a><a href="https://www.dfmrendering.com/product-category/pen-tablet/">قلم نوری</a><a href="https://www.dfmrendering.com/product-category/case/">کیس</a><a href="https://www.dfmrendering.com/product-category/monitor/">مانیتور</a><a href="https://www.dfmrendering.com/product-category/power-supply/">منبع تغذیه</a><a href="https://www.dfmrendering.com/product-category/accessory/">تجهیزات جانبی</a><a href="https://www.dfmrendering.com/product-category/accessory/%da%a9%d8%a7%d8%a8%d9%84/">کابل و کابل اسلیو</a><a href="https://www.dfmrendering.com/product-category/accessory/%d8%a8%d8%b1%d8%a7%da%a9%d8%aa/">براکت</a><a href="https://www.dfmrendering.com/product-category/accessory/case-modding/">مادینگ سیستم</a><a href="https://www.dfmrendering.com/product-category/accessory/case-modding/graphic-modding/">کابل و تجهیزات کارت گرافیک</a><a href="https://www.dfmrendering.com/system-finder/">انتخاب سیستم بر اساس کاربرد</a></div></div><div class="h-dd"><button type="button" aria-expanded="false">تماس با مازستا<i></i></button><div class="h-drop"><a href="https://www.dfmrendering.com/contactus/">تماس با مازستا</a><a href="https://www.dfmrendering.com/pre-invoice-application-form/">فرم درخواست پیش فاکتور</a><a href="https://www.dfmrendering.com/online-payment/">فرم پرداخت آنلاین</a></div></div><a class="h-top" href="https://www.dfmrendering.com/online-payment/">فرم پرداخت آنلاین</a></nav>
-    <div class="h-tools">
-      <a class="h-phone" href="tel:+982141139"><small>تماس با ما</small><b class="num">021-41139</b></a>
+  <div class="h-wrap bar">
+    <a class="h-logo" href="https://www.dfmrendering.com/" aria-label="مازستا، صفحه‌ی اول"><img src="https://www.dfmrendering.com/wp-content/uploads/2020/03/mazesta-logo-fill.svg" alt="مازستا" fetchpriority="high" decoding="async"></a>
+    <nav class="h-nav" aria-label="بخش‌های صفحه"><a href="#finder">انتخاب سیستم</a><a href="#shop">فروشگاه</a><a href="#work">نمونه‌کارها</a><a href="#services">خدمات</a><a href="#mag">مجله</a><i class="mark" aria-hidden="true"></i></nav>
+    <div class="tools">
+      <button class="h-ico" type="button" data-open="search" aria-label="جستجو"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.500 4.500"/></svg></button>
       <button class="h-ico" id="h-theme" type="button" aria-label="تغییر تم روشن و تیره"><span></span></button>
-      <a class="h-ico" href="https://www.dfmrendering.com/my-account/" aria-label="ورود به حساب"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/></svg></a>
-      <a class="h-ico" href="https://www.dfmrendering.com/cart/" aria-label="سبد خرید"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2"/></svg></a>
-      <button class="h-ico h-burger" type="button" aria-label="منو" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <a class="h-ico account" href="https://www.dfmrendering.com/my-account/" aria-label="ورود به حساب"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/></svg></a>
+      <a class="h-ico" href="https://www.dfmrendering.com/cart/" aria-label="سبد خرید"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2"/></svg></a>
+      <button class="h-ico" type="button" data-open="menu" aria-label="همه‌ی بخش‌های سایت"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
+      <a class="h-btn primary quote" href="https://www.dfmrendering.com/pre-invoice-application-form/">پیش فاکتور</a>
     </div>
   </div>
 </header>
 
 <main>
-<section class="h-wrap h-intro">
-  <div data-rv>
-    <span class="h-kicker">سیستم‌های تخصصی · از سال 87</span>
-    <h1>سیستم رندرینگ، هوش مصنوعی و گیمینگ،<br> دقیقا به اندازه‌ی کار شما</h1>
-    <p>مشاوره، ساخت و پشتیبانی تخصصی، همراه با گارانتی بدون قید و شرط سیستم.</p>
-    <div class="h-cta"><a class="h-btn primary" href="https://www.dfmrendering.com/pre-invoice-application-form/">درخواست پیش فاکتور</a><a class="h-btn key" href="https://www.dfmrendering.com/product-category/systems/">سیستم‌های آماده</a></div>
-    <form class="h-search" action="https://www.dfmrendering.com/" method="get" role="search"><input type="search" name="s" placeholder="کلید واژه مورد نظر …" aria-label="جستجو"><button type="submit">جستجو</button></form>
+<section class="h-finder h-wrap" id="finder">
+  <div class="panel">
+    <h1>سیستمتان را برای چه کاری می‌خواهید؟</h1>
+    <p class="lead">نرم‌افزارتان را انتخاب کنید، پیکربندی‌های پیشنهادی مازستا را ببینید و همان‌جا پیش‌فاکتور بگیرید.</p>
+    <div class="h-seg fam" role="tablist" aria-label="نوع کار"><button type="button" role="tab" aria-selected="true" data-fam="arch">معماری</button><button type="button" role="tab" aria-selected="false" data-fam="render">رندر</button><button type="button" role="tab" aria-selected="false" data-fam="vfx">انیمیشن و VFX</button><button type="button" role="tab" aria-selected="false" data-fam="edit">تدوین</button><button type="button" role="tab" aria-selected="false" data-fam="ai">هوش مصنوعی</button><button type="button" role="tab" aria-selected="false" data-fam="game">گیمینگ</button></div><div class="h-apps" data-fam="arch"><button type="button" aria-pressed="true" data-app="revit" data-part="cpu">Revit</button><button type="button" aria-pressed="false" data-app="lumion" data-part="gpu">Lumion</button><button type="button" aria-pressed="false" data-app="d5" data-part="gpu">D5 Render</button><button type="button" aria-pressed="false" data-app="sketchup" data-part="cpu">SketchUp / Rhino</button><button type="button" aria-pressed="false" data-app="unreal" data-part="gpu">Unreal Engine</button></div><div class="h-apps" data-fam="render" hidden><button type="button" aria-pressed="false" data-app="vray" data-part="gpu">V-Ray</button><button type="button" aria-pressed="false" data-app="corona" data-part="cpu">Corona</button><button type="button" aria-pressed="false" data-app="blender" data-part="gpu">Blender Cycles</button><button type="button" aria-pressed="false" data-app="redshift" data-part="gpu">Redshift / Octane</button></div><div class="h-apps" data-fam="vfx" hidden><button type="button" aria-pressed="false" data-app="max" data-part="cpu">3ds Max</button><button type="button" aria-pressed="false" data-app="houdini" data-part="ram">Houdini / Maya</button></div><div class="h-apps" data-fam="edit" hidden><button type="button" aria-pressed="false" data-app="adobe" data-part="cpu">Premiere / After Effects</button><button type="button" aria-pressed="false" data-app="resolve" data-part="gpu">DaVinci Resolve</button></div><div class="h-apps" data-fam="ai" hidden><button type="button" aria-pressed="false" data-app="comfyui" data-part="gpu">ComfyUI</button></div><div class="h-cfgbox"><div class="h-cfgs" data-app="revit"><div class="h-cfg" data-cpu="Ryzen 5 7500F" data-gpu="" data-ram="32GB RAM" data-quote="https://www.dfmrendering.com/factor/?mz_app=revit&amp;mz_system=68316"><button type="button" class="pick" aria-pressed="false"><span class="lvl">پایه</span><b class="num">AMD 75F</b><span class="spec num"><i>Ryzen 5 7500F</i><i>32GB RAM</i></span></button><a class="more" href="https://www.dfmrendering.com/shop/systems/render-workstations/buying-amd-ryzen-7500f-mazesta/">مشخصات</a></div><div class="h-cfg on" data-cpu="Ryzen 9 9900X" data-gpu="RTX 5060 Ti 16GB" data-ram="48GB RAM" data-quote="https://www.dfmrendering.com/factor/?mz_app=revit&amp;mz_system=69618"><button type="button" class="pick" aria-pressed="true"><span class="lvl">استاندارد</span><b class="num">AM9</b><span class="spec num"><i>Ryzen 9 9900X</i><i>RTX 5060 Ti 16GB</i><i>48GB RAM</i></span></button><a class="more" href="https://www.dfmrendering.com/shop/systems/vfx-simulation/am9-architectural-rendering-ryzen-9900x-rtx5060ti/">مشخصات</a></div><div class="h-cfg" data-cpu="Core Ultra 9 285K" data-gpu="RTX 5080 16GB" data-ram="128GB RAM" data-quote="https://www.dfmrendering.com/factor/?mz_app=revit&amp;mz_system=68860"><button type="button" class="pick" aria-pressed="false"><span class="lvl">استودیویی</span><b class="num">U85</b><span class="spec num"><i>Core Ultra 9 285K</i><i>RTX 5080 16GB</i><i>128GB RAM</i></span></button><a class="more" href="https://www.dfmrendering.com/shop/systems/render-workstations/buying-architecture-renderingu85/">مشخصات</a></div><a class="h-custom" href="https://www.dfmrendering.com/factor/?mz_app=revit&amp;mz_system=custom">سیستم سفارشی برای Revit</a></div><div class="h-cfgs" data-app="lumion" hidden><div class="h-cfg" data-cpu="Ryzen 9 9900X" data-gpu="RTX 5060 Ti 16GB" data-ram="48GB RAM" data-quote="https://www.dfmrendering.com/factor/?mz_app=lumion&amp;mz_system=69618"><button type="button" class="pick" aria-pressed="false"><span class="lvl">پایه</span><b class="num">AM9</b><span class="spec num"><i>Ryzen 9 9900X</i><i>RTX 5060 Ti 16GB</i><i>48GB RAM</i></span></button><a class="more" href="https://www.dfmrendering.com/shop/systems/vfx-simulation/am9-architectural-rendering-ryzen-9900x-rtx5060ti/">مشخصات</a></div><div class="h-cfg on" data-cpu="Core Ultra 9 285K" data-gpu="RTX 5080 16GB" data-ram="128GB RAM" data-quote="https://www.dfmrendering.com/factor/?mz_app=lumion&amp;mz_system=68860"><button type="button" class="pick" aria-pressed="true"><span class="lvl">استاندارد</span><b class="num">U85</b><span class="spec num"><i>Core Ultra 9 285K</i><i>RTX 5080 16GB</i><i>128GB RAM</i></span></button><a class="more" href="https://www.dfmrendering.com/shop/systems/render-workstations/buying-architecture-renderingu85/">مشخصات</a></div><div class="h-cfg" data-cpu="Ryzen 9 9950X3D" data-gpu="RTX 5090 32GB" data-ram="192GB RAM" data-quote="https://www.dfmrendering.com/factor/?mz_app=lumion&amp;mz_system=68443"><button type="button" class="pick" aria-pressed="false"><span class="lvl">استودیویی</span><b class="num">AMD X3D</b><span class="spec num"><i>Ryzen 9 9950X3D</i><i>RTX 5090 32GB</i><i>192GB RAM</i></span></button><a class="more" href="https://www.dfmrendering.com/shop/systems/vfx-simulation/amd-ryzen-9950x3d-rtx-5090-mazesta-rendering-station/">مشخصات</a></div><a class="h-custom" href="https://www.dfmrendering.com/factor/?mz_app=lumion&amp;mz_system=custom">سیستم سفارشی برای Lumion</a></div><div class="h-cfgs" data-app="d5" hidden><div class="h-cfg" data-cpu="Ryzen 5 7500F" data-gpu="RTX 5060 Ti 16GB" data-ram="32GB RAM" data-quote="https://www.dfmrendering.com/factor/?mz_app=d5&amp;mz_system=68316"><button type="button" class="pick" aria-pressed="false"><span class="lvl">پایه</span><b class="num">AMD 75F</b><span class="spec num"><i>Ryzen 5 7500F</i><i>RTX 5060 Ti 16GB</i><i>32GB RAM</i></span></button><a class="more" href="https://www.dfmrendering.com/shop/systems/render-workstations/buying-amd-ryzen-7500f-mazesta/">مشخصات</a></div><div class="h-cfg on" data-cpu="Core i9-14900K" data-gpu="RTX 4080 16GB" data-ram="96GB RAM" data-quote="https://www.dfmrendering.com/factor/?mz_app=d5&amp;mz_system=68081"><button type="button" class="pick" aria-pressed="true"><span class="lvl">استاندارد</span><b class="num">Intel 149</b><span class="spec num"><i>Core i9-14900K</i><i>RTX 4080 16GB</i><i>96GB RAM</i></span></button><a class="more" href="https://www.dfmrendering.com/shop/systems/render-workstations/buying-architectural-rendering-system-intel-14900k-rtx4080/">مشخصات</a></div><div class="h-cfg" data-cpu="Core Ultra 9 285K" data-gpu="RTX 5080 16GB" data-ram="128GB RAM" data-quote="https://www.dfmrendering.com/factor/?mz_app=d5&amp;mz_system=68860"><button type="button" class="pick" aria-pressed="false"><span class="lvl">استودیویی</span><b class="num">U85</b><span class="spec num"><i>Core Ultra 9 285K</i><i>RTX 5080 16GB</i><i>128GB RAM</i></span></button><a class="more" href="https://www.dfmrendering.com/shop/systems/render-workstations/buying-architecture-renderingu85/">مشخصات</a></div><a class="h-custom" href="https://www.dfmrendering.com/factor/?mz_app=d5&amp;mz_system=custom">سیستم سفارشی برای D5 Render</a></div><div class="h-cfgs" data-app="sketchup" hidden><div class="h-cfg on" data-cpu="Ryzen 5 7500F" data-gpu="RTX 5060 Ti 16GB" data-ram="32GB RAM" data-quote="https://www.dfmrendering.com/factor/?mz_app=sketchup&amp;mz_system=68316"><button type="button" class="pick" aria-pressed="true"><span class="lvl">پایه</span><b class="num">AMD 75F</b><span class="spec num"><i>Ryzen 5 7500F</i><i>RTX 5060 Ti 16GB</i><i>32GB RAM</i></span></button><a class="more" href="https://www.dfmrendering.com/shop/systems/render-workstations/buying-amd-ryzen-7500f-mazesta/">مشخصات</a></div><a class="h-custom" href="https://www.dfmrendering.com/factor/?mz_app=sketchup&amp;mz_system=custom">سیستم سفارشی برای SketchUp / Rhino</a></div><div class="h-cfgs" data-app="unreal" hidden><div class="h-cfg" data-cpu="Ryzen 9 9950X" data-gpu="RTX 5070 12GB" data-ram="" data-quote="https://www.dfmrendering.com/factor/?mz_app=unreal&amp;mz_system=68795"><button type="button" class="pick" aria-pressed="false"><span class="lvl">پایه</span><b class="num">AMD9W</b><span class="spec num"><i>Ryzen 9 9950X</i><i>RTX 5070 12GB</i></span></button><a class="more" href="https://www.dfmrendering.com/shop/systems/render-workstations/buying-amd-am9w-rendering-system/">مشخصات</a></div><div class="h-cfg on" data-cpu="Core Ultra 9 285K" data-gpu="RTX 5080 16GB" data-ram="128GB RAM" data-quote="https://www.dfmrendering.com/factor/?mz_app=unreal&amp;mz_system=68860"><button type="button" class="pick" aria-pressed="true"><span class="lvl">استاندارد</span><b class="num">U85</b><span class="spec num"><i>Core Ultra 9 285K</i><i>RTX 5080 16GB</i><i>128GB RAM</i></span></button><a class="more" href="https://www.dfmrendering.com/shop/systems/render-workstations/buying-architecture-renderingu85/">مشخصات</a></div><div class="h-cfg" data-cpu="Core i9-13900K" data-gpu="RTX 4090 24GB" data-ram="96GB RAM" data-quote="https://www.dfmrendering.com/factor/?mz_app=unreal&amp;mz_system=68243"><button type="button" class="pick" aria-pressed="false"><span class="lvl">استودیویی</span><b class="num">Intel 139W</b><span class="spec num"><i>Core i9-13900K</i><i>RTX 4090 24GB</i><i>96GB RAM</i></span></button><a class="more" href="https://www.dfmrendering.com/shop/systems/vfx-simulation/intel-139w-rendering-workstation-rtx-4090/">مشخصات</a></div><a class="h-custom" href="https://www.dfmrendering.com/factor/?mz_app=unreal&amp;mz_system=custom">سیستم سفارشی برای Unreal Engine</a></div><div class="h-cfgs" data-app="vray" hidden><div class="h-cfg" data-cpu="Ryzen 9 9900X" data-gpu="RTX 5060 Ti 16GB" data-ram="48GB RAM" data-quote="https://www.dfmrendering.com/factor/?mz_app=vray&amp;mz_system=69618"><button type="button" class="pick" aria-pressed="false"><span class="lvl">پایه</span><b class="num">AM9</b><span class="spec num"><i>Ryzen 9 9900X</i><i>RTX 5060 Ti 16GB</i><i>48GB RAM</i></span></button><a class="more" href="https://www.dfmrendering.com/shop/systems/vfx-simulation/am9-architectural-rendering-ryzen-9900x-rtx5060ti/">مشخصات</a></div><div class="h-cfg on" data-cpu="Ryzen 9 9950X" data-gpu="RTX 5070 Ti 16GB" data-ram="64GB RAM" data-quote="https://www.dfmrendering.com/factor/?mz_app=vray&amp;mz_system=69157"><button type="button" class="pick" aria-pressed="true"><span class="lvl">استاندارد</span><b class="num">A95</b><span class="spec num"><i>Ryzen 9 9950X</i><i>RTX 5070 Ti 16GB</i><i>64GB RAM</i></span></button><a class="more" href="https://www.dfmrendering.com/shop/systems/render-workstations/%d8%b3%db%8c%d8%b3%d8%aa%d9%85-%d8%b1%d9%86%d8%af%d8%b1-%d9%88-%d8%a7%d9%86%db%8c%d9%85%db%8c%d8%b4%d9%86-%d9%85%d8%b9%d9%85%d8%a7%d8%b1%db%8c-a95/">مشخصات</a></div><div class="h-cfg" data-cpu="Ryzen 9 9950X3D" data-gpu="RTX 5090 32GB" data-ram="192GB RAM" data-quote="https://www.dfmrendering.com/factor/?mz_app=vray&amp;mz_system=68443"><button type="button" class="pick" aria-pressed="false"><span class="lvl">استودیویی</span><b class="num">AMD X3D</b><span class="spec num"><i>Ryzen 9 9950X3D</i><i>RTX 5090 32GB</i><i>192GB RAM</i></span></button><a class="more" href="https://www.dfmrendering.com/shop/systems/vfx-simulation/amd-ryzen-9950x3d-rtx-5090-mazesta-rendering-station/">مشخصات</a></div><a class="h-custom" href="https://www.dfmrendering.com/factor/?mz_app=vray&amp;mz_system=custom">سیستم سفارشی برای V-Ray</a></div><div class="h-cfgs" data-app="corona" hidden><div class="h-cfg" data-cpu="Ryzen 9 9900X" data-gpu="RTX 5060 Ti 16GB" data-ram="48GB RAM" data-quote="https://www.dfmrendering.com/factor/?mz_app=corona&amp;mz_system=69618"><button type="button" class="pick" aria-pressed="false"><span class="lvl">پایه</span><b class="num">AM9</b><span class="spec num"><i>Ryzen 9 9900X</i><i>RTX 5060 Ti 16GB</i><i>48GB RAM</i></span></button><a class="more" href="https://www.dfmrendering.com/shop/systems/vfx-simulation/am9-architectural-rendering-ryzen-9900x-rtx5060ti/">مشخصات</a></div><div class="h-cfg on" data-cpu="Ryzen 9 9950X" data-gpu="RTX 5070 Ti 16GB" data-ram="64GB RAM" data-quote="https://www.dfmrendering.com/factor/?mz_app=corona&amp;mz_system=69157"><button type="button" class="pick" aria-pressed="true"><span class="lvl">استاندارد</span><b class="num">A95</b><span class="spec num"><i>Ryzen 9 9950X</i><i>RTX 5070 Ti 16GB</i><i>64GB RAM</i></span></button><a class="more" href="https://www.dfmrendering.com/shop/systems/render-workstations/%d8%b3%db%8c%d8%b3%d8%aa%d9%85-%d8%b1%d9%86%d8%af%d8%b1-%d9%88-%d8%a7%d9%86%db%8c%d9%85%db%8c%d8%b4%d9%86-%d9%85%d8%b9%d9%85%d8%a7%d8%b1%db%8c-a95/">مشخصات</a></div><div class="h-cfg" data-cpu="Core Ultra 9 285K" data-gpu="RTX 5070 12GB" data-ram="96GB RAM" data-quote="https://www.dfmrendering.com/factor/?mz_app=corona&amp;mz_system=68684"><button type="button" class="pick" aria-pressed="false"><span class="lvl">استودیویی</span><b class="num">UT9 Corona</b><span class="spec num"><i>Core Ultra 9 285K</i><i>RTX 5070 12GB</i><i>96GB RAM</i></span></button><a class="more" href="https://www.dfmrendering.com/shop/systems/render-workstations/buying-corona-rendering-system-intel-ultra-9-285k/">مشخصات</a></div><a class="h-custom" href="https://www.dfmrendering.com/factor/?mz_app=corona&amp;mz_system=custom">سیستم سفارشی برای Corona</a></div><div class="h-cfgs" data-app="blender" hidden><div class="h-cfg" data-cpu="Ryzen 5 7500F" data-gpu="RTX 5060 Ti 16GB" data-ram="32GB RAM" data-quote="https://www.dfmrendering.com/factor/?mz_app=blender&amp;mz_system=68316"><button type="button" class="pick" aria-pressed="false"><span class="lvl">پایه</span><b class="num">AMD 75F</b><span class="spec num"><i>Ryzen 5 7500F</i><i>RTX 5060 Ti 16GB</i><i>32GB RAM</i></span></button><a class="more" href="https://www.dfmrendering.com/shop/systems/render-workstations/buying-amd-ryzen-7500f-mazesta/">مشخصات</a></div><div class="h-cfg on" data-cpu="Core Ultra 9 285K" data-gpu="RTX 5080 16GB" data-ram="128GB RAM" data-quote="https://www.dfmrendering.com/factor/?mz_app=blender&amp;mz_system=68860"><button type="button" class="pick" aria-pressed="true"><span class="lvl">استاندارد</span><b class="num">U85</b><span class="spec num"><i>Core Ultra 9 285K</i><i>RTX 5080 16GB</i><i>128GB RAM</i></span></button><a class="more" href="https://www.dfmrendering.com/shop/systems/render-workstations/buying-architecture-renderingu85/">مشخصات</a></div><div class="h-cfg" data-cpu="Core i9-13900K" data-gpu="RTX 4090 24GB" data-ram="96GB RAM" data-quote="https://www.dfmrendering.com/factor/?mz_app=blender&amp;mz_system=68243"><button type="button" class="pick" aria-pressed="false"><span class="lvl">استودیویی</span><b class="num">Intel 139W</b><span class="spec num"><i>Core i9-13900K</i><i>RTX 4090 24GB</i><i>96GB RAM</i></span></button><a class="more" href="https://www.dfmrendering.com/shop/systems/vfx-simulation/intel-139w-rendering-workstation-rtx-4090/">مشخصات</a></div><a class="h-custom" href="https://www.dfmrendering.com/factor/?mz_app=blender&amp;mz_system=custom">سیستم سفارشی برای Blender Cycles</a></div><div class="h-cfgs" data-app="redshift" hidden><div class="h-cfg" data-cpu="Core i9-13900K" data-gpu="RTX 4090 24GB" data-ram="96GB RAM" data-quote="https://www.dfmrendering.com/factor/?mz_app=redshift&amp;mz_system=68243"><button type="button" class="pick" aria-pressed="false"><span class="lvl">استاندارد</span><b class="num">Intel 139W</b><span class="spec num"><i>Core i9-13900K</i><i>RTX 4090 24GB</i><i>96GB RAM</i></span></button><a class="more" href="https://www.dfmrendering.com/shop/systems/vfx-simulation/intel-139w-rendering-workstation-rtx-4090/">مشخصات</a></div><div class="h-cfg on" data-cpu="Core i9-14900K" data-gpu="RTX 4090 24GB" data-ram="128GB RAM" data-quote="https://www.dfmrendering.com/factor/?mz_app=redshift&amp;mz_system=68814"><button type="button" class="pick" aria-pressed="true"><span class="lvl">استودیویی</span><b class="num">Houdini UT9</b><span class="spec num"><i>Core i9-14900K</i><i>RTX 4090 24GB</i><i>128GB RAM</i></span></button><a class="more" href="https://www.dfmrendering.com/shop/systems/vfx-simulation/buying-houdini-simulation-workstation/">مشخصات</a></div><a class="h-custom" href="https://www.dfmrendering.com/factor/?mz_app=redshift&amp;mz_system=custom">سیستم سفارشی برای Redshift / Octane</a></div><div class="h-cfgs" data-app="max" hidden><div class="h-cfg" data-cpu="Ryzen 5 7500F" data-gpu="RTX 5060 Ti 16GB" data-ram="32GB RAM" data-quote="https://www.dfmrendering.com/factor/?mz_app=max&amp;mz_system=68316"><button type="button" class="pick" aria-pressed="false"><span class="lvl">پایه</span><b class="num">AMD 75F</b><span class="spec num"><i>Ryzen 5 7500F</i><i>RTX 5060 Ti 16GB</i><i>32GB RAM</i></span></button><a class="more" href="https://www.dfmrendering.com/shop/systems/render-workstations/buying-amd-ryzen-7500f-mazesta/">مشخصات</a></div><div class="h-cfg on" data-cpu="Ryzen 9 9950X" data-gpu="RTX 5070 12GB" data-ram="" data-quote="https://www.dfmrendering.com/factor/?mz_app=max&amp;mz_system=68795"><button type="button" class="pick" aria-pressed="true"><span class="lvl">استاندارد</span><b class="num">AMD9W</b><span class="spec num"><i>Ryzen 9 9950X</i><i>RTX 5070 12GB</i></span></button><a class="more" href="https://www.dfmrendering.com/shop/systems/render-workstations/buying-amd-am9w-rendering-system/">مشخصات</a></div><div class="h-cfg" data-cpu="Core Ultra 9 285K" data-gpu="RTX 5080 16GB" data-ram="128GB RAM" data-quote="https://www.dfmrendering.com/factor/?mz_app=max&amp;mz_system=68860"><button type="button" class="pick" aria-pressed="false"><span class="lvl">استودیویی</span><b class="num">U85</b><span class="spec num"><i>Core Ultra 9 285K</i><i>RTX 5080 16GB</i><i>128GB RAM</i></span></button><a class="more" href="https://www.dfmrendering.com/shop/systems/render-workstations/buying-architecture-renderingu85/">مشخصات</a></div><a class="h-custom" href="https://www.dfmrendering.com/factor/?mz_app=max&amp;mz_system=custom">سیستم سفارشی برای 3ds Max</a></div><div class="h-cfgs" data-app="houdini" hidden><div class="h-cfg" data-cpu="Core i9-13900K" data-gpu="RTX 4090 24GB" data-ram="96GB RAM" data-quote="https://www.dfmrendering.com/factor/?mz_app=houdini&amp;mz_system=68243"><button type="button" class="pick" aria-pressed="false"><span class="lvl">استاندارد</span><b class="num">Intel 139W</b><span class="spec num"><i>Core i9-13900K</i><i>RTX 4090 24GB</i><i>96GB RAM</i></span></button><a class="more" href="https://www.dfmrendering.com/shop/systems/vfx-simulation/intel-139w-rendering-workstation-rtx-4090/">مشخصات</a></div><div class="h-cfg on" data-cpu="Core i9-14900K" data-gpu="RTX 4090 24GB" data-ram="128GB RAM" data-quote="https://www.dfmrendering.com/factor/?mz_app=houdini&amp;mz_system=68814"><button type="button" class="pick" aria-pressed="true"><span class="lvl">استودیویی</span><b class="num">Houdini UT9</b><span class="spec num"><i>Core i9-14900K</i><i>RTX 4090 24GB</i><i>128GB RAM</i></span></button><a class="more" href="https://www.dfmrendering.com/shop/systems/vfx-simulation/buying-houdini-simulation-workstation/">مشخصات</a></div><a class="h-custom" href="https://www.dfmrendering.com/factor/?mz_app=houdini&amp;mz_system=custom">سیستم سفارشی برای Houdini / Maya</a></div><div class="h-cfgs" data-app="adobe" hidden><div class="h-cfg" data-cpu="Core Ultra 7 265K" data-gpu="RTX 5070 12GB" data-ram="32GB RAM" data-quote="https://www.dfmrendering.com/factor/?mz_app=adobe&amp;mz_system=69552"><button type="button" class="pick" aria-pressed="false"><span class="lvl">پایه</span><b class="num">U26</b><span class="spec num"><i>Core Ultra 7 265K</i><i>RTX 5070 12GB</i><i>32GB RAM</i></span></button><a class="more" href="https://www.dfmrendering.com/shop/systems/video-editing/%d8%b3%db%8c%d8%b3%d8%aa%d9%85-%d8%aa%d8%af%d9%88%db%8c%d9%86-%d9%88-%d8%a7%d9%81%da%a9%d8%aa-%d9%88%db%8c%d8%af%db%8c%d9%88%db%8c-intel-u26/">مشخصات</a></div><div class="h-cfg on" data-cpu="Ryzen 9 9950X" data-gpu="RTX 5070 Ti 16GB" data-ram="96GB RAM" data-quote="https://www.dfmrendering.com/factor/?mz_app=adobe&amp;mz_system=69291"><button type="button" class="pick" aria-pressed="true"><span class="lvl">استاندارد</span><b class="num">AM9 Resolve</b><span class="spec num"><i>Ryzen 9 9950X</i><i>RTX 5070 Ti 16GB</i><i>96GB RAM</i></span></button><a class="more" href="https://www.dfmrendering.com/shop/systems/video-editing/%d8%b3%db%8c%d8%b3%d8%aa%d9%85-%d8%aa%d8%af%d9%88%db%8c%d9%86-%d9%88-%d8%a7%d9%81%da%a9%d8%aa-%d9%88%db%8c%d8%af%db%8c%d9%88%db%8c-%d8%af%d8%a7%d9%88%db%8c%d9%86%da%86%db%8c-am9/">مشخصات</a></div><a class="h-custom" href="https://www.dfmrendering.com/factor/?mz_app=adobe&amp;mz_system=custom">سیستم سفارشی برای Premiere / After Effects</a></div><div class="h-cfgs" data-app="resolve" hidden><div class="h-cfg" data-cpu="Core Ultra 7 265K" data-gpu="RTX 5070 12GB" data-ram="32GB RAM" data-quote="https://www.dfmrendering.com/factor/?mz_app=resolve&amp;mz_system=69552"><button type="button" class="pick" aria-pressed="false"><span class="lvl">پایه</span><b class="num">U26</b><span class="spec num"><i>Core Ultra 7 265K</i><i>RTX 5070 12GB</i><i>32GB RAM</i></span></button><a class="more" href="https://www.dfmrendering.com/shop/systems/video-editing/%d8%b3%db%8c%d8%b3%d8%aa%d9%85-%d8%aa%d8%af%d9%88%db%8c%d9%86-%d9%88-%d8%a7%d9%81%da%a9%d8%aa-%d9%88%db%8c%d8%af%db%8c%d9%88%db%8c-intel-u26/">مشخصات</a></div><div class="h-cfg on" data-cpu="Ryzen 9 9950X" data-gpu="RTX 5070 Ti 16GB" data-ram="96GB RAM" data-quote="https://www.dfmrendering.com/factor/?mz_app=resolve&amp;mz_system=69291"><button type="button" class="pick" aria-pressed="true"><span class="lvl">استاندارد</span><b class="num">AM9 Resolve</b><span class="spec num"><i>Ryzen 9 9950X</i><i>RTX 5070 Ti 16GB</i><i>96GB RAM</i></span></button><a class="more" href="https://www.dfmrendering.com/shop/systems/video-editing/%d8%b3%db%8c%d8%b3%d8%aa%d9%85-%d8%aa%d8%af%d9%88%db%8c%d9%86-%d9%88-%d8%a7%d9%81%da%a9%d8%aa-%d9%88%db%8c%d8%af%db%8c%d9%88%db%8c-%d8%af%d8%a7%d9%88%db%8c%d9%86%da%86%db%8c-am9/">مشخصات</a></div><a class="h-custom" href="https://www.dfmrendering.com/factor/?mz_app=resolve&amp;mz_system=custom">سیستم سفارشی برای DaVinci Resolve</a></div><div class="h-cfgs" data-app="comfyui" hidden><div class="h-cfg on" data-cpu="Core Ultra 7 265K" data-gpu="RTX 5090 32GB" data-ram="64GB RAM" data-quote="https://www.dfmrendering.com/factor/?mz_app=comfyui&amp;mz_system=68393"><button type="button" class="pick" aria-pressed="true"><span class="lvl">استودیویی</span><b class="num">Ultra 265K</b><span class="spec num"><i>Core Ultra 7 265K</i><i>RTX 5090 32GB</i><i>64GB RAM</i></span></button><a class="more" href="https://www.dfmrendering.com/shop/systems/ai-systems/buying-ai-image-generation-system-ultra-265k-rtx-5090/">مشخصات</a></div><a class="h-custom" href="https://www.dfmrendering.com/factor/?mz_app=comfyui&amp;mz_system=custom">سیستم سفارشی برای ComfyUI</a></div><div class="h-cfgs" data-app="game" hidden><p class="h-gametext">سیستم‌های گیمینگ آماده و سفارشی مازستا، با گارانتی بدون قید و شرط سیستم.</p><a class="h-btn key" href="https://www.dfmrendering.com/product-category/systems/gaming-systems/">دیدن سیستم‌های گیمینگ</a><a class="h-custom" href="https://www.dfmrendering.com/pre-invoice-application-form/">سیستم گیمینگ سفارشی</a></div></div>
+    <div class="h-acts"><a class="h-btn primary" id="h-quote" href="https://www.dfmrendering.com/factor/?mz_app=revit&amp;mz_system=69618">درخواست پیش‌فاکتور</a><button class="h-btn" type="button" data-open="prices">لیست قیمت ۱۴۰۵</button></div>
   </div>
-  <div class="h-counts" data-rv><div class="h-count"><small>بیش از</small><b class="num" data-count="18">18</b><span>سال فعالیت تخصصی از سال 87</span></div><div class="h-count"><small>بیش از</small><b class="num" data-count="12620">12,620</b><span>سیستم فروخته شده</span></div></div>
+  <div class="stage">
+    <div class="h-model"><img src="img3d/pc.webp" alt="مدل سه‌بعدی یک سیستم مازستا" fetchpriority="high" decoding="async" width="640" height="720"></div>
+    <span class="h-tag cpu num" hidden></span><span class="h-tag gpu num" hidden></span><span class="h-tag ram num" hidden></span>
+    <p class="h-pickline" aria-live="polite">کیس را بکشید تا بچرخد؛ روی هر قطعه بزنید.</p>
+  </div>
+  <ul class="h-trust"><li><b class="num" data-count="18">18</b><span>سال فعالیت تخصصی از سال 87</span></li><li><b class="num" data-count="12620">12,620</b><span>سیستم فروخته شده</span></li><li><b>بدون قید و شرط</b><span>گارانتی سیستم</span></li><li><b>پیش از اسمبل</b><span>بررسی قطعات نو و پلمپ</span></li></ul>
 </section>
 
-<section class="h-wrap"><div class="h-hero" data-rv>
-  <div class="h-slides"><a class="slide" href="https://www.dfmrendering.com/mazesta-test/"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/12/نرم-افزار-تست-و-بررسی-مازستا-scaled.jpg" alt="نرم‌افزار تست و بررسی مازستا" loading="eager" decoding="async"></a><a class="slide" href="https://www.dfmrendering.com/product-category/systems/"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/08/کیس-کاستوم-مادینگ-مازستا-مورتال-کمبتات-کامبات-اسکورپیون-کیس-مادینگ-سفارشی-1-1.jpg" alt="کیس مادینگ سفارشی مورتال کمبت" loading="lazy" decoding="async"></a><a class="slide" href="https://www.dfmrendering.com/product-category/systems/"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/08/سیستم-سفارشی-کاستوم-ماد-کیس-کیس-مادینگ-gta-6.jpg" alt="سیستم گیمینگ سفارشی GTA 6" loading="lazy" decoding="async"></a><a class="slide" href="https://www.dfmrendering.com/product-category/systems/"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/08/سیستم-کاستوم-ها-سفارشی.jpg" alt="سیستم‌های کاملا سفارشی مازستا" loading="lazy" decoding="async"></a></div>
-  <button class="h-arrow prev" type="button" aria-label="اسلاید قبلی">›</button><button class="h-arrow next" type="button" aria-label="اسلاید بعدی">‹</button>
-  <div class="h-dots"><button type="button" aria-label="اسلاید 1"></button><button type="button" aria-label="اسلاید 2"></button><button type="button" aria-label="اسلاید 3"></button><button type="button" aria-label="اسلاید 4"></button><button type="button" class="h-pause" aria-pressed="false" aria-label="توقف حرکت خودکار">❚❚</button></div>
+<section class="h-sec" id="shop"><div class="h-wrap">
+  <div class="h-head"><h2>فروشگاه</h2><a class="h-more" href="https://www.dfmrendering.com/online-shopping/">همه‌ی محصولات</a></div>
+  <div class="h-cats"><a class="h-cat" href="https://www.dfmrendering.com/product-category/systems/"><img src="img3d/tower.webp" alt="" loading="lazy" decoding="async" width="240" height="240"><span>سیستم‌های آماده</span></a><a class="h-cat" href="https://www.dfmrendering.com/product-category/cpu/"><img src="img3d/cpu.webp" alt="" loading="lazy" decoding="async" width="240" height="240"><span>پردازنده</span></a><a class="h-cat" href="https://www.dfmrendering.com/product-category/graphic-card/"><img src="img3d/gpu.webp" alt="" loading="lazy" decoding="async" width="240" height="240"><span>کارت گرافیک</span></a><a class="h-cat" href="https://www.dfmrendering.com/product-category/motherboard/"><img src="img3d/board.webp" alt="" loading="lazy" decoding="async" width="240" height="240"><span>مادربرد</span></a><a class="h-cat" href="https://www.dfmrendering.com/product-category/ram-memory/"><img src="img3d/ram.webp" alt="" loading="lazy" decoding="async" width="240" height="240"><span>حافظه رم</span></a><a class="h-cat" href="https://www.dfmrendering.com/product-category/ssd-drive/"><img src="img3d/drive.webp" alt="" loading="lazy" decoding="async" width="240" height="240"><span>حافظه SSD</span></a><a class="h-cat" href="https://www.dfmrendering.com/product-category/cooling-systems/"><img src="img3d/fan.webp" alt="" loading="lazy" decoding="async" width="240" height="240"><span>خنک‌کننده</span></a><a class="h-cat" href="https://www.dfmrendering.com/product-category/power-supply/"><img src="img3d/psu.webp" alt="" loading="lazy" decoding="async" width="240" height="240"><span>منبع تغذیه</span></a><a class="h-cat" href="https://www.dfmrendering.com/product-category/case/"><img src="img3d/chassis.webp" alt="" loading="lazy" decoding="async" width="240" height="240"><span>کیس</span></a><a class="h-cat" href="https://www.dfmrendering.com/product-category/monitor/"><img src="img3d/monitor.webp" alt="" loading="lazy" decoding="async" width="240" height="240"><span>مانیتور</span></a><a class="h-cat" href="https://www.dfmrendering.com/product-category/pen-tablet/"><img src="img3d/tablet.webp" alt="" loading="lazy" decoding="async" width="240" height="240"><span>قلم نوری</span></a><a class="h-cat" href="https://www.dfmrendering.com/product-category/accessory/"><img src="img3d/cable.webp" alt="" loading="lazy" decoding="async" width="240" height="240"><span>لوازم جانبی</span></a></div>
+  <div class="h-shelfbar"><div class="h-seg" role="tablist" aria-label="ویترین"><button type="button" role="tab" aria-selected="true" data-tab="parts">تازه‌های فروشگاه</button><button type="button" role="tab" aria-selected="false" data-tab="systems">سیستم‌های آماده</button></div>
+    <div class="h-pager"><button type="button" class="h-ico prev" aria-label="قبلی">›</button><button type="button" class="h-ico next" aria-label="بعدی">‹</button></div></div>
+  <div class="h-shelf" data-pane="parts" tabindex="0" role="region" aria-label="تازه‌های فروشگاه"><a class="h-prod" href="https://www.dfmrendering.com/shop/case/logikey-lk-c690b-black/"><span class="shot"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/12/614767e23b947db66a256503fca1c8ef-hi-450x544.jpg" alt="" loading="lazy" decoding="async"></span><h3>کیس لاجی کی LOGIKEY LK-C690B مشکی</h3><p><b class="num">32,040,000</b> <span>تومان</span></p></a><a class="h-prod" href="https://www.dfmrendering.com/shop/case/logikey-lk-c680b-black/"><span class="shot"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/12/78943a4f366d7ba82e70549c01a79f4f-hi-450x546.jpg" alt="" loading="lazy" decoding="async"></span><h3>کیس لاجی کی LOGIKEY LK-C680B مشکی</h3><p><b class="num">28,800,000</b> <span>تومان</span></p></a><a class="h-prod" href="https://www.dfmrendering.com/shop/case/logikey-lk-c530b-black/"><span class="shot"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/12/cedee44385076f2e2e78fa7ba716f18e-hi-450x523.jpg" alt="" loading="lazy" decoding="async"></span><h3>کیس لاجی کی LOGIKEY LK-C530B مشکی</h3><p><b class="num">21,000,000</b> <span>تومان</span></p></a><a class="h-prod" href="https://www.dfmrendering.com/shop/case/cooler-master-masterframe-600/"><span class="shot"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/06/کیس-Cooler-Master-MasterFrame-600-black-450x545.jpg" alt="" loading="lazy" decoding="async"></span><h3>کیس Cooler Master MasterFrame 600</h3><p><b class="num">53,393,000</b> <span>تومان</span></p></a><a class="h-prod" href="https://www.dfmrendering.com/shop/cooling-systems/%d9%81%d9%86-%da%a9%db%8c%d8%b3-%d8%b3%da%af%d9%88%d8%aa%d9%be-segotep-bezer-120-fan-argb-pwm-black-%d9%85%d8%b4%da%a9%db%8c/"><span class="shot"><img src="https://www.dfmrendering.com/wp-content/uploads/2025/08/فن-کیس-سگوتپ-Segotep-Bezer-120-FAN-ARGB-PWM-Black-مشکی-1.webp" alt="" loading="lazy" decoding="async"></span><h3>فن کیس سگوتپ Segotep Bezer 12 FAN ARGB PWM – Black مشکی</h3><p><b class="num">2,675,000</b> <span>تومان</span></p></a><a class="h-prod" href="https://www.dfmrendering.com/shop/case/cooler-master-qube-540-moonstone/"><span class="shot"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/11/cooler-master-qube-official-450x450.webp" alt="" loading="lazy" decoding="async"></span><h3>کیس کولرمستر QUBE 540 Moonstone</h3><p><b class="num">28,890,000</b> <span>تومان</span></p></a></div>
+  <div class="h-shelf" data-pane="systems" tabindex="0" role="region" aria-label="سیستم‌های آماده" hidden><a class="h-prod system" href="https://www.dfmrendering.com/shop/systems/engineering-compute/mazesta-cfd-threadripper-pro-9985wx-rtx-5080/"><span class="shot"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/12/mazesta-cfd-pro-9985wx-450x562.jpg" alt="" loading="lazy" decoding="async"></span><h3>سیستم آماده CFD و محاسبات مهندسی مازستا با Threadripper PRO 9985WX و RTX 5080</h3><p><span class="call">تماس بگیرید</span></p></a><a class="h-prod system" href="https://www.dfmrendering.com/shop/systems/video-editing/%d8%b3%db%8c%d8%b3%d8%aa%d9%85-%d8%aa%d8%af%d9%88%db%8c%d9%86-%d9%88-%d8%a7%d9%81%da%a9%d8%aa-%d9%88%db%8c%d8%af%db%8c%d9%88%db%8c-%d8%af%d8%a7%d9%88%db%8c%d9%86%da%86%db%8c-am9/"><span class="shot"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/12/mazesta-system-69291-cover-450x563.jpg" alt="" loading="lazy" decoding="async"></span><h3>سیستم تدوین و افکت ویدیوی داوینچی AM9</h3><p><span class="call">تماس بگیرید</span></p></a><a class="h-prod system" href="https://www.dfmrendering.com/shop/systems/ai-systems/nvidia-dgx-spark-4tb/"><span class="shot"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/12/mazesta-system-70810-cover-450x563.jpg" alt="" loading="lazy" decoding="async"></span><h3>سیستم هوش مصنوعی NVIDIA DGX Spark 4TB با حافظه ۱۲۸ گیگابایت</h3><p><span class="call">تماس بگیرید</span></p></a><a class="h-prod system" href="https://www.dfmrendering.com/shop/systems/render-workstations/am7-architectural-rendering-interior-design-7700x-rtx5070/"><span class="shot"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/12/mazesta-am7-70476-cover-450x563.jpg" alt="" loading="lazy" decoding="async"></span><h3>سیستم رندر معماری و طراحی داخلی AM7</h3><p><span class="call">تماس بگیرید</span></p></a><a class="h-prod system" href="https://www.dfmrendering.com/shop/systems/vfx-simulation/am9-architectural-rendering-ryzen-9900x-rtx5060ti/"><span class="shot"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/12/mazesta-system-69618-cover-450x563.jpg" alt="" loading="lazy" decoding="async"></span><h3>سیستم رندر معماری و شبیه سازی AM9</h3><p><span class="call">تماس بگیرید</span></p></a><a class="h-prod system" href="https://www.dfmrendering.com/shop/systems/video-editing/%d8%b3%db%8c%d8%b3%d8%aa%d9%85-%d8%aa%d8%af%d9%88%db%8c%d9%86-%d9%88-%d8%a7%d9%81%da%a9%d8%aa-%d9%88%db%8c%d8%af%db%8c%d9%88%db%8c-intel-u26/"><span class="shot"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/12/mazesta-system-69552-cover-450x563.jpg" alt="" loading="lazy" decoding="async"></span><h3>سیستم تدوین و افکت ویدیوی Intel U26</h3><p><span class="call">تماس بگیرید</span></p></a></div>
 </div></section>
 
-<section class="h-wrap"><div class="h-railwrap stories" data-rv><button class="h-arrow prev" type="button" aria-label="قبلی">›</button><div class="h-rail" tabindex="0" role="region" aria-label="نمونه سیستم‌ها"><button type="button" class="h-story" data-big="https://www.dfmrendering.com/wp-content/uploads/2026/06/سیستم-محاسبات-استراتژی-معاملاتی-SQ1-1.jpg" data-title="استراتژی معاملاتی SQ1"><span class="ring"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/06/سیستم-محاسبات-استراتژی-معاملاتی-SQ1-1-124x150.jpg" alt="استراتژی معاملاتی SQ1" loading="lazy" decoding="async"></span><b>تریدینگ</b><small>استراتژی معاملاتی SQ1</small></button><button type="button" class="h-story" data-big="https://www.dfmrendering.com/wp-content/uploads/2026/06/سیستم-پایه-مدلسازی-و-رندرینگ-AMD-75F-6.jpg" data-title="سیستم پایه رندرینگ"><span class="ring"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/06/سیستم-پایه-مدلسازی-و-رندرینگ-AMD-75F-6-124x150.jpg" alt="سیستم پایه رندرینگ" loading="lazy" decoding="async"></span><b>معماری</b><small>سیستم پایه رندرینگ</small></button><button type="button" class="h-story" data-big="https://www.dfmrendering.com/wp-content/uploads/2026/05/01-1.jpg" data-title="معماری AMD 9W"><span class="ring"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/05/01-1-124x150.jpg" alt="معماری AMD 9W" loading="lazy" decoding="async"></span><b>سیستم</b><small>معماری AMD 9W</small></button><button type="button" class="h-story" data-big="https://www.dfmrendering.com/wp-content/uploads/2026/05/سیستم-رندرینگ-معماری-و-هوش-مصنوعی-AMD-9.jpg" data-title="AI Ultra 9"><span class="ring"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/05/سیستم-رندرینگ-معماری-و-هوش-مصنوعی-AMD-9-124x150.jpg" alt="AI Ultra 9" loading="lazy" decoding="async"></span><b>سیستم</b><small>AI Ultra 9</small></button><button type="button" class="h-story" data-big="https://www.dfmrendering.com/wp-content/uploads/2026/05/01.jpg" data-title="رندرینگ AMD 9"><span class="ring"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/05/01-124x150.jpg" alt="رندرینگ AMD 9" loading="lazy" decoding="async"></span><b>سیستم</b><small>رندرینگ AMD 9</small></button><button type="button" class="h-story" data-big="https://www.dfmrendering.com/wp-content/uploads/2026/05/سیستم-گیمینگ-اقتصادی-سفارشی-GTA-6-مازستا.jpg" data-title="گیمینگ GTA 6"><span class="ring"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/05/سیستم-گیمینگ-اقتصادی-سفارشی-GTA-6-مازستا-124x150.jpg" alt="گیمینگ GTA 6" loading="lazy" decoding="async"></span><b>سیستم</b><small>گیمینگ GTA 6</small></button><button type="button" class="h-story" data-big="https://www.dfmrendering.com/wp-content/uploads/2026/05/سیستم-رندرینگ-معماری-با-13900k-rtx-4080-super-asus-tuf-z790-plus-mystiq-deepcool-2.jpg" data-title="رندرینگ 139"><span class="ring"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/05/سیستم-رندرینگ-معماری-با-13900k-rtx-4080-super-asus-tuf-z790-plus-mystiq-deepcool-2-124x150.jpg" alt="رندرینگ 139" loading="lazy" decoding="async"></span><b>سیستم</b><small>رندرینگ 139</small></button><button type="button" class="h-story" data-big="https://www.dfmrendering.com/wp-content/uploads/2026/05/سیستم-رندرینگ-معماری-intel-149-مازستا2222.jpg" data-title="رندرینگ 149"><span class="ring"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/05/سیستم-رندرینگ-معماری-intel-149-مازستا2222-124x150.jpg" alt="رندرینگ 149" loading="lazy" decoding="async"></span><b>سیستم</b><small>رندرینگ 149</small></button></div><button class="h-arrow next" type="button" aria-label="بعدی">‹</button></div></section>
-
-<section class="h-wrap h-sec" id="prices">
-  <div class="h-head" data-rv><div><h2>قیمت سیستم‌ها در سال 1405</h2><p>شروع قیمت هر رده؛ پیکربندی نهایی با مشاوره‌ی رایگان.</p></div></div>
-  <div class="h-seg" role="tablist"><button type="button" role="tab" aria-selected="true" data-tab="render">رندرینگ</button><button type="button" role="tab" aria-selected="false" data-tab="ai">هوش مصنوعی</button></div>
-  <div class="h-tiers" data-pane="render"><article class="h-tier" data-rv><h3>سیستم های رندرینگ پایه</h3><p class="sub">پروژه های عمومی و آموزش</p><div class="well"><small>شروع قیمت</small><div><b class="num">269</b><span>میلیون تومان</span></div></div><div class="h-scale"><i class="on"></i><i class=""></i><i class=""></i></div><ul><li>پردازنده های Intel Ultra 5/ AMD R5</li><li>حافظه اصلی از 16 تا 64 گیگابایت DDR5</li><li>کارت های گرافیک RTX سری 5000</li></ul><a class="h-btn key" href="https://www.dfmrendering.com/pre-invoice-application-form/">درخواست پیش فاکتور</a><small class="after">مشاوره رایگان قبل از خرید</small></article><article class="h-tier hot" data-rv><em>پرفروش</em><h3>سیستم های رندرینگ کاربردی</h3><p class="sub">پروژه های بزرگ و حرفه ای</p><div class="well"><small>شروع قیمت</small><div><b class="num">499</b><span>میلیون تومان</span></div></div><div class="h-scale"><i class="on"></i><i class="on"></i><i class=""></i></div><ul><li>پردازنده های Intel Ultra 7/ AMD R7</li><li>حافظه اصلی از 32 تا 128 گیگابایت DDR5</li><li>کارت های گرافیک RTX سری 5000</li></ul><a class="h-btn primary" href="https://www.dfmrendering.com/pre-invoice-application-form/">درخواست پیش فاکتور</a><small class="after">مشاوره رایگان قبل از خرید</small></article><article class="h-tier" data-rv><h3>سیستم های رندرینگ حرفه ای</h3><p class="sub">پروژه های تخصصی و هوش مصنوعی</p><div class="well"><small>شروع قیمت</small><div><b class="num">799</b><span>میلیون تومان</span></div></div><div class="h-scale"><i class="on"></i><i class="on"></i><i class="on"></i></div><ul><li>پردازنده های Intel Ultra 9/ AMD R9 /AMD TRX</li><li>حافظه اصلی از 64 تا 2000 گیگابایت DDR5</li><li>از یک تا چهار کارت RTX نسل 5000</li></ul><a class="h-btn key" href="https://www.dfmrendering.com/pre-invoice-application-form/">درخواست پیش فاکتور</a><small class="after">مشاوره رایگان قبل از خرید</small></article></div>
-  <div class="h-tiers" data-pane="ai" hidden><article class="h-tier" data-rv><h3>سیستم هوش مصنوعی پایه</h3><p class="sub">پروژه های عمومی و آموزش</p><div class="well"><small>شروع قیمت</small><div><b class="num">999</b><span>میلیون تومان</span></div></div><div class="h-scale"><i class="on"></i><i class=""></i><i class=""></i></div><ul><li>پردازنده های Intel Ultra 7/ AMD R7</li><li>حافظه اصلی از 64 تا 128گیگابایت DDR5</li><li>کارت های گرافیک RTX سری50 و 40</li></ul><a class="h-btn key" href="https://www.dfmrendering.com/pre-invoice-application-form/">درخواست پیش فاکتور</a><small class="after">مشاوره رایگان قبل از خرید</small></article><article class="h-tier hot" data-rv><em>پرفروش</em><h3>سیستم هوش مصنوعی کاربردی</h3><p class="sub">پروژه های بزرگ و حرفه ای</p><div class="well"><small>شروع قیمت</small><div><b class="num">3</b><span>میلیارد تومان</span></div></div><div class="h-scale"><i class="on"></i><i class="on"></i><i class=""></i></div><ul><li>پردازنده های Intel Ultra 9/ AMD R9</li><li>حافظه اصلی از 64 تا 256 گیگابایت DDR5</li><li>کارت های گرافیک RTX سری 5090</li></ul><a class="h-btn primary" href="https://www.dfmrendering.com/pre-invoice-application-form/">درخواست پیش فاکتور</a><small class="after">مشاوره رایگان قبل از خرید</small></article><article class="h-tier" data-rv><h3>سیستم هوش مصنوعی حرفه ای</h3><p class="sub">پروژه های تخصصی و هوش مصنوعی</p><div class="well"><small>شروع قیمت</small><div><b class="num">6</b><span>میلیارد تومان</span></div></div><div class="h-scale"><i class="on"></i><i class="on"></i><i class="on"></i></div><ul><li>پردازنده های AMD Threadrippers</li><li>حافظه اصلی از 256 تا 2000 گیگابایت DDR5</li><li>از یک تا چهار کارت RTX نسل 5000</li></ul><a class="h-btn key" href="https://www.dfmrendering.com/pre-invoice-application-form/">درخواست پیش فاکتور</a><small class="after">مشاوره رایگان قبل از خرید</small></article></div>
-</section>
-
-<section class="h-wrap h-sec"><div class="h-soft" data-rv>
-  <div class="text">
-    <span class="h-kicker">مازستا تست</span>
-    <h2>نرم افزار جامع و هوشمند تست و عیب یابی</h2>
-    <p>مازستا تست یک برنامهٔ فارسی برای بررسی کامل سلامت و عملکرد کامپیوتر است. دما، مصرف برق، سرعت و بار پردازنده، کارت گرافیک، رم و هارد را به‌صورت زنده نشان می‌دهد و با تست‌های واقعی (پردازنده، رم، حافظه، شبکه و گرافیک) مشخص می‌کند قطعه‌ها سالم‌اند یا نه. اطلاعات کامل سیستم را می‌توانید به‌صورت گزارش PDF، HTML یا JSON ذخیره کنید. برای گیمرها، بخش بازی و تنظیم گرافیک دارد: افزایش سرعت بازی با بستن سرویس‌های اضافی ویندوز، آندرولت و اورکلاک کارت گرافیک، نمایش آمار روی صفحهٔ بازی (اورلی) و کنترل فن‌ها و نورپردازی RGB. برای ویندوز هم ابزارهایی مثل تنظیمات و بهینه‌سازی ویندوز، بررسی درایورها، تنظیم DNS، رفع مشکلات شبکه و بررسی علت کرش‌ها را در خود جای داده است. یک دستیار هوشمند فارسی هم دارد که به سؤال‌هایتان جواب می‌دهد و تست‌ها را برایتان اجرا می‌کند.</p>
-    <a class="h-btn primary" href="https://www.dfmrendering.com/mazesta-test/">معرفی و دانلود برنامه</a>
+<section class="h-sec" id="work"><div class="h-wrap">
+  <div class="h-head"><h2>ساخته‌ی دست مازستا</h2><a class="h-more" href="https://www.dfmrendering.com/image-gallery/">گالری تصاویر</a></div>
+  <div class="h-work">
+    <figure class="h-screen"><img id="h-big" src="https://www.dfmrendering.com/wp-content/uploads/2026/06/سیستم-محاسبات-استراتژی-معاملاتی-SQ1-1.jpg" data-thumb="https://www.dfmrendering.com/wp-content/uploads/2026/06/سیستم-محاسبات-استراتژی-معاملاتی-SQ1-1-124x150.jpg" alt="استراتژی معاملاتی SQ1" loading="lazy" decoding="async"><figcaption><b>استراتژی معاملاتی SQ1</b><span>تریدینگ</span></figcaption></figure>
+    <div class="side">
+      <p>کیس‌های دست‌ساز، طرح‌های اختصاصی و سیستم‌های تحویل‌شده. هر طرح را انتخاب کنید تا بزرگ ببینید.</p>
+      <div class="h-thumbs"><button type="button" class="h-thumb" aria-pressed="true" data-big="https://www.dfmrendering.com/wp-content/uploads/2026/06/سیستم-محاسبات-استراتژی-معاملاتی-SQ1-1.jpg" data-title="استراتژی معاملاتی SQ1" data-badge="تریدینگ"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/06/سیستم-محاسبات-استراتژی-معاملاتی-SQ1-1-124x150.jpg" alt="استراتژی معاملاتی SQ1" loading="lazy" decoding="async"></button><button type="button" class="h-thumb" aria-pressed="false" data-big="https://www.dfmrendering.com/wp-content/uploads/2026/06/سیستم-پایه-مدلسازی-و-رندرینگ-AMD-75F-6.jpg" data-title="سیستم پایه رندرینگ" data-badge="معماری"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/06/سیستم-پایه-مدلسازی-و-رندرینگ-AMD-75F-6-124x150.jpg" alt="سیستم پایه رندرینگ" loading="lazy" decoding="async"></button><button type="button" class="h-thumb" aria-pressed="false" data-big="https://www.dfmrendering.com/wp-content/uploads/2026/05/01-1.jpg" data-title="معماری AMD 9W" data-badge="سیستم"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/05/01-1-124x150.jpg" alt="معماری AMD 9W" loading="lazy" decoding="async"></button><button type="button" class="h-thumb" aria-pressed="false" data-big="https://www.dfmrendering.com/wp-content/uploads/2026/05/سیستم-رندرینگ-معماری-و-هوش-مصنوعی-AMD-9.jpg" data-title="AI Ultra 9" data-badge="سیستم"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/05/سیستم-رندرینگ-معماری-و-هوش-مصنوعی-AMD-9-124x150.jpg" alt="AI Ultra 9" loading="lazy" decoding="async"></button><button type="button" class="h-thumb" aria-pressed="false" data-big="https://www.dfmrendering.com/wp-content/uploads/2026/05/01.jpg" data-title="رندرینگ AMD 9" data-badge="سیستم"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/05/01-124x150.jpg" alt="رندرینگ AMD 9" loading="lazy" decoding="async"></button><button type="button" class="h-thumb" aria-pressed="false" data-big="https://www.dfmrendering.com/wp-content/uploads/2026/05/سیستم-گیمینگ-اقتصادی-سفارشی-GTA-6-مازستا.jpg" data-title="گیمینگ GTA 6" data-badge="سیستم"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/05/سیستم-گیمینگ-اقتصادی-سفارشی-GTA-6-مازستا-124x150.jpg" alt="گیمینگ GTA 6" loading="lazy" decoding="async"></button><button type="button" class="h-thumb" aria-pressed="false" data-big="https://www.dfmrendering.com/wp-content/uploads/2026/05/سیستم-رندرینگ-معماری-با-13900k-rtx-4080-super-asus-tuf-z790-plus-mystiq-deepcool-2.jpg" data-title="رندرینگ 139" data-badge="سیستم"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/05/سیستم-رندرینگ-معماری-با-13900k-rtx-4080-super-asus-tuf-z790-plus-mystiq-deepcool-2-124x150.jpg" alt="رندرینگ 139" loading="lazy" decoding="async"></button><button type="button" class="h-thumb" aria-pressed="false" data-big="https://www.dfmrendering.com/wp-content/uploads/2026/05/سیستم-رندرینگ-معماری-intel-149-مازستا2222.jpg" data-title="رندرینگ 149" data-badge="سیستم"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/05/سیستم-رندرینگ-معماری-intel-149-مازستا2222-124x150.jpg" alt="رندرینگ 149" loading="lazy" decoding="async"></button></div>
+      <a class="h-btn key" href="https://www.dfmrendering.com/pre-invoice-application-form/">طرح خودتان را سفارش دهید</a>
+    </div>
   </div>
-  <div class="plate"><div class="ph"><b>وضعیت زنده‌ی سیستم</b><span>اعداد نمونه‌اند</span></div><div class="h-tiles"><div class="h-tile c-cpu"><p><span>پردازنده</span><span class="num">CPU</span></p><div class="well"><b class="num" data-live="58">58</b><i>°C</i></div><div class="h-bar"><i style="--p:0.34"></i></div><small>بار 34%</small></div><div class="h-tile c-gpu"><p><span>گرافیک</span><span class="num">GPU</span></p><div class="well"><b class="num" data-live="71">71</b><i>°C</i></div><div class="h-bar"><i style="--p:0.96"></i></div><small>بار 96%</small></div><div class="h-tile c-ram"><p><span>حافظه</span><span class="num">RAM</span></p><div class="well"><b class="num" data-live="18.4">18.4</b><i>GB</i></div><div class="h-bar"><i style="--p:0.57"></i></div><small>از 32 GB</small></div><div class="h-tile c-storage"><p><span>ذخیره‌سازی</span><span class="num">SSD</span></p><div class="well"><b class="num" data-live="41">41</b><i>°C</i></div><div class="h-bar"><i style="--p:0.08"></i></div><small>عمر مصرف‌شده 8%</small></div><div class="h-tile c-net"><p><span>شبکه</span><span class="num">LAN</span></p><div class="well"><b class="num" data-live="23.6">23.6</b><i>MB/s</i></div><div class="h-bar"><i style="--p:0.24"></i></div><small>دانلود</small></div><div class="h-tile c-fps"><p><span>نرخ فریم</span><span class="num">FPS</span></p><div class="well"><b class="num" data-live="142">142</b><i>FPS</i></div><div class="h-bar"><i style="--p:0.71"></i></div><small>میانگین 141</small></div></div></div>
+  <h3 class="h-mini">ویدئوها</h3>
+  <div class="h-shelf videos" tabindex="0" role="region" aria-label="ویدئوها"><a class="h-video" href="https://www.aparat.com/v/jlf6h34" target="_blank" rel="noopener"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/06/قدرتمندترین-سیستم-ROG-جهان-به-قیمت-2-میلیارد-تومان.jpg" alt="قدرتمندترین سیستم ROG جهان به قیمت 2 میلیارد تومان" loading="lazy" decoding="async"><i aria-hidden="true"></i></a><a class="h-video" href="https://www.aparat.com/v/bki71c7" target="_blank" rel="noopener"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/06/سفارش-کیس-مازستا-.jpg" alt="سفارش کیس مازستا" loading="lazy" decoding="async"><i aria-hidden="true"></i></a><a class="h-video" href="https://www.aparat.com/v/nmq65ew" target="_blank" rel="noopener"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/06/photo_۲۰۲۶-۰۶-۰۱_۱۳-۵۶-۳۶.jpg" alt="مشکل روشن ماندن LED های کیس و کیبرد و ماوس" loading="lazy" decoding="async"><i aria-hidden="true"></i></a><a class="h-video" href="https://www.aparat.com/v/kmp5z2f" target="_blank" rel="noopener"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/05/سیستم-گیمینگ-سفارشی-GTA-6-به-سلیقه-و-طرح-شما.jpg" alt="سیستم گیمینگ سفارشی GTA 6 به سلیقه و طرح شما" loading="lazy" decoding="async"><i aria-hidden="true"></i></a><a class="h-video" href="https://www.aparat.com/v/ohf4426" target="_blank" rel="noopener"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/05/قابلیت-HAGS-در-گیمینگ-چیه-؟-و-چه-کاربردی-داره؟.jpg" alt="قابلیت HAGS در گیمینگ چیه ؟ و چه کاربردی داره؟" loading="lazy" decoding="async"><i aria-hidden="true"></i></a><a class="h-video" href="https://www.aparat.com/v/rej5157" target="_blank" rel="noopener"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/05/70485216-5651-l__2999.jpg" alt="CPU throttling یعنی چی ؟" loading="lazy" decoding="async"><i aria-hidden="true"></i></a><a class="h-video" href="https://www.aparat.com/v/sog06be" target="_blank" rel="noopener"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/05/70439597-9131-l__6747.jpg" alt="کیس و سیستم سفید، زرد میشه ؟" loading="lazy" decoding="async"><i aria-hidden="true"></i></a><a class="h-video" href="https://www.aparat.com/v/jue77d2" target="_blank" rel="noopener"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/05/زنده-شدن-مجدد-RTX-3090.jpg" alt="زنده شدن مجدد RTX 3090" loading="lazy" decoding="async"><i aria-hidden="true"></i></a><a class="h-video" href="https://www.aparat.com/v/nhcp808" target="_blank" rel="noopener"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/05/پیدا-کردن-زمان-و-نوع-خطاهای-ویندوز.jpg" alt="پیدا کردن زمان و نوع خطاهای ویندوز" loading="lazy" decoding="async"><i aria-hidden="true"></i></a></div>
 </div></section>
 
-<section class="h-wrap"><a class="h-banner " href="https://www.dfmrendering.com/product-category/systems/" data-rv><img src="https://www.dfmrendering.com/wp-content/uploads/2026/06/تنها-تولید-کننده-کیس-های-رندرینگ-گیمینگ-جلوه-های-ویژه-هوش-مصنوعی-قابل-حمل-پرتال-در-ایران-مازستا.jpg" alt="تولیدکننده کیس‌های قابل حمل رندرینگ در ایران از سال 1391" loading="lazy" decoding="async"></a></section>
+<section class="h-sec" id="services"><div class="h-wrap">
+  <div class="h-head"><h2>خدمات مازستا</h2><a class="h-more" href="https://www.dfmrendering.com/dfm-vip/professional-service-maintenance-pc/">سرویس و تعمیرات</a></div>
+  <div class="h-svcs"><article class="h-svc repair"><div class="art"><img src="img3d/board.webp" alt="" loading="lazy" decoding="async" width="240" height="240"></div><div class="txt"><h3>سرویس، عیب‌یابی و تعمیرات</h3><p>تخصصی و تضمینی، برای سیستم شما از هر کجا که خریده باشید.</p><a class="h-go" href="https://www.dfmrendering.com/dfm-vip/professional-service-maintenance-pc/">درخواست سرویس</a></div></article><article class="h-svc test"><div class="art"><img src="img3d/pc.webp" alt="" loading="lazy" decoding="async" width="640" height="720"></div><div class="txt"><h3>نرم‌افزار تست و عیب‌یابی مازستا</h3><p>وضعیت زنده‌ی قطعات، تست سلامت، بنچمارک و گزارش تحویل سیستم.</p><a class="h-go" href="https://www.dfmrendering.com/mazesta-test/">معرفی و دانلود</a></div></article><article class="h-svc tune"><div class="art"><img src="img3d/gpu.webp" alt="" loading="lazy" decoding="async" width="240" height="240"></div><div class="txt"><h3>اورکلاک و آندرولت</h3><p>تنظیم ولتاژ، دما و صدای سیستم.</p><a class="h-go" href="https://www.dfmrendering.com/dfm-vip/professional-service-maintenance-pc/">مشاوره بگیرید</a></div></article><article class="h-svc cool"><div class="art"><img src="img3d/fan.webp" alt="" loading="lazy" decoding="async" width="240" height="240"></div><div class="txt"><h3>کاستوم واترکولینگ</h3><p>سیستم خنک‌کننده‌ی آبی سفارشی، همراه با گارانتی.</p><a class="h-go" href="https://www.dfmrendering.com/product-category/cooling-systems/">دیدن خنک‌کننده‌ها</a></div></article><article class="h-svc farm"><div class="art"><img src="img3d/tower.webp" alt="" loading="lazy" decoding="async" width="240" height="240"><img src="img3d/tower.webp" alt="" loading="lazy" decoding="async" width="240" height="240"><img src="img3d/tower.webp" alt="" loading="lazy" decoding="async" width="240" height="240"></div><div class="txt"><h3>رندرباکس و رندرفارم</h3><p>توان پردازشی اضافه برای پروژه‌های بزرگ؛ رندرباکس تا ۳۲ واحد تجمیع می‌شود.</p><a class="h-go" href="https://www.dfmrendering.com/renderfarm-cluster-rendering-render-farm-solution/">آشنایی با رندرفارم</a></div></article><article class="h-svc case"><div class="art"><img src="img3d/chassis.webp" alt="" loading="lazy" decoding="async" width="240" height="240"></div><div class="txt"><h3>کیس سفارشی و قابل حمل</h3><p>کیس دست‌ساز با ایده و سلیقه‌ی شما، و کیس قابل حمل رندرینگ.</p><a class="h-go" href="https://www.dfmrendering.com/pre-invoice-application-form/">سفارش کیس</a></div></article></div>
+  <details class="h-why"><summary>چرا مازستا؟</summary><ul><li><b>اولین ارائه دهنده سیستم های تخصصی</b><span>بیش از 16 سال سابقه در ارائه سیستم های تخصصی به مشتریان عزیز</span></li><li><b>اولین ارائه دهنده گارانتی طلایی بی قید و شرط</b><span>با خیالی آسوده از سیستم های تخصصی خود استفاده کنید</span></li><li><b>اولین و تنها ارائه دهنده Render Farm تخصصی</b><span>رندرینگ سریع و باکیفیت پروژه های بزرگ شما</span></li><li><b>اولین و تنها ارائه دهنده Renderbox در ایران</b><span>راه حلی مقرون به صرفه برای رندرینگ پروژه های شما</span></li><li><b>اولین ارائه دهنده راه کار ها و مشاوره های تخصصی در زمینه نرم افزار های حرفه ای</b><span>با متخصصان ما بهترین راهکار را برای نیازهای خود پیدا کنید</span></li><li><b>اولین شرکت طراحی و تولید کیس های دست ساز در ایران</b><span>کیس های منحصر به فرد و متناسب با نیاز شما</span></li><li><b>اولین ارائه دهنده خدمات پشتیبانی و رفع ایراد نرم افزارهای تخصصی گرافیک کامپیوتری</b><span>با خیالی آسوده از نرم افزارهای تخصصی خود استفاده کنید</span></li></ul></details>
+</div></section>
 
-<section class="h-wrap h-sec">
-  <div class="h-lab" data-rv>
-    <span class="h-kicker num">MAZESTA PERFORMANCE LAB</span>
-    <h2>سیستم مناسب را براساس کار خودت پیدا کن</h2>
-    <p>مقادیر مستقیما از دیتابیس بنچمارک مازستا خوانده می‌شوند.</p>
-    <ol><li><b>از کجا شروع کنیم؟</b><span>بر اساس نرم‌افزار یا نوع کار</span></li><li><b>نرم‌افزار یا کاربرد</b><span class="chips"><i>7-Zip</i><i>After Effects</i><i>Photoshop</i><i>Premiere Pro</i><i>Revit</i><i>Blender</i></span></li><li><b>قطعات موردنظر</b><span>پردازنده یا کارت گرافیک را مقایسه کنید</span></li></ol>
-    <p class="note">پیش‌نمایش: ابزار مقایسه‌ی فعلی سایت هنگام بارگذاری همین‌جا قرار می‌گیرد. <a href="https://www.dfmrendering.com/">دیدن ابزار در سایت</a></p>
-  </div>
-</section>
-
-<section class="h-wrap h-sec">
-  <div class="h-head" data-rv><div><h2>سیستم‌های کاملا سفارشی</h2><p>به سلیقه و ایده‌ی شما، بدون محدودیت در اجرا.</p></div></div>
-  <div class="h-grid3"><a class="h-banner " href="https://www.dfmrendering.com/product-category/systems/" data-rv><img src="https://www.dfmrendering.com/wp-content/uploads/2026/07/121213.jpg" alt="کیس‌های سفارشی بر اساس ایده‌های شما" loading="lazy" decoding="async"></a><a class="h-banner " href="https://www.dfmrendering.com/product-category/systems/" data-rv><img src="https://www.dfmrendering.com/wp-content/uploads/2026/06/dasdasd.jpg" alt="کیس و سیستم سفارشی طرح GTA 6" loading="lazy" decoding="async"></a><a class="h-banner " href="https://www.dfmrendering.com/product-category/systems/" data-rv><img src="https://www.dfmrendering.com/wp-content/uploads/2026/06/jujutsu-kaisen.jpg" alt="سیستم سفارشی طرح Jujutsu Kaisen" loading="lazy" decoding="async"></a></div>
-  <a class="h-banner " href="https://www.dfmrendering.com/product-category/systems/" data-rv><img src="https://www.dfmrendering.com/wp-content/uploads/2026/08/کیس-کاستوم-مادینگ-مازستا-مورتال-کمبتات-کامبات-اسکورپیون-کیس-مادینگ-سفارشی-2.jpg" alt="سیستم سفارشی مورتال کمبت" loading="lazy" decoding="async"></a>
-</section>
-
-<section class="h-wrap h-sec">
-  <div class="h-head" data-rv><div><h2>آخرین محصولات</h2></div><a class="h-more" href="https://www.dfmrendering.com/online-shopping/">مشاهده همه ‹</a></div>
-  <div class="h-withside"><div class="h-railwrap prods" data-rv><button class="h-arrow prev" type="button" aria-label="قبلی">›</button><div class="h-rail" tabindex="0" role="region" aria-label="آخرین محصولات"><a class="h-prod" href="https://www.dfmrendering.com/shop/systems/engineering-compute/mazesta-cfd-threadripper-pro-9985wx-rtx-5080/"><span class="shot"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/12/mazesta-cfd-pro-9985wx-450x562.jpg" alt="سیستم آماده CFD و محاسبات مهندسی مازستا با Threadripper PRO 9985WX و RTX 5080" loading="lazy" decoding="async"></span><h3>سیستم آماده CFD و محاسبات مهندسی مازستا با Threadripper PRO 9985WX و RTX 5080</h3><p><span class="call">تماس بگیرید</span></p></a><a class="h-prod" href="https://www.dfmrendering.com/shop/case/logikey-lk-c690b-black/"><span class="shot"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/12/614767e23b947db66a256503fca1c8ef-hi-450x544.jpg" alt="کیس لاجی کی LOGIKEY LK-C690B مشکی" loading="lazy" decoding="async"></span><h3>کیس لاجی کی LOGIKEY LK-C690B مشکی</h3><p><b class="num">32,040,000</b> <span>تومان</span></p></a><a class="h-prod" href="https://www.dfmrendering.com/shop/case/logikey-lk-c680b-black/"><span class="shot"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/12/78943a4f366d7ba82e70549c01a79f4f-hi-450x546.jpg" alt="کیس لاجی کی LOGIKEY LK-C680B مشکی" loading="lazy" decoding="async"></span><h3>کیس لاجی کی LOGIKEY LK-C680B مشکی</h3><p><b class="num">28,800,000</b> <span>تومان</span></p></a><a class="h-prod" href="https://www.dfmrendering.com/shop/case/logikey-lk-c530b-black/"><span class="shot"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/12/cedee44385076f2e2e78fa7ba716f18e-hi-450x523.jpg" alt="کیس لاجی کی LOGIKEY LK-C530B مشکی" loading="lazy" decoding="async"></span><h3>کیس لاجی کی LOGIKEY LK-C530B مشکی</h3><p><b class="num">21,000,000</b> <span>تومان</span></p></a></div><button class="h-arrow next" type="button" aria-label="بعدی">‹</button></div><span class="h-side"><img src="https://www.dfmrendering.com/wp-content/uploads/2023/06/96-51825999-11-450x639.jpg" alt="کیس طرح اسکورپیون" loading="lazy" decoding="async"></span></div>
-  <h3 class="h-mini">دسته بندی محصولات</h3>
-  <div class="h-cats" data-rv><a class="h-cat" href="https://www.dfmrendering.com/product-category/cpu/"><img src="https://www.dfmrendering.com/wp-content/uploads/2022/05/processor-150x150.png" alt="" loading="lazy" decoding="async"><span>پردازنده</span></a><a class="h-cat" href="https://www.dfmrendering.com/product-category/ssd-drive/"><img src="https://www.dfmrendering.com/wp-content/uploads/2022/05/ssd-150x150.png" alt="" loading="lazy" decoding="async"><span>حافظه اس اس دی</span></a><a class="h-cat" href="https://www.dfmrendering.com/product-category/ram-memory/"><img src="https://www.dfmrendering.com/wp-content/uploads/2022/05/ram-150x150.png" alt="" loading="lazy" decoding="async"><span>حافظه اصلی</span></a><a class="h-cat" href="https://www.dfmrendering.com/product-category/cooling-systems/"><img src="https://www.dfmrendering.com/wp-content/uploads/2022/05/cooler-150x150.png" alt="" loading="lazy" decoding="async"><span>خنک کننده ها</span></a><a class="h-cat" href="https://www.dfmrendering.com/product-category/systems/"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/05/Computer-Case-monitor-1.svg" alt="" loading="lazy" decoding="async"><span>سیستم های آماده</span></a><a class="h-cat" href="https://www.dfmrendering.com/product-category/pen-tablet/"><img src="https://www.dfmrendering.com/wp-content/uploads/2022/05/pen-tablet-150x150.png" alt="" loading="lazy" decoding="async"><span>قلم نوری</span></a><a class="h-cat" href="https://www.dfmrendering.com/product-category/graphic-card/"><img src="https://www.dfmrendering.com/wp-content/uploads/2022/05/video-card-150x150.png" alt="" loading="lazy" decoding="async"><span>کارت گرافیک</span></a><a class="h-cat" href="https://www.dfmrendering.com/product-category/case/"><img src="https://www.dfmrendering.com/wp-content/uploads/2022/05/cpu-tower-150x150.png" alt="" loading="lazy" decoding="async"><span>کیس</span></a><a class="h-cat" href="https://www.dfmrendering.com/product-category/accessory/"><img src="https://www.dfmrendering.com/wp-content/uploads/2022/05/connector-150x150.png" alt="" loading="lazy" decoding="async"><span>لوازم جانبی</span></a><a class="h-cat" href="https://www.dfmrendering.com/product-category/motherboard/"><img src="https://www.dfmrendering.com/wp-content/uploads/2022/05/motherboard-150x150.png" alt="" loading="lazy" decoding="async"><span>مادربرد</span></a><a class="h-cat" href="https://www.dfmrendering.com/product-category/monitor/"><img src="https://www.dfmrendering.com/wp-content/uploads/2022/05/monitor-150x150.png" alt="" loading="lazy" decoding="async"><span>مانیتور</span></a></div>
-</section>
-
-<section class="h-wrap"><figure class="h-banner " data-rv><img src="https://www.dfmrendering.com/wp-content/uploads/2026/06/سیستم-های-دست-ساز-مازستا.jpg" alt="مازستا؛ سازنده‌ی کیس‌های دست‌ساز، رندرباکس و کیس قابل حمل" loading="lazy" decoding="async"></figure></section>
-
-<section class="h-wrap h-sec">
-  <div class="h-head" data-rv><div><h2>آخرین اخبار و رویدادها</h2></div><a class="h-more" href="https://www.dfmrendering.com/category/dfm-news/">مشاهده همه ‹</a></div>
-  <div class="h-railwrap posts" data-rv><button class="h-arrow prev" type="button" aria-label="قبلی">›</button><div class="h-rail" tabindex="0" role="region" aria-label="آخرین اخبار"><a class="h-post" href="https://www.dfmrendering.com/dfm-news/maya-slow-animation-playback-rig-gpu-cached-playback/"><span class="shot"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/12/maya-animation-slow-playback-mazesta-405x236.jpg" alt="" loading="lazy" decoding="async"></span><small>نرم افزارهای گرافیکی</small><h3>چرا پلی‌بک انیمیشن در Maya کند است؟ نقش ریگ، GPU و Cached Playback</h3><time>15 آذر 1405</time></a><a class="h-post" href="https://www.dfmrendering.com/dfm-news/photoshop-lightroom-rtx-5060-vs-5090-gpu-upgrade/"><span class="shot"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/12/photoshop-lightroom-gpu-upgrade-mazesta-405x236.jpg" alt="" loading="lazy" decoding="async"></span><small>نرم افزارهای گرافیکی</small><h3>کارت گرافیک گران‌تر چقدر فتوشاپ و لایت‌روم را سریع‌تر می‌کند؟ مقایسه RTX 5060 و RTX 5090</h3><time>10 آذر 1405</time></a><a class="h-post" href="https://www.dfmrendering.com/dfm-news/after-effects-idle-fan-noise-speculative-preview/"><span class="shot"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/11/after-effects-idle-fans-speculative-preview-mazesta-405x236.jpg" alt="" loading="lazy" decoding="async"></span><small>آخرین اخبار و رویدادها</small><h3>چرا فن سیستم هنگام بیکاری افتر افکت تند می‌چرخد؟ تنظیم Cache Frames When Idle</h3><time>7 آذر 1405</time></a><a class="h-post" href="https://www.dfmrendering.com/dfm-news/photoshop-ram-efficiency-scratch-disk-guide/"><span class="shot"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/11/photoshop-ram-efficiency-mazesta-405x236.jpg" alt="" loading="lazy" decoding="async"></span><small>آخرین اخبار و رویدادها</small><h3>فتوشاپ چقدر رم می‌خواهد؟ تشخیص کمبود RAM با Efficiency و رفع کندی</h3><time>30 آبان 1405</time></a><a class="h-post" href="https://www.dfmrendering.com/dfm-news/ai/dgx-spark-128gb-buying-guide-rtx-5090-h100-comparison/"><span class="shot"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/11/dgx-spark-128gb-buying-guide-cover-405x236.png" alt="" loading="lazy" decoding="async"></span><small>هوش مصنوعی</small><h3>DGX Spark چیست و برای چه کسانی مناسب است؟ مقایسه با RTX 5090 و H100</h3><time>27 آبان 1405</time></a><a class="h-post" href="https://www.dfmrendering.com/dfm-news/hardware-news/front-usb-external-hard-drive-disconnect-fix/"><span class="shot"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/11/front-usb-external-hdd-disconnect-405x236.png" alt="" loading="lazy" decoding="async"></span><small>سخت افزارهای تخصصی</small><h3>فلش کار می‌کند اما هارد قطع می‌شود؛ عیب‌یابی USB جلوی کیس</h3><time>24 آبان 1405</time></a><a class="h-post" href="https://www.dfmrendering.com/dfm-news/hardware-news/ssd-tbw-lifespan-health-guide/"><span class="shot"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/11/ssd-tbw-lifespan-mazesta-405x236.png" alt="" loading="lazy" decoding="async"></span><small>سخت افزارهای تخصصی</small><h3>TBW چیست؟ آیا رسیدن به TBW یعنی مرگ SSD؟</h3><time>17 آبان 1405</time></a><a class="h-post" href="https://www.dfmrendering.com/dfm-news/pcie-gen5-ssd-on-gen3-motherboard/"><span class="shot"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/11/pcie-gen5-ssd-gen3-motherboard-cover-405x236.webp" alt="" loading="lazy" decoding="async"></span><small>سخت افزارهای تخصصی</small><h3>SSD نسل پنج روی مادربرد نسل سه نصب می‌شود؟ جدول سرعت و راهنمای سازگاری</h3><time>10 آبان 1405</time></a></div><button class="h-arrow next" type="button" aria-label="بعدی">‹</button></div>
-</section>
-
-<section class="h-wrap h-sec"><div class="h-split"><a class="h-banner " href="https://www.dfmrendering.com/dfm-vip/professional-service-maintenance-pc/" data-rv><img src="https://www.dfmrendering.com/wp-content/uploads/2026/02/سرویس-تعمیرات-عیب-یابی-و-خدمات-پس-از-فروش-تمامی-سیستم-های-گیمینگ-و-رندرینگ-و-هوش-مصنوعی-حرفه-ای-1.jpg" alt="سرویس، عیب یابی و تعمیرات تخصصی و تضمینی" loading="lazy" decoding="async"></a><a class="h-banner " href="https://www.dfmrendering.com/pre-invoice-application-form/" data-rv><img src="https://www.dfmrendering.com/wp-content/uploads/2026/02/مشاوره-و-فروش-و-خدمات-پس-از-فروش-سیستم-های-تخصصی-گیمینگ-و-رندرین-گ.jpg" alt="مشاوره، فروش و خدمات پس از فروش سیستم‌های تخصصی" loading="lazy" decoding="async"></a></div></section>
-
-<section class="h-wrap h-sec">
-  <div class="h-head" data-rv><div><h2>برخی از محصولات</h2></div><a class="h-more" href="https://www.dfmrendering.com/online-shopping/">مشاهده همه ‹</a></div>
-  <div class="h-withside"><div class="h-railwrap prods" data-rv><button class="h-arrow prev" type="button" aria-label="قبلی">›</button><div class="h-rail" tabindex="0" role="region" aria-label="برخی از محصولات"><a class="h-prod" href="https://www.dfmrendering.com/shop/case/cooler-master-masterframe-600/"><span class="shot"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/06/کیس-Cooler-Master-MasterFrame-600-black-450x545.jpg" alt="کیس Cooler Master MasterFrame 600" loading="lazy" decoding="async"></span><h3>کیس Cooler Master MasterFrame 600</h3><p><b class="num">53,393,000</b> <span>تومان</span></p></a><a class="h-prod" href="https://www.dfmrendering.com/shop/cooling-systems/%d9%81%d9%86-%da%a9%db%8c%d8%b3-%d8%b3%da%af%d9%88%d8%aa%d9%be-segotep-bezer-120-fan-argb-pwm-black-%d9%85%d8%b4%da%a9%db%8c/"><span class="shot"><img src="https://www.dfmrendering.com/wp-content/uploads/2025/08/فن-کیس-سگوتپ-Segotep-Bezer-120-FAN-ARGB-PWM-Black-مشکی-1.webp" alt="فن کیس سگوتپ Segotep Bezer 12 FAN ARGB PWM – Black مشکی" loading="lazy" decoding="async"></span><h3>فن کیس سگوتپ Segotep Bezer 12 FAN ARGB PWM – Black مشکی</h3><p><b class="num">2,675,000</b> <span>تومان</span></p></a><a class="h-prod" href="https://www.dfmrendering.com/shop/systems/video-editing/%d8%b3%db%8c%d8%b3%d8%aa%d9%85-%d8%aa%d8%af%d9%88%db%8c%d9%86-%d9%88-%d8%a7%d9%81%da%a9%d8%aa-%d9%88%db%8c%d8%af%db%8c%d9%88%db%8c-%d8%af%d8%a7%d9%88%db%8c%d9%86%da%86%db%8c-am9/"><span class="shot"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/12/mazesta-system-69291-cover-450x563.jpg" alt="سیستم تدوین و افکت ویدیوی داوینچی AM9" loading="lazy" decoding="async"></span><h3>سیستم تدوین و افکت ویدیوی داوینچی AM9</h3><p><span class="call">تماس بگیرید</span></p></a><a class="h-prod" href="https://www.dfmrendering.com/shop/case/cooler-master-qube-540-moonstone/"><span class="shot"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/11/cooler-master-qube-official-450x450.webp" alt="کیس کولرمستر QUBE 540 Moonstone" loading="lazy" decoding="async"></span><h3>کیس کولرمستر QUBE 540 Moonstone</h3><p><b class="num">28,890,000</b> <span>تومان</span></p></a></div><button class="h-arrow next" type="button" aria-label="بعدی">‹</button></div><a class="h-banner " href="https://www.dfmrendering.com/dfm-news/best-online-gaming-dns-guide-iran/" data-rv><img src="https://www.dfmrendering.com/wp-content/uploads/2026/02/بهترین-DNS-های-رفع-تحریم-تحریم-شکن-بازی-افزایش-سرعت-بازی-پینگ-دانلود-و-استفاده-از-سرویس-ها-هوش-مصنوعی-و-نرم-افزا-1.jpg" alt="بهترین DNSها؛ رفع تحریم و افزایش سرعت بازی" loading="lazy" decoding="async"></a></div>
-</section>
-
-<section class="h-wrap h-sec">
-  <div class="h-head" data-rv><div><h2>تنها شرکت تخصصی با گارانتی بدون قید و شرط سیستم</h2><p>همراه با پشتیبانی تخصصی</p></div></div>
-  <a class="h-banner " href="https://www.dfmrendering.com/dfm-vip/professional-service-maintenance-pc/" data-rv><img src="https://www.dfmrendering.com/wp-content/uploads/2026/02/مشاوره-و-فروش-و-خدمات-پس-از-فروش-سیتسم-های-رندرینگ-و-گیمینگ-و-هوش-مصنوعی-حرفه-ای-با-تضمین-گارانتی-و-خدمات-پس-از-فروش-واقعی.jpg" alt="امکان بررسی قطعات قبل از اسمبل، با تضمین نو و پلمپ بودن" loading="lazy" decoding="async"></a>
-</section>
-
-<section class="h-wrap h-sec">
-  <div class="h-head" data-rv><div><h2>چرا مازستا؟</h2></div></div>
-  <ol class="h-firsts" data-rv><li><b>اولین ارائه دهنده سیستم های تخصصی</b><span>بیش از 16 سال سابقه در ارائه سیستم های تخصصی به مشتریان عزیز</span></li><li><b>اولین ارائه دهنده گارانتی طلایی بی قید و شرط</b><span>با خیالی آسوده از سیستم های تخصصی خود استفاده کنید</span></li><li><b>اولین و تنها ارائه دهنده Render Farm تخصصی</b><span>رندرینگ سریع و باکیفیت پروژه های بزرگ شما</span></li><li><b>اولین و تنها ارائه دهنده Renderbox در ایران</b><span>راه حلی مقرون به صرفه برای رندرینگ پروژه های شما</span></li><li><b>اولین ارائه دهنده راه کار ها و مشاوره های تخصصی در زمینه نرم افزار های حرفه ای</b><span>با متخصصان ما بهترین راهکار را برای نیازهای خود پیدا کنید</span></li><li><b>اولین شرکت طراحی و تولید کیس های دست ساز در ایران</b><span>کیس های منحصر به فرد و متناسب با نیاز شما</span></li><li><b>اولین ارائه دهنده خدمات پشتیبانی و رفع ایراد نرم افزارهای تخصصی گرافیک کامپیوتری</b><span>با خیالی آسوده از نرم افزارهای تخصصی خود استفاده کنید</span></li></ol>
-</section>
-
-<section class="h-wrap"><div class="h-railwrap services" data-rv><button class="h-arrow prev" type="button" aria-label="قبلی">›</button><div class="h-rail" tabindex="0" role="region" aria-label="خدمات تخصصی"><figure class="h-slidecard"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/05/اورکلاینگ-اندرولت-اورکلاک-سی-پی-یو-و-کارت-گرافیک-و-پردازنده-اصلی.jpg" alt="اورکلاک، آندرولت و تنظیمات ولتاژ" loading="lazy" decoding="async"></figure><figure class="h-slidecard"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/05/سیستم-کاستوم-واتر-کولینگ-با-گارانتی-بدون-قید-و-شرط-تعویض-قطعات-خراب-و-معویب-مازستا.jpg" alt="سیستم کاستوم واتر کولینگ با گارانتی" loading="lazy" decoding="async"></figure><figure class="h-slidecard"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/05/سیستم-های-رندرینگ-و-پردازش-تصویر-و-محاسبات-مدلسازی-و-شبیه-سازی-هوش-مصنوعی.jpg" alt="سیستم‌های رندرینگ و پردازش تصویر" loading="lazy" decoding="async"></figure><figure class="h-slidecard"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/05/سیستم-های-سفارشی-کاستوم-با-طرح-و-سلیقه-و-نیاز-شما.jpg" alt="سیستم‌های سفارشی با طرح و سلیقه‌ی شما" loading="lazy" decoding="async"></figure></div><button class="h-arrow next" type="button" aria-label="بعدی">‹</button></div></section>
-
-<section class="h-wrap h-sec">
-  <div class="h-head" data-rv><div><h2>ویدئوهای مازستا</h2></div><a class="h-more" href="https://www.aparat.com/DFM">کانال آپارات ‹</a></div>
-  <div class="h-railwrap videos" data-rv><button class="h-arrow prev" type="button" aria-label="قبلی">›</button><div class="h-rail" tabindex="0" role="region" aria-label="ویدئوها"><a class="h-video" href="https://www.aparat.com/v/jlf6h34" target="_blank" rel="noopener"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/06/قدرتمندترین-سیستم-ROG-جهان-به-قیمت-2-میلیارد-تومان.jpg" alt="قدرتمندترین سیستم ROG جهان به قیمت 2 میلیارد تومان" loading="lazy" decoding="async"><i aria-hidden="true"></i></a><a class="h-video" href="https://www.aparat.com/v/bki71c7" target="_blank" rel="noopener"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/06/سفارش-کیس-مازستا-.jpg" alt="سفارش کیس مازستا" loading="lazy" decoding="async"><i aria-hidden="true"></i></a><a class="h-video" href="https://www.aparat.com/v/nmq65ew" target="_blank" rel="noopener"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/06/photo_۲۰۲۶-۰۶-۰۱_۱۳-۵۶-۳۶.jpg" alt="مشکل روشن ماندن LED های کیس و کیبرد و ماوس" loading="lazy" decoding="async"><i aria-hidden="true"></i></a><a class="h-video" href="https://www.aparat.com/v/kmp5z2f" target="_blank" rel="noopener"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/05/سیستم-گیمینگ-سفارشی-GTA-6-به-سلیقه-و-طرح-شما.jpg" alt="سیستم گیمینگ سفارشی GTA 6 به سلیقه و طرح شما" loading="lazy" decoding="async"><i aria-hidden="true"></i></a><a class="h-video" href="https://www.aparat.com/v/ohf4426" target="_blank" rel="noopener"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/05/قابلیت-HAGS-در-گیمینگ-چیه-؟-و-چه-کاربردی-داره؟.jpg" alt="قابلیت HAGS در گیمینگ چیه ؟ و چه کاربردی داره؟" loading="lazy" decoding="async"><i aria-hidden="true"></i></a><a class="h-video" href="https://www.aparat.com/v/rej5157" target="_blank" rel="noopener"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/05/70485216-5651-l__2999.jpg" alt="CPU throttling یعنی چی ؟" loading="lazy" decoding="async"><i aria-hidden="true"></i></a><a class="h-video" href="https://www.aparat.com/v/sog06be" target="_blank" rel="noopener"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/05/70439597-9131-l__6747.jpg" alt="کیس و سیستم سفید، زرد میشه ؟" loading="lazy" decoding="async"><i aria-hidden="true"></i></a><a class="h-video" href="https://www.aparat.com/v/jue77d2" target="_blank" rel="noopener"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/05/زنده-شدن-مجدد-RTX-3090.jpg" alt="زنده شدن مجدد RTX 3090" loading="lazy" decoding="async"><i aria-hidden="true"></i></a><a class="h-video" href="https://www.aparat.com/v/nhcp808" target="_blank" rel="noopener"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/05/پیدا-کردن-زمان-و-نوع-خطاهای-ویندوز.jpg" alt="پیدا کردن زمان و نوع خطاهای ویندوز" loading="lazy" decoding="async"><i aria-hidden="true"></i></a></div><button class="h-arrow next" type="button" aria-label="بعدی">‹</button></div>
-</section>
-
-<section class="h-wrap h-sec">
-  <div class="h-head" data-rv><div><h2>سیستم‌های مازستا</h2><p>مهم نیست سیستم‌تان را از کجا خریده‌اید، همیشه روی کمک مازستا حساب کنید.</p></div><a class="h-more" href="https://www.dfmrendering.com/product-category/systems/">مشاهده همه ‹</a></div>
-  <div class="h-railwrap prods" data-rv><button class="h-arrow prev" type="button" aria-label="قبلی">›</button><div class="h-rail" tabindex="0" role="region" aria-label="سیستم‌های مازستا"><a class="h-prod" href="https://www.dfmrendering.com/shop/systems/ai-systems/nvidia-dgx-spark-4tb/"><span class="shot"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/12/mazesta-system-70810-cover-450x563.jpg" alt="سیستم هوش مصنوعی NVIDIA DGX Spark 4TB با حافظه ۱۲۸ گیگابایت" loading="lazy" decoding="async"></span><h3>سیستم هوش مصنوعی NVIDIA DGX Spark 4TB با حافظه ۱۲۸ گیگابایت</h3><p><span class="call">تماس بگیرید</span></p></a><a class="h-prod" href="https://www.dfmrendering.com/shop/systems/render-workstations/am7-architectural-rendering-interior-design-7700x-rtx5070/"><span class="shot"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/12/mazesta-am7-70476-cover-450x563.jpg" alt="سیستم رندر معماری و طراحی داخلی AM7" loading="lazy" decoding="async"></span><h3>سیستم رندر معماری و طراحی داخلی AM7</h3><p><span class="call">تماس بگیرید</span></p></a><a class="h-prod" href="https://www.dfmrendering.com/shop/systems/vfx-simulation/am9-architectural-rendering-ryzen-9900x-rtx5060ti/"><span class="shot"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/12/mazesta-system-69618-cover-450x563.jpg" alt="سیستم رندر معماری و شبیه سازی AM9" loading="lazy" decoding="async"></span><h3>سیستم رندر معماری و شبیه سازی AM9</h3><p><span class="call">تماس بگیرید</span></p></a><a class="h-prod" href="https://www.dfmrendering.com/shop/systems/video-editing/%d8%b3%db%8c%d8%b3%d8%aa%d9%85-%d8%aa%d8%af%d9%88%db%8c%d9%86-%d9%88-%d8%a7%d9%81%da%a9%d8%aa-%d9%88%db%8c%d8%af%db%8c%d9%88%db%8c-intel-u26/"><span class="shot"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/12/mazesta-system-69552-cover-450x563.jpg" alt="سیستم تدوین و افکت ویدیوی Intel U26" loading="lazy" decoding="async"></span><h3>سیستم تدوین و افکت ویدیوی Intel U26</h3><p><span class="call">تماس بگیرید</span></p></a><a class="h-prod" href="https://www.dfmrendering.com/shop/systems/video-editing/%d8%b3%db%8c%d8%b3%d8%aa%d9%85-%d8%aa%d8%af%d9%88%db%8c%d9%86-%d9%88-%d8%a7%d9%81%da%a9%d8%aa-%d9%88%db%8c%d8%af%db%8c%d9%88%db%8c-%d8%af%d8%a7%d9%88%db%8c%d9%86%da%86%db%8c-am9/"><span class="shot"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/12/mazesta-system-69291-cover-450x563.jpg" alt="سیستم تدوین و افکت ویدیوی داوینچی AM9" loading="lazy" decoding="async"></span><h3>سیستم تدوین و افکت ویدیوی داوینچی AM9</h3><p><span class="call">تماس بگیرید</span></p></a></div><button class="h-arrow next" type="button" aria-label="بعدی">‹</button></div>
-</section>
-
-<section class="h-wrap"><a class="h-banner " href="https://www.dfmrendering.com/dfm-vip/professional-service-maintenance-pc/" data-rv><img src="https://www.dfmrendering.com/wp-content/uploads/2026/02/گارانتی-سیستم-های-گیمینگ-و-رندرینگ-بدون-قید-و-شرط.jpg" alt="گارانتی بدون قید و شرط مازستا" loading="lazy" decoding="async"></a></section>
-
-<section class="h-wrap h-sec">
-  <div class="h-head" data-rv><div><h2>دنیای معماری</h2><p>سیستم‌های مدلسازی و رندرینگ معماری، با پشتیبانی نرم‌افزارهای تخصصی.</p></div><a class="h-more" href="https://www.dfmrendering.com/category/dfm-news/archeworld/">مشاهده همه ‹</a></div>
-  <figure class="h-banner " data-rv><img src="https://www.dfmrendering.com/wp-content/uploads/2026/01/سیستم-های-رندرینگ-معماری.jpg" alt="سیستم‌های مدلسازی و رندرینگ معماری" loading="lazy" decoding="async"></figure>
-  <div class="h-railwrap posts" data-rv><button class="h-arrow prev" type="button" aria-label="قبلی">›</button><div class="h-rail" tabindex="0" role="region" aria-label="مقالات معماری"><a class="h-post" href="https://www.dfmrendering.com/dfm-news/revit-slow-performance-hardware-bottleneck/"><span class="shot"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/09/revit-performance-mazesta-hero-405x236.png" alt="" loading="lazy" decoding="async"></span><small>آخرین اخبار و رویدادها</small><h3>چرا Revit کند می‌شود؟ تشخیص گلوگاه CPU، رم، SSD و کارت گرافیک</h3><time>28 شهریور 1405</time></a><a class="h-post" href="https://www.dfmrendering.com/dfm-news/architectural-rendering-workstation-guide/"><span class="shot"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/08/راهنمای-جامع-خرید-و-کانفیگ-سیستم-مناسب-برای-رندر-معماری-2-405x236.webp" alt="" loading="lazy" decoding="async"></span><small>آخرین اخبار و رویدادها</small><h3>راهنمای جامع خرید و کانفیگ سیستم مناسب برای رندر معماری</h3><time>11 مرداد 1405</time></a><a class="h-post" href="https://www.dfmrendering.com/dfm-news/best-graphics-card-for-d5-render-ai-viewport/"><span class="shot"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/07/بهترین-کارت-گرافیک-برای-d5-render؛-کالبدشکافی-هوش-مصنوعی-و-DLSS-4.5-1-405x236.webp" alt="" loading="lazy" decoding="async"></span><small>آخرین اخبار و رویدادها</small><h3>بهترین کارت گرافیک برای d5 render؛ کالبدشکافی هوش مصنوعی و DLSS 4.5</h3><time>30 تیر 1405</time></a><a class="h-post" href="https://www.dfmrendering.com/dfm-news/best-system-for-d5-render-gpu-vram/"><span class="shot"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/07/سیستم-پیشنهادی-برای-d5-render؛-کالبدشکافی-حافظه-GDDR7-و-VRAM-4-405x236.jpg" alt="" loading="lazy" decoding="async"></span><small>آخرین اخبار و رویدادها</small><h3>سیستم پیشنهادی برای d5 render؛ کالبدشکافی حافظه GDDR7 و VRAM</h3><time>30 تیر 1405</time></a></div><button class="h-arrow next" type="button" aria-label="بعدی">‹</button></div>
-</section>
-
-<section class="h-wrap h-sec">
-  <div class="h-head" data-rv><div><h2>گالری تصاویر</h2><p>در نزدیک به 20 سال بیش از ده هزار سیستم تحویل داده‌ایم.</p></div></div>
-  <a class="h-banner h-gallery" href="https://www.dfmrendering.com/image-gallery/" data-rv><img src="https://www.dfmrendering.com/wp-content/uploads/2026/08/گالری-محصولات-سیستم-های-مازستا-scaled.jpg" alt="گالری تصاویر سیستم‌های مازستا" loading="lazy" decoding="async"><span class="h-btn primary">گالری تصاویر سیستم‌های مازستا</span></a>
-</section>
+<section class="h-sec" id="mag"><div class="h-wrap">
+  <div class="h-head"><h2>مجله‌ی مازستا</h2><div class="h-seg" role="tablist" aria-label="دسته‌ی مطالب"><button type="button" role="tab" aria-selected="true" data-tab="news">خبرها</button><button type="button" role="tab" aria-selected="false" data-tab="arch">معماری</button></div><a class="h-more" href="https://www.dfmrendering.com/category/dfm-news/">همه‌ی مطالب</a></div>
+  <div class="h-posts" data-pane="news"><a class="h-post" href="https://www.dfmrendering.com/dfm-news/maya-slow-animation-playback-rig-gpu-cached-playback/"><span class="shot"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/12/maya-animation-slow-playback-mazesta-405x236.jpg" alt="" loading="lazy" decoding="async"></span><h3>چرا پلی‌بک انیمیشن در Maya کند است؟ نقش ریگ، GPU و Cached Playback</h3><p><span>نرم افزارهای گرافیکی</span><time>15 آذر 1405</time></p></a><a class="h-post" href="https://www.dfmrendering.com/dfm-news/photoshop-lightroom-rtx-5060-vs-5090-gpu-upgrade/"><span class="shot"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/12/photoshop-lightroom-gpu-upgrade-mazesta-405x236.jpg" alt="" loading="lazy" decoding="async"></span><h3>کارت گرافیک گران‌تر چقدر فتوشاپ و لایت‌روم را سریع‌تر می‌کند؟ مقایسه RTX 5060 و RTX 5090</h3><p><span>نرم افزارهای گرافیکی</span><time>10 آذر 1405</time></p></a><a class="h-post" href="https://www.dfmrendering.com/dfm-news/after-effects-idle-fan-noise-speculative-preview/"><span class="shot"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/11/after-effects-idle-fans-speculative-preview-mazesta-405x236.jpg" alt="" loading="lazy" decoding="async"></span><h3>چرا فن سیستم هنگام بیکاری افتر افکت تند می‌چرخد؟ تنظیم Cache Frames When Idle</h3><p><span>آخرین اخبار و رویدادها</span><time>7 آذر 1405</time></p></a><a class="h-post" href="https://www.dfmrendering.com/dfm-news/photoshop-ram-efficiency-scratch-disk-guide/"><span class="shot"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/11/photoshop-ram-efficiency-mazesta-405x236.jpg" alt="" loading="lazy" decoding="async"></span><h3>فتوشاپ چقدر رم می‌خواهد؟ تشخیص کمبود RAM با Efficiency و رفع کندی</h3><p><span>آخرین اخبار و رویدادها</span><time>30 آبان 1405</time></p></a></div>
+  <div class="h-posts" data-pane="arch" hidden><a class="h-post" href="https://www.dfmrendering.com/dfm-news/revit-slow-performance-hardware-bottleneck/"><span class="shot"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/09/revit-performance-mazesta-hero-405x236.png" alt="" loading="lazy" decoding="async"></span><h3>چرا Revit کند می‌شود؟ تشخیص گلوگاه CPU، رم، SSD و کارت گرافیک</h3><p><span>آخرین اخبار و رویدادها</span><time>28 شهریور 1405</time></p></a><a class="h-post" href="https://www.dfmrendering.com/dfm-news/architectural-rendering-workstation-guide/"><span class="shot"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/08/راهنمای-جامع-خرید-و-کانفیگ-سیستم-مناسب-برای-رندر-معماری-2-405x236.webp" alt="" loading="lazy" decoding="async"></span><h3>راهنمای جامع خرید و کانفیگ سیستم مناسب برای رندر معماری</h3><p><span>آخرین اخبار و رویدادها</span><time>11 مرداد 1405</time></p></a><a class="h-post" href="https://www.dfmrendering.com/dfm-news/best-graphics-card-for-d5-render-ai-viewport/"><span class="shot"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/07/بهترین-کارت-گرافیک-برای-d5-render؛-کالبدشکافی-هوش-مصنوعی-و-DLSS-4.5-1-405x236.webp" alt="" loading="lazy" decoding="async"></span><h3>بهترین کارت گرافیک برای d5 render؛ کالبدشکافی هوش مصنوعی و DLSS 4.5</h3><p><span>آخرین اخبار و رویدادها</span><time>30 تیر 1405</time></p></a><a class="h-post" href="https://www.dfmrendering.com/dfm-news/best-system-for-d5-render-gpu-vram/"><span class="shot"><img src="https://www.dfmrendering.com/wp-content/uploads/2026/07/سیستم-پیشنهادی-برای-d5-render؛-کالبدشکافی-حافظه-GDDR7-و-VRAM-4-405x236.jpg" alt="" loading="lazy" decoding="async"></span><h3>سیستم پیشنهادی برای d5 render؛ کالبدشکافی حافظه GDDR7 و VRAM</h3><p><span>آخرین اخبار و رویدادها</span><time>30 تیر 1405</time></p></a></div>
+  <div class="h-lab"><div><h3>Performance Lab</h3><p>مقایسه‌ی پردازنده و کارت گرافیک با اعداد دیتابیس بنچمارک مازستا، برای Blender، Revit، Premiere و نرم‌افزارهای دیگر.</p></div><a class="h-btn key" href="https://www.dfmrendering.com/">مقایسه‌ی قطعات</a></div>
+</div></section>
 </main>
 
-<footer class="h-footer">
-  <div class="h-wrap h-fgrid">
-    <div><a class="h-logo" href="https://www.dfmrendering.com/"><img src="https://www.dfmrendering.com/wp-content/uploads/2020/03/mazesta-logo-fill.svg" alt="مازستا" loading="lazy" decoding="async"></a><p>مازستا: ما در ارائه تجربه‌ای بی‌نظیر همراه شما هستیم! فروش سیستم‌های رندرینگ، تدوین، جلوه‌های ویژه، گرافیک کامپیوتری و گیمینگ حرفه‌ای با پشتیبانی بی‌نظیر و گارانتی تعویض بدون قید و شرط. مقالات تخصصی، آموزش‌های تصویری و فروشگاه آنلاین قطعات حرفه‌ای، همه در دسترس شماست. هدف ما ارائه خدمات بی‌نظیر است و بهترین را برای شما فراهم می‌کنیم.</p></div>
-    <nav aria-label="دسترسی سریع"><h4>دسترسی سریع</h4><a href="https://www.dfmrendering.com/purchasing-steps-from-mazesta/">مراحل خرید سیستم</a><a href="https://www.dfmrendering.com/online-payment/">فرم پرداخت آنلاین</a><a href="https://www.dfmrendering.com/instalments/">فروش اقساطی</a><a href="https://www.dfmrendering.com/pre-invoice-application-form/">درخواست پیش فاکتور</a><a href="https://www.dfmrendering.com/contactus/">تماس با ما</a></nav>
-    <div><h4>راه‌های ارتباطی</h4><p>تهران، خیابان شریعتی، خیابان سمیه، بن بست خوانساری، پلاک 6، واحد 15</p><a class="num" href="tel:+982141139">021-41139</a><a class="num" href="mailto:info@dfmrendering.com">info@dfmrendering.com</a><a class="seal" href="https://trustseal.enamad.ir/?id=6940&amp;Code=0PJghKkEAXpTquQ1zS5G%27%3E%3Cimg" target="_blank" rel="noopener" referrerpolicy="origin"><img src="https://www.dfmrendering.com/wp-content/uploads/2023/06/enamad.png" alt="نماد اعتماد الکترونیک" referrerpolicy="origin" loading="lazy"></a></div>
-    <div class="h-social"><h4>همراه ما باشید</h4><a href="https://www.instagram.com/dfm.rendering/" target="_blank" rel="noopener">اینستاگرام</a><a href="https://t.me/DFMRendering" target="_blank" rel="noopener">تلگرام</a><a href="https://wa.me/989197588700" target="_blank" rel="noopener">واتساپ</a><a href="https://www.youtube.com/channel/UCTNEAnPXK_FBlG9PUWYO7_g" target="_blank" rel="noopener">یوتیوب</a><a href="https://www.aparat.com/DFM" target="_blank" rel="noopener">آپارات</a><a href="http://rubika.ir/mazzesta" target="_blank" rel="noopener">روبیکا</a><a href="http://ble.ir/join/DjEi5p9iS5" target="_blank" rel="noopener">بله</a><a href="http://goftino.com/c/URVG2q" target="_blank" rel="noopener">چت سایت</a><a href="https://torob.com/shop/22008" target="_blank" rel="noopener">ترب</a></div>
+<footer class="h-footer" id="contact">
+  <div class="h-wrap grid">
+    <div><a class="h-logo" href="https://www.dfmrendering.com/"><img src="https://www.dfmrendering.com/wp-content/uploads/2020/03/mazesta-logo-fill.svg" alt="مازستا" loading="lazy" decoding="async"></a><p>مازستا: ما در ارائه تجربه‌ای بی‌نظیر همراه شما هستیم! فروش سیستم‌های رندرینگ، تدوین، جلوه‌های ویژه، گرافیک کامپیوتری و گیمینگ حرفه‌ای با پشتیبانی بی‌نظیر و گارانتی تعویض بدون قید و شرط. مقالات تخصصی، آموزش‌های تصویری و فروشگاه آنلاین قطعات حرفه‌ای، همه در دسترس شماست. هدف ما ارائه خدمات بی‌نظیر است و بهترین را برای شما فراهم می‌کنیم.</p><a class="seal" href="https://trustseal.enamad.ir/?id=6940&amp;Code=0PJghKkEAXpTquQ1zS5G%27%3E%3Cimg" target="_blank" rel="noopener" referrerpolicy="origin"><img src="https://www.dfmrendering.com/wp-content/uploads/2023/06/enamad.png" alt="نماد اعتماد الکترونیک" referrerpolicy="origin" loading="lazy"></a></div>
+    <nav aria-label="دسترسی سریع"><h4>دسترسی سریع</h4><a href="https://www.dfmrendering.com/pre-invoice-application-form/">درخواست پیش فاکتور</a><a href="https://www.dfmrendering.com/order-tracking/">پیگیری سفارش</a><a href="https://www.dfmrendering.com/online-payment/">فرم پرداخت آنلاین</a><a href="https://www.dfmrendering.com/instalments/">فروش اقساطی</a><a href="https://www.dfmrendering.com/purchasing-steps-from-mazesta/">مراحل خرید سیستم</a><a href="https://www.dfmrendering.com/downloads/">دانلود درایورها</a><a href="https://www.dfmrendering.com/image-gallery/">گالری تصاویر</a><a href="https://www.dfmrendering.com/contactus/">تماس با ما</a></nav>
+    <div><h4>تماس</h4><a class="num big" href="tel:+982141139">021-41139</a><a class="num" href="mailto:info@dfmrendering.com">info@dfmrendering.com</a><p>تهران، خیابان شریعتی، خیابان سمیه، بن بست خوانساری، پلاک 6، واحد 15</p><div class="h-social"><a href="https://www.instagram.com/dfm.rendering/">اینستاگرام</a><a href="https://t.me/DFMRendering">تلگرام</a><a href="https://wa.me/989197588700">واتساپ</a><a href="https://www.youtube.com/channel/UCTNEAnPXK_FBlG9PUWYO7_g">یوتیوب</a><a href="https://www.aparat.com/DFM">آپارات</a><a href="http://rubika.ir/mazzesta">روبیکا</a><a href="http://ble.ir/join/DjEi5p9iS5">بله</a><a href="http://goftino.com/c/URVG2q">چت سایت</a><a href="https://torob.com/shop/22008">ترب</a></div></div>
   </div>
 </footer>
-<dialog class="h-view" aria-label="نمایش تصویر"><button type="button" aria-label="بستن">✕</button><img alt=""><p></p></dialog>
+
+<nav class="h-dock" aria-label="دسترسی سریع در موبایل"><a href="#finder"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 8h6M9 12h6"/><circle cx="12" cy="17" r="1"/></svg><span>سیستم</span></a><a href="#shop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9l1.500-5h13L20 9M4 9h16M5 9v11h14V9M10 20v-6h4v6"/></svg><span>فروشگاه</span></a><button type="button" data-open="prices"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="8" cy="9" r="1.400"/></svg><span>قیمت</span></button><a href="#services"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.500 6.500a4.500 4.500 0 0 0-6 6L3 18l3 3 5.500-5.500a4.500 4.500 0 0 0 6-6l-3 3-3-3z"/></svg><span>خدمات</span></a><a href="tel:+982141139"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg><span>تماس</span></a></nav>
+
+<dialog class="h-dlg prices" data-dlg="prices" aria-label="لیست قیمت"><div class="top"><h2>قیمت سیستم‌ها در سال ۱۴۰۵</h2><button type="button" class="h-ico close" aria-label="بستن">✕</button></div>
+  <p class="note">شروع قیمت هر رده؛ پیکربندی نهایی با مشاوره‌ی رایگان.</p>
+  <div class="h-seg" role="tablist"><button type="button" role="tab" aria-selected="true" data-tab="pr">رندرینگ</button><button type="button" role="tab" aria-selected="false" data-tab="pa">هوش مصنوعی</button></div>
+  <div class="h-prices" data-pane="pr"><article class="h-price"><h3>سیستم های رندرینگ پایه</h3><p class="from">شروع قیمت <b class="num">269</b> میلیون تومان</p><ul><li>پردازنده های Intel Ultra 5/ AMD R5</li><li>حافظه اصلی از 16 تا 64 گیگابایت DDR5</li><li>کارت های گرافیک RTX سری 5000</li></ul><a class="h-btn key" href="https://www.dfmrendering.com/pre-invoice-application-form/">درخواست پیش فاکتور</a><small>مشاوره رایگان قبل از خرید</small></article><article class="h-price"><h3>سیستم های رندرینگ کاربردی</h3><p class="from">شروع قیمت <b class="num">499</b> میلیون تومان</p><ul><li>پردازنده های Intel Ultra 7/ AMD R7</li><li>حافظه اصلی از 32 تا 128 گیگابایت DDR5</li><li>کارت های گرافیک RTX سری 5000</li></ul><a class="h-btn key" href="https://www.dfmrendering.com/pre-invoice-application-form/">درخواست پیش فاکتور</a><small>مشاوره رایگان قبل از خرید</small></article><article class="h-price"><h3>سیستم های رندرینگ حرفه ای</h3><p class="from">شروع قیمت <b class="num">799</b> میلیون تومان</p><ul><li>پردازنده های Intel Ultra 9/ AMD R9 /AMD TRX</li><li>حافظه اصلی از 64 تا 2000 گیگابایت DDR5</li><li>از یک تا چهار کارت RTX نسل 5000</li></ul><a class="h-btn key" href="https://www.dfmrendering.com/pre-invoice-application-form/">درخواست پیش فاکتور</a><small>مشاوره رایگان قبل از خرید</small></article></div><div class="h-prices" data-pane="pa" hidden><article class="h-price"><h3>سیستم هوش مصنوعی پایه</h3><p class="from">شروع قیمت <b class="num">999</b> میلیون تومان</p><ul><li>پردازنده های Intel Ultra 7/ AMD R7</li><li>حافظه اصلی از 64 تا 128گیگابایت DDR5</li><li>کارت های گرافیک RTX سری50 و 40</li></ul><a class="h-btn key" href="https://www.dfmrendering.com/pre-invoice-application-form/">درخواست پیش فاکتور</a><small>مشاوره رایگان قبل از خرید</small></article><article class="h-price"><h3>سیستم هوش مصنوعی کاربردی</h3><p class="from">شروع قیمت <b class="num">3</b> میلیارد تومان</p><ul><li>پردازنده های Intel Ultra 9/ AMD R9</li><li>حافظه اصلی از 64 تا 256 گیگابایت DDR5</li><li>کارت های گرافیک RTX سری 5090</li></ul><a class="h-btn key" href="https://www.dfmrendering.com/pre-invoice-application-form/">درخواست پیش فاکتور</a><small>مشاوره رایگان قبل از خرید</small></article><article class="h-price"><h3>سیستم هوش مصنوعی حرفه ای</h3><p class="from">شروع قیمت <b class="num">6</b> میلیارد تومان</p><ul><li>پردازنده های AMD Threadrippers</li><li>حافظه اصلی از 256 تا 2000 گیگابایت DDR5</li><li>از یک تا چهار کارت RTX نسل 5000</li></ul><a class="h-btn key" href="https://www.dfmrendering.com/pre-invoice-application-form/">درخواست پیش فاکتور</a><small>مشاوره رایگان قبل از خرید</small></article></div>
+</dialog>
+<dialog class="h-dlg search" data-dlg="search" aria-label="جستجو"><div class="top"><h2>جستجو</h2><button type="button" class="h-ico close" aria-label="بستن">✕</button></div>
+  <form action="https://www.dfmrendering.com/" method="get" role="search"><input type="search" name="s" placeholder="نام قطعه، نرم‌افزار یا موضوع …" aria-label="عبارت جستجو"><button type="submit" class="h-btn primary">بگرد</button></form>
+  <div class="h-quick"><a href="https://www.dfmrendering.com/pre-invoice-application-form/">درخواست پیش فاکتور</a><a href="https://www.dfmrendering.com/order-tracking/">پیگیری سفارش</a><a href="https://www.dfmrendering.com/online-payment/">فرم پرداخت آنلاین</a><a href="https://www.dfmrendering.com/instalments/">فروش اقساطی</a><a href="https://www.dfmrendering.com/purchasing-steps-from-mazesta/">مراحل خرید سیستم</a><a href="https://www.dfmrendering.com/downloads/">دانلود درایورها</a><a href="https://www.dfmrendering.com/image-gallery/">گالری تصاویر</a><a href="https://www.dfmrendering.com/contactus/">تماس با ما</a></div>
+</dialog>
+<dialog class="h-dlg menu" data-dlg="menu" aria-label="همه‌ی بخش‌ها"><div class="top"><h2>همه‌ی بخش‌ها</h2><button type="button" class="h-ico close" aria-label="بستن">✕</button></div>
+  <div class="h-menu"><details name="h-menu"><summary>مازستا</summary><div><a href="https://www.dfmrendering.com/mazesta-rendering-workstation-systems-dfm-rendering/">دانش و فناوری مازستا</a><a href="https://www.dfmrendering.com/purchasing-steps-from-mazesta/">مراحل خرید از مازستا</a><a href="https://www.dfmrendering.com/%da%86%d8%b1%d8%a7-%d8%a7%d9%86%d8%aa%d8%ae%d8%a7%d8%a8-%d8%ae%d8%af%d9%85%d8%a7%d8%aa-%d9%85%d8%a7%d8%b2%d8%b3%d8%aa%d8%a7-%d8%af%d8%b1-%d8%ae%d8%b1%db%8c%d8%af-%d8%b3%db%8c%d8%b3%d8%aa%d9%85/">چرا انتخاب خدمات مازستا در خرید سیستم‌های تخصصی اهمیت دارد؟</a><a href="https://www.dfmrendering.com/dfm-vip/professional-service-maintenance-pc/">سرویس و تعمیرات تخصصی و حرفه‌ای در مازستا</a><a href="https://www.dfmrendering.com/dfmrendering-desktop-wrokstation-renderbox-render-farm-pc-system-mazesta/">طبقه بندی محصولات مازستا</a><a href="https://www.dfmrendering.com/dfm-news/hardware-news/%d9%81%d8%b1%d9%88%d8%b4-%d8%b3%db%8c%d8%b3%d8%aa%d9%85-%d8%b1%d9%86%d8%af%d8%b1%db%8c%d9%86%da%af/">فروش سیستم رندرینگ</a><a href="https://www.dfmrendering.com/image-gallery/">گالری تصاویر</a><a href="https://www.dfmrendering.com/gallery-video-systems-mazesta/">گالری ویدیو های سیستم های مازستا</a></div></details><details name="h-menu"><summary>محصولات و خدمات</summary><div><a href="https://www.dfmrendering.com/category/dfm-rendering-workstations/">ورک استیشن رندرینگ و پردازشی</a><a href="https://www.dfmrendering.com/renderbox-pro-rendering-system-render-box-processing-cpu-and-gpu-based/">رندرباکس ها (RenderBox)</a><a href="https://www.dfmrendering.com/renderfarm-cluster-rendering-render-farm-solution/">رندرفارم (Render Farm)</a><a href="https://www.dfmrendering.com/%d8%b3%db%8c%d8%b3%d8%aa%d9%85-%da%af%db%8c%d9%85%db%8c%d9%86%da%af-%d8%ad%d8%b1%d9%81%d9%87-%d8%a7%db%8c-gaming-pc/">سیستم گیمینگ حرفه ای (Gaming PC)</a><a href="https://www.dfmrendering.com/best-gaming-pc-and-how-to-setup-gaming-system/">خرید سیستم گیمینگ: سرعت و کارایی همزمان…</a><a href="https://www.dfmrendering.com/system-architecture-civil-engineering-and-construction-3d-rendering/">سیستم های تخصصی مهندسی عمران، معماری و ساخت و ساز</a><a href="https://www.dfmrendering.com/dfm-news/cg-news/utocad-recommended-systemcpu-vga-graphic-card-ssd-hdd-ram-pc-workstation-mazesta/">Autodesk AutoCAD</a><a href="https://www.dfmrendering.com/dfm-news/revit-recommended-pc-system/">Autodesk Revit</a><a href="https://www.dfmrendering.com/dfm-news/cg-news/sketchup-recommended-system-graphic-card-cpu-ram-ssd-pc/">Trimble SketchUp</a><a href="https://www.dfmrendering.com/dfm-news/cg-news/unreal-engine-recommended-system-cpu-graphci-card-ue-vga-rtx-ram/">Epic Unreal Engine</a><a href="https://www.dfmrendering.com/modeling-animation-rendering-workstation/">سیستم های تخصصی مدلینگ، انیمیشن و رندرینگ</a><a href="https://www.dfmrendering.com/dfm-news/cg-news/%d8%ae%d8%b1%db%8c%d8%af-%d8%b3%db%8c%d8%b3%d8%aa%d9%85-%d9%85%d9%88%d8%b1%d8%af-%d9%86%db%8c%d8%a7%d8%b2-%d9%85%d8%a7%db%8c%d8%a7/">Autodesk Maya</a><a href="https://www.dfmrendering.com/dfm-news/cg-news/3ds-max-recommended-system-pc-vga-graphic-card-cpu-ram-dfmrendering/">Autodesk 3ds Max</a><a href="https://www.dfmrendering.com/dfm-news/cg-news/cinema-4d-recommended-system-cpu-gpu-redshift-3d-workstation/">Maxon Cinema 4D</a><a href="https://www.dfmrendering.com/video-editing-and-visual-effects-vfx-workstation-pc-desktop-solution/">راه کار سیستم های مونتاژ و تدوین، رندر و جلوه های ویژه</a><a href="https://www.dfmrendering.com/dfm-news/cg-news/adobe-premiere-pro-recommended-system-cpu-gpu-video-encode-rendering/">Adobe Premiere Pro</a><a href="https://www.dfmrendering.com/dfm-rendering-workstations/adobe-after-effects-pc-recommended-system-cpu-gpu-rendering-workstation/">Adobe After Effects</a><a href="https://www.dfmrendering.com/dfm-news/cg-news/blackmagic-davinci-resolve-recommended-system-workstaion-cpu-gpu/">DaVinci Resolve</a><a href="https://www.dfmrendering.com/simulation-fluid-manufacturing-engineering-product-design-education-and-training-system/">مهندسی مکانیک ، تولید و شبیه سازی علمی</a><a href="https://www.dfmrendering.com/virtual-reality-simulation-vr-augmented-reality-ar-oculus-rift-htc-vive/">واقعیت مجازی و واقعیت افزوده</a><a href="https://www.dfmrendering.com/product-category/systems/">سیستم‌های تخصصی مازستا</a></div></details><a class="solo" href="https://www.dfmrendering.com/mazesta-test/">نرم افزار تست مازستا</a><details name="h-menu"><summary>مقالات و آخرین اخبار و رویدادها</summary><div><a href="https://www.dfmrendering.com/category/dfm-news/cg-news/">نرم افزارهای گرافیکی</a><a href="https://www.dfmrendering.com/category/dfm-news/ai/">هوش مصنوعی</a><a href="https://www.dfmrendering.com/category/dfm-news/gaming-news/">دنیای بازی ها</a><a href="https://www.dfmrendering.com/glossary/">فرهنگ لغات گرافیک کامپیوتری</a><a href="https://www.dfmrendering.com/category/dfm-news/hardware-news/">اخبار و دانش سخت افزارهای تخصصی</a><a href="https://www.dfmrendering.com/category/dfm-news/archeworld/">دنیای معماری</a><a href="https://www.dfmrendering.com/category/dfm-news/multimedia/">صوت، تصویر و دوربین</a></div></details><details name="h-menu"><summary>فروشگاه آنلاین</summary><div><a href="https://www.dfmrendering.com/product-category/systems/">سیستم های آماده</a><a href="https://www.dfmrendering.com/product-category/cpu/">پردازنده</a><a href="https://www.dfmrendering.com/product-category/motherboard/">مادربرد</a><a href="https://www.dfmrendering.com/product-category/ram-memory/">حافظه اصلی</a><a href="https://www.dfmrendering.com/product-category/graphic-card/">کارت گرافیک</a><a href="https://www.dfmrendering.com/product-category/cooling-systems/">خنک کننده ها</a><a href="https://www.dfmrendering.com/product-category/ssd-drive/">حافظه اس اس دی</a><a href="https://www.dfmrendering.com/product-category/pen-tablet/">قلم نوری</a><a href="https://www.dfmrendering.com/product-category/case/">کیس</a><a href="https://www.dfmrendering.com/product-category/monitor/">مانیتور</a><a href="https://www.dfmrendering.com/product-category/power-supply/">منبع تغذیه</a><a href="https://www.dfmrendering.com/product-category/accessory/">تجهیزات جانبی</a><a href="https://www.dfmrendering.com/product-category/accessory/%da%a9%d8%a7%d8%a8%d9%84/">کابل و کابل اسلیو</a><a href="https://www.dfmrendering.com/product-category/accessory/%d8%a8%d8%b1%d8%a7%da%a9%d8%aa/">براکت</a><a href="https://www.dfmrendering.com/product-category/accessory/case-modding/">مادینگ سیستم</a><a href="https://www.dfmrendering.com/product-category/accessory/case-modding/graphic-modding/">کابل و تجهیزات کارت گرافیک</a><a href="https://www.dfmrendering.com/system-finder/">انتخاب سیستم بر اساس کاربرد</a></div></details><details name="h-menu"><summary>تماس با مازستا</summary><div><a href="https://www.dfmrendering.com/contactus/">تماس با مازستا</a><a href="https://www.dfmrendering.com/pre-invoice-application-form/">فرم درخواست پیش فاکتور</a><a href="https://www.dfmrendering.com/online-payment/">فرم پرداخت آنلاین</a></div></details><a class="solo" href="https://www.dfmrendering.com/online-payment/">فرم پرداخت آنلاین</a></div><div class="h-quick"><a href="https://www.dfmrendering.com/pre-invoice-application-form/">درخواست پیش فاکتور</a><a href="https://www.dfmrendering.com/order-tracking/">پیگیری سفارش</a><a href="https://www.dfmrendering.com/online-payment/">فرم پرداخت آنلاین</a><a href="https://www.dfmrendering.com/instalments/">فروش اقساطی</a><a href="https://www.dfmrendering.com/purchasing-steps-from-mazesta/">مراحل خرید سیستم</a><a href="https://www.dfmrendering.com/downloads/">دانلود درایورها</a><a href="https://www.dfmrendering.com/image-gallery/">گالری تصاویر</a><a href="https://www.dfmrendering.com/contactus/">تماس با ما</a></div>
+</dialog>
 </div>
 <script>
 /* Home page behaviour. No ampersand anywhere: WordPress mangles it inside inline scripts. */
@@ -427,127 +430,246 @@ body.admin-bar #mzh .h-header{top:32px}
   var all = function (s, el) { return Array.prototype.slice.call((el || root).querySelectorAll(s)); };
   var one = function (s, el) { return (el || root).querySelector(s); };
   var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /* a change on the page, morphing where the browser can */
+  function swap(change) {
+    if (still || !document.startViewTransition) { change(); return; }
+    document.startViewTransition(change);
+  }
 
   /* theme: the system's until the visitor chooses */
   var saved = null;
   try { saved = localStorage.getItem('mzh-theme'); } catch (e) {}
   var system = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
   var forced = new URLSearchParams(location.search).get('theme');
-  root.setAttribute('data-theme', forced || saved || system);
+  var model = null;
+  function theme(t) {
+    root.setAttribute('data-theme', t);
+    document.documentElement.setAttribute('data-theme', t);
+    if (model) model.redraw();
+  }
+  theme(forced || saved || system);
   one('#h-theme').addEventListener('click', function () {
     var next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
-    root.setAttribute('data-theme', next);
+    swap(function () { theme(next); });
     try { localStorage.setItem('mzh-theme', next); } catch (e) {}
   });
 
-  /* menu */
-  var nav = one('.h-nav'), burger = one('.h-burger');
-  burger.addEventListener('click', function () {
-    burger.setAttribute('aria-expanded', String(nav.classList.toggle('open')));
+  /* dialogs: prices, search, the whole menu */
+  all('[data-open]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var d = one('[data-dlg="' + b.getAttribute('data-open') + '"]');
+      d.showModal();
+      var field = one('input', d);
+      if (field) field.focus();
+    });
   });
-  all('.h-dd > button').forEach(function (b) {
-    b.addEventListener('click', function () { b.setAttribute('aria-expanded', String(b.parentNode.classList.toggle('open'))); });
-  });
-  document.addEventListener('keydown', function (e) {
-    if (e.key !== 'Escape') return;
-    nav.classList.remove('open');
-    all('.h-dd').forEach(function (d) { d.classList.remove('open'); });
-    if (document.activeElement) document.activeElement.blur();
-  });
-
-  /* rails: in a right-to-left scroller "next" is towards the negative side */
-  function move(track, dir, wrap) {
-    var at = Math.abs(track.scrollLeft), max = track.scrollWidth - track.clientWidth;
-    if (wrap) {
-      if (dir > 0) { if (at >= max - 4) { track.scrollTo({ left: 0 }); return; } }
-      if (dir < 0) { if (at <= 4) { track.scrollTo({ left: -max }); return; } }
-    }
-    track.scrollBy({ left: -dir * track.clientWidth * (wrap ? 1 : 0.8) });
-  }
-  all('.h-railwrap').forEach(function (w) {
-    var rail = one('.h-rail', w), arrows = all('.h-arrow', w);
-    arrows[0].addEventListener('click', function () { move(rail, -1, false); });
-    arrows[1].addEventListener('click', function () { move(rail, 1, false); });
-    function fit() { var short = rail.scrollWidth <= rail.clientWidth + 4; arrows.forEach(function (a) { a.hidden = short; }); }
-    fit();
-    window.addEventListener('resize', fit);
+  all('dialog').forEach(function (d) {
+    d.addEventListener('click', function (e) { if (e.target === d) d.close(); });
+    one('.close', d).addEventListener('click', function () { d.close(); });
   });
 
-  /* opening slider: moves by itself only while seen, untouched and not paused */
-  var hero = one('.h-hero'), track = one('.h-slides'), dots = all('.h-dots button:not(.h-pause)'), pause = one('.h-pause');
-  var paused = still, hover = false, seen = true;
-  function at() { return Math.round(Math.abs(track.scrollLeft) / track.clientWidth); }
-  function mark() { dots.forEach(function (d, i) { d.setAttribute('aria-current', String(i === at())); }); }
-  track.addEventListener('scroll', mark, { passive: true });
-  dots.forEach(function (d, i) { d.addEventListener('click', function () { track.scrollTo({ left: -i * track.clientWidth }); }); });
-  one('.h-arrow.prev', hero).addEventListener('click', function () { move(track, -1, true); });
-  one('.h-arrow.next', hero).addEventListener('click', function () { move(track, 1, true); });
-  pause.setAttribute('aria-pressed', String(paused));
-  pause.addEventListener('click', function () { paused = !paused; pause.setAttribute('aria-pressed', String(paused)); });
-  ['pointerenter', 'focusin'].forEach(function (n) { hero.addEventListener(n, function () { hover = true; }); });
-  ['pointerleave', 'focusout'].forEach(function (n) { hero.addEventListener(n, function () { hover = false; }); });
-  mark();
-  setInterval(function () { if (paused || hover || !seen || document.hidden) return; move(track, 1, true); }, 6000);
-
-  /* price tabs */
-  var tabs = all('.h-seg button');
-  tabs.forEach(function (t) {
-    t.addEventListener('click', function () {
-      tabs.forEach(function (o) { o.setAttribute('aria-selected', String(o === t)); });
-      all('[data-pane]').forEach(function (p) {
-        p.hidden = p.getAttribute('data-pane') !== t.getAttribute('data-tab');
-        all('[data-rv]', p).forEach(function (c) { c.classList.add('in'); });
+  /* tabs: each group swaps the panes that carry its own names */
+  all('.h-seg:not(.fam)').forEach(function (group) {
+    var tabs = all('button', group);
+    tabs.forEach(function (t) {
+      t.addEventListener('click', function () {
+        swap(function () {
+          tabs.forEach(function (o) {
+            o.setAttribute('aria-selected', String(o === t));
+            all('[data-pane="' + o.getAttribute('data-tab') + '"]').forEach(function (p) { p.hidden = o !== t; });
+          });
+          fitPager();
+        });
       });
     });
   });
 
-  /* stories open large */
-  var view = one('.h-view'), big = one('img', view), cap = one('p', view);
-  all('.h-story').forEach(function (s) {
-    s.addEventListener('click', function () {
-      var thumb = one('img', s).src;
-      big.onerror = function () { big.onerror = null; big.src = thumb; };
-      big.src = s.getAttribute('data-big');
-      big.alt = cap.textContent = s.getAttribute('data-title');
-      view.showModal();
+  /* the finder: kind of work, then software, then one of its systems */
+  var stage = one('.stage'), host = one('.h-model'), quote = one('#h-quote'), line = one('.h-pickline');
+  var tags = { cpu: one('.h-tag.cpu'), gpu: one('.h-tag.gpu'), ram: one('.h-tag.ram') };
+  var app = 'revit', hot = 'cpu';
+  function chosen() { return one('.h-cfgs[data-app="' + app + '"] .h-cfg.on'); }
+  function show() {
+    var c = chosen();
+    quote.hidden = !c;
+    if (c) quote.href = c.getAttribute('data-quote');
+    Object.keys(tags).forEach(function (k) {
+      var words = c ? c.getAttribute('data-' + k) : '';
+      tags[k].textContent = words;
+      tags[k].hidden = !words;
+      tags[k].classList.toggle('on', k === hot);
+    });
+    if (model) { model.light(hot); model.redraw(); }
+  }
+  function panes() { all('.h-cfgs').forEach(function (p) { p.hidden = p.getAttribute('data-app') !== app; }); }
+  function pickApp(button) {
+    app = button.getAttribute('data-app');
+    hot = button.getAttribute('data-part');
+    all('.h-apps button').forEach(function (b) { b.setAttribute('aria-pressed', String(b === button)); });
+    panes();
+    show();
+  }
+  all('.h-apps button').forEach(function (b) { b.addEventListener('click', function () { swap(function () { pickApp(b); }); }); });
+  all('.h-seg.fam button').forEach(function (t) {
+    t.addEventListener('click', function () {
+      var fam = t.getAttribute('data-fam');
+      swap(function () {
+        all('.h-seg.fam button').forEach(function (o) { o.setAttribute('aria-selected', String(o === t)); });
+        all('.h-apps').forEach(function (g) { g.hidden = g.getAttribute('data-fam') !== fam; });
+        var first = one('.h-apps[data-fam="' + fam + '"] button');
+        if (first) { pickApp(first); return; }
+        app = fam;
+        hot = 'gpu';
+        panes();
+        show();
+      });
     });
   });
-  one('button', view).addEventListener('click', function () { view.close(); });
-  view.addEventListener('click', function (e) { if (e.target === view) view.close(); });
+  all('.h-cfg .pick').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var row = b.parentNode;
+      all('.h-cfg', row.parentNode).forEach(function (o) {
+        o.classList.toggle('on', o === row);
+        one('.pick', o).setAttribute('aria-pressed', String(o === row));
+      });
+      show();
+    });
+  });
+  show();
 
-  /* reveal once; counters run up as they appear */
-  function count(el) {
-    var end = +el.getAttribute('data-count'), t0 = null;
-    function step(t) {
-      if (t0 === null) t0 = t;
-      var k = Math.min(1, (t - t0) / 1200);
-      el.textContent = Math.round(end * (1 - Math.pow(1 - k, 3))).toLocaleString('en-US');
-      if (k < 1) requestAnimationFrame(step);
-    }
-    requestAnimationFrame(step);
+  /* the live 3D tower takes the place of its picture once the page is quiet */
+  var NAMES = { gpu: ['کارت گرافیک', 'graphic-card'], cpu: ['پردازنده', 'cpu'], ram: ['حافظه رم', 'ram-memory'], storage: ['حافظه SSD', 'ssd-drive'], board: ['مادربرد', 'motherboard'], fans: ['خنک‌کننده', 'cooling-systems'], radiator: ['خنک‌کننده', 'cooling-systems'], cable: ['لوازم جانبی', 'accessory'], exhaust: ['خنک‌کننده', 'cooling-systems'] };
+  function place(project) {
+    var w = stage.clientWidth, box = host.getBoundingClientRect(), from = stage.getBoundingClientRect();
+    Object.keys(tags).forEach(function (k) {
+      var at = project(k), t = tags[k];
+      if (!at || t.hidden) return;
+      var x = box.left - from.left + at[0] * box.width, y = box.top - from.top + at[1] * box.height;
+      var dx = k === 'cpu' ? -t.offsetWidth - 10 : k === 'ram' ? 10 : -t.offsetWidth / 2;
+      var dy = k === 'gpu' ? 24 : k === 'cpu' ? 8 : -46;
+      var left = Math.max(8, Math.min(w - t.offsetWidth - 8, x + dx));
+      t.style.transform = 'translate(' + Math.round(left) + 'px,' + Math.round(y + dy) + 'px)';
+    });
+    stage.classList.add('live');
   }
-  if ('IntersectionObserver' in window) {
-    root.classList.add('js');
-    var io = new IntersectionObserver(function (es) {
+  function start() {
+    var s = document.createElement('script');
+    s.src = 'home3d.js';
+    s.onload = function () {
+      var img = one('img', host);
+      var live = document.createElement('div');
+      live.className = 'live';
+      host.appendChild(live);
+      window.mzModel3d(live, 'pc', {
+        modules: 4,
+        onFrame: function (project) { place(project); if (img.parentNode) img.remove(); },
+        onHover: function (part) { if (!part) setTimeout(function () { live.light(hot); }, 0); },
+        onPick: function (part) {
+          var n = NAMES[part];
+          if (!n) return;
+          line.textContent = '';
+          var a = document.createElement('a');
+          a.href = 'https://www.dfmrendering.com/product-category/' + n[1] + '/';
+          a.textContent = 'دیدن محصولات: ' + n[0];
+          line.appendChild(a);
+        }
+      });
+      live.firstChild.style.touchAction = 'pan-y'; /* a finger moving up or down scrolls the page; sideways turns the model */
+      model = live;
+      live.light(hot);
+    };
+    document.body.appendChild(s);
+  }
+  /* without a real graphics chip the picture stays: drawing it in software would stall the page */
+  var able = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true });
+  var saving = navigator.connection ? navigator.connection.saveData : false;
+  var hint = line.textContent;
+  if (able ? saving : true) line.textContent = '';
+  else if (window.matchMedia('(max-width:640px)').matches) {
+    /* building the model holds a phone's page for about a second, so there it waits to be asked */
+    var go = document.createElement('button');
+    go.type = 'button';
+    go.className = 'h-3d';
+    go.textContent = 'چرخاندن مدل سه‌بعدی';
+    line.textContent = '';
+    line.appendChild(go);
+    go.addEventListener('click', function () { line.textContent = hint; start(); });
+  } else {
+    var later = window.requestIdleCallback || function (f) { setTimeout(f, 600); };
+    if (document.readyState === 'complete') later(start);
+    else window.addEventListener('load', function () { later(start); });
+  }
+
+  /* shelves page by whole cards; in a right-to-left scroller "next" is towards the negative side */
+  var pager = one('.h-pager');
+  function shelf() { return one('.h-shelf[data-pane]:not([hidden])'); }
+  function fitPager() { var r = shelf(); pager.hidden = r.scrollWidth <= r.clientWidth + 4; }
+  all('button', pager).forEach(function (b) {
+    b.addEventListener('click', function () {
+      var r = shelf(), dir = b.classList.contains('next') ? 1 : -1;
+      r.scrollBy({ left: -dir * (r.clientWidth + 12) });
+    });
+  });
+  fitPager();
+  window.addEventListener('resize', fitPager);
+
+  /* the work stage */
+  var big = one('#h-big'), cap = one('.h-screen figcaption');
+  big.addEventListener('error', function () { var t = big.getAttribute('data-thumb'); if (big.getAttribute('src') !== t) big.src = t; });
+  all('.h-thumb').forEach(function (b) {
+    b.addEventListener('click', function () {
+      swap(function () {
+        all('.h-thumb').forEach(function (o) { o.setAttribute('aria-pressed', String(o === b)); });
+        big.setAttribute('data-thumb', one('img', b).src);
+        big.src = b.getAttribute('data-big');
+        big.alt = b.getAttribute('data-title');
+        one('b', cap).textContent = b.getAttribute('data-title');
+        one('span', cap).textContent = b.getAttribute('data-badge');
+      });
+    });
+  });
+
+  /* a category's part leans towards the pointer */
+  if (!still) all('.h-cat').forEach(function (c) {
+    c.addEventListener('pointermove', function (e) {
+      var r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+      c.style.setProperty('--ry', (x * 24).toFixed(1) + 'deg');
+      c.style.setProperty('--rx', (-y * 18).toFixed(1) + 'deg');
+    });
+    c.addEventListener('pointerleave', function () { c.style.removeProperty('--ry'); c.style.removeProperty('--rx'); });
+  });
+
+  if (!('IntersectionObserver' in window)) return;
+
+  /* which part of the page is being read: the header's and the dock's mark follows it */
+  var mark = one('.h-nav .mark'), links = all('.h-nav a, .h-dock a[href^="#"]');
+  function at(id) {
+    links.forEach(function (a) { a.classList.toggle('here', a.getAttribute('href') === '#' + id); });
+    var a = one('.h-nav a.here');
+    if (a) { mark.style.width = a.offsetWidth + 'px'; mark.style.transform = 'translateX(' + a.offsetLeft + 'px)'; }
+  }
+  var spy = new IntersectionObserver(function (es) {
+    es.forEach(function (e) { if (e.isIntersecting) at(e.target.id); });
+  }, { rootMargin: '-45% 0px -54% 0px' });
+  all('main section[id]').forEach(function (s) { spy.observe(s); });
+  at('finder');
+
+  /* the two counters run up once */
+  if (!still) {
+    var counting = new IntersectionObserver(function (es) {
       es.forEach(function (e) {
         if (!e.isIntersecting) return;
-        e.target.classList.add('in');
-        io.unobserve(e.target);
-        if (!still) all('[data-count]', e.target).forEach(count);
+        counting.unobserve(e.target);
+        var el = e.target, end = +el.getAttribute('data-count'), t0 = null;
+        requestAnimationFrame(function step(t) {
+          if (t0 === null) t0 = t;
+          var k = Math.min(1, (t - t0) / 1400);
+          el.textContent = Math.round(end * (1 - Math.pow(1 - k, 3))).toLocaleString('en-US');
+          if (k < 1) requestAnimationFrame(step);
+        });
       });
-    }, { rootMargin: '0px 0px -40px 0px' });
-    all('[data-rv]').forEach(function (el) { io.observe(el); });
-    new IntersectionObserver(function (es) { seen = es[0].isIntersecting; }).observe(hero);
-    var live = all('[data-live]'), board = one('.h-tiles'), onScreen = false;
-    new IntersectionObserver(function (es) { onScreen = es[0].isIntersecting; }).observe(board);
-    /* sample readings drift a little, only while the plate is on screen */
-    if (!still) setInterval(function () {
-      if (!onScreen || document.hidden) return;
-      live.forEach(function (v) {
-        var base = v.getAttribute('data-live'), d = base.indexOf('.') < 0 ? 0 : 1;
-        v.textContent = (+base * (1 + (Math.random() - 0.5) * 0.06)).toFixed(d);
-      });
-    }, 1500);
+    });
+    all('[data-count]').forEach(function (el) { counting.observe(el); });
   }
 })();
 </script>
