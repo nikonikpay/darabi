@@ -177,6 +177,8 @@ function mz_jalali( int $year, int $month, int $day ): string {
 // What a reader sees is Persian, as on the previous theme; the machine's own date (a named format) stays as it is.
 add_filter( 'get_the_date', fn( $text, $format, $post ) => '' === $format && $post ? mz_jalali( ...array_map( 'intval', explode( '-', substr( $post->post_date, 0, 10 ) ) ) ) : $text, 20, 3 );
 add_filter( 'get_comment_date', fn( $text, $format, $comment ) => '' === $format && $comment ? mz_jalali( ...array_map( 'intval', explode( '-', substr( $comment->comment_date, 0, 10 ) ) ) ) : $text, 20, 3 );
+// The shop's own dates (orders, the receipt, its letters); only in the format shown to people, so no machine's date is touched.
+add_filter( 'date_i18n', fn( $text, $format, $time ) => function_exists( 'wc_date_format' ) && wc_date_format() === $format && ! is_admin() ? mz_jalali( ...array_map( 'intval', explode( '-', gmdate( 'Y-n-j', (int) $time ) ) ) ) : $text, 20, 3 );
 
 // The words on the page only: the path in Rank Math's schema stays as search engines already know it.
 add_filter( 'rank_math/frontend/breadcrumb/html', fn( $html ) => str_replace( array( '>Home<', '>Shop<', '>Results for ', '>404 Error: page not found<' ), array( '>خانه<', '>فروشگاه<', '>جستجوی ', '>صفحه پیدا نشد<' ), $html ) );
