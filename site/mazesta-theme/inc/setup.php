@@ -18,6 +18,7 @@ add_action(
 		add_theme_support( 'align-wide' );
 		add_theme_support( 'custom-logo' );
 		add_theme_support( 'rank-math-breadcrumbs' );
+		add_theme_support( 'mazesta-sms-login' ); // Mazesta Connect then offers signing in by SMS.
 		add_theme_support( 'html5', array( 'comment-form', 'comment-list', 'gallery', 'caption', 'style', 'script', 'navigation-widgets' ) );
 		// The image widths of the previous theme, so no picture of the shop has to be made again.
 		add_theme_support( 'woocommerce', array( 'thumbnail_image_width' => 450, 'single_image_width' => 595 ) );

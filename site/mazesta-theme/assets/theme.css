@@ -677,13 +677,10 @@ a.c-card:hover{border-color:var(--yellow)}
 .l-in h1,.l-in .box>h2{font-size:25px;font-weight:900}
 .l-in .h-seg{align-self:flex-start}
 .l-in form{display:flex;flex-direction:column;gap:2px}
-.l-in form .button,.l-in form .h-btn{width:100%;min-height:52px;font-size:15px;margin-top:8px}
+.l-form .button,.l-in form .button,.l-in form .h-btn{width:100%;min-height:52px;font-size:15px;margin-top:8px}
 .l-in .lost_password,.l-in small{font-size:13px;color:var(--paper-2)}
 .l-in .show-password-input{display:none}
-.l-in input.code{font:700 24px/1.4 var(--lat);letter-spacing:.42em;text-align:center}
 .l-in .m-note{margin:0}
-.l-in .again{align-self:flex-start;font-size:13px;font-weight:700;color:var(--accent);padding:6px 0}
-.l-in .again:disabled{color:var(--paper-3)}
 
 /* contact, payment */
 .m-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:26px;align-items:start}
@@ -816,6 +813,48 @@ a.c-card:hover{border-color:var(--yellow)}
 .a-top:not(:has(.shot)){grid-template-columns:minmax(0,1fr);margin-bottom:22px}
 .m-prose :is(.wp-video,.wp-caption,.mejs-container){max-width:100%!important}
 .m-prose video{height:auto}
+.cart_totals .shop_table_responsive td::before{display:none!important}
+
+/* the customer's records */
+.c-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 14px;border-radius:999px;background:var(--ink-3);border:1px solid var(--rule);font-size:12.5px;font-weight:600;color:var(--paper-2)}
+.c-part>.h-seg{margin-bottom:14px;max-width:100%;overflow-x:auto;scrollbar-width:none}
+.c-box{display:block;padding:20px 22px;margin-bottom:12px;border-radius:26px;background:var(--ink-2);border:1px solid var(--rule)}
+.c-box header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.c-box h3{font-size:17px;font-weight:800}
+.c-box h4{font-size:14px;font-weight:800;margin:16px 0 4px}
+.c-box dl{display:grid;gap:6px;margin:0 0 12px;font-size:14px}
+.c-box dl div{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px}
+.c-box dt{color:var(--paper-3)}
+.c-box dd{margin:0}
+.c-box summary{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 18px;cursor:pointer;font-size:14.5px;list-style:none}
+.c-box[open] summary{margin-bottom:12px}
+.c-box textarea{width:100%;margin-top:5px}
+.c-scroll{overflow-x:auto}
+.c-scroll table{width:100%;border-collapse:collapse;font-size:13.5px}
+.c-scroll :is(th,td){padding:9px 10px;text-align:start;border-top:1px solid var(--rule);vertical-align:top}
+.c-scroll th{border-top:0;font-size:12px;font-weight:600;color:var(--paper-3);white-space:nowrap}
+.c-scroll .sum td{font-weight:700}
+.c-scroll td.num{direction:ltr;unicode-bidi:isolate;text-align:right}
+.c-good{color:var(--good,#3f9a5f);font-weight:700}
+.c-off{color:#d9634d;font-weight:700}
+.c-steps{display:flex;flex-wrap:wrap;gap:6px;list-style:none;padding:0;margin:0 0 14px}
+.c-steps li{padding:4px 12px;border-radius:999px;border:1px solid var(--rule);font-size:12px;color:var(--paper-3)}
+.c-steps .done{color:var(--paper);border-color:var(--rule-2)}
+.c-steps .now{background:var(--key);border-color:var(--key);color:var(--key-ink);font-weight:800}
+.c-shots{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.c-shots img{width:120px;height:90px;object-fit:cover;border-radius:14px}
+.c-box .h-btn{margin:12px 0 0}
+.c-proof{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:26px;align-items:start}
+.c-proof>p{color:var(--paper-2)}
+.l-form .say{margin:8px 0 0;font-size:13.5px;font-weight:600;color:#d9634d;min-height:1.6em}
+.l-form [data-step][hidden]{display:none}
+.l-form [data-step]{display:flex;flex-direction:column;gap:2px}
+.l-form input.code{font:700 24px/1.4 var(--lat);letter-spacing:.42em;text-align:center}
+.l-form .again{align-self:flex-start;font-size:13px;font-weight:700;color:var(--accent);padding:6px 0}
+.l-form .again:disabled{color:var(--paper-3)}
+@media(max-width:900px){.c-proof{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.c-box{padding:16px}.c-box dl div{grid-template-columns:96px minmax(0,1fr)}}
+@media(max-width:640px){.c-cards .c-card:last-child:nth-child(odd){grid-column:1/-1}.c-part>.h-seg{flex-wrap:nowrap}.c-part>.h-seg button{white-space:nowrap}}
 
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}

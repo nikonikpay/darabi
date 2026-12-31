@@ -371,6 +371,37 @@
     });
   }
 
+  /* signing in, or proving a number, by a code sent to it: Mazesta Connect prints the form and answers it */
+  all('[data-sms]').forEach(function (f) {
+    var line = one('.say', f), again = one('[data-again]', f), sent = '', ch = '', timer = 0;
+    function step(name) { all('[data-step]', f).forEach(function (s) { s.hidden = s.getAttribute('data-step') !== name; }); one('[name=' + name + ']', f).focus(); }
+    function wait(s) { clearInterval(timer); again.disabled = true; timer = setInterval(function () { again.textContent = s > 0 ? 'فرستادن دوباره تا ' + s + ' ثانیه دیگر' : 'فرستادن دوبارهٔ کد'; if (s-- <= 0) { clearInterval(timer); again.disabled = false; } }, 1000); }
+    function ask(path, body, done) {
+      var keys = all('button', f), h = { 'Content-Type': 'application/json' }, n = f.getAttribute('data-nonce');
+      if (n) h['X-WP-Nonce'] = n;
+      line.textContent = '';
+      keys.forEach(function (b) { b.disabled = true; });
+      fetch(f.getAttribute('data-sms') + path, { method: 'POST', credentials: 'same-origin', headers: h, body: JSON.stringify(body) })
+        .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || j.message); return j; }); })
+        .then(function (j) { keys.forEach(function (b) { b.disabled = false; }); done(j); })
+        .catch(function (e) { keys.forEach(function (b) { b.disabled = false; }); line.textContent = e instanceof TypeError || e instanceof SyntaxError ? 'ارتباط با سایت برقرار نشد؛ دوباره امتحان کنید.' : e.message; });
+    }
+    function send() {
+      ask('code', { mobile: sent }, function (j) {
+        ch = j.challenge; one('[data-to]', f).textContent = sent; one('[name=code]', f).value = ''; step('code'); wait(60);
+        /* the phone hands the code over by itself where the message names this site */
+        if ('OTPCredential' in window) navigator.credentials.get({ otp: { transport: ['sms'] }, signal: AbortSignal.timeout(j.minutes * 60000) }).then(function (c) { one('[name=code]', f).value = c.code; enter(); }).catch(function () {});
+      });
+    }
+    function enter() {
+      var r = one('[name=remember]', f);
+      ask('verify', { mobile: sent, challenge: ch, code: one('[name=code]', f).value, remember: !!(r && r.checked), go: f.getAttribute('data-go') }, function (j) { line.textContent = 'انجام شد…'; location.assign(j.go); if (location.hash || j.go === location.href) location.reload(); });
+    }
+    f.addEventListener('submit', function (e) { e.preventDefault(); if (one('[data-step=code]', f).hidden) { sent = one('[name=mobile]', f).value.trim(); send(); } else enter(); });
+    again.addEventListener('click', send);
+    one('[data-back]', f).addEventListener('click', function () { clearInterval(timer); step('mobile'); });
+  });
+
   /* which part of a product's page is being read */
   function spy() {
     var links = all('.p-nav a, .h-dock a[href^="#"]');
